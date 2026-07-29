@@ -15,7 +15,7 @@ final class TokenManager
     {
         $tokens = $this->getStoredTokens();
         $id = wp_generate_uuid4();
-        $plainText = 'nh_' . wp_generate_password(40, false, false);
+        $plainText = 'bs_' . wp_generate_password(40, false, false);
 
         $tokens[$id] = [
             'id' => $id,
