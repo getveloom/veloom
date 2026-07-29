@@ -46,10 +46,17 @@ final class SettingsRepository
             'enable_openapi' => ! empty($input['enable_openapi']) ? 1 : 0,
             'enable_authentication' => ! empty($input['enable_authentication']) ? 1 : 0,
             'cache_ttl' => max(60, (int) ($input['cache_ttl'] ?? $current['cache_ttl'] ?? 300)),
+            'rate_limit_max_requests' => max(1, (int) ($input['rate_limit_max_requests'] ?? $current['rate_limit_max_requests'] ?? 60)),
+            'rate_limit_window' => max(1, (int) ($input['rate_limit_window'] ?? $current['rate_limit_window'] ?? 60)),
             'exposed_post_types' => $this->sanitizeStringList($input['exposed_post_types'] ?? ['post', 'page']),
             'exposed_taxonomies' => $this->sanitizeStringList($input['exposed_taxonomies'] ?? ['category', 'post_tag']),
             'exposed_menu_locations' => $this->sanitizeStringList($input['exposed_menu_locations'] ?? []),
-            'protected_endpoints' => $this->sanitizeStringList($input['protected_endpoints'] ?? []),
+            'protected_endpoints' => array_values(
+                array_intersect(
+                    $this->sanitizeStringList($input['protected_endpoints'] ?? []),
+                    array_keys($this->availableProtectedEndpoints())
+                )
+            ),
         ];
     }
 
@@ -68,6 +75,8 @@ final class SettingsRepository
             'enable_openapi' => 1,
             'enable_authentication' => 0,
             'cache_ttl' => 300,
+            'rate_limit_max_requests' => 60,
+            'rate_limit_window' => 60,
             'exposed_post_types' => ['post'],
             'exposed_taxonomies' => ['category', 'post_tag'],
             'exposed_menu_locations' => [],
@@ -122,6 +131,18 @@ final class SettingsRepository
         }
 
         return $choices;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function availableProtectedEndpoints(): array
+    {
+        $endpoints = [
+            'openapi' => __('OpenAPI document', 'blockshift'),
+        ];
+
+        return apply_filters('blockshift/protected_endpoints', $endpoints);
     }
 
     /**

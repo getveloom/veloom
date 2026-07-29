@@ -44,4 +44,55 @@ final class BlockTransformerTest extends TestCase
         self::assertSame('vendor/custom-block', $result['props']['name']);
         self::assertSame('UnknownBlock', $result['component']);
     }
+
+    public function testTransformsMediaTextBlockIntoStructuredPayload(): void
+    {
+        $transformer = new BlockTransformer();
+
+        $result = $transformer->transformBlock(
+            [
+                'blockName' => 'core/media-text',
+                'attrs' => [
+                    'mediaType' => 'image',
+                    'mediaUrl' => 'https://example.com/image.jpg',
+                    'mediaAlt' => 'Alt text',
+                    'mediaId' => 24,
+                    'mediaPosition' => 'right',
+                ],
+                'innerHTML' => '',
+                'innerBlocks' => [
+                    [
+                        'blockName' => 'core/paragraph',
+                        'attrs' => [],
+                        'innerHTML' => '<p>Hello world</p>',
+                        'innerBlocks' => [],
+                    ],
+                ],
+            ]
+        );
+
+        self::assertSame('media-text', $result['type']);
+        self::assertSame('MediaText', $result['component']);
+        self::assertSame('right', $result['props']['mediaPosition']);
+        self::assertSame('image', $result['props']['mediaType']);
+        self::assertSame('paragraph', $result['props']['children'][0]['type']);
+    }
+
+    public function testTransformsTableBlockIntoHeadAndBodyRows(): void
+    {
+        $transformer = new BlockTransformer();
+
+        $result = $transformer->transformBlock(
+            [
+                'blockName' => 'core/table',
+                'attrs' => [],
+                'innerHTML' => '<figure class="wp-block-table"><table><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody><tr><td>Simon</td><td>Founder</td></tr></tbody></table></figure>',
+                'innerBlocks' => [],
+            ]
+        );
+
+        self::assertSame('table', $result['type']);
+        self::assertSame([['Name', 'Role']], $result['props']['head']);
+        self::assertSame([['Simon', 'Founder']], $result['props']['body']);
+    }
 }
