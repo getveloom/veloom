@@ -251,7 +251,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => '0.0.2',
+                'version' => '0.0.3',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
