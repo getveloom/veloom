@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Blockshift\Settings;
 
 use Blockshift\Auth\TokenManager;
+use Blockshift\Preview\PreviewManager;
 
 final class SettingsPage
 {
     public function __construct(
         private readonly SettingsRepository $settings,
-        private readonly TokenManager $tokenManager
+        private readonly TokenManager $tokenManager,
+        private readonly PreviewManager $previewManager
     ) {
     }
 
@@ -54,6 +56,7 @@ final class SettingsPage
             'enable_menus' => __('Enable Menus', 'blockshift'),
             'enable_seo' => __('Enable SEO', 'blockshift'),
             'enable_acf' => __('Enable ACF Integration', 'blockshift'),
+            'enable_preview' => __('Enable Preview Mode', 'blockshift'),
             'enable_openapi' => __('Enable OpenAPI', 'blockshift'),
             'enable_authentication' => __('Enable Authentication', 'blockshift'),
         ];
@@ -76,6 +79,15 @@ final class SettingsPage
             'blockshift',
             'blockshift_general',
             ['key' => 'cache_ttl', 'min' => 60, 'step' => 60]
+        );
+
+        add_settings_field(
+            'preview_token_ttl',
+            __('Preview Token TTL (seconds)', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'preview_token_ttl', 'min' => 60, 'step' => 60]
         );
 
         add_settings_field(
@@ -164,6 +176,16 @@ final class SettingsPage
         echo '</form>';
 
         echo '<hr />';
+        echo '<h2>' . esc_html__('Preview Mode', 'blockshift') . '</h2>';
+        echo '<p>' . esc_html__('Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'blockshift') . '</p>';
+        echo '<p><strong>' . esc_html__('Secret status:', 'blockshift') . '</strong> ' . esc_html($this->previewManager->hasSecret() ? __('Configured', 'blockshift') : __('Not generated yet', 'blockshift')) . '</p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        wp_nonce_field('blockshift_regenerate_preview_secret');
+        echo '<input type="hidden" name="action" value="blockshift_regenerate_preview_secret" />';
+        submit_button(__('Regenerate Preview Secret', 'blockshift'), 'secondary', 'submit', false);
+        echo '</form>';
+
+        echo '<hr />';
         echo '<h2>' . esc_html__('API Tokens', 'blockshift') . '</h2>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('blockshift_create_token');
@@ -224,6 +246,19 @@ final class SettingsPage
             $token = $this->tokenManager->createToken($name);
             set_transient($this->createdTokenTransientKey(), $token['plain_text'], MINUTE_IN_SECONDS * 10);
         }
+
+        wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
+        exit;
+    }
+
+    public function handleRegeneratePreviewSecret(): void
+    {
+        if (! current_user_can('manage_options')) {
+            wp_die(esc_html__('You are not allowed to manage Blockshift.', 'blockshift'));
+        }
+
+        check_admin_referer('blockshift_regenerate_preview_secret');
+        $this->previewManager->regenerateSecret();
 
         wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
         exit;
