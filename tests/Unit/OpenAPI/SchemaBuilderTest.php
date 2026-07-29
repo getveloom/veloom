@@ -21,10 +21,13 @@ final class SchemaBuilderTest extends TestCase
         self::assertArrayHasKey('MediaTextBlock', $schemas);
         self::assertArrayHasKey('AcfFields', $schemas);
         self::assertArrayHasKey('CustomFields', $schemas);
+        self::assertArrayHasKey('PreviewResponse', $schemas);
+        self::assertArrayHasKey('PreviewTokenResponse', $schemas);
         self::assertSame('object', $schemas['ContentItem']['type']);
         self::assertSame('object', $schemas['Seo']['type']);
         self::assertSame('object', $schemas['Pagination']['type']);
         self::assertArrayHasKey('oneOf', $schemas['Block']);
         self::assertArrayHasKey('customFields', $schemas['ContentItem']['properties']);
+        self::assertArrayHasKey('preview', $schemas['PreviewResponse']['properties']);
     }
 }
