@@ -330,6 +330,39 @@ final class SchemaBuilder
                 ],
                 'required' => ['token', 'expiresAt', 'endpoint'],
             ],
+            'WebhookSite' => [
+                'type' => 'object',
+                'properties' => [
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'name' => ['type' => 'string'],
+                ],
+                'required' => ['url', 'name'],
+            ],
+            'WebhookResource' => [
+                'type' => 'object',
+                'properties' => [
+                    'type' => ['type' => 'string'],
+                    'id' => ['type' => ['integer', 'string']],
+                    'slug' => ['type' => 'string'],
+                    'status' => ['type' => 'string'],
+                    'url' => ['type' => 'string'],
+                ],
+                'required' => ['type', 'id'],
+            ],
+            'WebhookPayload' => [
+                'type' => 'object',
+                'properties' => [
+                    'event' => ['type' => 'string'],
+                    'occurredAt' => ['type' => 'string', 'format' => 'date-time'],
+                    'site' => ['$ref' => '#/components/schemas/WebhookSite'],
+                    'resource' => ['$ref' => '#/components/schemas/WebhookResource'],
+                    'meta' => [
+                        'type' => 'object',
+                        'additionalProperties' => true,
+                    ],
+                ],
+                'required' => ['event', 'occurredAt', 'site', 'resource', 'meta'],
+            ],
             'MenuItem' => [
                 'type' => 'object',
                 'properties' => [

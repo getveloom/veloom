@@ -45,15 +45,25 @@ final class SettingsRepository
             'enable_seo' => ! empty($input['enable_seo']) ? 1 : 0,
             'enable_acf' => ! empty($input['enable_acf']) ? 1 : 0,
             'enable_preview' => ! empty($input['enable_preview']) ? 1 : 0,
+            'enable_webhooks' => ! empty($input['enable_webhooks']) ? 1 : 0,
             'enable_openapi' => ! empty($input['enable_openapi']) ? 1 : 0,
             'enable_authentication' => ! empty($input['enable_authentication']) ? 1 : 0,
             'cache_ttl' => max(60, (int) ($input['cache_ttl'] ?? $current['cache_ttl'] ?? 300)),
             'preview_token_ttl' => max(60, (int) ($input['preview_token_ttl'] ?? $current['preview_token_ttl'] ?? 900)),
+            'webhook_url' => esc_url_raw((string) ($input['webhook_url'] ?? $current['webhook_url'] ?? '')),
+            'webhook_secret' => sanitize_text_field((string) ($input['webhook_secret'] ?? $current['webhook_secret'] ?? '')),
+            'webhook_timeout' => max(1, (int) ($input['webhook_timeout'] ?? $current['webhook_timeout'] ?? 5)),
             'rate_limit_max_requests' => max(1, (int) ($input['rate_limit_max_requests'] ?? $current['rate_limit_max_requests'] ?? 60)),
             'rate_limit_window' => max(1, (int) ($input['rate_limit_window'] ?? $current['rate_limit_window'] ?? 60)),
             'exposed_post_types' => $this->sanitizeStringList($input['exposed_post_types'] ?? ['post', 'page']),
             'exposed_taxonomies' => $this->sanitizeStringList($input['exposed_taxonomies'] ?? ['category', 'post_tag']),
             'exposed_menu_locations' => $this->sanitizeStringList($input['exposed_menu_locations'] ?? []),
+            'webhook_events' => array_values(
+                array_intersect(
+                    $this->sanitizeStringList($input['webhook_events'] ?? []),
+                    array_keys($this->availableWebhookEvents())
+                )
+            ),
             'protected_endpoints' => array_values(
                 array_intersect(
                     $this->sanitizeStringList($input['protected_endpoints'] ?? []),
@@ -77,15 +87,20 @@ final class SettingsRepository
             'enable_seo' => 1,
             'enable_acf' => 1,
             'enable_preview' => 1,
+            'enable_webhooks' => 0,
             'enable_openapi' => 1,
             'enable_authentication' => 0,
             'cache_ttl' => 300,
             'preview_token_ttl' => 900,
+            'webhook_url' => '',
+            'webhook_secret' => '',
+            'webhook_timeout' => 5,
             'rate_limit_max_requests' => 60,
             'rate_limit_window' => 60,
             'exposed_post_types' => ['post'],
             'exposed_taxonomies' => ['category', 'post_tag'],
             'exposed_menu_locations' => [],
+            'webhook_events' => ['content_published', 'content_updated', 'content_deleted', 'menu_updated', 'settings_updated', 'seo_updated'],
             'protected_endpoints' => ['openapi', 'preview_tokens'],
         ];
     }
@@ -150,6 +165,23 @@ final class SettingsRepository
         ];
 
         return apply_filters('blockshift/protected_endpoints', $endpoints);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function availableWebhookEvents(): array
+    {
+        $events = [
+            'content_published' => __('Content published', 'blockshift'),
+            'content_updated' => __('Content updated', 'blockshift'),
+            'content_deleted' => __('Content deleted', 'blockshift'),
+            'menu_updated' => __('Menus updated', 'blockshift'),
+            'settings_updated' => __('Settings updated', 'blockshift'),
+            'seo_updated' => __('SEO updated', 'blockshift'),
+        ];
+
+        return apply_filters('blockshift/webhook_events', $events);
     }
 
     /**

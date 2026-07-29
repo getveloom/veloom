@@ -3,7 +3,7 @@
  * Plugin Name: Blockshift
  * Plugin URI: https://example.com/blockshift
  * Description: Developer-first headless WordPress APIs with structured JSON, OpenAPI, auth, and caching.
- * Version: 0.0.4
+ * Version: 0.0.5
  * Requires at least: 6.8
  * Requires PHP: 8.2
  * Author: Simon Mayrhofer
