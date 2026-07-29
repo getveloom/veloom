@@ -58,6 +58,36 @@ now includes:
 The project is intended to become the base for future premium headless
 WordPress modules.
 
+## Custom Block Mapping Registry
+
+Custom Gutenberg blocks can now be mapped into first-class API components by
+registering mappings through the `blockshift/custom_block_mappings` filter.
+
+```php
+add_filter(
+    'blockshift/custom_block_mappings',
+    static function (array $mappings): array {
+        $mappings['acf/hero'] = [
+            'type' => 'hero',
+            'component' => 'HeroBanner',
+            'props' => static function (array $context): array {
+                return [
+                    'headline' => wp_strip_all_tags((string) ($context['attributes']['headline'] ?? '')),
+                    'children' => $context['children'],
+                    'html' => $context['html'],
+                ];
+            },
+        ];
+
+        return $mappings;
+    }
+);
+```
+
+Each mapping receives a context payload with the original block name,
+attributes, raw HTML, and already transformed child blocks so custom frontend
+components can stay aligned with Blockshift's native block output.
+
 ## License
 
 This project is proprietary. See [LICENSE](./LICENSE).
