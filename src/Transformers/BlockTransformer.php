@@ -6,6 +6,13 @@ namespace Blockshift\Transformers;
 
 final class BlockTransformer
 {
+    private CustomBlockMappingRegistry $customBlockMappings;
+
+    public function __construct(?CustomBlockMappingRegistry $customBlockMappings = null)
+    {
+        $this->customBlockMappings = $customBlockMappings ?? new CustomBlockMappingRegistry();
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -196,16 +203,7 @@ final class BlockTransformer
                     'content' => trim($innerHtml),
                 ],
             ],
-            default => [
-                'type' => $name !== '' ? $name : 'unknown',
-                'component' => 'UnknownBlock',
-                'props' => [
-                    'name' => $name,
-                    'attributes' => $attrs,
-                    'html' => trim($innerHtml),
-                    'children' => $this->transformInnerBlocks($innerBlocks),
-                ],
-            ],
+            default => $this->transformUnknownBlock($blockName, $name, $attrs, $innerHtml, $innerBlocks),
         };
     }
 
@@ -419,6 +417,49 @@ final class BlockTransformer
     {
         return trim((string) preg_replace(sprintf('/<%1$s[^>]*>.*?<\/%1$s>/is', preg_quote($tag, '/')), '', $html));
     }
+
+    /**
+     * @param array<string, mixed> $attrs
+     * @param array<int, array<string, mixed>> $innerBlocks
+     * @return array<string, mixed>
+     */
+    private function transformUnknownBlock(
+        string $blockName,
+        string $name,
+        array $attrs,
+        string $innerHtml,
+        array $innerBlocks
+    ): array {
+        $children = $this->transformInnerBlocks($innerBlocks);
+        $context = [
+            'blockName' => $blockName,
+            'name' => $name,
+            'attrs' => $attrs,
+            'attributes' => $attrs,
+            'innerHTML' => $innerHtml,
+            'html' => trim($innerHtml),
+            'innerBlocks' => $innerBlocks,
+            'children' => $children,
+        ];
+
+        $customMapping = $this->customBlockMappings->resolve($blockName, $context);
+
+        if ($customMapping !== null) {
+            return $customMapping;
+        }
+
+        return [
+            'type' => $name !== '' ? $name : 'unknown',
+            'component' => 'UnknownBlock',
+            'props' => [
+                'name' => $name,
+                'attributes' => $attrs,
+                'html' => trim($innerHtml),
+                'children' => $children,
+            ],
+        ];
+    }
+
 
     private function attachmentUrl(int $attachmentId): string
     {

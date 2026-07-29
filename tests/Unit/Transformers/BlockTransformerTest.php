@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Blockshift\Tests\Unit\Transformers;
 
 use Blockshift\Transformers\BlockTransformer;
+use Blockshift\Transformers\CustomBlockMappingRegistry;
 use PHPUnit\Framework\TestCase;
 
 final class BlockTransformerTest extends TestCase
@@ -43,6 +44,72 @@ final class BlockTransformerTest extends TestCase
 
         self::assertSame('vendor/custom-block', $result['props']['name']);
         self::assertSame('UnknownBlock', $result['component']);
+    }
+
+    public function testUsesCustomBlockMappingRegistryForUnknownBlocks(): void
+    {
+        $transformer = new BlockTransformer(
+            new CustomBlockMappingRegistry(
+                [
+                    'vendor/custom-block' => [
+                        'type' => 'hero',
+                        'component' => 'HeroBanner',
+                        'props' => static fn (array $context): array => [
+                            'headline' => strip_tags((string) $context['html']),
+                            'alignment' => (string) ($context['attributes']['align'] ?? 'full'),
+                            'children' => $context['children'],
+                        ],
+                    ],
+                ]
+            )
+        );
+
+        $result = $transformer->transformBlock(
+            [
+                'blockName' => 'vendor/custom-block',
+                'attrs' => ['align' => 'wide'],
+                'innerHTML' => '<div><strong>Custom hero</strong></div>',
+                'innerBlocks' => [
+                    [
+                        'blockName' => 'core/paragraph',
+                        'attrs' => [],
+                        'innerHTML' => '<p>Nested text</p>',
+                        'innerBlocks' => [],
+                    ],
+                ],
+            ]
+        );
+
+        self::assertSame('hero', $result['type']);
+        self::assertSame('HeroBanner', $result['component']);
+        self::assertSame('Custom hero', $result['props']['headline']);
+        self::assertSame('wide', $result['props']['alignment']);
+        self::assertSame('paragraph', $result['props']['children'][0]['type']);
+    }
+
+    public function testIgnoresInvalidCustomBlockMappingDefinitions(): void
+    {
+        $transformer = new BlockTransformer(
+            new CustomBlockMappingRegistry(
+                [
+                    'vendor/custom-block' => [
+                        'component' => 'HeroBanner',
+                    ],
+                ]
+            )
+        );
+
+        $result = $transformer->transformBlock(
+            [
+                'blockName' => 'vendor/custom-block',
+                'attrs' => [],
+                'innerHTML' => '<div>Custom</div>',
+                'innerBlocks' => [],
+            ]
+        );
+
+        self::assertSame('UnknownBlock', $result['component']);
+        self::assertSame('vendor/custom-block', $result['props']['name']);
     }
 
     public function testTransformsMediaTextBlockIntoStructuredPayload(): void
