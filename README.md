@@ -48,6 +48,7 @@ pass for production readiness. In addition to the core architecture, the plugin
 now includes:
 
 - broader Gutenberg block transformation coverage
+- provider-based ACF field integration for typed custom field payloads
 - richer OpenAPI schemas and response examples
 - configurable token-based rate limiting
 - stronger cache invalidation hooks for content and menu changes

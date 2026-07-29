@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Blockshift\Transformers;
 
+use Blockshift\Fields\FieldProviderRegistry;
 use WP_Post;
 
 final class PostTransformer
 {
     public function __construct(
         private readonly BlockTransformer $blockTransformer,
-        private readonly SEOTransformer $seoTransformer
+        private readonly SEOTransformer $seoTransformer,
+        private readonly FieldProviderRegistry $fieldProviders
     ) {
     }
 
@@ -35,6 +37,7 @@ final class PostTransformer
                 'url' => (string) get_permalink($post),
                 'featuredImage' => $this->featuredImage($post->ID),
                 'seo' => $this->seoTransformer->transform($post),
+                'customFields' => $this->fieldProviders->fieldsForPost((int) $post->ID),
                 'content' => $this->blockTransformer->transformBlocks((string) $post->post_content),
             ],
             $post
