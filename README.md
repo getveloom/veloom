@@ -50,6 +50,7 @@ now includes:
 - broader Gutenberg block transformation coverage
 - provider-based ACF field integration for typed custom field payloads
 - signed preview token minting and draft preview endpoints for frontend preview flows
+- signed outbound webhooks for content, menu, settings, and SEO revalidation events
 - richer OpenAPI schemas and response examples
 - configurable token-based rate limiting
 - stronger cache invalidation hooks for content and menu changes
