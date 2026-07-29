@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Blockshift\Transformers;
 
+use Blockshift\Fields\FieldProviderRegistry;
 use WP_Post;
 
 final class PageTransformer
 {
     public function __construct(
         private readonly BlockTransformer $blockTransformer,
-        private readonly SEOTransformer $seoTransformer
+        private readonly SEOTransformer $seoTransformer,
+        private readonly FieldProviderRegistry $fieldProviders
     ) {
     }
 
@@ -36,6 +38,7 @@ final class PageTransformer
                 'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $page, true),
                 'url' => (string) get_permalink($page),
                 'seo' => $this->seoTransformer->transform($page),
+                'customFields' => $this->fieldProviders->fieldsForPost((int) $page->ID),
                 'content' => $this->blockTransformer->transformBlocks((string) $page->post_content),
             ],
             $page

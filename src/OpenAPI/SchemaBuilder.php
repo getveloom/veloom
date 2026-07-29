@@ -86,6 +86,22 @@ final class SchemaBuilder
                 ],
                 'required' => ['title', 'description', 'canonical', 'robots', 'openGraph', 'twitter'],
             ],
+            'AcfFields' => [
+                'type' => 'object',
+                'additionalProperties' => true,
+            ],
+            'CustomFields' => [
+                'type' => 'object',
+                'properties' => [
+                    'acf' => [
+                        'oneOf' => [
+                            ['$ref' => '#/components/schemas/AcfFields'],
+                            ['type' => 'null'],
+                        ],
+                    ],
+                ],
+                'additionalProperties' => true,
+            ],
             'ParagraphBlock' => $this->blockSchema(
                 'paragraph',
                 'Paragraph',
@@ -258,12 +274,13 @@ final class SchemaBuilder
                             ['type' => 'null'],
                         ],
                     ],
+                    'customFields' => ['$ref' => '#/components/schemas/CustomFields'],
                     'content' => [
                         'type' => 'array',
                         'items' => ['$ref' => '#/components/schemas/Block'],
                     ],
                 ],
-                'required' => ['id', 'type', 'slug', 'status', 'title', 'excerpt', 'url', 'featuredImage', 'seo', 'content'],
+                'required' => ['id', 'type', 'slug', 'status', 'title', 'excerpt', 'url', 'featuredImage', 'seo', 'customFields', 'content'],
             ],
             'ContentCollectionResponse' => [
                 'type' => 'object',

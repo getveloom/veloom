@@ -19,9 +19,12 @@ final class SchemaBuilderTest extends TestCase
         self::assertArrayHasKey('Pagination', $schemas);
         self::assertArrayHasKey('Block', $schemas);
         self::assertArrayHasKey('MediaTextBlock', $schemas);
+        self::assertArrayHasKey('AcfFields', $schemas);
+        self::assertArrayHasKey('CustomFields', $schemas);
         self::assertSame('object', $schemas['ContentItem']['type']);
         self::assertSame('object', $schemas['Seo']['type']);
         self::assertSame('object', $schemas['Pagination']['type']);
         self::assertArrayHasKey('oneOf', $schemas['Block']);
+        self::assertArrayHasKey('customFields', $schemas['ContentItem']['properties']);
     }
 }
