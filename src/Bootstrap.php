@@ -7,6 +7,8 @@ namespace Blockshift;
 use Blockshift\API\Controllers\MenusController;
 use Blockshift\API\Controllers\OpenApiController;
 use Blockshift\API\Controllers\PagesController;
+use Blockshift\API\Controllers\PreviewController;
+use Blockshift\API\Controllers\PreviewTokensController;
 use Blockshift\API\Controllers\PostsController;
 use Blockshift\API\Controllers\RoutesController;
 use Blockshift\API\Controllers\SeoController;
@@ -19,6 +21,8 @@ use Blockshift\Fields\FieldProviderRegistry;
 use Blockshift\Fields\FieldValueNormalizer;
 use Blockshift\OpenAPI\Generator;
 use Blockshift\OpenAPI\SchemaBuilder;
+use Blockshift\Preview\PreviewManager;
+use Blockshift\Preview\PreviewTokenCodec;
 use Blockshift\Settings\SettingsPage;
 use Blockshift\Settings\SettingsRepository;
 use Blockshift\Support\Container;
@@ -51,6 +55,7 @@ final class Bootstrap
         add_action('admin_menu', [$settingsPage, 'registerMenu']);
         add_action('admin_init', [$settingsPage, 'registerSettings']);
         add_action('admin_post_blockshift_create_token', [$settingsPage, 'handleCreateToken']);
+        add_action('admin_post_blockshift_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
         add_action('admin_post_blockshift_revoke_token', [$settingsPage, 'handleRevokeToken']);
         add_action('rest_api_init', [$routes, 'register']);
         add_action('save_post', [$this, 'flushContentCache']);
@@ -102,6 +107,14 @@ final class Bootstrap
         $this->container->singleton(SettingsRepository::class, static fn (): SettingsRepository => new SettingsRepository());
         $this->container->singleton(CacheManager::class, static fn (): CacheManager => new CacheManager());
         $this->container->singleton(TokenManager::class, static fn (): TokenManager => new TokenManager());
+        $this->container->singleton(PreviewTokenCodec::class, static fn (): PreviewTokenCodec => new PreviewTokenCodec());
+        $this->container->singleton(
+            PreviewManager::class,
+            fn (Container $container): PreviewManager => new PreviewManager(
+                $container->get(SettingsRepository::class),
+                $container->get(PreviewTokenCodec::class)
+            )
+        );
         $this->container->singleton(BlockTransformer::class, static fn (): BlockTransformer => new BlockTransformer());
         $this->container->singleton(FieldValueNormalizer::class, static fn (): FieldValueNormalizer => new FieldValueNormalizer());
         $this->container->singleton(
@@ -162,7 +175,8 @@ final class Bootstrap
             SettingsPage::class,
             fn (Container $container): SettingsPage => new SettingsPage(
                 $container->get(SettingsRepository::class),
-                $container->get(TokenManager::class)
+                $container->get(TokenManager::class),
+                $container->get(PreviewManager::class)
             )
         );
         $this->container->singleton(
@@ -179,6 +193,24 @@ final class Bootstrap
                 $container->get(SettingsRepository::class),
                 $container->get(CacheManager::class),
                 $container->get(PageTransformer::class)
+            )
+        );
+        $this->container->singleton(
+            PreviewController::class,
+            fn (Container $container): PreviewController => new PreviewController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(PreviewManager::class),
+                $container->get(PostTransformer::class),
+                $container->get(PageTransformer::class)
+            )
+        );
+        $this->container->singleton(
+            PreviewTokensController::class,
+            fn (Container $container): PreviewTokensController => new PreviewTokensController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(PreviewManager::class)
             )
         );
         $this->container->singleton(
@@ -218,6 +250,8 @@ final class Bootstrap
                 [
                     $container->get(PostsController::class),
                     $container->get(PagesController::class),
+                    $container->get(PreviewController::class),
+                    $container->get(PreviewTokensController::class),
                     $container->get(MenusController::class),
                     $container->get(RoutesController::class),
                     $container->get(SeoController::class),

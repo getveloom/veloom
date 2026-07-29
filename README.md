@@ -49,6 +49,7 @@ now includes:
 
 - broader Gutenberg block transformation coverage
 - provider-based ACF field integration for typed custom field payloads
+- signed preview token minting and draft preview endpoints for frontend preview flows
 - richer OpenAPI schemas and response examples
 - configurable token-based rate limiting
 - stronger cache invalidation hooks for content and menu changes
