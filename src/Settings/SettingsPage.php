@@ -59,6 +59,7 @@ final class SettingsPage
             'enable_preview' => __('Enable Preview Mode', 'blockshift'),
             'enable_webhooks' => __('Enable Webhooks', 'blockshift'),
             'enable_openapi' => __('Enable OpenAPI', 'blockshift'),
+            'enable_typescript_sdk' => __('Enable TypeScript SDK', 'blockshift'),
             'enable_authentication' => __('Enable Authentication', 'blockshift'),
         ];
 
@@ -225,6 +226,11 @@ final class SettingsPage
         echo '<h2>' . esc_html__('Webhooks & Revalidation', 'blockshift') . '</h2>';
         echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'blockshift') . '</p>';
         echo '<p><code>X-Blockshift-Event</code> / <code>X-Blockshift-Signature</code></p>';
+
+        echo '<hr />';
+        echo '<h2>' . esc_html__('TypeScript SDK', 'blockshift') . '</h2>';
+        echo '<p>' . esc_html__('Generate a typed TypeScript client directly from the Blockshift OpenAPI document for frontend integrations and tooling.', 'blockshift') . '</p>';
+        echo '<p><code>' . esc_html(rest_url('blockshift/v1/sdk/typescript')) . '</code></p>';
 
         echo '<hr />';
         echo '<h2>' . esc_html__('API Tokens', 'blockshift') . '</h2>';
