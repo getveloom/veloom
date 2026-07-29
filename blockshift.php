@@ -1,0 +1,48 @@
+<?php
+/**
+ * Plugin Name: Blockshift
+ * Plugin URI: https://example.com/blockshift
+ * Description: Developer-first headless WordPress APIs with structured JSON, OpenAPI, auth, and caching.
+ * Version: 0.0.1
+ * Requires at least: 6.8
+ * Requires PHP: 8.2
+ * Author: Simon Mayrhofer
+ * License: Proprietary
+ * Text Domain: blockshift
+ */
+
+declare(strict_types=1);
+
+if (! defined('ABSPATH')) {
+    exit;
+}
+
+$composerAutoload = __DIR__ . '/vendor/autoload.php';
+
+if (is_readable($composerAutoload)) {
+    require_once $composerAutoload;
+} else {
+    spl_autoload_register(
+        static function (string $class): void {
+            $prefix = 'Blockshift\\';
+
+            if (str_starts_with($class, $prefix) === false) {
+                return;
+            }
+
+            $relativeClass = substr($class, strlen($prefix));
+            $file = __DIR__ . '/src/' . str_replace('\\', '/', $relativeClass) . '.php';
+
+            if (is_readable($file)) {
+                require_once $file;
+            }
+        }
+    );
+}
+
+add_action(
+    'plugins_loaded',
+    static function (): void {
+        (new Blockshift\Bootstrap(__FILE__))->boot();
+    }
+);
