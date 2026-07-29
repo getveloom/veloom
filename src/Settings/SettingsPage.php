@@ -78,6 +78,24 @@ final class SettingsPage
         );
 
         add_settings_field(
+            'rate_limit_max_requests',
+            __('Rate Limit Max Requests', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'rate_limit_max_requests', 'min' => 1, 'step' => 1]
+        );
+
+        add_settings_field(
+            'rate_limit_window',
+            __('Rate Limit Window (seconds)', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'rate_limit_window', 'min' => 1, 'step' => 1]
+        );
+
+        add_settings_field(
             'exposed_post_types',
             __('Exposed Post Types', 'blockshift'),
             [$this, 'renderPostTypeField'],
@@ -97,6 +115,14 @@ final class SettingsPage
             'exposed_menu_locations',
             __('Exposed Menu Locations', 'blockshift'),
             [$this, 'renderMenuLocationField'],
+            'blockshift',
+            'blockshift_general'
+        );
+
+        add_settings_field(
+            'protected_endpoints',
+            __('Protected Endpoints', 'blockshift'),
+            [$this, 'renderProtectedEndpointsField'],
             'blockshift',
             'blockshift_general'
         );
@@ -274,6 +300,14 @@ final class SettingsPage
         $this->renderMultiSelectField(
             'exposed_menu_locations',
             $this->settings->availableMenuLocations()
+        );
+    }
+
+    public function renderProtectedEndpointsField(): void
+    {
+        $this->renderMultiSelectField(
+            'protected_endpoints',
+            $this->settings->availableProtectedEndpoints()
         );
     }
 

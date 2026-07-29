@@ -43,8 +43,17 @@ src/
 
 ## Project Status
 
-This repository currently contains the MVP foundation and is intended to become
-the base for future premium headless WordPress modules.
+This repository currently contains the MVP foundation and the first hardening
+pass for production readiness. In addition to the core architecture, the plugin
+now includes:
+
+- broader Gutenberg block transformation coverage
+- richer OpenAPI schemas and response examples
+- configurable token-based rate limiting
+- stronger cache invalidation hooks for content and menu changes
+
+The project is intended to become the base for future premium headless
+WordPress modules.
 
 ## License
 

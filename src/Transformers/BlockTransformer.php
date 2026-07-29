@@ -48,21 +48,13 @@ final class BlockTransformer
         $innerHtml = (string) ($block['innerHTML'] ?? '');
 
         return match ($name) {
-            'paragraph' => [
-                'type' => 'paragraph',
-                'component' => 'Paragraph',
-                'props' => [
-                    'content' => $this->cleanText($innerHtml),
-                ],
-            ],
-            'heading' => [
-                'type' => 'heading',
-                'component' => 'Heading',
-                'props' => [
-                    'level' => (int) ($attrs['level'] ?? 2),
-                    'content' => $this->cleanText($innerHtml),
-                ],
-            ],
+            'paragraph' => $this->textBlock('paragraph', 'Paragraph', $innerHtml),
+            'heading' => $this->textBlock(
+                'heading',
+                'Heading',
+                $innerHtml,
+                ['level' => (int) ($attrs['level'] ?? 2)]
+            ),
             'image' => [
                 'type' => 'image',
                 'component' => 'Image',
@@ -83,14 +75,8 @@ final class BlockTransformer
                     'ordered' => (bool) ($attrs['ordered'] ?? false),
                 ],
             ],
-            'quote' => [
-                'type' => 'quote',
-                'component' => 'Quote',
-                'props' => [
-                    'content' => $this->cleanText($innerHtml),
-                    'citation' => (string) ($attrs['citation'] ?? ''),
-                ],
-            ],
+            'quote' => $this->quoteBlock('quote', 'Quote', $attrs, $innerHtml),
+            'pullquote' => $this->quoteBlock('pullquote', 'PullQuote', $attrs, $innerHtml),
             'buttons' => [
                 'type' => 'buttons',
                 'component' => 'ButtonGroup',
@@ -140,6 +126,54 @@ final class BlockTransformer
                     'children' => $this->transformInnerBlocks($innerBlocks),
                 ],
             ],
+            'media-text' => [
+                'type' => 'media-text',
+                'component' => 'MediaText',
+                'props' => [
+                    'mediaType' => (string) ($attrs['mediaType'] ?? 'image'),
+                    'mediaUrl' => (string) ($attrs['mediaUrl'] ?? ($attrs['url'] ?? '')),
+                    'mediaAlt' => (string) ($attrs['mediaAlt'] ?? ''),
+                    'mediaId' => isset($attrs['mediaId']) ? (int) $attrs['mediaId'] : null,
+                    'mediaPosition' => ((string) ($attrs['mediaPosition'] ?? 'left')) === 'right' ? 'right' : 'left',
+                    'children' => $this->transformInnerBlocks($innerBlocks),
+                ],
+            ],
+            'code' => $this->textBlock('code', 'Code', $this->extractTagContent($innerHtml, 'code') ?: $innerHtml),
+            'preformatted' => $this->textBlock('preformatted', 'Preformatted', $this->extractTagContent($innerHtml, 'pre') ?: $innerHtml),
+            'verse' => $this->textBlock('verse', 'Verse', $this->extractTagContent($innerHtml, 'pre') ?: $innerHtml),
+            'separator' => [
+                'type' => 'separator',
+                'component' => 'Separator',
+                'props' => [
+                    'style' => (string) ($attrs['className'] ?? 'default'),
+                ],
+            ],
+            'file' => [
+                'type' => 'file',
+                'component' => 'File',
+                'props' => [
+                    'url' => $this->extractTagAttribute($innerHtml, 'a', 'href'),
+                    'title' => $this->cleanText($innerHtml),
+                    'displayPreview' => (bool) ($attrs['displayPreview'] ?? false),
+                    'downloadButtonText' => (string) ($attrs['downloadButtonText'] ?? ''),
+                ],
+            ],
+            'video' => $this->mediaBlock('video', 'Video', $attrs, $innerHtml),
+            'audio' => $this->mediaBlock('audio', 'Audio', $attrs, $innerHtml),
+            'table' => [
+                'type' => 'table',
+                'component' => 'Table',
+                'props' => $this->transformTable($innerHtml),
+            ],
+            'details' => [
+                'type' => 'details',
+                'component' => 'Details',
+                'props' => [
+                    'summary' => $this->extractTagContent($innerHtml, 'summary'),
+                    'children' => $this->transformInnerBlocks($innerBlocks),
+                    'content' => $this->stripTag($innerHtml, 'summary'),
+                ],
+            ],
             'embed' => [
                 'type' => 'embed',
                 'component' => 'Embed',
@@ -176,6 +210,40 @@ final class BlockTransformer
     }
 
     /**
+     * @param array<string, mixed> $extra
+     * @return array<string, mixed>
+     */
+    private function textBlock(string $type, string $component, string $html, array $extra = []): array
+    {
+        return [
+            'type' => $type,
+            'component' => $component,
+            'props' => array_merge(
+                $extra,
+                [
+                    'content' => $this->cleanText($html),
+                ]
+            ),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $attrs
+     * @return array<string, mixed>
+     */
+    private function quoteBlock(string $type, string $component, array $attrs, string $html): array
+    {
+        return [
+            'type' => $type,
+            'component' => $component,
+            'props' => [
+                'content' => $this->cleanText(preg_replace('/<cite[^>]*>.*?<\/cite>/is', '', $html) ?? $html),
+                'citation' => (string) ($attrs['citation'] ?? $this->extractTagContent($html, 'cite')),
+            ],
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $attrs
      * @return array<string, mixed>
      */
@@ -190,6 +258,38 @@ final class BlockTransformer
             'alt' => (string) ($attrs['alt'] ?? ($altMatch[1] ?? '')),
             'caption' => $this->cleanText($captionMatch[1] ?? ''),
             'id' => isset($attrs['id']) ? (int) $attrs['id'] : null,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $attrs
+     * @return array<string, mixed>
+     */
+    private function mediaBlock(string $type, string $component, array $attrs, string $html): array
+    {
+        return [
+            'type' => $type,
+            'component' => $component,
+            'props' => [
+                'url' => (string) ($attrs['src'] ?? ($attrs['id'] ?? '' ? $this->attachmentUrl((int) $attrs['id']) : $this->extractTagAttribute($html, $type, 'src'))),
+                'caption' => $this->extractTagContent($html, 'figcaption'),
+                'autoplay' => (bool) ($attrs['autoplay'] ?? false),
+                'loop' => (bool) ($attrs['loop'] ?? false),
+                'controls' => array_key_exists('controls', $attrs) ? (bool) $attrs['controls'] : true,
+                'id' => isset($attrs['id']) ? (int) $attrs['id'] : null,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function transformTable(string $html): array
+    {
+        return [
+            'head' => $this->extractTableSection($html, 'thead'),
+            'body' => $this->extractTableSection($html, 'tbody', true),
+            'foot' => $this->extractTableSection($html, 'tfoot'),
         ];
     }
 
@@ -217,11 +317,9 @@ final class BlockTransformer
         $ids = is_array($attrs['ids'] ?? null) ? $attrs['ids'] : [];
 
         return array_map(
-            static fn (mixed $id): array => [
+            fn (mixed $id): array => [
                 'id' => (int) $id,
-                'url' => function_exists('wp_get_attachment_image_url')
-                    ? (string) wp_get_attachment_image_url((int) $id, 'full')
-                    : '',
+                'url' => $this->attachmentUrl((int) $id),
             ],
             $ids
         );
@@ -255,12 +353,88 @@ final class BlockTransformer
         );
     }
 
+    /**
+     * @return array<int, array<int, string>>
+     */
+    private function extractTableSection(string $html, string $sectionTag, bool $fallbackToRows = false): array
+    {
+        $sectionHtml = $this->extractTagContentRaw($html, $sectionTag);
+
+        if ($sectionHtml === '' && $fallbackToRows === false) {
+            return [];
+        }
+
+        $targetHtml = $sectionHtml;
+
+        if ($targetHtml === '' && $fallbackToRows) {
+            $targetHtml = preg_replace('/<thead[^>]*>.*?<\/thead>|<tfoot[^>]*>.*?<\/tfoot>/is', '', $html) ?? $html;
+        }
+
+        preg_match_all('/<tr[^>]*>(.*?)<\/tr>/is', $targetHtml, $rows);
+
+        return array_values(
+            array_filter(
+                array_map(
+                    function (string $rowHtml): array {
+                        preg_match_all('/<(?:th|td)[^>]*>(.*?)<\/(?:th|td)>/is', $rowHtml, $cells);
+
+                        return array_values(
+                            array_filter(
+                                array_map([$this, 'cleanText'], $cells[1] ?? []),
+                                static fn (string $cell): bool => $cell !== ''
+                            )
+                        );
+                    },
+                    $rows[1] ?? []
+                ),
+                static fn (array $row): bool => $row !== []
+            )
+        );
+    }
+
+    private function extractTagContent(string $html, string $tag): string
+    {
+        return $this->cleanText($this->extractTagContentRaw($html, $tag));
+    }
+
+    private function extractTagContentRaw(string $html, string $tag): string
+    {
+        preg_match(sprintf('/<%1$s[^>]*>(.*?)<\/%1$s>/is', preg_quote($tag, '/')), $html, $matches);
+
+        return (string) ($matches[1] ?? '');
+    }
+
+    private function extractTagAttribute(string $html, string $tag, string $attribute): string
+    {
+        preg_match(
+            sprintf('/<%1$s[^>]*%2$s="([^"]*)"/i', preg_quote($tag, '/'), preg_quote($attribute, '/')),
+            $html,
+            $matches
+        );
+
+        return (string) ($matches[1] ?? '');
+    }
+
+    private function stripTag(string $html, string $tag): string
+    {
+        return trim((string) preg_replace(sprintf('/<%1$s[^>]*>.*?<\/%1$s>/is', preg_quote($tag, '/')), '', $html));
+    }
+
+    private function attachmentUrl(int $attachmentId): string
+    {
+        if ($attachmentId <= 0 || ! function_exists('wp_get_attachment_image_url')) {
+            return '';
+        }
+
+        return (string) wp_get_attachment_image_url($attachmentId, 'full');
+    }
+
     private function cleanText(string $value): string
     {
         if (function_exists('wp_strip_all_tags')) {
-            return trim(wp_strip_all_tags($value));
+            return trim(html_entity_decode(wp_strip_all_tags($value), ENT_QUOTES, 'UTF-8'));
         }
 
-        return trim(strip_tags($value));
+        return trim(html_entity_decode(strip_tags($value), ENT_QUOTES, 'UTF-8'));
     }
 }
