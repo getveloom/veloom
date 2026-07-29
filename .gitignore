@@ -1,0 +1,16 @@
+/.DS_Store
+/.idea/
+/.vscode/
+
+/vendor/
+
+/node_modules/
+/dist/
+/build/
+
+/phpunit.xml
+/.phpunit.result.cache
+/coverage/
+
+/*.log
+/tmp/
