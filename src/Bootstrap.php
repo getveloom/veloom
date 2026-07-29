@@ -31,6 +31,9 @@ use Blockshift\Transformers\MenuTransformer;
 use Blockshift\Transformers\PageTransformer;
 use Blockshift\Transformers\PostTransformer;
 use Blockshift\Transformers\SEOTransformer;
+use Blockshift\Webhooks\WebhookDispatcher;
+use Blockshift\Webhooks\WebhookPayloadFactory;
+use WP_Post;
 
 final class Bootstrap
 {
@@ -58,17 +61,26 @@ final class Bootstrap
         add_action('admin_post_blockshift_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
         add_action('admin_post_blockshift_revoke_token', [$settingsPage, 'handleRevokeToken']);
         add_action('rest_api_init', [$routes, 'register']);
+        add_action('transition_post_status', [$this, 'handleStatusTransition'], 10, 3);
+        add_action('save_post', [$this, 'handleContentUpdate'], 10, 3);
+        add_action('before_delete_post', [$this, 'handleContentDeletion'], 10, 2);
         add_action('save_post', [$this, 'flushContentCache']);
         add_action('deleted_post', [$this, 'flushContentCache']);
         add_action('trashed_post', [$this, 'flushContentCache']);
         add_action('untrashed_post', [$this, 'flushContentCache']);
         add_action('clean_post_cache', [$this, 'flushContentCache']);
+        add_action('updated_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
+        add_action('added_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
+        add_action('deleted_post_meta', [$this, 'handleSeoMetaDelete'], 10, 4);
         add_action('created_term', [$this, 'flushContentCache']);
         add_action('edited_terms', [$this, 'flushContentCache']);
         add_action('delete_term', [$this, 'flushContentCache']);
+        add_action('wp_update_nav_menu', [$this, 'handleMenuUpdate']);
+        add_action('wp_delete_nav_menu', [$this, 'handleMenuDelete']);
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
         add_action('wp_delete_nav_menu', [$this, 'flushMenuCache']);
         add_action('switch_theme', [$this, 'flushAllCache']);
+        add_action('update_option_blockshift_settings', [$this, 'handleSettingsUpdate'], 10, 2);
         add_action('update_option_blockshift_settings', [$this, 'flushAllCache']);
     }
 
@@ -107,6 +119,14 @@ final class Bootstrap
         $this->container->singleton(SettingsRepository::class, static fn (): SettingsRepository => new SettingsRepository());
         $this->container->singleton(CacheManager::class, static fn (): CacheManager => new CacheManager());
         $this->container->singleton(TokenManager::class, static fn (): TokenManager => new TokenManager());
+        $this->container->singleton(WebhookPayloadFactory::class, static fn (): WebhookPayloadFactory => new WebhookPayloadFactory());
+        $this->container->singleton(
+            WebhookDispatcher::class,
+            fn (Container $container): WebhookDispatcher => new WebhookDispatcher(
+                $container->get(SettingsRepository::class),
+                $container->get(WebhookPayloadFactory::class)
+            )
+        );
         $this->container->singleton(PreviewTokenCodec::class, static fn (): PreviewTokenCodec => new PreviewTokenCodec());
         $this->container->singleton(
             PreviewManager::class,
@@ -260,5 +280,205 @@ final class Bootstrap
                 $container->get(BearerTokenAuthenticator::class)
             )
         );
+    }
+
+    public function handleStatusTransition(string $newStatus, string $oldStatus, WP_Post $post): void
+    {
+        if ($this->isSkippablePost((int) $post->ID)) {
+            return;
+        }
+
+        if ($newStatus === 'publish' && $oldStatus !== 'publish' && $this->shouldDispatchForPost($post)) {
+            $this->dispatchWebhook(
+                'content_published',
+                [
+                    'resource' => $this->postResource($post),
+                    'meta' => ['oldStatus' => $oldStatus, 'newStatus' => $newStatus],
+                ]
+            );
+        }
+    }
+
+    public function handleContentUpdate(int $postId, WP_Post $post, bool $update): void
+    {
+        if (! $update || $this->isSkippablePost($postId) || ! $this->shouldDispatchForPost($post)) {
+            return;
+        }
+
+        $this->dispatchWebhook(
+            'content_updated',
+            [
+                'resource' => $this->postResource($post),
+                'meta' => ['postId' => $postId],
+            ]
+        );
+    }
+
+    public function handleContentDeletion(int $postId, WP_Post $post): void
+    {
+        if ($this->isSkippablePost($postId) || ! $this->shouldDispatchForPost($post)) {
+            return;
+        }
+
+        $this->dispatchWebhook(
+            'content_deleted',
+            [
+                'resource' => $this->postResource($post),
+                'meta' => ['postId' => $postId],
+            ]
+        );
+    }
+
+    public function handleMenuUpdate(int $menuId): void
+    {
+        $this->dispatchWebhook(
+            'menu_updated',
+            [
+                'resource' => [
+                    'type' => 'menu',
+                    'id' => $menuId,
+                ],
+                'meta' => ['action' => 'updated'],
+            ]
+        );
+    }
+
+    public function handleMenuDelete(int $menuId): void
+    {
+        $this->dispatchWebhook(
+            'menu_updated',
+            [
+                'resource' => [
+                    'type' => 'menu',
+                    'id' => $menuId,
+                ],
+                'meta' => ['action' => 'deleted'],
+            ]
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $oldValue
+     * @param array<string, mixed> $value
+     */
+    public function handleSettingsUpdate(array $oldValue, array $value): void
+    {
+        $this->dispatchWebhook(
+            'settings_updated',
+            [
+                'resource' => [
+                    'type' => 'settings',
+                    'id' => SettingsRepository::OPTION_NAME,
+                ],
+                'meta' => [
+                    'changedKeys' => array_values(array_keys(array_diff_assoc($value, $oldValue))),
+                ],
+            ]
+        );
+    }
+
+    public function handleSeoMetaUpdate(int $metaId, int $postId, string $metaKey, mixed $metaValue): void
+    {
+        unset($metaId, $metaValue);
+
+        if (! $this->isSeoMetaKey($metaKey)) {
+            return;
+        }
+
+        $post = get_post($postId);
+
+        if (! $post instanceof WP_Post || ! $this->shouldDispatchForPost($post)) {
+            return;
+        }
+
+        $this->dispatchWebhook(
+            'seo_updated',
+            [
+                'resource' => $this->postResource($post),
+                'meta' => ['metaKey' => $metaKey, 'action' => 'updated'],
+            ]
+        );
+    }
+
+    public function handleSeoMetaDelete(array $metaIds, int $postId, string $metaKey, mixed $metaValue): void
+    {
+        unset($metaIds, $metaValue);
+
+        if (! $this->isSeoMetaKey($metaKey)) {
+            return;
+        }
+
+        $post = get_post($postId);
+
+        if (! $post instanceof WP_Post || ! $this->shouldDispatchForPost($post)) {
+            return;
+        }
+
+        $this->dispatchWebhook(
+            'seo_updated',
+            [
+                'resource' => $this->postResource($post),
+                'meta' => ['metaKey' => $metaKey, 'action' => 'deleted'],
+            ]
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function dispatchWebhook(string $event, array $context): void
+    {
+        $this->container->get(WebhookDispatcher::class)->dispatch($event, $context);
+    }
+
+    private function isSkippablePost(int $postId): bool
+    {
+        return wp_is_post_revision($postId) !== false || wp_is_post_autosave($postId) !== false;
+    }
+
+    private function shouldDispatchForPost(WP_Post $post): bool
+    {
+        if (in_array($post->post_type, ['attachment', 'revision', 'nav_menu_item'], true)) {
+            return false;
+        }
+
+        if ($post->post_type === 'page') {
+            return $this->container->get(SettingsRepository::class)->isEnabled('enable_pages');
+        }
+
+        $settings = $this->container->get(SettingsRepository::class);
+        $allowedTypes = $settings->get('exposed_post_types', ['post']);
+        $allowedTypes = is_array($allowedTypes) ? $allowedTypes : ['post'];
+
+        if (! $settings->isEnabled('enable_custom_post_types')) {
+            $allowedTypes = ['post'];
+        }
+
+        return in_array($post->post_type, $allowedTypes, true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function postResource(WP_Post $post): array
+    {
+        return [
+            'type' => (string) $post->post_type,
+            'id' => (int) $post->ID,
+            'slug' => (string) $post->post_name,
+            'status' => (string) $post->post_status,
+            'url' => function_exists('get_permalink') ? (string) get_permalink($post) : '',
+        ];
+    }
+
+    private function isSeoMetaKey(string $metaKey): bool
+    {
+        foreach (['_yoast_wpseo_', 'rank_math_', '_rank_math_'] as $prefix) {
+            if (str_starts_with($metaKey, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

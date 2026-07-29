@@ -57,6 +57,7 @@ final class SettingsPage
             'enable_seo' => __('Enable SEO', 'blockshift'),
             'enable_acf' => __('Enable ACF Integration', 'blockshift'),
             'enable_preview' => __('Enable Preview Mode', 'blockshift'),
+            'enable_webhooks' => __('Enable Webhooks', 'blockshift'),
             'enable_openapi' => __('Enable OpenAPI', 'blockshift'),
             'enable_authentication' => __('Enable Authentication', 'blockshift'),
         ];
@@ -88,6 +89,33 @@ final class SettingsPage
             'blockshift',
             'blockshift_general',
             ['key' => 'preview_token_ttl', 'min' => 60, 'step' => 60]
+        );
+
+        add_settings_field(
+            'webhook_url',
+            __('Webhook URL', 'blockshift'),
+            [$this, 'renderTextField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'webhook_url', 'type' => 'url', 'placeholder' => 'https://frontend.example.com/api/revalidate']
+        );
+
+        add_settings_field(
+            'webhook_secret',
+            __('Webhook Secret', 'blockshift'),
+            [$this, 'renderTextField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'webhook_secret', 'type' => 'password', 'placeholder' => __('Shared secret for request signatures', 'blockshift')]
+        );
+
+        add_settings_field(
+            'webhook_timeout',
+            __('Webhook Timeout (seconds)', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'webhook_timeout', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
@@ -139,6 +167,14 @@ final class SettingsPage
             'blockshift',
             'blockshift_general'
         );
+
+        add_settings_field(
+            'webhook_events',
+            __('Webhook Events', 'blockshift'),
+            [$this, 'renderWebhookEventsField'],
+            'blockshift',
+            'blockshift_general'
+        );
     }
 
     /**
@@ -184,6 +220,11 @@ final class SettingsPage
         echo '<input type="hidden" name="action" value="blockshift_regenerate_preview_secret" />';
         submit_button(__('Regenerate Preview Secret', 'blockshift'), 'secondary', 'submit', false);
         echo '</form>';
+
+        echo '<hr />';
+        echo '<h2>' . esc_html__('Webhooks & Revalidation', 'blockshift') . '</h2>';
+        echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'blockshift') . '</p>';
+        echo '<p><code>X-Blockshift-Event</code> / <code>X-Blockshift-Signature</code></p>';
 
         echo '<hr />';
         echo '<h2>' . esc_html__('API Tokens', 'blockshift') . '</h2>';
@@ -300,6 +341,23 @@ final class SettingsPage
     }
 
     /**
+     * @param array{key: string, type?: string, placeholder?: string} $args
+     */
+    public function renderTextField(array $args): void
+    {
+        $value = (string) $this->settings->get($args['key'], '');
+
+        printf(
+            '<input type="%1$s" name="%2$s[%3$s]" value="%4$s" placeholder="%5$s" class="regular-text" spellcheck="false" autocomplete="off" />',
+            esc_attr((string) ($args['type'] ?? 'text')),
+            esc_attr(SettingsRepository::OPTION_NAME),
+            esc_attr($args['key']),
+            esc_attr($value),
+            esc_attr((string) ($args['placeholder'] ?? ''))
+        );
+    }
+
+    /**
      * @param array{key: string} $args
      */
     public function renderCheckboxField(array $args): void
@@ -344,6 +402,14 @@ final class SettingsPage
         $this->renderMultiSelectField(
             'protected_endpoints',
             $this->settings->availableProtectedEndpoints()
+        );
+    }
+
+    public function renderWebhookEventsField(): void
+    {
+        $this->renderMultiSelectField(
+            'webhook_events',
+            $this->settings->availableWebhookEvents()
         );
     }
 

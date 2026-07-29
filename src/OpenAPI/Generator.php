@@ -314,11 +314,11 @@ final class Generator
             ];
         }
 
-        return [
+        $document = [
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => '0.0.4',
+                'version' => '0.0.5',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
@@ -338,6 +338,12 @@ final class Generator
             'paths' => $paths,
             'components' => $components,
         ];
+
+        if ($this->settings->isEnabled('enable_webhooks')) {
+            $document['webhooks'] = $this->webhookDefinitions();
+        }
+
+        return $document;
     }
 
     /**
@@ -490,6 +496,101 @@ final class Generator
                 'title' => 'Blockshift Example',
                 'description' => 'SEO payload for a headless frontend.',
                 'image' => 'https://example.com/uploads/hero.jpg',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function webhookDefinitions(): array
+    {
+        return [
+            'contentPublished' => $this->webhookOperation(
+                'content_published',
+                [
+                    'type' => 'post',
+                    'id' => 88,
+                    'slug' => 'example-post',
+                    'status' => 'publish',
+                    'url' => '/blog/example-post',
+                ],
+                ['oldStatus' => 'draft', 'newStatus' => 'publish']
+            ),
+            'contentUpdated' => $this->webhookOperation(
+                'content_updated',
+                [
+                    'type' => 'page',
+                    'id' => 42,
+                    'slug' => 'about',
+                    'status' => 'draft',
+                    'url' => '/about',
+                ],
+                ['postId' => 42]
+            ),
+            'menuUpdated' => $this->webhookOperation(
+                'menu_updated',
+                [
+                    'type' => 'menu',
+                    'id' => 3,
+                ],
+                ['action' => 'updated']
+            ),
+            'settingsUpdated' => $this->webhookOperation(
+                'settings_updated',
+                [
+                    'type' => 'settings',
+                    'id' => 'blockshift_settings',
+                ],
+                ['changedKeys' => ['cache_ttl', 'webhook_url']]
+            ),
+            'seoUpdated' => $this->webhookOperation(
+                'seo_updated',
+                [
+                    'type' => 'post',
+                    'id' => 88,
+                    'slug' => 'example-post',
+                    'status' => 'publish',
+                    'url' => '/blog/example-post',
+                ],
+                ['metaKey' => '_yoast_wpseo_title', 'action' => 'updated']
+            ),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $resource
+     * @param array<string, mixed> $meta
+     * @return array<string, mixed>
+     */
+    private function webhookOperation(string $event, array $resource, array $meta): array
+    {
+        return [
+            'post' => [
+                'summary' => 'Receive Blockshift webhook events',
+                'requestBody' => [
+                    'required' => true,
+                    'content' => [
+                        'application/json' => [
+                            'schema' => ['$ref' => '#/components/schemas/WebhookPayload'],
+                            'example' => [
+                                'event' => $event,
+                                'occurredAt' => '2026-07-29T11:15:00+00:00',
+                                'site' => [
+                                    'url' => 'https://example.com/',
+                                    'name' => 'Blockshift Demo',
+                                ],
+                                'resource' => $resource,
+                                'meta' => $meta,
+                            ],
+                        ],
+                    ],
+                ],
+                'responses' => [
+                    '200' => [
+                        'description' => 'Webhook accepted by the consumer.',
+                    ],
+                ],
             ],
         ];
     }
