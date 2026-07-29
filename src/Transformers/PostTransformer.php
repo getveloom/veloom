@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Blockshift\Transformers;
+
+use WP_Post;
+
+final class PostTransformer
+{
+    public function __construct(
+        private readonly BlockTransformer $blockTransformer,
+        private readonly SEOTransformer $seoTransformer
+    ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function transform(WP_Post $post): array
+    {
+        return apply_filters(
+            'blockshift/transform_post',
+            [
+                'id' => (int) $post->ID,
+                'type' => (string) $post->post_type,
+                'slug' => (string) $post->post_name,
+                'status' => (string) $post->post_status,
+                'title' => html_entity_decode(get_the_title($post), ENT_QUOTES, 'UTF-8'),
+                'excerpt' => $this->excerpt($post),
+                'date' => get_post_datetime($post, 'date')?->format(DATE_ATOM),
+                'dateGmt' => get_post_datetime($post, 'gmt')?->format(DATE_ATOM),
+                'modified' => get_post_modified_time(DATE_ATOM, false, $post, true),
+                'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $post, true),
+                'url' => (string) get_permalink($post),
+                'featuredImage' => $this->featuredImage($post->ID),
+                'seo' => $this->seoTransformer->transform($post),
+                'content' => $this->blockTransformer->transformBlocks((string) $post->post_content),
+            ],
+            $post
+        );
+    }
+
+    private function excerpt(WP_Post $post): string
+    {
+        if ($post->post_excerpt !== '') {
+            return trim(wp_strip_all_tags($post->post_excerpt));
+        }
+
+        return trim(wp_trim_words(wp_strip_all_tags($post->post_content), 30, '...'));
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function featuredImage(int $postId): ?array
+    {
+        $thumbnailId = get_post_thumbnail_id($postId);
+
+        if (! $thumbnailId) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $thumbnailId,
+            'url' => (string) wp_get_attachment_image_url((int) $thumbnailId, 'full'),
+            'alt' => (string) get_post_meta((int) $thumbnailId, '_wp_attachment_image_alt', true),
+        ];
+    }
+}

@@ -1,0 +1,28 @@
+{
+    "name": "mayrhofer-dev/blockshift",
+    "description": "Developer-first headless WordPress plugin with structured REST APIs.",
+    "type": "wordpress-plugin",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Blockshift\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Blockshift\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

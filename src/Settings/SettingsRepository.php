@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Blockshift\Settings;
+
+final class SettingsRepository
+{
+    public const OPTION_NAME = 'blockshift_settings';
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function all(): array
+    {
+        $settings = get_option(self::OPTION_NAME, []);
+
+        return wp_parse_args(
+            is_array($settings) ? $settings : [],
+            $this->defaults()
+        );
+    }
+
+    public function get(string $key, mixed $default = null): mixed
+    {
+        $settings = $this->all();
+
+        return $settings[$key] ?? $default;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function sanitize(array $input): array
+    {
+        $current = $this->all();
+
+        return [
+            'enable_posts' => ! empty($input['enable_posts']) ? 1 : 0,
+            'enable_pages' => ! empty($input['enable_pages']) ? 1 : 0,
+            'enable_custom_post_types' => ! empty($input['enable_custom_post_types']) ? 1 : 0,
+            'enable_taxonomies' => ! empty($input['enable_taxonomies']) ? 1 : 0,
+            'enable_menus' => ! empty($input['enable_menus']) ? 1 : 0,
+            'enable_seo' => ! empty($input['enable_seo']) ? 1 : 0,
+            'enable_openapi' => ! empty($input['enable_openapi']) ? 1 : 0,
+            'enable_authentication' => ! empty($input['enable_authentication']) ? 1 : 0,
+            'cache_ttl' => max(60, (int) ($input['cache_ttl'] ?? $current['cache_ttl'] ?? 300)),
+            'exposed_post_types' => $this->sanitizeStringList($input['exposed_post_types'] ?? ['post', 'page']),
+            'exposed_taxonomies' => $this->sanitizeStringList($input['exposed_taxonomies'] ?? ['category', 'post_tag']),
+            'exposed_menu_locations' => $this->sanitizeStringList($input['exposed_menu_locations'] ?? []),
+            'protected_endpoints' => $this->sanitizeStringList($input['protected_endpoints'] ?? []),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function defaults(): array
+    {
+        return [
+            'enable_posts' => 1,
+            'enable_pages' => 1,
+            'enable_custom_post_types' => 1,
+            'enable_taxonomies' => 1,
+            'enable_menus' => 1,
+            'enable_seo' => 1,
+            'enable_openapi' => 1,
+            'enable_authentication' => 0,
+            'cache_ttl' => 300,
+            'exposed_post_types' => ['post'],
+            'exposed_taxonomies' => ['category', 'post_tag'],
+            'exposed_menu_locations' => [],
+            'protected_endpoints' => ['openapi'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function availablePostTypes(): array
+    {
+        $types = get_post_types(['public' => true], 'objects');
+        $choices = [];
+
+        foreach ($types as $postType) {
+            if (in_array($postType->name ?? '', ['attachment', 'page'], true)) {
+                continue;
+            }
+
+            $choices[$postType->name] = $postType->label ?? $postType->name;
+        }
+
+        return $choices;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function availableTaxonomies(): array
+    {
+        $taxonomies = get_taxonomies(['public' => true], 'objects');
+        $choices = [];
+
+        foreach ($taxonomies as $taxonomy) {
+            $choices[$taxonomy->name] = $taxonomy->label ?? $taxonomy->name;
+        }
+
+        return $choices;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function availableMenuLocations(): array
+    {
+        $locations = get_registered_nav_menus();
+        $choices = [];
+
+        foreach ($locations as $location => $label) {
+            $choices[$location] = $label;
+        }
+
+        return $choices;
+    }
+
+    /**
+     * @param mixed $value
+     */
+    public function isEnabled(string $key, mixed $value = null): bool
+    {
+        $setting = $value ?? $this->get($key);
+
+        return (bool) $setting;
+    }
+
+    /**
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    private function sanitizeStringList(mixed $value): array
+    {
+        $items = is_array($value) ? $value : [];
+
+        return array_values(
+            array_filter(
+                array_map(
+                    static fn (mixed $item): string => sanitize_key((string) $item),
+                    $items
+                )
+            )
+        );
+    }
+}
