@@ -25,65 +25,48 @@ final class Generator
         if ($this->settings->isEnabled('enable_posts')) {
             $paths['/posts'] = [
                 'get' => [
+                    'tags' => ['Posts'],
                     'summary' => 'List transformed posts',
                     'parameters' => [
-                        ['name' => 'page', 'in' => 'query', 'schema' => ['type' => 'integer', 'default' => 1]],
-                        ['name' => 'per_page', 'in' => 'query', 'schema' => ['type' => 'integer', 'default' => 10]],
-                        ['name' => 'slug', 'in' => 'query', 'schema' => ['type' => 'string']],
-                        ['name' => 'search', 'in' => 'query', 'schema' => ['type' => 'string']],
-                        ['name' => 'orderby', 'in' => 'query', 'schema' => ['type' => 'string']],
-                        ['name' => 'order', 'in' => 'query', 'schema' => ['type' => 'string']],
+                        $this->queryParameter('page', 'integer', 'Page number.', 1),
+                        $this->queryParameter('per_page', 'integer', 'Items per page.', 10),
+                        $this->queryParameter('slug', 'string', 'Filter by slug.'),
+                        $this->queryParameter('search', 'string', 'Free-text search query.'),
+                        $this->queryParameter('orderby', 'string', 'Sort field.', 'date'),
+                        $this->queryParameter('order', 'string', 'Sort direction.', 'DESC'),
                     ],
                     'responses' => [
-                        '200' => [
-                            'description' => 'Posts response',
-                            'content' => [
-                                'application/json' => [
-                                    'schema' => [
-                                        'type' => 'object',
-                                        'properties' => [
-                                            'items' => [
-                                                'type' => 'array',
-                                                'items' => ['$ref' => '#/components/schemas/ContentItem'],
-                                            ],
-                                            'pagination' => ['type' => 'object'],
-                                        ],
-                                    ],
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/ContentCollectionResponse',
+                            'Posts response',
+                            [
+                                'items' => [$this->contentExample('post')],
+                                'pagination' => [
+                                    'page' => 1,
+                                    'perPage' => 10,
+                                    'totalItems' => 1,
+                                    'totalPages' => 1,
                                 ],
-                            ],
-                        ],
+                            ]
+                        ),
                     ],
                 ],
             ];
 
             $paths['/posts/{id}'] = [
                 'get' => [
+                    'tags' => ['Posts'],
                     'summary' => 'Get transformed post',
                     'parameters' => [
-                        ['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']],
+                        $this->pathParameter('id', 'integer', 'Post ID.'),
                     ],
                     'responses' => [
-                        '200' => [
-                            'description' => 'Post response',
-                            'content' => [
-                                'application/json' => [
-                                    'schema' => [
-                                        'type' => 'object',
-                                        'properties' => [
-                                            'item' => ['$ref' => '#/components/schemas/ContentItem'],
-                                        ],
-                                    ],
-                                ],
-                            ],
-                        ],
-                        '404' => [
-                            'description' => 'Not found',
-                            'content' => [
-                                'application/json' => [
-                                    'schema' => ['$ref' => '#/components/schemas/Error'],
-                                ],
-                            ],
-                        ],
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/ContentSingleResponse',
+                            'Post response',
+                            ['item' => $this->contentExample('post')]
+                        ),
+                        '404' => $this->errorResponse('Post not found', 'post_not_found', 'The requested post does not exist.'),
                     ],
                 ],
             ];
@@ -92,25 +75,48 @@ final class Generator
         if ($this->settings->isEnabled('enable_pages')) {
             $paths['/pages'] = [
                 'get' => [
+                    'tags' => ['Pages'],
                     'summary' => 'List transformed pages',
+                    'parameters' => [
+                        $this->queryParameter('page', 'integer', 'Page number.', 1),
+                        $this->queryParameter('per_page', 'integer', 'Items per page.', 10),
+                        $this->queryParameter('slug', 'string', 'Filter by slug.'),
+                        $this->queryParameter('search', 'string', 'Free-text search query.'),
+                        $this->queryParameter('orderby', 'string', 'Sort field.', 'menu_order'),
+                        $this->queryParameter('order', 'string', 'Sort direction.', 'ASC'),
+                    ],
                     'responses' => [
-                        '200' => [
-                            'description' => 'Pages response',
-                        ],
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/ContentCollectionResponse',
+                            'Pages response',
+                            [
+                                'items' => [$this->contentExample('page')],
+                                'pagination' => [
+                                    'page' => 1,
+                                    'perPage' => 10,
+                                    'totalItems' => 1,
+                                    'totalPages' => 1,
+                                ],
+                            ]
+                        ),
                     ],
                 ],
             ];
 
             $paths['/pages/{id}'] = [
                 'get' => [
+                    'tags' => ['Pages'],
                     'summary' => 'Get transformed page',
                     'parameters' => [
-                        ['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']],
+                        $this->pathParameter('id', 'integer', 'Page ID.'),
                     ],
                     'responses' => [
-                        '200' => [
-                            'description' => 'Page response',
-                        ],
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/ContentSingleResponse',
+                            'Page response',
+                            ['item' => $this->contentExample('page')]
+                        ),
+                        '404' => $this->errorResponse('Page not found', 'page_not_found', 'The requested page does not exist.'),
                     ],
                 ],
             ];
@@ -119,33 +125,29 @@ final class Generator
         if ($this->settings->isEnabled('enable_menus')) {
             $paths['/menus'] = [
                 'get' => [
+                    'tags' => ['Menus'],
                     'summary' => 'List menu trees',
                     'responses' => [
-                        '200' => [
-                            'description' => 'Menus response',
-                            'content' => [
-                                'application/json' => [
-                                    'schema' => [
-                                        'type' => 'object',
-                                        'properties' => [
-                                            'items' => [
-                                                'type' => 'array',
-                                                'items' => [
-                                                    'type' => 'object',
-                                                    'properties' => [
-                                                        'location' => ['type' => 'string'],
-                                                        'items' => [
-                                                            'type' => 'array',
-                                                            'items' => ['$ref' => '#/components/schemas/MenuItem'],
-                                                        ],
-                                                    ],
-                                                ],
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/MenusResponse',
+                            'Menus response',
+                            [
+                                'items' => [
+                                    [
+                                        'location' => 'primary',
+                                        'items' => [
+                                            [
+                                                'id' => 10,
+                                                'title' => 'Home',
+                                                'url' => '/',
+                                                'target' => '',
+                                                'children' => [],
                                             ],
                                         ],
                                     ],
                                 ],
-                            ],
-                        ],
+                            ]
+                        ),
                     ],
                 ],
             ];
@@ -153,24 +155,19 @@ final class Generator
 
         $paths['/routes'] = [
             'get' => [
+                'tags' => ['Routes'],
                 'summary' => 'List frontend routes',
                 'responses' => [
-                    '200' => [
-                        'description' => 'Routes response',
-                        'content' => [
-                            'application/json' => [
-                                'schema' => [
-                                    'type' => 'object',
-                                    'properties' => [
-                                        'items' => [
-                                            'type' => 'array',
-                                            'items' => ['$ref' => '#/components/schemas/Route'],
-                                        ],
-                                    ],
-                                ],
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/RoutesResponse',
+                        'Routes response',
+                        [
+                            'items' => [
+                                ['path' => '/about', 'type' => 'page', 'id' => 42],
+                                ['path' => '/blog/example-post', 'type' => 'post', 'id' => 88],
                             ],
-                        ],
-                    ],
+                        ]
+                    ),
                 ],
             ],
         ];
@@ -178,19 +175,18 @@ final class Generator
         if ($this->settings->isEnabled('enable_seo')) {
             $paths['/seo/{id}'] = [
                 'get' => [
+                    'tags' => ['SEO'],
                     'summary' => 'Get SEO payload for a content item',
                     'parameters' => [
-                        ['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']],
+                        $this->pathParameter('id', 'integer', 'Content ID.'),
                     ],
                     'responses' => [
-                        '200' => [
-                            'description' => 'SEO response',
-                            'content' => [
-                                'application/json' => [
-                                    'schema' => ['$ref' => '#/components/schemas/Seo'],
-                                ],
-                            ],
-                        ],
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/Seo',
+                            'SEO response',
+                            $this->seoExample()
+                        ),
+                        '404' => $this->errorResponse('SEO record not found', 'seo_not_found', 'The requested SEO record does not exist.'),
                     ],
                 ],
             ];
@@ -198,10 +194,24 @@ final class Generator
 
         if ($this->settings->isEnabled('enable_openapi')) {
             $operation = [
+                'tags' => ['OpenAPI'],
                 'summary' => 'Get OpenAPI 3.1 document',
                 'responses' => [
                     '200' => [
                         'description' => 'OpenAPI document',
+                        'content' => [
+                            'application/json' => [
+                                'schema' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'openapi' => ['type' => 'string'],
+                                        'info' => ['type' => 'object'],
+                                        'paths' => ['type' => 'object'],
+                                        'components' => ['type' => 'object'],
+                                    ],
+                                ],
+                            ],
+                        ],
                     ],
                 ],
             ];
@@ -213,6 +223,8 @@ final class Generator
                 $operation['security'] = [
                     ['bearerAuth' => []],
                 ];
+                $operation['responses']['401'] = $this->errorResponse('Missing or invalid bearer token', 'missing_bearer_token', 'A valid bearer token is required.');
+                $operation['responses']['429'] = $this->errorResponse('Rate limit exceeded', 'rate_limit_exceeded', 'Rate limit exceeded for this token.');
             }
 
             $paths['/openapi.json'] = [
@@ -230,6 +242,7 @@ final class Generator
                     'type' => 'http',
                     'scheme' => 'bearer',
                     'bearerFormat' => 'Token',
+                    'description' => 'Admin-generated bearer token. Requests may be rate limited.',
                 ],
             ];
         }
@@ -246,8 +259,157 @@ final class Generator
                     'url' => rest_url('blockshift/v1'),
                 ],
             ],
+            'tags' => [
+                ['name' => 'Posts'],
+                ['name' => 'Pages'],
+                ['name' => 'Menus'],
+                ['name' => 'Routes'],
+                ['name' => 'SEO'],
+                ['name' => 'OpenAPI'],
+            ],
             'paths' => $paths,
             'components' => $components,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function queryParameter(string $name, string $type, string $description, string|int|null $default = null): array
+    {
+        $schema = ['type' => $type];
+
+        if ($default !== null) {
+            $schema['default'] = $default;
+        }
+
+        return [
+            'name' => $name,
+            'in' => 'query',
+            'description' => $description,
+            'schema' => $schema,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pathParameter(string $name, string $type, string $description): array
+    {
+        return [
+            'name' => $name,
+            'in' => 'path',
+            'required' => true,
+            'description' => $description,
+            'schema' => ['type' => $type],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $example
+     * @return array<string, mixed>
+     */
+    private function jsonResponse(string $schemaRef, string $description, array $example): array
+    {
+        return [
+            'description' => $description,
+            'content' => [
+                'application/json' => [
+                    'schema' => ['$ref' => $schemaRef],
+                    'example' => $example,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function errorResponse(string $description, string $code, string $message): array
+    {
+        return [
+            'description' => $description,
+            'content' => [
+                'application/json' => [
+                    'schema' => ['$ref' => '#/components/schemas/Error'],
+                    'example' => [
+                        'success' => false,
+                        'error' => [
+                            'code' => $code,
+                            'message' => $message,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function contentExample(string $type): array
+    {
+        return [
+            'id' => $type === 'page' ? 42 : 88,
+            'type' => $type,
+            'slug' => $type === 'page' ? 'about' : 'example-post',
+            'status' => 'publish',
+            'title' => $type === 'page' ? 'About' : 'Example Post',
+            'excerpt' => 'Short excerpt for frontend cards.',
+            'date' => '2026-07-29T11:00:00+00:00',
+            'dateGmt' => '2026-07-29T11:00:00+00:00',
+            'modified' => '2026-07-29T11:00:00+00:00',
+            'modifiedGmt' => '2026-07-29T11:00:00+00:00',
+            'url' => $type === 'page' ? '/about' : '/blog/example-post',
+            'featuredImage' => [
+                'id' => 13,
+                'url' => 'https://example.com/uploads/hero.jpg',
+                'alt' => 'Editorial hero image',
+            ],
+            'seo' => $this->seoExample(),
+            'content' => [
+                [
+                    'type' => 'heading',
+                    'component' => 'Heading',
+                    'props' => [
+                        'level' => 2,
+                        'content' => 'About Blockshift',
+                    ],
+                ],
+                [
+                    'type' => 'paragraph',
+                    'component' => 'Paragraph',
+                    'props' => [
+                        'content' => 'Structured content ready for components.',
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function seoExample(): array
+    {
+        return [
+            'title' => 'Blockshift Example',
+            'description' => 'SEO payload for a headless frontend.',
+            'canonical' => 'https://example.com/about',
+            'robots' => 'index,follow',
+            'openGraph' => [
+                'title' => 'Blockshift Example',
+                'description' => 'SEO payload for a headless frontend.',
+                'url' => 'https://example.com/about',
+                'image' => 'https://example.com/uploads/hero.jpg',
+                'type' => 'article',
+            ],
+            'twitter' => [
+                'card' => 'summary_large_image',
+                'title' => 'Blockshift Example',
+                'description' => 'SEO payload for a headless frontend.',
+                'image' => 'https://example.com/uploads/hero.jpg',
+            ],
         ];
     }
 }

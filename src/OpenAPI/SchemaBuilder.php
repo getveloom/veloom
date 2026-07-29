@@ -26,15 +26,53 @@ final class SchemaBuilder
                     ],
                 ],
                 'required' => ['success', 'error'],
+                'example' => [
+                    'success' => false,
+                    'error' => [
+                        'code' => 'post_not_found',
+                        'message' => 'The requested post does not exist.',
+                    ],
+                ],
             ],
-            'Block' => [
+            'Pagination' => [
                 'type' => 'object',
                 'properties' => [
-                    'type' => ['type' => 'string'],
-                    'component' => ['type' => 'string'],
-                    'props' => ['type' => 'object'],
+                    'page' => ['type' => 'integer', 'minimum' => 1],
+                    'perPage' => ['type' => 'integer', 'minimum' => 1],
+                    'totalItems' => ['type' => 'integer', 'minimum' => 0],
+                    'totalPages' => ['type' => 'integer', 'minimum' => 0],
                 ],
-                'required' => ['type', 'component', 'props'],
+                'required' => ['page', 'perPage', 'totalItems', 'totalPages'],
+            ],
+            'FeaturedImage' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'integer'],
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'alt' => ['type' => 'string'],
+                ],
+                'required' => ['id', 'url', 'alt'],
+            ],
+            'OpenGraph' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'url' => ['type' => 'string'],
+                    'image' => ['type' => 'string'],
+                    'type' => ['type' => 'string'],
+                ],
+                'required' => ['title', 'description', 'url', 'image', 'type'],
+            ],
+            'Twitter' => [
+                'type' => 'object',
+                'properties' => [
+                    'card' => ['type' => 'string'],
+                    'title' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'image' => ['type' => 'string'],
+                ],
+                'required' => ['card', 'title', 'description', 'image'],
             ],
             'Seo' => [
                 'type' => 'object',
@@ -43,10 +81,156 @@ final class SchemaBuilder
                     'description' => ['type' => 'string'],
                     'canonical' => ['type' => 'string'],
                     'robots' => ['type' => 'string'],
-                    'openGraph' => ['type' => 'object'],
-                    'twitter' => ['type' => 'object'],
+                    'openGraph' => ['$ref' => '#/components/schemas/OpenGraph'],
+                    'twitter' => ['$ref' => '#/components/schemas/Twitter'],
                 ],
                 'required' => ['title', 'description', 'canonical', 'robots', 'openGraph', 'twitter'],
+            ],
+            'ParagraphBlock' => $this->blockSchema(
+                'paragraph',
+                'Paragraph',
+                [
+                    'content' => ['type' => 'string'],
+                ]
+            ),
+            'HeadingBlock' => $this->blockSchema(
+                'heading',
+                'Heading',
+                [
+                    'level' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 6],
+                    'content' => ['type' => 'string'],
+                ]
+            ),
+            'ImageBlock' => $this->blockSchema(
+                'image',
+                'Image',
+                [
+                    'url' => ['type' => 'string'],
+                    'alt' => ['type' => 'string'],
+                    'caption' => ['type' => 'string'],
+                    'id' => ['type' => ['integer', 'null']],
+                ]
+            ),
+            'GalleryBlock' => $this->blockSchema(
+                'gallery',
+                'Gallery',
+                [
+                    'images' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'id' => ['type' => ['integer', 'null']],
+                                'url' => ['type' => 'string'],
+                                'alt' => ['type' => 'string'],
+                                'caption' => ['type' => 'string'],
+                            ],
+                        ],
+                    ],
+                ]
+            ),
+            'QuoteBlock' => $this->blockSchema(
+                'quote',
+                'Quote',
+                [
+                    'content' => ['type' => 'string'],
+                    'citation' => ['type' => 'string'],
+                ]
+            ),
+            'MediaTextBlock' => $this->blockSchema(
+                'media-text',
+                'MediaText',
+                [
+                    'mediaType' => ['type' => 'string'],
+                    'mediaUrl' => ['type' => 'string'],
+                    'mediaAlt' => ['type' => 'string'],
+                    'mediaId' => ['type' => ['integer', 'null']],
+                    'mediaPosition' => ['type' => 'string', 'enum' => ['left', 'right']],
+                    'children' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/Block'],
+                    ],
+                ]
+            ),
+            'TableBlock' => $this->blockSchema(
+                'table',
+                'Table',
+                [
+                    'head' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'array',
+                            'items' => ['type' => 'string'],
+                        ],
+                    ],
+                    'body' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'array',
+                            'items' => ['type' => 'string'],
+                        ],
+                    ],
+                    'foot' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'array',
+                            'items' => ['type' => 'string'],
+                        ],
+                    ],
+                ]
+            ),
+            'EmbedBlock' => $this->blockSchema(
+                'embed',
+                'Embed',
+                [
+                    'url' => ['type' => 'string'],
+                    'provider' => ['type' => 'string'],
+                ]
+            ),
+            'SpacerBlock' => $this->blockSchema(
+                'spacer',
+                'Spacer',
+                [
+                    'height' => ['type' => 'integer', 'minimum' => 0],
+                ]
+            ),
+            'UnknownBlock' => [
+                'type' => 'object',
+                'properties' => [
+                    'type' => ['type' => 'string'],
+                    'component' => ['type' => 'string', 'const' => 'UnknownBlock'],
+                    'props' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'name' => ['type' => 'string'],
+                            'attributes' => ['type' => 'object'],
+                            'html' => ['type' => 'string'],
+                            'children' => [
+                                'type' => 'array',
+                                'items' => ['$ref' => '#/components/schemas/Block'],
+                            ],
+                        ],
+                        'required' => ['name', 'attributes', 'html', 'children'],
+                    ],
+                ],
+                'required' => ['type', 'component', 'props'],
+            ],
+            'Block' => [
+                'oneOf' => [
+                    ['$ref' => '#/components/schemas/ParagraphBlock'],
+                    ['$ref' => '#/components/schemas/HeadingBlock'],
+                    ['$ref' => '#/components/schemas/ImageBlock'],
+                    ['$ref' => '#/components/schemas/GalleryBlock'],
+                    ['$ref' => '#/components/schemas/QuoteBlock'],
+                    ['$ref' => '#/components/schemas/MediaTextBlock'],
+                    ['$ref' => '#/components/schemas/TableBlock'],
+                    ['$ref' => '#/components/schemas/EmbedBlock'],
+                    ['$ref' => '#/components/schemas/SpacerBlock'],
+                    ['$ref' => '#/components/schemas/UnknownBlock'],
+                ],
+                'discriminator' => [
+                    'propertyName' => 'type',
+                ],
             ],
             'ContentItem' => [
                 'type' => 'object',
@@ -62,7 +246,12 @@ final class SchemaBuilder
                     'modified' => ['type' => ['string', 'null'], 'format' => 'date-time'],
                     'modifiedGmt' => ['type' => ['string', 'null'], 'format' => 'date-time'],
                     'url' => ['type' => 'string'],
-                    'featuredImage' => ['type' => ['object', 'null']],
+                    'featuredImage' => [
+                        'oneOf' => [
+                            ['$ref' => '#/components/schemas/FeaturedImage'],
+                            ['type' => 'null'],
+                        ],
+                    ],
                     'seo' => [
                         'oneOf' => [
                             ['$ref' => '#/components/schemas/Seo'],
@@ -74,7 +263,25 @@ final class SchemaBuilder
                         'items' => ['$ref' => '#/components/schemas/Block'],
                     ],
                 ],
-                'required' => ['id', 'type', 'slug', 'status', 'title', 'excerpt', 'url', 'content'],
+                'required' => ['id', 'type', 'slug', 'status', 'title', 'excerpt', 'url', 'featuredImage', 'seo', 'content'],
+            ],
+            'ContentCollectionResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/ContentItem'],
+                    ],
+                    'pagination' => ['$ref' => '#/components/schemas/Pagination'],
+                ],
+                'required' => ['items', 'pagination'],
+            ],
+            'ContentSingleResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'item' => ['$ref' => '#/components/schemas/ContentItem'],
+                ],
+                'required' => ['item'],
             ],
             'MenuItem' => [
                 'type' => 'object',
@@ -90,6 +297,27 @@ final class SchemaBuilder
                 ],
                 'required' => ['id', 'title', 'url', 'target', 'children'],
             ],
+            'MenuLocation' => [
+                'type' => 'object',
+                'properties' => [
+                    'location' => ['type' => 'string'],
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/MenuItem'],
+                    ],
+                ],
+                'required' => ['location', 'items'],
+            ],
+            'MenusResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/MenuLocation'],
+                    ],
+                ],
+                'required' => ['items'],
+            ],
             'Route' => [
                 'type' => 'object',
                 'properties' => [
@@ -99,6 +327,37 @@ final class SchemaBuilder
                 ],
                 'required' => ['path', 'type', 'id'],
             ],
+            'RoutesResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/Route'],
+                    ],
+                ],
+                'required' => ['items'],
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $props
+     * @return array<string, mixed>
+     */
+    private function blockSchema(string $type, string $component, array $props): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'type' => ['type' => 'string', 'const' => $type],
+                'component' => ['type' => 'string', 'const' => $component],
+                'props' => [
+                    'type' => 'object',
+                    'properties' => $props,
+                    'required' => array_keys($props),
+                ],
+            ],
+            'required' => ['type', 'component', 'props'],
         ];
     }
 }

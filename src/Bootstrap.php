@@ -52,7 +52,14 @@ final class Bootstrap
         add_action('rest_api_init', [$routes, 'register']);
         add_action('save_post', [$this, 'flushContentCache']);
         add_action('deleted_post', [$this, 'flushContentCache']);
+        add_action('trashed_post', [$this, 'flushContentCache']);
+        add_action('untrashed_post', [$this, 'flushContentCache']);
+        add_action('clean_post_cache', [$this, 'flushContentCache']);
+        add_action('created_term', [$this, 'flushContentCache']);
+        add_action('edited_terms', [$this, 'flushContentCache']);
+        add_action('delete_term', [$this, 'flushContentCache']);
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
+        add_action('wp_delete_nav_menu', [$this, 'flushMenuCache']);
         add_action('switch_theme', [$this, 'flushAllCache']);
         add_action('update_option_blockshift_settings', [$this, 'flushAllCache']);
     }
