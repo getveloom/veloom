@@ -53,6 +53,7 @@ final class SettingsPage
             'enable_taxonomies' => __('Enable Taxonomies', 'blockshift'),
             'enable_menus' => __('Enable Menus', 'blockshift'),
             'enable_seo' => __('Enable SEO', 'blockshift'),
+            'enable_acf' => __('Enable ACF Integration', 'blockshift'),
             'enable_openapi' => __('Enable OpenAPI', 'blockshift'),
             'enable_authentication' => __('Enable Authentication', 'blockshift'),
         ];

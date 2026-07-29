@@ -14,6 +14,9 @@ use Blockshift\API\Middleware\BearerTokenAuthenticator;
 use Blockshift\API\Routes;
 use Blockshift\Auth\TokenManager;
 use Blockshift\Cache\CacheManager;
+use Blockshift\Fields\AcfFieldProvider;
+use Blockshift\Fields\FieldProviderRegistry;
+use Blockshift\Fields\FieldValueNormalizer;
 use Blockshift\OpenAPI\Generator;
 use Blockshift\OpenAPI\SchemaBuilder;
 use Blockshift\Settings\SettingsPage;
@@ -100,6 +103,22 @@ final class Bootstrap
         $this->container->singleton(CacheManager::class, static fn (): CacheManager => new CacheManager());
         $this->container->singleton(TokenManager::class, static fn (): TokenManager => new TokenManager());
         $this->container->singleton(BlockTransformer::class, static fn (): BlockTransformer => new BlockTransformer());
+        $this->container->singleton(FieldValueNormalizer::class, static fn (): FieldValueNormalizer => new FieldValueNormalizer());
+        $this->container->singleton(
+            AcfFieldProvider::class,
+            fn (Container $container): AcfFieldProvider => new AcfFieldProvider(
+                $container->get(SettingsRepository::class),
+                $container->get(FieldValueNormalizer::class)
+            )
+        );
+        $this->container->singleton(
+            FieldProviderRegistry::class,
+            fn (Container $container): FieldProviderRegistry => new FieldProviderRegistry(
+                [
+                    $container->get(AcfFieldProvider::class),
+                ]
+            )
+        );
         $this->container->singleton(
             SEOTransformer::class,
             fn (Container $container): SEOTransformer => new SEOTransformer($container->get(SettingsRepository::class))
@@ -109,14 +128,16 @@ final class Bootstrap
             PostTransformer::class,
             fn (Container $container): PostTransformer => new PostTransformer(
                 $container->get(BlockTransformer::class),
-                $container->get(SEOTransformer::class)
+                $container->get(SEOTransformer::class),
+                $container->get(FieldProviderRegistry::class)
             )
         );
         $this->container->singleton(
             PageTransformer::class,
             fn (Container $container): PageTransformer => new PageTransformer(
                 $container->get(BlockTransformer::class),
-                $container->get(SEOTransformer::class)
+                $container->get(SEOTransformer::class),
+                $container->get(FieldProviderRegistry::class)
             )
         );
         $this->container->singleton(
