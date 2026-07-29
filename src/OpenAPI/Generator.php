@@ -367,6 +367,19 @@ final class Generator
                 'alt' => 'Editorial hero image',
             ],
             'seo' => $this->seoExample(),
+            'customFields' => [
+                'acf' => [
+                    'hero_title' => 'Build premium headless websites',
+                    'hero_subtitle' => 'Structured ACF data for frontend components.',
+                    'featured_project' => [
+                        'id' => 120,
+                        'type' => 'post',
+                        'slug' => 'studio-launch',
+                        'title' => 'Studio Launch',
+                        'url' => '/blog/studio-launch',
+                    ],
+                ],
+            ],
             'content' => [
                 [
                     'type' => 'heading',
