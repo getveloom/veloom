@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Blockshift\API\Controllers;
+
+use WP_Post;
+use WP_REST_Request;
+
+final class RoutesController extends BaseController
+{
+    protected $namespace = 'blockshift/v1';
+
+    protected $rest_base = 'routes';
+
+    public function register_routes(): void
+    {
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base,
+            [
+                [
+                    'methods' => 'GET',
+                    'callback' => [$this, 'get_items'],
+                    'permission_callback' => '__return_true',
+                ],
+            ]
+        );
+    }
+
+    public function get_items(WP_REST_Request $request)
+    {
+        $payload = $this->cache->remember(
+            'routes',
+            $this->requestParams($request),
+            $this->ttl(),
+            function (): array {
+                $routes = [];
+                $postTypes = [];
+
+                if ($this->settings->isEnabled('enable_pages')) {
+                    $postTypes[] = 'page';
+                }
+
+                if ($this->settings->isEnabled('enable_posts')) {
+                    $postTypes[] = 'post';
+                }
+
+                if ($this->settings->isEnabled('enable_custom_post_types')) {
+                    $selectedTypes = $this->settings->get('exposed_post_types', ['post']);
+                    $selectedTypes = is_array($selectedTypes) ? $selectedTypes : ['post'];
+
+                    foreach ($selectedTypes as $selectedType) {
+                        if (in_array($selectedType, ['post', 'page'], true)) {
+                            continue;
+                        }
+
+                        $postTypes[] = $selectedType;
+                    }
+                }
+
+                foreach (array_values(array_unique($postTypes)) as $postType) {
+                    $query = new \WP_Query(
+                        [
+                            'post_type' => $postType,
+                            'post_status' => 'publish',
+                            'posts_per_page' => -1,
+                            'fields' => 'all',
+                            'no_found_rows' => true,
+                        ]
+                    );
+
+                    foreach ($query->posts as $post) {
+                        if (! $post instanceof WP_Post) {
+                            continue;
+                        }
+
+                        $routes[] = [
+                            'path' => $this->normalizePath((string) get_permalink($post)),
+                            'type' => (string) $post->post_type,
+                            'id' => (int) $post->ID,
+                        ];
+                    }
+                }
+
+                return [
+                    'items' => array_values($routes),
+                ];
+            }
+        );
+
+        return $this->respond($payload);
+    }
+
+    private function normalizePath(string $url): string
+    {
+        $path = function_exists('wp_make_link_relative') ? wp_make_link_relative($url) : $url;
+
+        return $path !== '' ? $path : '/';
+    }
+}
