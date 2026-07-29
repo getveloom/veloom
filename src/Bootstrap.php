@@ -12,6 +12,7 @@ use Blockshift\API\Controllers\PreviewTokensController;
 use Blockshift\API\Controllers\PostsController;
 use Blockshift\API\Controllers\RoutesController;
 use Blockshift\API\Controllers\SeoController;
+use Blockshift\API\Controllers\TypeScriptSdkController;
 use Blockshift\API\Middleware\BearerTokenAuthenticator;
 use Blockshift\API\Routes;
 use Blockshift\Auth\TokenManager;
@@ -23,6 +24,7 @@ use Blockshift\OpenAPI\Generator;
 use Blockshift\OpenAPI\SchemaBuilder;
 use Blockshift\Preview\PreviewManager;
 use Blockshift\Preview\PreviewTokenCodec;
+use Blockshift\SDK\TypeScriptSdkGenerator;
 use Blockshift\Settings\SettingsPage;
 use Blockshift\Settings\SettingsRepository;
 use Blockshift\Support\Container;
@@ -207,6 +209,10 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            TypeScriptSdkGenerator::class,
+            static fn (): TypeScriptSdkGenerator => new TypeScriptSdkGenerator()
+        );
+        $this->container->singleton(
             BearerTokenAuthenticator::class,
             fn (Container $container): BearerTokenAuthenticator => new BearerTokenAuthenticator(
                 $container->get(TokenManager::class),
@@ -287,6 +293,15 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            TypeScriptSdkController::class,
+            fn (Container $container): TypeScriptSdkController => new TypeScriptSdkController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(Generator::class),
+                $container->get(TypeScriptSdkGenerator::class)
+            )
+        );
+        $this->container->singleton(
             Routes::class,
             fn (Container $container): Routes => new Routes(
                 [
@@ -298,6 +313,7 @@ final class Bootstrap
                     $container->get(RoutesController::class),
                     $container->get(SeoController::class),
                     $container->get(OpenApiController::class),
+                    $container->get(TypeScriptSdkController::class),
                 ],
                 $container->get(BearerTokenAuthenticator::class)
             )

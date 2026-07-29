@@ -52,6 +52,7 @@ now includes:
 - signed preview token minting and draft preview endpoints for frontend preview flows
 - signed outbound webhooks for content, menu, settings, and SEO revalidation events
 - richer OpenAPI schemas and response examples
+- generated TypeScript SDK export based on the live OpenAPI document
 - configurable token-based rate limiting
 - stronger cache invalidation hooks for content and menu changes
 
@@ -87,6 +88,22 @@ add_filter(
 Each mapping receives a context payload with the original block name,
 attributes, raw HTML, and already transformed child blocks so custom frontend
 components can stay aligned with Blockshift's native block output.
+
+## TypeScript SDK Generation
+
+Blockshift can now generate a typed TypeScript SDK directly from its own API
+document:
+
+```text
+/wp-json/blockshift/v1/sdk/typescript
+```
+
+The generated file includes:
+
+- TypeScript interfaces for Blockshift response schemas
+- parameter interfaces for endpoint inputs
+- a lightweight fetch-based `BlockshiftClient`
+- typed JSON and text endpoint support, including bearer token headers
 
 ## License
 
