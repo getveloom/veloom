@@ -122,6 +122,73 @@ final class Generator
             ];
         }
 
+        if ($this->settings->isEnabled('enable_preview')) {
+            $paths['/preview/{id}'] = [
+                'get' => [
+                    'tags' => ['Preview'],
+                    'summary' => 'Get transformed draft or unpublished content preview',
+                    'parameters' => [
+                        $this->pathParameter('id', 'integer', 'Content ID.'),
+                        $this->queryParameter('token', 'string', 'Signed preview token.'),
+                    ],
+                    'responses' => [
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/PreviewResponse',
+                            'Preview response',
+                            [
+                                'item' => array_merge(
+                                    $this->contentExample('page'),
+                                    ['status' => 'draft']
+                                ),
+                                'preview' => [
+                                    'tokenValid' => true,
+                                    'expires' => '2026-07-29T11:15:00+00:00',
+                                ],
+                            ]
+                        ),
+                        '401' => $this->errorResponse('Invalid preview token', 'invalid_preview_token', 'The preview token is invalid or has expired.'),
+                        '404' => $this->errorResponse('Preview item not found', 'preview_not_found', 'The requested preview item does not exist.'),
+                    ],
+                ],
+            ];
+
+            $previewTokenOperation = [
+                'tags' => ['Preview'],
+                'summary' => 'Mint a short-lived preview token for a content item',
+                'parameters' => [
+                    $this->pathParameter('id', 'integer', 'Content ID.'),
+                ],
+                'responses' => [
+                    '201' => $this->jsonResponse(
+                        '#/components/schemas/PreviewTokenResponse',
+                        'Preview token response',
+                        [
+                            'token' => 'signed.preview.token',
+                            'expiresAt' => '2026-07-29T11:15:00+00:00',
+                            'endpoint' => rest_url('blockshift/v1/preview/42'),
+                        ]
+                    ),
+                    '403' => $this->errorResponse('Authentication required', 'preview_token_auth_required', 'Authentication must be enabled to mint preview tokens.'),
+                    '404' => $this->errorResponse('Preview item not found', 'preview_not_found', 'The requested preview item does not exist.'),
+                ],
+            ];
+
+            $protected = $this->settings->get('protected_endpoints', []);
+            $protected = is_array($protected) ? $protected : [];
+
+            if ($this->settings->isEnabled('enable_authentication') && in_array('preview_tokens', $protected, true)) {
+                $previewTokenOperation['security'] = [
+                    ['bearerAuth' => []],
+                ];
+                $previewTokenOperation['responses']['401'] = $this->errorResponse('Missing or invalid bearer token', 'missing_bearer_token', 'A valid bearer token is required.');
+                $previewTokenOperation['responses']['429'] = $this->errorResponse('Rate limit exceeded', 'rate_limit_exceeded', 'Rate limit exceeded for this token.');
+            }
+
+            $paths['/preview-tokens/{id}'] = [
+                'post' => $previewTokenOperation,
+            ];
+        }
+
         if ($this->settings->isEnabled('enable_menus')) {
             $paths['/menus'] = [
                 'get' => [
@@ -251,7 +318,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => '0.0.3',
+                'version' => '0.0.4',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
@@ -262,6 +329,7 @@ final class Generator
             'tags' => [
                 ['name' => 'Posts'],
                 ['name' => 'Pages'],
+                ['name' => 'Preview'],
                 ['name' => 'Menus'],
                 ['name' => 'Routes'],
                 ['name' => 'SEO'],

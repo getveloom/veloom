@@ -300,6 +300,36 @@ final class SchemaBuilder
                 ],
                 'required' => ['item'],
             ],
+            'PreviewInfo' => [
+                'type' => 'object',
+                'properties' => [
+                    'tokenValid' => ['type' => 'boolean'],
+                    'expires' => [
+                        'oneOf' => [
+                            ['type' => 'string', 'format' => 'date-time'],
+                            ['type' => 'null'],
+                        ],
+                    ],
+                ],
+                'required' => ['tokenValid', 'expires'],
+            ],
+            'PreviewResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'item' => ['$ref' => '#/components/schemas/ContentItem'],
+                    'preview' => ['$ref' => '#/components/schemas/PreviewInfo'],
+                ],
+                'required' => ['item', 'preview'],
+            ],
+            'PreviewTokenResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'token' => ['type' => 'string'],
+                    'expiresAt' => ['type' => 'string', 'format' => 'date-time'],
+                    'endpoint' => ['type' => 'string', 'format' => 'uri'],
+                ],
+                'required' => ['token', 'expiresAt', 'endpoint'],
+            ],
             'MenuItem' => [
                 'type' => 'object',
                 'properties' => [
