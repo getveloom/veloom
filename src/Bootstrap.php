@@ -27,6 +27,7 @@ use Blockshift\Settings\SettingsPage;
 use Blockshift\Settings\SettingsRepository;
 use Blockshift\Support\Container;
 use Blockshift\Transformers\BlockTransformer;
+use Blockshift\Transformers\CustomBlockMappingRegistry;
 use Blockshift\Transformers\MenuTransformer;
 use Blockshift\Transformers\PageTransformer;
 use Blockshift\Transformers\PostTransformer;
@@ -135,7 +136,28 @@ final class Bootstrap
                 $container->get(PreviewTokenCodec::class)
             )
         );
-        $this->container->singleton(BlockTransformer::class, static fn (): BlockTransformer => new BlockTransformer());
+        $this->container->singleton(
+            CustomBlockMappingRegistry::class,
+            static function (): CustomBlockMappingRegistry {
+                $registry = new CustomBlockMappingRegistry();
+
+                if (function_exists('apply_filters')) {
+                    $mappings = apply_filters('blockshift/custom_block_mappings', []);
+
+                    if (is_array($mappings)) {
+                        $registry->registerMany($mappings);
+                    }
+                }
+
+                return $registry;
+            }
+        );
+        $this->container->singleton(
+            BlockTransformer::class,
+            fn (Container $container): BlockTransformer => new BlockTransformer(
+                $container->get(CustomBlockMappingRegistry::class)
+            )
+        );
         $this->container->singleton(FieldValueNormalizer::class, static fn (): FieldValueNormalizer => new FieldValueNormalizer());
         $this->container->singleton(
             AcfFieldProvider::class,
