@@ -86,7 +86,8 @@ final class RoutesController extends BaseController
                 return [
                     'items' => array_values($routes),
                 ];
-            }
+            },
+            ['routes:collection']
         );
 
         return $this->respond($payload);
