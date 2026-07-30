@@ -157,6 +157,78 @@ final class SettingsPage
         );
 
         add_settings_field(
+            'enable_cdn_purge',
+            __('Enable Edge CDN Purge Integration', 'blockshift'),
+            [$this, 'renderCheckboxField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'enable_cdn_purge']
+        );
+
+        add_settings_field(
+            'enable_cdn_headers',
+            __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'blockshift'),
+            [$this, 'renderCheckboxField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'enable_cdn_headers']
+        );
+
+        add_settings_field(
+            'cdn_provider',
+            __('CDN Provider', 'blockshift'),
+            [$this, 'renderSelectField'],
+            'blockshift',
+            'blockshift_general',
+            [
+                'key' => 'cdn_provider',
+                'options' => [
+                    'none' => __('None', 'blockshift'),
+                    'cloudflare' => __('Cloudflare', 'blockshift'),
+                    'fastly' => __('Fastly', 'blockshift'),
+                    'bunny' => __('Bunny.net', 'blockshift'),
+                    'vercel' => __('Vercel Edge Cache', 'blockshift'),
+                ],
+            ]
+        );
+
+        add_settings_field(
+            'cdn_api_key',
+            __('CDN API Key / Token', 'blockshift'),
+            [$this, 'renderTextField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cdn_api_key', 'type' => 'password']
+        );
+
+        add_settings_field(
+            'cdn_zone_id',
+            __('CDN Zone ID (Cloudflare)', 'blockshift'),
+            [$this, 'renderTextField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cdn_zone_id']
+        );
+
+        add_settings_field(
+            'cdn_service_id',
+            __('CDN Service ID (Fastly)', 'blockshift'),
+            [$this, 'renderTextField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cdn_service_id']
+        );
+
+        add_settings_field(
+            'cdn_custom_purge_url',
+            __('CDN Custom Purge / Revalidate URL', 'blockshift'),
+            [$this, 'renderTextField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cdn_custom_purge_url', 'type' => 'url', 'placeholder' => 'https://frontend.example.com/api/revalidate']
+        );
+
+        add_settings_field(
             'preview_token_ttl',
             __('Preview Token TTL (seconds)', 'blockshift'),
             [$this, 'renderNumberField'],

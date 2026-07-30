@@ -1,14 +1,14 @@
 # Blockshift Roadmap
 
-Blockshift is a production-hardened headless WordPress plugin engineered for modern frontend stacks. Having evolved from initial MVP architecture through extensive performance hardening, provider registries, developer tooling, and enterprise features, Blockshift has reached **`v0.5.0`**.
+Blockshift is a production-hardened headless WordPress plugin engineered for modern frontend stacks. Having evolved from initial MVP architecture through extensive performance hardening, provider registries, developer tooling, and enterprise features, Blockshift has reached **`v0.5.1`**.
 
-This document outlines the delivered milestones that compose the current release and defines the future product roadmap for `v0.5.1` and beyond.
+This document outlines the delivered milestones that compose the current release and defines the future product roadmap for `v0.5.2` and beyond.
 
 ---
 
 ## Current State
 
-- **Current Version**: `0.5.0`
+- **Current Version**: `0.5.1`
 - **Status**: Production Ready & Fully Featured
 
 ### Shipped Capability Overview
@@ -22,7 +22,9 @@ This document outlines the delivered milestones that compose the current release
 - **Content History & Revisions**: Revision snapshots exposed through `/posts/{id}/revisions` and `/pages/{id}/revisions`.
 - **Async Outbound Webhooks**: Dispatcher using Action Scheduler with exponential backoff retries and admin delivery log.
 - **Signed Draft Previews**: Secure preview token minting and preview validation for external frontend apps.
-- **Enterprise Caching & Production Performance**:
+- **Edge CDN Integration & Enterprise Caching**:
+  - Automated edge cache purging for Cloudflare, Fastly, Bunny.net, and Vercel Edge Cache.
+  - Header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation for CDN-level invalidation.
   - Native Redis and Memcached backend adapters with atomic tag eviction.
   - Object cache fallback decorator with L1 request caching for high-concurrency enterprise hosts.
   - Conditional HTTP caching with `ETag`, `Last-Modified`, and `304 Not Modified` responses.
@@ -47,6 +49,7 @@ This document outlines the delivered milestones that compose the current release
 | **Phase 3** (`v0.3.1` – `v0.3.2`) | Invalidation & Batching | Tag-based granular cache eviction (`CacheManager`), target invalidation hooks, batch API endpoint (`POST /batch`). | **Shipped** |
 | **Phase 4** (`v0.4.0` – `v0.4.1`) | Platform & DX Polish | Multilingual integrations (WPML/Polylang), revisions API, WP-CLI command suite (`wp blockshift`), XML/JSON sitemaps, admin health metrics, optional GraphQL layer (`/graphql`). | **Shipped** |
 | **Phase 5** (`v0.5.0`) | Enterprise Caching | Native Redis & Memcached cache backend adapters with atomic tag eviction, high-concurrency object cache fallback optimization. | **Shipped** |
+| **Phase 6** (`v0.5.1`) | Edge CDN Integration | Automated edge cache purging for Cloudflare, Fastly, Bunny.net, Vercel Edge Cache; surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation. | **Shipped** |
 
 ---
 
@@ -80,28 +83,24 @@ This document outlines the delivered milestones that compose the current release
 - **Atomic Tag Eviction**: High-concurrency O(1) tag invalidation via Redis Sets and Memcached versioned tag counters.
 - **Object Cache Fallback & L1 Cache**: Implemented `FallbackCacheAdapter` to optimize cache resilience and prevent cache stampedes under high concurrency.
 
+### Phase 6: Edge CDN Purge Integration (`v0.5.1`)
+- **Automated Edge CDN Cache Purging**: Automated cache purging for Cloudflare, Fastly, Bunny.net, and Vercel Edge Cache triggered automatically on content invalidations.
+- **Surrogate Key Header Propagation**: Header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation on all REST responses for edge-level cache management.
+
 ---
 
-## Future Horizons (`v0.5.1`+)
+## Future Horizons (`v0.5.2`+)
 
-With Phase 5 completed, future development will expand Blockshift's edge deployment integrations and event customization:
+With Phase 6 completed, future development will expand Blockshift's webhook event customization and field provider adapters:
 
-### 1. Edge CDN Purge Integration (`v0.5.1`)
-- Native Redis and Memcached cache backend adapters with atomic tag eviction.
-- Object cache fallback optimization for high-concurrency enterprise hosts.
-
-### 2. Edge CDN Purge Integration (`v0.5.1`)
-- Automated edge cache purging for Cloudflare, Fastly, Bunny.net, and Vercel Edge Cache.
-- Header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation for CDN-level cache invalidation.
-
-### 3. Webhook Customization & Event Filtering (`v0.5.2`)
+### 1. Webhook Customization & Event Filtering (`v0.5.2`)
 - User-configurable webhook payload filtering and custom trigger event registration.
 - HMAC signature secret rotation per webhook endpoint.
 
-### 4. Additional Field Provider Adapters (`v0.5.3`)
+### 2. Additional Field Provider Adapters (`v0.5.3`)
 - Native field normalization adapters for Pods and Fieldmanager plugins.
 
-### 5. Real-Time Editing & WebSockets (`v0.6.0`)
+### 3. Real-Time Editing & WebSockets (`v0.6.0`)
 - WebSocket or Server-Sent Events (SSE) adapter for real-time draft updates and live editing synchronizer with frontend preview environments.
 
 ---

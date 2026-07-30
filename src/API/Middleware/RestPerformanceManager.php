@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Blockshift\API\Middleware;
 
+use Blockshift\CDN\CdnHeaderMiddleware;
 use Blockshift\Helpers\ApiResponse;
 use Blockshift\Settings\SettingsRepository;
 use WP_REST_Request;
@@ -13,11 +14,15 @@ final class RestPerformanceManager
 {
     private const RATE_LIMIT_ATTRIBUTE = 'blockshift_rate_limit_headers';
 
+    private readonly CdnHeaderMiddleware $cdnHeaderMiddleware;
+
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly RateLimiter $rateLimiter,
-        private readonly CorsPolicy $corsPolicy
+        private readonly CorsPolicy $corsPolicy,
+        ?CdnHeaderMiddleware $cdnHeaderMiddleware = null
     ) {
+        $this->cdnHeaderMiddleware = $cdnHeaderMiddleware ?? new CdnHeaderMiddleware($settings);
     }
 
     public function maybeInterceptRequest(mixed $result, mixed $server, WP_REST_Request $request): mixed
@@ -68,6 +73,7 @@ final class RestPerformanceManager
 
         $this->corsPolicy->apply($response, $request);
         $this->applyRateLimitHeaders($response, $request);
+        $this->cdnHeaderMiddleware->apply($response, $request);
         $this->applyConditionalCaching($response, $request);
 
         return $response;
