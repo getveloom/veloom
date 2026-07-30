@@ -445,6 +445,8 @@ TS;
             ['get', '/posts/{id}'] => 'getPost',
             ['get', '/pages'] => 'listPages',
             ['get', '/pages/{id}'] => 'getPage',
+            ['get', '/users'] => 'listUsers',
+            ['get', '/users/{id}'] => 'getUser',
             ['get', '/preview/{id}'] => 'getPreview',
             ['post', '/preview-tokens/{id}'] => 'createPreviewToken',
             ['get', '/menus'] => 'listMenus',
