@@ -24,7 +24,7 @@
 
 **Blockshift** bridges the gap between WordPress content management and modern frontend architectures (Next.js, Nuxt, Astro, Remix, SvelteKit, mobile apps). Instead of raw HTML strings or bloated REST payloads, Blockshift transforms Gutenberg blocks into clean, typed, component-ready JSON structures designed for direct mapping to frontend UI components.
 
-Blockshift `v0.5.1` is a complete, production-hardened headless platform featuring automated edge CDN purging (Cloudflare, Fastly, Bunny.net, Vercel Edge Cache), header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation, native enterprise caching adapters (Redis, Memcached, Object Cache fallback), conditional HTTP caching, granular tag-based invalidation, dual rate-limiting, custom block registries, provider-based SEO/fields/multilingual adapters, signed draft previews, an optional GraphQL layer, async webhooks, XML/JSON sitemaps, admin health metrics, and automatic TypeScript SDK generation.
+Blockshift `v0.5.2` is a complete, production-hardened headless platform featuring user-configurable webhook payload filtering, custom trigger event registration, zero-downtime HMAC secret rotation, automated edge CDN purging (Cloudflare, Fastly, Bunny.net, Vercel Edge Cache), header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation, native enterprise caching adapters (Redis, Memcached, Object Cache fallback), conditional HTTP caching, granular tag-based invalidation, dual rate-limiting, custom block registries, provider-based SEO/fields/multilingual adapters, signed draft previews, an optional GraphQL layer, async webhooks, XML/JSON sitemaps, admin health metrics, and automatic TypeScript SDK generation.
 
 ---
 
@@ -39,6 +39,11 @@ Blockshift `v0.5.1` is a complete, production-hardened headless platform featuri
 - **SEO Provider Registry**: Plugin-agnostic SEO engine supporting **Yoast SEO**, **Rank Math**, **All-in-One SEO (AIOSEO)**, and **SEOPress**. Exposes normalized meta tags, OpenGraph, Twitter cards, canonical URLs, and schema metadata under `seo`.
 - **Custom Field Providers**: Integrated payload normalization for **ACF (Advanced Custom Fields)**, **Meta Box**, **CMB2**, and **Carbon Fields**.
 - **Multilingual Provider Registry**: First-class multilingual support for **WPML** and **Polylang**. Exposes language switcher options, active locale, translated post IDs, locale-aware routing, and `hreflang` sitemap alternates.
+
+### 🔔 Custom Webhooks & Event Filtering
+- **Custom Trigger Event Registration**: Register custom webhook trigger events dynamically via `WebhookEventRegistry` or `blockshift/webhook_events` filter hook.
+- **Payload Exclusion & Filtering**: Omit specific root keys (e.g. `site`, `meta`) or shape payload objects via `blockshift/webhook_payload` and `blockshift/webhook_payload_{event}` filters.
+- **HMAC Secret Rotation**: Support for primary and transition secrets (`X-Blockshift-Signature` and `X-Blockshift-Signature-Previous`) enabling zero-downtime HMAC secret rotation.
 
 ### 🚀 Edge CDN & Enterprise Caching
 - **Automated Edge CDN Cache Purging**: Automated cache purging for **Cloudflare**, **Fastly**, **Bunny.net**, and **Vercel Edge Cache** whenever content is updated or flushed.

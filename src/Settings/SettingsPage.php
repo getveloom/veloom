@@ -870,7 +870,14 @@ final class SettingsPage
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['secret'] ?? '')),
-            esc_attr__('Per-endpoint secret (optional)', 'blockshift')
+            esc_attr__('Per-endpoint primary secret', 'blockshift')
+        );
+        printf(
+            '<input id="%1$s-previous-secret" type="text" name="%2$s[previous_secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
+            esc_attr($idPrefix),
+            esc_attr($nameIndex),
+            esc_attr((string) ($endpoint['previous_secret'] ?? '')),
+            esc_attr__('Transition secret (rotation)', 'blockshift')
         );
         echo '</div>';
     }

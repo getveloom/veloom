@@ -50,7 +50,7 @@ final class HealthController extends BaseController
 
         $payload = [
             'status' => 'healthy',
-            'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.5.1',
+            'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.5.2',
             'timestamp' => gmdate('Y-m-d\TH:i:sP'),
             'metrics' => [
                 'api' => [
@@ -75,6 +75,8 @@ final class HealthController extends BaseController
                 'webhooks' => [
                     'enabled' => $this->settings->isEnabled('enable_webhooks'),
                     'configuredEndpoints' => count($this->settings->resolvedWebhookEndpoints()),
+                    'registeredEvents' => count($this->settings->availableWebhookEvents()),
+                    'excludedKeys' => count((array) $this->settings->get('webhook_excluded_keys', [])),
                     'recentLogs' => count($webhookLogs),
                 ],
                 'openApi' => [
