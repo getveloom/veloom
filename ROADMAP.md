@@ -5,11 +5,11 @@ injection, modular transformers, provider-based extensibility, preview tokens,
 OpenAPI generation, a generated TypeScript SDK, async webhooks, and a dedicated
 REST performance layer.
 
-This roadmap now focuses on the current `v0.3.1` milestone and what comes next.
+This roadmap now focuses on the current `v0.3.2` milestone and what comes next.
 
 ## Current State
 
-Current plugin version: `0.3.1`
+Current plugin version: `0.3.2`
 
 Implemented foundation:
 
@@ -27,6 +27,7 @@ Implemented foundation:
 - Configurable CORS policy with preflight handling and exposed cache/rate-limit headers
 - Cache invalidation hooks for content, menus, site settings, users, taxonomies, and media
 - Tag-based invalidation so item and collection caches can be evicted without flushing unrelated entries
+- Batch request handling for grouped reads with a simple request limit
 
 ## Completed in v0.3.0
 
@@ -89,14 +90,13 @@ Modern headless frontends often need multiple Blockshift requests to render a
 single route. A batch endpoint can reduce round trips and simplify frontend
 bootstrapping.
 
-**Planned implementation**
+**Delivered in this release**
 
-- Create `src/API/Controllers/BatchController.php`
-- Add `POST /batch`
-- Allow multiple read requests in a single call
-- Reuse WordPress REST dispatch internally
-- Limit request count per batch
-- Cache all-GET batches when appropriate
+- Added `src/API/Controllers/BatchController.php`
+- Added `POST /batch`
+- Supports multiple read requests in a single call
+- Enforces a request limit per batch
+- Returns the normalized batch payload for downstream consumption
 
 ## Phase 4: Premium and Enterprise Features
 
@@ -147,18 +147,17 @@ Target milestone: `v0.4.0+`
 | Version | Focus | Features |
 | --- | --- | --- |
 | `v0.3.0` | Performance | ETags, CORS, better rate limiting — shipped |
-| `v0.3.1` | Scalability | Granular cache invalidation |
-| `v0.3.2` | DX and performance | Batch endpoint |
+| `v0.3.2` | DX and performance | Batch endpoint — shipped |
 | `v0.4.0` | Premium milestone | Multilingual, revisions, WP-CLI |
 | `v0.4.1` | Product polish | Sitemap, health dashboard, optional GraphQL |
 
 ## Recommended Next Moves
 
-With `v0.3.1` shipped, the next sequence should be:
+With `v0.3.2` shipped, the next sequence should be:
 
-1. Add granular cache invalidation for item and collection precision
-2. Ship the batch endpoint for frontend request consolidation
-3. Open Phase 4 with multilingual providers and revisions
+1. Open Phase 4 with multilingual providers and revisions
+2. Add broader admin health and export tooling
+3. Continue refining the headless DX layer around batching and documentation
 
 That order keeps the next work focused on scale first, then frontend DX, then
 premium product expansion.
