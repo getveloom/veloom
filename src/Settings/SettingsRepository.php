@@ -81,6 +81,7 @@ final class SettingsRepository
             'webhook_url' => esc_url_raw((string) ($input['webhook_url'] ?? $current['webhook_url'] ?? '')),
             'webhook_endpoints' => $this->sanitizeEndpointList($input['webhook_endpoints'] ?? $current['webhook_endpoints'] ?? []),
             'webhook_secret' => sanitize_text_field((string) ($input['webhook_secret'] ?? $current['webhook_secret'] ?? '')),
+            'webhook_excluded_keys' => $this->sanitizeStringList($input['webhook_excluded_keys'] ?? $current['webhook_excluded_keys'] ?? []),
             'webhook_timeout' => max(1, (int) ($input['webhook_timeout'] ?? $current['webhook_timeout'] ?? 5)),
             'webhook_retry_max_attempts' => max(0, min(10, (int) ($input['webhook_retry_max_attempts'] ?? $current['webhook_retry_max_attempts'] ?? 3))),
             'webhook_retry_base_delay' => max(1, min(3600, (int) ($input['webhook_retry_base_delay'] ?? $current['webhook_retry_base_delay'] ?? 60))),
@@ -158,6 +159,7 @@ final class SettingsRepository
             'webhook_url' => '',
             'webhook_endpoints' => [],
             'webhook_secret' => '',
+            'webhook_excluded_keys' => [],
             'webhook_timeout' => 5,
             'webhook_retry_max_attempts' => 3,
             'webhook_retry_base_delay' => 60,
@@ -281,6 +283,7 @@ final class SettingsRepository
             $resolved[] = [
                 'url' => $legacy,
                 'secret' => (string) $this->get('webhook_secret', ''),
+                'previous_secret' => (string) $this->get('webhook_previous_secret', ''),
                 'label' => __('Default endpoint', 'blockshift'),
             ];
         }
@@ -295,6 +298,7 @@ final class SettingsRepository
 
             $url = isset($endpoint['url']) ? esc_url_raw((string) $endpoint['url']) : '';
             $secret = isset($endpoint['secret']) ? sanitize_text_field((string) $endpoint['secret']) : '';
+            $previousSecret = isset($endpoint['previous_secret']) ? sanitize_text_field((string) $endpoint['previous_secret']) : '';
 
             if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
                 continue;
@@ -303,11 +307,51 @@ final class SettingsRepository
             $resolved[] = [
                 'url' => $url,
                 'secret' => $secret,
+                'previous_secret' => $previousSecret,
                 'label' => isset($endpoint['label']) ? sanitize_text_field((string) $endpoint['label']) : '',
             ];
         }
 
         return $resolved;
+    }
+
+    public function rotateEndpointSecret(string $targetUrl, string $newSecret): bool
+    {
+        $settings = $this->all();
+        $targetUrl = esc_url_raw($targetUrl);
+
+        if ($targetUrl === '') {
+            return false;
+        }
+
+        $endpoints = $settings['webhook_endpoints'] ?? [];
+        $endpoints = is_array($endpoints) ? $endpoints : [];
+        $updated = false;
+
+        foreach ($endpoints as $i => $endpoint) {
+            if (is_array($endpoint) && isset($endpoint['url']) && esc_url_raw((string) $endpoint['url']) === $targetUrl) {
+                $endpoints[$i]['previous_secret'] = (string) ($endpoint['secret'] ?? '');
+                $endpoints[$i]['secret'] = sanitize_text_field($newSecret);
+                $updated = true;
+            }
+        }
+
+        if ($updated) {
+            $settings['webhook_endpoints'] = $endpoints;
+            update_option(self::OPTION_NAME, $settings, false);
+
+            return true;
+        }
+
+        if (esc_url_raw((string) ($settings['webhook_url'] ?? '')) === $targetUrl) {
+            $settings['webhook_previous_secret'] = (string) ($settings['webhook_secret'] ?? '');
+            $settings['webhook_secret'] = sanitize_text_field($newSecret);
+            update_option(self::OPTION_NAME, $settings, false);
+
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -352,6 +396,7 @@ final class SettingsRepository
             $endpoints[] = [
                 'url' => $url,
                 'secret' => isset($endpoint['secret']) ? sanitize_text_field((string) $endpoint['secret']) : '',
+                'previous_secret' => isset($endpoint['previous_secret']) ? sanitize_text_field((string) $endpoint['previous_secret']) : '',
                 'label' => isset($endpoint['label']) ? sanitize_text_field((string) $endpoint['label']) : '',
             ];
         }
