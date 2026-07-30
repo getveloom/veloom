@@ -19,6 +19,9 @@ use Blockshift\API\Controllers\TypeScriptSdkController;
 use Blockshift\API\Controllers\UsersController;
 use Blockshift\API\Controllers\WebhookController;
 use Blockshift\API\Middleware\BearerTokenAuthenticator;
+use Blockshift\API\Middleware\CorsPolicy;
+use Blockshift\API\Middleware\RateLimiter;
+use Blockshift\API\Middleware\RestPerformanceManager;
 use Blockshift\API\Routes;
 use Blockshift\Auth\TokenManager;
 use Blockshift\Cache\CacheManager;
@@ -76,6 +79,9 @@ final class Bootstrap
         /** @var Routes $routes */
         $routes = $this->container->get(Routes::class);
 
+        /** @var RestPerformanceManager $restPerformance */
+        $restPerformance = $this->container->get(RestPerformanceManager::class);
+
         add_action('admin_menu', [$settingsPage, 'registerMenu']);
         add_action('admin_init', [$settingsPage, 'registerSettings']);
         add_action('admin_post_blockshift_create_token', [$settingsPage, 'handleCreateToken']);
@@ -84,6 +90,8 @@ final class Bootstrap
         add_action('admin_post_blockshift_send_test_webhook', [$settingsPage, 'handleSendTestWebhook']);
         add_action('admin_post_blockshift_clear_webhook_log', [$settingsPage, 'handleClearWebhookLog']);
         add_action('rest_api_init', [$routes, 'register']);
+        add_filter('rest_pre_dispatch', [$restPerformance, 'maybeInterceptRequest'], 10, 3);
+        add_filter('rest_post_dispatch', [$restPerformance, 'filterResponse'], 10, 3);
         add_action('transition_post_status', [$this, 'handleStatusTransition'], 10, 3);
         add_action('save_post', [$this, 'handleContentUpdate'], 10, 3);
         add_action('before_delete_post', [$this, 'handleContentDeletion'], 10, 2);
@@ -353,10 +361,30 @@ final class Bootstrap
             static fn (): TypeScriptSdkGenerator => new TypeScriptSdkGenerator()
         );
         $this->container->singleton(
+            RateLimiter::class,
+            static fn (): RateLimiter => new RateLimiter()
+        );
+        $this->container->singleton(
+            CorsPolicy::class,
+            fn (Container $container): CorsPolicy => new CorsPolicy(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            RestPerformanceManager::class,
+            fn (Container $container): RestPerformanceManager => new RestPerformanceManager(
+                $container->get(SettingsRepository::class),
+                $container->get(RateLimiter::class),
+                $container->get(CorsPolicy::class)
+            )
+        );
+        $this->container->singleton(
             BearerTokenAuthenticator::class,
             fn (Container $container): BearerTokenAuthenticator => new BearerTokenAuthenticator(
                 $container->get(TokenManager::class),
-                $container->get(SettingsRepository::class)
+                $container->get(SettingsRepository::class),
+                $container->get(RateLimiter::class),
+                $container->get(RestPerformanceManager::class)
             )
         );
         $this->container->singleton(
