@@ -6,9 +6,13 @@ namespace Blockshift\Webhooks;
 
 final class WebhookPayloadFactory
 {
+    /**
+     * @param array<int, string> $excludedKeys
+     */
     public function __construct(
         private readonly ?string $siteUrl = null,
-        private readonly ?string $siteName = null
+        private readonly ?string $siteName = null,
+        private readonly array $excludedKeys = []
     ) {
     }
 
@@ -21,7 +25,7 @@ final class WebhookPayloadFactory
         $resource = $context['resource'] ?? [];
         $meta = $context['meta'] ?? [];
 
-        return [
+        $payload = [
             'event' => $event,
             'occurredAt' => gmdate(DATE_ATOM),
             'site' => [
@@ -31,6 +35,21 @@ final class WebhookPayloadFactory
             'resource' => is_array($resource) ? $resource : [],
             'meta' => is_array($meta) ? $meta : [],
         ];
+
+        foreach ($this->excludedKeys as $key) {
+            $key = trim((string) $key);
+
+            if ($key !== '' && array_key_exists($key, $payload)) {
+                unset($payload[$key]);
+            }
+        }
+
+        if (function_exists('apply_filters')) {
+            $payload = apply_filters('blockshift/webhook_payload', $payload, $event, $context);
+            $payload = apply_filters("blockshift/webhook_payload_{$event}", $payload, $context);
+        }
+
+        return is_array($payload) ? $payload : [];
     }
 
     private function resolveSiteUrl(): string

@@ -411,6 +411,8 @@ namespace {
     if (! function_exists('wp_remote_post')) {
         function wp_remote_post(string $url, array $args = [])
         {
+            \Blockshift\Stubs\WordPressState::$remotePosts[] = [$url, $args];
+
             $payload = \Blockshift\Stubs\WordPressState::$remotePosts[$url] ?? [
                 'code' => 200,
                 'error' => null,
