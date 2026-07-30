@@ -24,7 +24,7 @@
 
 **Blockshift** bridges the gap between WordPress content management and modern frontend architectures (Next.js, Nuxt, Astro, Remix, SvelteKit, mobile apps). Instead of raw HTML strings or bloated REST payloads, Blockshift transforms Gutenberg blocks into clean, typed, component-ready JSON structures designed for direct mapping to frontend UI components.
 
-Blockshift `v0.5.0` is a complete, production-hardened headless platform featuring enterprise caching adapters (native Redis & Memcached with atomic tag eviction and object cache fallback), conditional HTTP caching, granular tag-based invalidation, dual rate-limiting, custom block registries, provider-based SEO/fields/multilingual adapters, signed draft previews, an optional GraphQL layer, async webhooks, XML/JSON sitemaps, admin health metrics, and automatic TypeScript SDK generation.
+Blockshift `v0.5.1` is a complete, production-hardened headless platform featuring automated edge CDN purging (Cloudflare, Fastly, Bunny.net, Vercel Edge Cache), header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation, native enterprise caching adapters (Redis, Memcached, Object Cache fallback), conditional HTTP caching, granular tag-based invalidation, dual rate-limiting, custom block registries, provider-based SEO/fields/multilingual adapters, signed draft previews, an optional GraphQL layer, async webhooks, XML/JSON sitemaps, admin health metrics, and automatic TypeScript SDK generation.
 
 ---
 
@@ -40,7 +40,9 @@ Blockshift `v0.5.0` is a complete, production-hardened headless platform featuri
 - **Custom Field Providers**: Integrated payload normalization for **ACF (Advanced Custom Fields)**, **Meta Box**, **CMB2**, and **Carbon Fields**.
 - **Multilingual Provider Registry**: First-class multilingual support for **WPML** and **Polylang**. Exposes language switcher options, active locale, translated post IDs, locale-aware routing, and `hreflang` sitemap alternates.
 
-### 🚀 Enterprise Caching & Production Performance
+### 🚀 Edge CDN & Enterprise Caching
+- **Automated Edge CDN Cache Purging**: Automated cache purging for **Cloudflare**, **Fastly**, **Bunny.net**, and **Vercel Edge Cache** whenever content is updated or flushed.
+- **Header-Based Surrogate Key Propagation**: Automatic emission of `Surrogate-Key`, `Cache-Tags`, `Surrogate-Control`, and `CDN-Cache-Control` response headers for CDN-level tag invalidation.
 - **Enterprise Cache Backend Adapters**: Native adapters for **Redis** and **Memcached** alongside WordPress Object Cache and Transient backends.
 - **Atomic Tag Eviction**: High-concurrency O(1) atomic tag invalidation via Redis Sets (`sAdd`/`sMembers`) and Memcached tag version counters.
 - **Object Cache Fallback Optimization**: Automatic high-concurrency fallback decorator preventing cache failures when primary drivers encounter connection issues.
