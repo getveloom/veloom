@@ -69,6 +69,9 @@ final class SettingsPage
             'enable_openapi' => __('Enable OpenAPI', 'blockshift'),
             'enable_typescript_sdk' => __('Enable TypeScript SDK', 'blockshift'),
             'enable_authentication' => __('Enable Authentication', 'blockshift'),
+            'enable_cors' => __('Enable CORS Policy', 'blockshift'),
+            'cors_allow_credentials' => __('Allow CORS Credentials', 'blockshift'),
+            'enable_anonymous_rate_limit' => __('Enable Anonymous Rate Limiting', 'blockshift'),
         ];
 
         foreach ($checkboxFields as $key => $label) {
@@ -178,6 +181,69 @@ final class SettingsPage
             'blockshift',
             'blockshift_general',
             ['key' => 'rate_limit_window', 'min' => 1, 'step' => 1]
+        );
+
+        add_settings_field(
+            'anonymous_rate_limit_max_requests',
+            __('Anonymous Rate Limit Max Requests', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'anonymous_rate_limit_max_requests', 'min' => 1, 'step' => 1]
+        );
+
+        add_settings_field(
+            'anonymous_rate_limit_window',
+            __('Anonymous Rate Limit Window (seconds)', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'anonymous_rate_limit_window', 'min' => 1, 'step' => 1]
+        );
+
+        add_settings_field(
+            'cors_allowed_origins',
+            __('CORS Allowed Origins', 'blockshift'),
+            [$this, 'renderTextareaField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cors_allowed_origins', 'placeholder' => "https://app.example.com\nhttps://preview.example.com\n*"]
+        );
+
+        add_settings_field(
+            'cors_allowed_methods',
+            __('CORS Allowed Methods', 'blockshift'),
+            [$this, 'renderTextareaField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cors_allowed_methods', 'placeholder' => "GET\nHEAD\nOPTIONS"]
+        );
+
+        add_settings_field(
+            'cors_allowed_headers',
+            __('CORS Allowed Headers', 'blockshift'),
+            [$this, 'renderTextareaField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cors_allowed_headers', 'placeholder' => "Authorization\nContent-Type\nIf-None-Match\nIf-Modified-Since"]
+        );
+
+        add_settings_field(
+            'cors_exposed_headers',
+            __('CORS Exposed Headers', 'blockshift'),
+            [$this, 'renderTextareaField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cors_exposed_headers', 'placeholder' => "ETag\nLast-Modified\nX-RateLimit-Limit\nX-RateLimit-Remaining\nX-RateLimit-Reset\nRetry-After"]
+        );
+
+        add_settings_field(
+            'cors_max_age',
+            __('CORS Max Age (seconds)', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'cors_max_age', 'min' => 0, 'step' => 1]
         );
 
         add_settings_field(
@@ -551,6 +617,25 @@ final class SettingsPage
             checked($checked, true, false),
             esc_html__('Enabled', 'blockshift')
         );
+    }
+
+    /**
+     * @param array{key: string, placeholder?: string} $args
+     */
+    public function renderTextareaField(array $args): void
+    {
+        $value = $this->settings->get($args['key'], []);
+        $rows = is_array($value) ? implode("\n", $value) : (string) $value;
+
+        printf(
+            '<textarea name="%1$s[%2$s]" rows="5" cols="50" class="large-text code" placeholder="%3$s">%4$s</textarea>',
+            esc_attr(SettingsRepository::OPTION_NAME),
+            esc_attr($args['key']),
+            esc_attr((string) ($args['placeholder'] ?? '')),
+            esc_textarea($rows)
+        );
+
+        echo '<p class="description">' . esc_html__('Enter one value per line. Comma-separated values are also supported.', 'blockshift') . '</p>';
     }
 
     public function renderPostTypeField(): void

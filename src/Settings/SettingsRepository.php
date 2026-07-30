@@ -57,6 +57,9 @@ final class SettingsRepository
             'enable_openapi' => ! empty($input['enable_openapi']) ? 1 : 0,
             'enable_typescript_sdk' => ! empty($input['enable_typescript_sdk']) ? 1 : 0,
             'enable_authentication' => ! empty($input['enable_authentication']) ? 1 : 0,
+            'enable_cors' => ! empty($input['enable_cors']) ? 1 : 0,
+            'cors_allow_credentials' => ! empty($input['cors_allow_credentials']) ? 1 : 0,
+            'enable_anonymous_rate_limit' => ! empty($input['enable_anonymous_rate_limit']) ? 1 : 0,
             'cache_ttl' => max(60, (int) ($input['cache_ttl'] ?? $current['cache_ttl'] ?? 300)),
             'preview_token_ttl' => max(60, (int) ($input['preview_token_ttl'] ?? $current['preview_token_ttl'] ?? 900)),
             'webhook_url' => esc_url_raw((string) ($input['webhook_url'] ?? $current['webhook_url'] ?? '')),
@@ -68,6 +71,13 @@ final class SettingsRepository
             'webhook_log_retention' => max(1, min(365, (int) ($input['webhook_log_retention'] ?? $current['webhook_log_retention'] ?? 7))),
             'rate_limit_max_requests' => max(1, (int) ($input['rate_limit_max_requests'] ?? $current['rate_limit_max_requests'] ?? 60)),
             'rate_limit_window' => max(1, (int) ($input['rate_limit_window'] ?? $current['rate_limit_window'] ?? 60)),
+            'anonymous_rate_limit_max_requests' => max(1, (int) ($input['anonymous_rate_limit_max_requests'] ?? $current['anonymous_rate_limit_max_requests'] ?? 120)),
+            'anonymous_rate_limit_window' => max(1, (int) ($input['anonymous_rate_limit_window'] ?? $current['anonymous_rate_limit_window'] ?? 60)),
+            'cors_allowed_origins' => $this->sanitizeOriginList($input['cors_allowed_origins'] ?? $current['cors_allowed_origins'] ?? []),
+            'cors_allowed_methods' => $this->sanitizeCorsMethods($input['cors_allowed_methods'] ?? $current['cors_allowed_methods'] ?? ['GET', 'HEAD', 'OPTIONS']),
+            'cors_allowed_headers' => $this->sanitizeHeaderList($input['cors_allowed_headers'] ?? $current['cors_allowed_headers'] ?? ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since']),
+            'cors_exposed_headers' => $this->sanitizeHeaderList($input['cors_exposed_headers'] ?? $current['cors_exposed_headers'] ?? ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After']),
+            'cors_max_age' => max(0, (int) ($input['cors_max_age'] ?? $current['cors_max_age'] ?? 600)),
             'exposed_post_types' => $this->sanitizeStringList($input['exposed_post_types'] ?? ['post', 'page']),
             'exposed_taxonomies' => $this->sanitizeStringList($input['exposed_taxonomies'] ?? ['category', 'post_tag']),
             'exposed_menu_locations' => $this->sanitizeStringList($input['exposed_menu_locations'] ?? []),
@@ -108,6 +118,9 @@ final class SettingsRepository
             'enable_openapi' => 1,
             'enable_typescript_sdk' => 1,
             'enable_authentication' => 0,
+            'enable_cors' => 0,
+            'cors_allow_credentials' => 0,
+            'enable_anonymous_rate_limit' => 1,
             'cache_ttl' => 300,
             'preview_token_ttl' => 900,
             'webhook_url' => '',
@@ -119,6 +132,13 @@ final class SettingsRepository
             'webhook_log_retention' => 7,
             'rate_limit_max_requests' => 60,
             'rate_limit_window' => 60,
+            'anonymous_rate_limit_max_requests' => 120,
+            'anonymous_rate_limit_window' => 60,
+            'cors_allowed_origins' => [],
+            'cors_allowed_methods' => ['GET', 'HEAD', 'OPTIONS'],
+            'cors_allowed_headers' => ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since'],
+            'cors_exposed_headers' => ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After'],
+            'cors_max_age' => 600,
             'exposed_post_types' => ['post'],
             'exposed_taxonomies' => ['category', 'post_tag'],
             'exposed_menu_locations' => [],
@@ -305,5 +325,123 @@ final class SettingsRepository
         }
 
         return $endpoints;
+    }
+
+    /**
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    private function sanitizeOriginList(mixed $value): array
+    {
+        $items = $this->normalizeListInput($value);
+
+        return array_values(
+            array_filter(
+                array_map(
+                    static function (string $item): string {
+                        $item = trim($item);
+
+                        if ($item === '*') {
+                            return '*';
+                        }
+
+                        $url = esc_url_raw($item);
+
+                        return $url !== '' && filter_var($url, FILTER_VALIDATE_URL) ? $url : '';
+                    },
+                    $items
+                )
+            )
+        );
+    }
+
+    /**
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    private function sanitizeCorsMethods(mixed $value): array
+    {
+        $allowed = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
+        $items = $this->normalizeListInput($value);
+
+        return array_values(
+            array_intersect(
+                array_map(
+                    static fn (string $item): string => strtoupper(trim($item)),
+                    $items
+                ),
+                $allowed
+            )
+        );
+    }
+
+    /**
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    private function sanitizeHeaderList(mixed $value): array
+    {
+        $items = $this->normalizeListInput($value);
+
+        return array_values(
+            array_filter(
+                array_map(
+                    static function (string $item): string {
+                        $item = preg_replace('/[^A-Za-z0-9\-]/', '', trim($item)) ?? '';
+
+                        if ($item === '') {
+                            return '';
+                        }
+
+                        $normalized = strtolower($item);
+                        $canonical = [
+                            'etag' => 'ETag',
+                            'last-modified' => 'Last-Modified',
+                            'if-none-match' => 'If-None-Match',
+                            'if-modified-since' => 'If-Modified-Since',
+                            'x-ratelimit-limit' => 'X-RateLimit-Limit',
+                            'x-ratelimit-remaining' => 'X-RateLimit-Remaining',
+                            'x-ratelimit-reset' => 'X-RateLimit-Reset',
+                            'retry-after' => 'Retry-After',
+                        ];
+
+                        if (isset($canonical[$normalized])) {
+                            return $canonical[$normalized];
+                        }
+
+                        return implode(
+                            '-',
+                            array_map(
+                                static fn (string $segment): string => ucfirst(strtolower($segment)),
+                                explode('-', $item)
+                            )
+                        );
+                    },
+                    $items
+                )
+            )
+        );
+    }
+
+    /**
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    private function normalizeListInput(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = preg_split('/[\r\n,]+/', $value);
+        }
+
+        $items = is_array($value) ? $value : [];
+
+        return array_values(
+            array_filter(
+                array_map(
+                    static fn (mixed $item): string => trim((string) $item),
+                    $items
+                )
+            )
+        );
     }
 }

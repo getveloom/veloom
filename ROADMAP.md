@@ -1,154 +1,94 @@
 # Blockshift Roadmap
 
-Blockshift already has a strong foundation: strict dependency injection, modular transformers, provider-based extensibility, preview tokens, OpenAPI generation, caching, authentication, and a generated TypeScript SDK.
+Blockshift now ships with a strong production foundation: strict dependency
+injection, modular transformers, provider-based extensibility, preview tokens,
+OpenAPI generation, a generated TypeScript SDK, async webhooks, and a dedicated
+REST performance layer.
 
-This roadmap is focused on the next features that will move Blockshift from a solid MVP into a production-grade headless WordPress platform.
+This roadmap now focuses on what comes after the completed `v0.3.0` milestone.
 
 ## Current State
 
-Current plugin version: `0.2.1`
+Current plugin version: `0.3.0`
 
 Implemented foundation:
 
 - Clean REST API under `/wp-json/blockshift/v1/`
-- Posts, pages, menus, routes, SEO, preview, OpenAPI, and SDK endpoints
-- Structured Gutenberg block transformation
-- ACF, Meta Box, CMB2, and Carbon Fields providers
-- Signed preview tokens
-- Token-based authentication and rate limiting
-- Caching and invalidation hooks
-- Signed outbound webhooks with async dispatch, retries, and delivery history
-- Generated TypeScript SDK from live OpenAPI output
+- Posts, pages, menus, routes, SEO, preview, users, taxonomies, media, webhooks, OpenAPI, and SDK endpoints
+- Structured Gutenberg block transformation with expanded core block coverage
 - Custom block mapping registry via `blockshift/custom_block_mappings`
-- Plugin-agnostic SEO provider registry (Yoast, Rank Math, AIOSEO, SEOPress)
-- Site discovery endpoint for frontend bootstrapping
-- Author data in content responses and public users API
-- Taxonomy and term API for category and tag navigation
-- Media and attachment API with responsive sizes and metadata
-- Expanded core block transformations including latest posts, categories, tag cloud, archives, search, calendar, RSS, social links, read more, and more separator
-- Webhook delivery log REST endpoint, multi-endpoint configuration, and test pings
+- Provider-based SEO and custom field integrations
+- Signed preview tokens and protected preview tooling
+- Signed outbound webhooks with async dispatch, retries, multi-endpoint configuration, and delivery history
+- Generated TypeScript SDK from the live OpenAPI document
+- Token authentication plus token and anonymous rate limiting
+- Standard `X-RateLimit-*` and `Retry-After` headers
+- Conditional REST responses with `ETag`, `Last-Modified`, and `304 Not Modified`
+- Configurable CORS policy with preflight handling and exposed cache/rate-limit headers
+- Cache invalidation hooks for content, menus, site settings, users, taxonomies, and media
 
-## Guiding Priorities
-
-When choosing what comes next, the priority order should be:
-
-1. Complete the missing API surface for real frontend builds
-2. Improve extensibility for SEO and field ecosystems
-3. Harden performance and delivery for larger sites
-4. Add premium features that increase product value without bloating the core
-
-## Phase 2: Production Hardening and Developer Experience
-
-Target milestone: `v0.2.1` (achieved)
-
-### 1. Plugin-Agnostic SEO Provider Registry — Implemented in v0.2.0
-
-- `src/SEO/Contracts/SeoProviderInterface.php` defines the contract
-- `src/SEO/SeoProviderRegistry.php` allows third-party SEO plugins to register
-- Concrete providers: `YoastSeoProvider`, `RankMathSeoProvider`, `AioSeoProvider`, `SeoPressSeoProvider`
-- `SEOTransformer` now delegates extraction through the registry and reports the active provider key
-
-### 2. Additional Custom Field Providers — Implemented in v0.2.0
-
-- `src/Fields/MetaBoxProvider.php` exposes non-prefixed post meta
-- `src/Fields/Cmb2Provider.php` exposes CMB2 field groups (`_cmb2_*` and registered keys)
-- `src/Fields/CarbonFieldsProvider.php` exposes Carbon Fields values (`_carbon_*` and registered keys)
-- All three are wired into `FieldProviderRegistry` and registered in `Bootstrap`
-- Settings toggles: `enable_metabox`, `enable_cmb2`, `enable_carbon_fields`
-
-### 3. Webhook Delivery Hardening — Implemented in v0.2.1
-
-- `src/Webhooks/WebhookDeliveryLog.php` stores the last 100 deliveries with retention window
-- `WebhookDispatcher` now dispatches via Action Scheduler when available, falling back to `wp_schedule_single_event`, and finally synchronous execution
-- Exponential-backoff retries controlled by `webhook_retry_max_attempts` and `webhook_retry_base_delay`
-- Multi-endpoint configuration via `webhook_endpoints` plus the legacy `webhook_url` fallback
-- Admin UI: per-endpoint test pings, delivery log table, and clear-log action
-- New REST endpoints: `GET /webhooks/log` (admin) and `GET /webhooks/endpoints` (public)
-
-## Phase 3: Performance and Scale
-
-Target milestone: `v0.3.0`
+## Completed in v0.3.0
 
 ### 1. ETags and Conditional Requests
 
-**Why this matters**
-
-Right now, unchanged JSON responses are still sent in full. Supporting `ETag`, `If-None-Match`, `Last-Modified`, and `If-Modified-Since` would make Blockshift much more CDN-friendly and reduce bandwidth.
-
-**Recommended implementation**
-
-- Extend `src/API/Controllers/BaseController.php`
-- Generate `ETag` headers for successful responses
-- Add `Last-Modified` when possible
-- Return `304 Not Modified` for unchanged resources
-- Add configurable `Cache-Control` directives
+- Successful Blockshift responses now emit `ETag`
+- `Last-Modified` is added when the payload exposes timestamp metadata
+- Matching `If-None-Match` and `If-Modified-Since` requests now return `304 Not Modified`
+- Responses emit `Cache-Control` based on the configured Blockshift cache TTL
 
 ### 2. Configurable CORS Policy
 
-**Why this matters**
-
-Headless frontends often run on a separate origin. Blockshift should provide a first-class way to define safe cross-origin access instead of forcing site owners to patch it manually.
-
-**Recommended implementation**
-
-- Create `src/API/Middleware/CorsPolicy.php`
-- Add settings for:
+- Blockshift now includes a dedicated `CorsPolicy` middleware
+- Settings support:
   - allowed origins
-  - allowed headers
   - allowed methods
+  - allowed headers
+  - exposed headers
   - credentials support
-  - max age
-- Handle preflight requests properly
-- Expose useful headers such as:
-  - `ETag`
-  - `Last-Modified`
-  - rate limit headers
+  - preflight max age
+- Blockshift handles preflight requests and exposes caching plus rate-limit headers to frontends
 
 ### 3. Better Rate Limiting
 
-**Why this matters**
+- Token-based limits now emit standard rate-limit headers
+- Anonymous IP-based rate limiting is available for public traffic
+- Anonymous limiting is applied before route callbacks run
+- Both token and anonymous flows can emit `Retry-After` on `429` responses
 
-Authenticated token rate limiting exists, but anonymous traffic has no equivalent protection. Also, clients are not currently given standard rate-limit headers to help them back off correctly.
+## Next Milestones
 
-**Recommended implementation**
-
-- Extend `src/API/Middleware/BearerTokenAuthenticator.php`
-- Add anonymous IP-based rate limiting
-- Add response headers:
-  - `X-RateLimit-Limit`
-  - `X-RateLimit-Remaining`
-  - `X-RateLimit-Reset`
-  - `Retry-After`
-- Apply rate limiting before expensive processing
-
-### 4. Granular Cache Invalidation
+### v0.3.1 — Granular Cache Invalidation
 
 **Why this matters**
 
-Blockshift currently invalidates cache groups broadly. That is fine for smaller sites but becomes inefficient as content volume grows.
+Blockshift still invalidates some cache groups broadly. That works well enough
+for smaller sites, but larger content sets benefit from item-level eviction and
+more targeted collection invalidation.
 
-**Recommended implementation**
+**Planned implementation**
 
 - Add more targeted cache invalidation
-- Avoid flushing all post or page caches for every save
+- Avoid flushing full post or page groups on every save
 - Invalidate only:
   - the changed item
   - affected collections
   - affected routes
-- Track dependencies such as referenced blocks or attachments where useful
+- Track useful dependencies such as referenced blocks or attachments
 
-**Suggested additions**
+**Likely additions**
 
 - `src/Cache/BlockInvalidationInspector.php`
 - Item-level cache eviction methods in `CacheManager`
 
-### 5. Batch API Endpoint
+### v0.3.2 — Batch API Endpoint
 
 **Why this matters**
 
-Modern frontends often need multiple Blockshift requests to render a single route. A batch endpoint can reduce startup latency and simplify data loading.
+Modern headless frontends often need multiple Blockshift requests to render a
+single route. A batch endpoint can reduce round trips and simplify frontend
+bootstrapping.
 
-**Recommended implementation**
+**Planned implementation**
 
 - Create `src/API/Controllers/BatchController.php`
 - Add `POST /batch`
@@ -163,90 +103,38 @@ Target milestone: `v0.4.0+`
 
 ### 1. Multilingual Integrations
 
-**Why this matters**
-
-Multilingual WordPress support is a common requirement for premium headless builds, especially with WPML and Polylang.
-
-**Recommended implementation**
-
-- Create a multilingual provider layer
-- Add integrations for:
-  - WPML
-  - Polylang
-- Expose:
-  - translations per content item
-  - active languages
-  - locale-aware routes
-  - language-filtered menus and taxonomies
+- Add a multilingual provider layer
+- Support WPML and Polylang
+- Expose translations, active languages, locale-aware routes, and language-filtered menus/taxonomies
 
 ### 2. Revisions and Content History API
 
-**Why this matters**
-
-Revisions are valuable for preview tools, editorial workflows, and advanced frontend diffing.
-
-**Recommended implementation**
-
 - Create `src/API/Controllers/RevisionsController.php`
-- Add:
-  - `GET /posts/{id}/revisions`
-  - `GET /posts/{id}/revisions/{revisionId}`
-  - comparison endpoints for revision diffs
-- Reuse transformers so revision snapshots look like normal content payloads
+- Add revision listing and detail endpoints
+- Reuse the existing transformers so revision payloads stay aligned with normal content responses
 
 ### 3. WP-CLI Support
 
-**Why this matters**
-
-CLI support improves automation, CI workflows, cache management, token operations, and export tooling for teams managing multiple environments.
-
-**Recommended implementation**
-
 - Create `src/CLI/Commands.php`
-- Add commands for:
-  - cache flushing
-  - cache stats
-  - token creation and revocation
-  - OpenAPI export
-  - SDK generation
-  - webhook tests
-  - route reindexing
+- Add commands for cache operations, token management, OpenAPI export, SDK generation, webhook tests, and route reindexing
 
 ### 4. Sitemap and Static Export Support
 
-**Why this matters**
-
-Static site generators and SEO workflows both benefit from sitemap and export endpoints.
-
-**Recommended implementation**
-
 - Create `src/API/Controllers/SitemapController.php`
 - Add XML sitemap support
-- Add JSON sitemap or static export support for SSG pipelines
+- Add JSON sitemap or static export support for SSG workflows
 - Include multilingual alternates when multilingual providers are active
 
 ### 5. Admin Health Dashboard
 
-**Why this matters**
-
-A lightweight internal dashboard would make Blockshift easier to operate on production sites.
-
-**Recommended implementation**
-
 - Add API usage metrics
-- Add cache hit/miss visibility
+- Add cache hit and miss visibility
 - Add token usage stats
 - Add webhook delivery monitoring
 - Add unknown block reporting
 - Add OpenAPI drift checks
 
 ### 6. Optional GraphQL Layer
-
-**Why this matters**
-
-REST already covers the main use case, but an optional GraphQL layer could increase product appeal for some frontend teams without replacing the current architecture.
-
-**Recommended implementation**
 
 - Keep it optional and disabled by default
 - Reuse existing transformers and payload shapes
@@ -257,9 +145,7 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 | Version | Focus | Features |
 | --- | --- | --- |
-| `v0.2.0` | Extensibility | SEO provider registry and field providers — shipped |
-| `v0.2.1` | Delivery reliability | Async webhooks, retries, logging — shipped |
-| `v0.3.0` | Performance | ETags, CORS, better rate limiting |
+| `v0.3.0` | Performance | ETags, CORS, better rate limiting — shipped |
 | `v0.3.1` | Scalability | Granular cache invalidation |
 | `v0.3.2` | DX and performance | Batch endpoint |
 | `v0.4.0` | Premium milestone | Multilingual, revisions, WP-CLI |
@@ -267,14 +153,14 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 ## Recommended Next Moves
 
-With Phase 2 closed, the next sequence should be:
+With `v0.3.0` shipped, the next sequence should be:
 
-1. Add ETags and conditional requests for CDN-friendly caching
-2. Ship a configurable CORS policy for cross-origin headless builds
-3. Layer in anonymous IP rate limiting with `X-RateLimit-*` response headers
-4. Move on to granular cache invalidation and the batch endpoint
+1. Add granular cache invalidation for item and collection precision
+2. Ship the batch endpoint for frontend request consolidation
+3. Open Phase 4 with multilingual providers and revisions
 
-That order strengthens production performance, then developer experience, before opening the premium features in Phase 4.
+That order keeps the next work focused on scale first, then frontend DX, then
+premium product expansion.
 
 ## Architectural Guardrails
 
@@ -295,10 +181,7 @@ To keep Blockshift consistent as it grows, these conventions should stay in plac
 ### 3. Registry-Based Integrations
 
 - Use registries and interfaces for third-party integrations
-- Apply this pattern to:
-  - SEO providers
-  - field providers
-  - multilingual providers
+- Apply this pattern to SEO providers, field providers, and future multilingual providers
 
 ### 4. Cache Discipline
 
@@ -323,9 +206,11 @@ To keep Blockshift consistent as it grows, these conventions should stay in plac
 - Keep versions aligned across:
   - `blockshift.php`
   - `src/OpenAPI/Generator.php`
+  - `src/API/Controllers/SiteController.php`
   - project documentation
-- Add a test for version parity to prevent drift
+- Keep tests aligned with the public version surface
 
 ## Closing Note
 
-This roadmap keeps Blockshift aligned with its positioning as a production-focused, developer-first headless WordPress plugin. The goal is not to add features for their own sake, but to expand the product in a way that strengthens the current architecture and makes it more valuable for real frontend teams.
+Blockshift is now past the initial hardening phase and into the work that makes
+it easier to scale, operate, and sell as a premium headless WordPress product.
