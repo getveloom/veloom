@@ -501,6 +501,71 @@ final class Generator
             ];
         }
 
+        if ($this->settings->isEnabled('enable_webhook_log')) {
+            $paths['/webhooks/log'] = [
+                'get' => [
+                    'tags' => ['Webhooks'],
+                    'summary' => 'Get recent webhook delivery history (admin)',
+                    'parameters' => [
+                        $this->queryParameter('limit', 'integer', 'Maximum number of entries to return.', 25),
+                        $this->queryParameter('status', 'string', 'Filter by delivery status.'),
+                    ],
+                    'responses' => [
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/WebhookDeliveryLogResponse',
+                            'Webhook delivery log',
+                            [
+                                'items' => [
+                                    [
+                                        'id' => '8c2f5a0e',
+                                        'event' => 'content_updated',
+                                        'url' => 'https://frontend.example.com/api/revalidate',
+                                        'status' => 'delivered',
+                                        'responseCode' => 200,
+                                        'attempt' => 1,
+                                        'error' => null,
+                                        'context' => [
+                                            'event' => 'content_updated',
+                                            'site' => ['url' => 'https://example.com/', 'name' => 'Blockshift Demo'],
+                                            'resource' => ['type' => 'post', 'id' => 88],
+                                        ],
+                                        'occurredAt' => '2026-07-29T11:15:00+00:00',
+                                    ],
+                                ],
+                                'summary' => [
+                                    'delivered' => 12,
+                                    'failed' => 1,
+                                    'total' => 13,
+                                ],
+                            ]
+                        ),
+                        '401' => $this->errorResponse('Missing or invalid bearer token', 'missing_bearer_token', 'A valid bearer token is required.'),
+                    ],
+                ],
+            ];
+        }
+
+        $paths['/webhooks/endpoints'] = [
+            'get' => [
+                'tags' => ['Webhooks'],
+                'summary' => 'List configured webhook endpoints',
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/WebhookEndpointsResponse',
+                        'Webhook endpoints',
+                        [
+                            'items' => [
+                                [
+                                    'url' => 'https://frontend.example.com/api/revalidate',
+                                    'label' => 'Default endpoint',
+                                ],
+                            ],
+                        ]
+                    ),
+                ],
+            ],
+        ];
+
         $components = [
             'schemas' => $schemas,
         ];
@@ -520,7 +585,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.1.1',
+                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.2.1',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
@@ -749,8 +814,13 @@ final class Generator
                 'menus' => true,
                 'seo' => true,
                 'acf' => true,
+                'metabox' => false,
+                'cmb2' => false,
+                'carbonFields' => false,
                 'preview' => true,
                 'webhooks' => false,
+                'webhookLog' => true,
+                'webhookDelivery' => false,
                 'openapi' => true,
                 'typescriptSdk' => true,
                 'authentication' => false,
@@ -792,7 +862,7 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.1.1',
+            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.2.1',
         ];
     }
 

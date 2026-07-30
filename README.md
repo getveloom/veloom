@@ -9,7 +9,7 @@ OpenAPI documentation, authentication, caching, and extensible integrations.
 The initial release targets:
 
 - Clean REST API under `/wp-json/blockshift/v1/`
-- Posts, pages, menus, routes, SEO, preview, users, taxonomies, media, OpenAPI, and SDK endpoints
+- Posts, pages, menus, routes, SEO, preview, users, taxonomies, media, webhooks, OpenAPI, and SDK endpoints
 - Component-ready transformation layer for WordPress content
 - Gutenberg block parsing with structured JSON output, including dynamic block support
 - Bearer token authentication with hashed token storage
@@ -31,6 +31,12 @@ Install dependencies:
 composer install
 ```
 
+Run the test suite:
+
+```bash
+composer test
+```
+
 Plugin entry file:
 
 ```text
@@ -45,19 +51,20 @@ src/
 
 ## Project Status
 
-This repository currently contains the MVP foundation and the first hardening
-pass for production readiness. In addition to the core architecture, the plugin
-now includes:
+This repository currently contains the MVP foundation, the first production
+hardening pass (Phase 2), and the SEO/webhook extensibility work. In addition
+to the core architecture, the plugin now includes:
 
 - broader Gutenberg block transformation coverage, including latest posts, categories, tag cloud, archives, search, calendar, RSS, social links, read more, and more separator blocks
-- provider-based ACF field integration for typed custom field payloads
+- provider-based ACF, Meta Box, CMB2, and Carbon Fields integration for typed custom field payloads
 - signed preview token minting and draft preview endpoints for frontend preview flows
-- signed outbound webhooks for content, menu, settings, and SEO revalidation events
-- richer OpenAPI schemas and response examples, including dedicated schemas for users, taxonomies, and media
+- signed outbound webhooks with async delivery, exponential-backoff retries, multi-endpoint configuration, and a delivery log REST endpoint
+- richer OpenAPI schemas and response examples, including dedicated schemas for users, taxonomies, media, webhooks, and SEO provider data
 - generated TypeScript SDK export based on the live OpenAPI document
 - configurable token-based rate limiting
 - stronger cache invalidation hooks for content, menu, user, taxonomy, and media changes
 - a custom block mapping registry so site owners can map any Gutenberg block into a typed component payload
+- a plugin-agnostic SEO provider registry that ships with first-party support for Yoast, Rank Math, AIOSEO, and SEOPress
 
 The project is intended to become the base for future premium headless
 WordPress modules.
@@ -91,6 +98,36 @@ add_filter(
 Each mapping receives a context payload with the original block name,
 attributes, raw HTML, and already transformed child blocks so custom frontend
 components can stay aligned with Blockshift's native block output.
+
+## SEO Provider Registry
+
+Blockshift ships with a provider-based SEO layer that delegates meta extraction
+to whichever SEO plugin is installed on the site. Out of the box the plugin
+supports:
+
+- Yoast SEO (`_yoast_wpseo_*` meta)
+- Rank Math (`rank_math_*` and `_rank_math_*` meta)
+- All-in-One SEO (`_aioseo_*` meta)
+- SEOPress (`_seopress_*` meta)
+
+The active provider is reported on every content item under the `seo.provider`
+key, and third-party SEO plugins can plug in by implementing
+`Blockshift\SEO\Contracts\SeoProviderInterface` and adding the instance to the
+registry through the `blockshift/seo_providers` filter.
+
+## Webhook Delivery
+
+Webhooks are dispatched through `WebhookDispatcher`, which schedules each
+event asynchronously via Action Scheduler (when available) or `wp_schedule_single_event`
+as a fallback. Failures are retried with exponential backoff, recorded in
+`WebhookDeliveryLog`, and exposed through:
+
+- `GET /wp-json/blockshift/v1/webhooks/log` — recent delivery entries (admin only)
+- `GET /wp-json/blockshift/v1/webhooks/endpoints` — configured endpoints
+
+The Blockshift settings page lists the configured endpoints, lets you send a
+test ping for each one, and provides a delivery history table with a
+clear-log action.
 
 ## TypeScript SDK Generation
 
