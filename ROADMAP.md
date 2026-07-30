@@ -6,7 +6,7 @@ This roadmap is focused on the next features that will move Blockshift from a so
 
 ## Current State
 
-Current plugin version: `0.1.0`
+Current plugin version: `0.1.1`
 
 Implemented foundation:
 
@@ -24,6 +24,7 @@ Implemented foundation:
 - Author data in content responses and public users API
 - Taxonomy and term API for category and tag navigation
 - Media and attachment API with responsive sizes and metadata
+- Expanded core block transformations including latest posts, categories, tag cloud, archives, search, calendar, RSS, social links, read more, and more separator
 
 ## Guiding Priorities
 
@@ -33,10 +34,6 @@ When choosing what comes next, the priority order should be:
 2. Improve extensibility for SEO and field ecosystems
 3. Harden performance and delivery for larger sites
 4. Add premium features that increase product value without bloating the core
-
-## Phase 1: Foundational API Completion
-
-Target milestone: `v0.1.0`
 
 ## Phase 2: Production Hardening and Developer Experience
 
@@ -81,33 +78,7 @@ The provider-based custom field architecture is one of Blockshift's best design 
 - Add settings toggles for each provider
 - Auto-disable providers when the related plugin is not available
 
-### 3. Expanded Core Block Transformations
-
-**Why this matters**
-
-The current `BlockTransformer` already covers a good range of Gutenberg blocks, but several common dynamic blocks still fall back to `UnknownBlock`. Shipping more first-party mappings reduces frontend cleanup and improves default output quality.
-
-**Recommended next blocks**
-
-- `core/latest-posts`
-- `core/categories`
-- `core/tag-cloud`
-- `core/archives`
-- `core/search`
-- `core/calendar`
-- `core/rss`
-- `core/social-links`
-- `core/social-link`
-- `core/read-more`
-- `core/more`
-
-**Architecture notes**
-
-- Prefer structured payloads over raw HTML
-- For dynamic blocks, allow a filter such as `blockshift/dynamic_block_render_context`
-- Keep the custom block mapping registry as the escape hatch for site-specific extensions
-
-### 4. Webhook Delivery Hardening
+### 3. Webhook Delivery Hardening
 
 **Why this matters**
 
@@ -320,7 +291,6 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 | Version | Focus | Features |
 | --- | --- | --- |
-| `v0.1.1` | Content quality | More core block transformations |
 | `v0.2.0` | Extensibility | SEO provider registry and field providers |
 | `v0.2.1` | Delivery reliability | Async webhooks, retries, logging |
 | `v0.3.0` | Performance | ETags, CORS, better rate limiting |
@@ -333,11 +303,11 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 If the goal is maximum product value with minimum implementation risk, the next sequence should be:
 
-1. Expand the core block transformer with first-party dynamic block mappings
-2. Refactor SEO into a provider registry
-3. Harden webhook delivery
+1. Refactor SEO into a provider registry
+2. Harden webhook delivery
+3. Add additional field providers for Meta Box, CMB2, and Carbon Fields
 
-That order reduces frontend cleanup, then improves extensibility, then strengthens production reliability.
+That order strengthens extensibility first, then production reliability, then broader field plugin coverage.
 
 ## Architectural Guardrails
 

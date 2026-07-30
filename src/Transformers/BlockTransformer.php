@@ -196,6 +196,118 @@ final class BlockTransformer
                     'height' => (int) ($attrs['height'] ?? 0),
                 ],
             ],
+            'latest-posts' => [
+                'type' => 'latest-posts',
+                'component' => 'LatestPosts',
+                'props' => [
+                    'postType' => (string) ($attrs['postType'] ?? 'post'),
+                    'categories' => array_values(array_map('strval', (array) ($attrs['categories'] ?? []))),
+                    'postsToShow' => (int) ($attrs['postsToShow'] ?? 5),
+                    'order' => strtoupper((string) ($attrs['order'] ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC',
+                    'orderBy' => (string) ($attrs['orderBy'] ?? 'date'),
+                    'displayFeaturedImage' => (bool) ($attrs['displayFeaturedImage'] ?? false),
+                    'featuredImageSizeSlug' => (string) ($attrs['featuredImageSizeSlug'] ?? 'thumbnail'),
+                    'excerptLength' => (int) ($attrs['excerptLength'] ?? 30),
+                    'showAuthor' => (bool) ($attrs['showAuthor'] ?? false),
+                    'showDate' => (bool) ($attrs['showDate'] ?? true),
+                ],
+            ],
+            'categories' => [
+                'type' => 'categories',
+                'component' => 'Categories',
+                'props' => [
+                    'showHierarchy' => (bool) ($attrs['showHierarchy'] ?? false),
+                    'showPostCounts' => (bool) ($attrs['showPostCounts'] ?? false),
+                    'displayAsDropdown' => (bool) ($attrs['displayAsDropdown'] ?? false),
+                    'onlyIncludeCategories' => array_values(array_map('intval', (array) ($attrs['onlyIncludeCategories'] ?? []))),
+                    'orderBy' => (string) ($attrs['orderBy'] ?? 'name'),
+                    'order' => strtoupper((string) ($attrs['order'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC',
+                ],
+            ],
+            'tag-cloud' => [
+                'type' => 'tag-cloud',
+                'component' => 'TagCloud',
+                'props' => [
+                    'numberOfTags' => (int) ($attrs['numberOfTags'] ?? 45),
+                    'taxonomy' => (string) ($attrs['taxonomy'] ?? 'post_tag'),
+                    'showTagCounts' => (bool) ($attrs['showTagCounts'] ?? false),
+                    'smallestFontSize' => (int) ($attrs['smallestFontSize'] ?? 8),
+                    'largestFontSize' => (int) ($attrs['largestFontSize'] ?? 22),
+                ],
+            ],
+            'archives' => [
+                'type' => 'archives',
+                'component' => 'Archives',
+                'props' => [
+                    'displayAsDropdown' => (bool) ($attrs['displayAsDropdown'] ?? false),
+                    'showPostCounts' => (bool) ($attrs['showPostCounts'] ?? false),
+                    'groupBy' => in_array((string) ($attrs['groupBy'] ?? ''), ['year', 'month'], true)
+                        ? (string) $attrs['groupBy']
+                        : 'month',
+                    'type' => (string) ($attrs['type'] ?? 'monthly'),
+                ],
+            ],
+            'search' => [
+                'type' => 'search',
+                'component' => 'Search',
+                'props' => [
+                    'label' => (string) ($attrs['label'] ?? ''),
+                    'placeholder' => (string) ($attrs['placeholder'] ?? ''),
+                    'buttonText' => (string) ($attrs['buttonText'] ?? 'Search'),
+                    'buttonPosition' => in_array((string) ($attrs['buttonPosition'] ?? ''), ['button-inside', 'button-outside', 'no-button'], true)
+                        ? (string) $attrs['buttonPosition']
+                        : 'button-outside',
+                ],
+            ],
+            'calendar' => [
+                'type' => 'calendar',
+                'component' => 'Calendar',
+                'props' => [
+                    'month' => (int) ($attrs['month'] ?? 0),
+                    'year' => (int) ($attrs['year'] ?? 0),
+                    'align' => (string) ($attrs['align'] ?? ''),
+                ],
+            ],
+            'rss' => [
+                'type' => 'rss',
+                'component' => 'Rss',
+                'props' => [
+                    'url' => (string) ($attrs['url'] ?? ''),
+                    'itemsToShow' => (int) ($attrs['itemsToShow'] ?? 5),
+                    'excerptLength' => (int) ($attrs['excerptLength'] ?? 30),
+                    'displayAuthor' => (bool) ($attrs['displayAuthor'] ?? false),
+                    'displayDate' => (bool) ($attrs['displayDate'] ?? true),
+                    'displayExcerpt' => (bool) ($attrs['displayExcerpt'] ?? false),
+                ],
+            ],
+            'social-links' => [
+                'type' => 'social-links',
+                'component' => 'SocialLinks',
+                'props' => [
+                    'align' => (string) ($attrs['align'] ?? ''),
+                    'size' => (string) ($attrs['size'] ?? 'has-normal-icon-size'),
+                    'iconColor' => (string) ($attrs['iconColor'] ?? ''),
+                    'iconColorValue' => (string) ($attrs['iconColorValue'] ?? ''),
+                    'items' => $this->transformInnerBlocks($innerBlocks),
+                ],
+            ],
+            'social-link' => [
+                'type' => 'social-link',
+                'component' => 'SocialLink',
+                'props' => [
+                    'service' => (string) ($attrs['service'] ?? ''),
+                    'url' => (string) ($attrs['url'] ?? ''),
+                    'label' => (string) ($attrs['label'] ?? ''),
+                ],
+            ],
+            'read-more' => $this->textBlock('read-more', 'ReadMore', $innerHtml ?: 'Read more'),
+            'more' => [
+                'type' => 'more',
+                'component' => 'MoreSeparator',
+                'props' => [
+                    'noTeaser' => (bool) ($attrs['noTeaser'] ?? false),
+                ],
+            ],
             'html' => $innerHtml === '' ? [] : [
                 'type' => 'html',
                 'component' => 'Html',
