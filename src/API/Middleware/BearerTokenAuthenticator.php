@@ -14,7 +14,9 @@ final class BearerTokenAuthenticator
 {
     public function __construct(
         private readonly TokenManager $tokenManager,
-        private readonly SettingsRepository $settings
+        private readonly SettingsRepository $settings,
+        private readonly RateLimiter $rateLimiter,
+        private readonly RestPerformanceManager $performanceManager
     ) {
     }
 
@@ -71,51 +73,30 @@ final class BearerTokenAuthenticator
      */
     private function applyRateLimit(WP_REST_Request $request, array $token): bool|WP_Error
     {
-        $maxRequests = max(1, (int) $this->settings->get('rate_limit_max_requests', 60));
-        $window = max(1, (int) $this->settings->get('rate_limit_window', 60));
-        $bucketKey = $this->rateLimitKey($request, (string) ($token['id'] ?? 'anonymous'));
-        $bucket = get_transient($bucketKey);
-        $bucket = is_array($bucket) ? $bucket : [
-            'count' => 0,
-            'started_at' => time(),
-        ];
+        $rateLimit = $this->rateLimiter->consume(
+            'token',
+            (string) ($token['id'] ?? 'anonymous'),
+            $request->get_route(),
+            max(1, (int) $this->settings->get('rate_limit_max_requests', 60)),
+            max(1, (int) $this->settings->get('rate_limit_window', 60))
+        );
 
-        $elapsed = time() - (int) ($bucket['started_at'] ?? time());
+        $this->performanceManager->storeRateLimitHeaders(
+            $request,
+            $this->rateLimiter->headers($rateLimit, ! $rateLimit['allowed'])
+        );
 
-        if ($elapsed >= $window) {
-            $bucket = [
-                'count' => 0,
-                'started_at' => time(),
-            ];
-        }
-
-        $bucket['count'] = (int) ($bucket['count'] ?? 0) + 1;
-
-        if ($bucket['count'] > $maxRequests) {
-            $retryAfter = max(1, $window - (time() - (int) $bucket['started_at']));
-
-            return new WP_Error(
+        if (! $rateLimit['allowed']) {
+            return ApiResponse::error(
                 'rate_limit_exceeded',
                 'Rate limit exceeded for this token.',
+                429,
                 [
-                    'status' => 429,
-                    'retry_after' => $retryAfter,
-                    'success' => false,
-                    'error' => [
-                        'code' => 'rate_limit_exceeded',
-                        'message' => 'Rate limit exceeded for this token.',
-                    ],
+                    'retry_after' => $rateLimit['retryAfter'],
                 ]
             );
         }
 
-        set_transient($bucketKey, $bucket, $window);
-
         return true;
-    }
-
-    private function rateLimitKey(WP_REST_Request $request, string $tokenId): string
-    {
-        return 'blockshift_rate_limit_' . sha1($tokenId . '|' . $request->get_route());
     }
 }

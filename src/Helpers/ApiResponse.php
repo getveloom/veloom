@@ -17,19 +17,25 @@ final class ApiResponse
         return new WP_REST_Response($data, $status);
     }
 
-    public static function error(string $code, string $message, int $status = 400): WP_Error
+    /**
+     * @param array<string, mixed> $extra
+     */
+    public static function error(string $code, string $message, int $status = 400, array $extra = []): WP_Error
     {
         return new WP_Error(
             $code,
             $message,
-            [
+            array_merge(
+                [
                 'status' => $status,
                 'success' => false,
                 'error' => [
                     'code' => $code,
                     'message' => $message,
                 ],
-            ]
+                ],
+                $extra
+            )
         );
     }
 }

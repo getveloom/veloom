@@ -2,7 +2,8 @@
 
 Blockshift is a production-focused WordPress plugin that turns WordPress
 into a developer-first headless CMS with clean, component-ready JSON APIs,
-OpenAPI documentation, authentication, caching, and extensible integrations.
+OpenAPI documentation, authentication, conditional caching, CORS controls,
+and extensible integrations.
 
 ## MVP Scope
 
@@ -61,7 +62,9 @@ to the core architecture, the plugin now includes:
 - signed outbound webhooks with async delivery, exponential-backoff retries, multi-endpoint configuration, and a delivery log REST endpoint
 - richer OpenAPI schemas and response examples, including dedicated schemas for users, taxonomies, media, webhooks, and SEO provider data
 - generated TypeScript SDK export based on the live OpenAPI document
-- configurable token-based rate limiting
+- configurable token and anonymous rate limiting with standard `X-RateLimit-*` and `Retry-After` headers
+- conditional responses with `ETag`, `Last-Modified`, and `304 Not Modified` support for cache-friendly frontend delivery
+- configurable CORS policy with preflight handling, exposed caching headers, and credential support when explicitly enabled
 - stronger cache invalidation hooks for content, menu, user, taxonomy, and media changes
 - a custom block mapping registry so site owners can map any Gutenberg block into a typed component payload
 - a plugin-agnostic SEO provider registry that ships with first-party support for Yoast, Rank Math, AIOSEO, and SEOPress
@@ -144,6 +147,20 @@ The generated file includes:
 - parameter interfaces for endpoint inputs
 - a lightweight fetch-based `BlockshiftClient`
 - typed JSON and text endpoint support, including bearer token headers
+
+## Performance Hardening
+
+Blockshift `0.3.0` adds a first-class REST performance layer for headless
+frontends and CDN-backed deployments:
+
+- successful Blockshift responses now emit `ETag` and, when the payload includes
+  date metadata, `Last-Modified`
+- matching `If-None-Match` and `If-Modified-Since` requests return `304 Not Modified`
+- public responses emit `Cache-Control` based on the configured cache TTL
+- anonymous traffic can be throttled independently from bearer-token traffic
+- both anonymous and token-limited requests expose standard rate limit headers
+- CORS is configurable from the Blockshift settings page, including origins,
+  methods, headers, exposed headers, credentials, and preflight max age
 
 ## License
 

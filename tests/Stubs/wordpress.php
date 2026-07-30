@@ -16,6 +16,9 @@ namespace Blockshift\Stubs {
         /** @var array<string, mixed> */
         public static array $options = [];
 
+        /** @var array<string, mixed> */
+        public static array $transients = [];
+
         /** @var array<int, string> */
         public static array $cron = [];
 
@@ -37,6 +40,7 @@ namespace Blockshift\Stubs {
         public static function reset(): void
         {
             self::$options = [];
+            self::$transients = [];
             self::$cron = [];
             self::$cronArgs = [];
             self::$actions = [];
@@ -48,13 +52,29 @@ namespace Blockshift\Stubs {
 
     final class WP_Error
     {
-        public function __construct(private string $code, private string $message)
+        /**
+         * @param array<string, mixed>|string|null $data
+         */
+        public function __construct(
+            private string $code,
+            private string $message,
+            private array|string|null $data = null
+        ) {
+        }
+
+        public function get_error_code(): string
         {
+            return $this->code;
         }
 
         public function get_error_message(): string
         {
             return $this->message;
+        }
+
+        public function get_error_data(): array|string|null
+        {
+            return $this->data;
         }
     }
 }
@@ -78,6 +98,141 @@ namespace {
 
     if (! defined('DATE_ATOM')) {
         define('DATE_ATOM', 'Y-m-d\TH:i:sP');
+    }
+
+    if (! class_exists('WP_Error')) {
+        class_alias(\Blockshift\Stubs\WP_Error::class, 'WP_Error');
+    }
+
+    if (! class_exists('WP_REST_Controller')) {
+        abstract class WP_REST_Controller
+        {
+        }
+    }
+
+    if (! class_exists('WP_REST_Request')) {
+        final class WP_REST_Request
+        {
+            /** @var array<string, mixed> */
+            private array $params = [];
+
+            /** @var array<string, string> */
+            private array $headers = [];
+
+            /** @var array<string, mixed> */
+            private array $attributes = [];
+
+            public function __construct(
+                private string $method = 'GET',
+                private string $route = '/'
+            ) {
+            }
+
+            public function get_method(): string
+            {
+                return strtoupper($this->method);
+            }
+
+            public function get_route(): string
+            {
+                return $this->route;
+            }
+
+            /**
+             * @param array<string, mixed> $params
+             */
+            public function set_params(array $params): void
+            {
+                $this->params = $params;
+            }
+
+            public function get_params(): array
+            {
+                return $this->params;
+            }
+
+            public function get_param(string $key): mixed
+            {
+                return $this->params[$key] ?? null;
+            }
+
+            public function set_header(string $key, string $value): void
+            {
+                $this->headers[strtolower($key)] = $value;
+            }
+
+            public function get_header(string $key): string
+            {
+                return $this->headers[strtolower($key)] ?? '';
+            }
+
+            public function set_attribute(string $key, mixed $value): void
+            {
+                $this->attributes[$key] = $value;
+            }
+
+            public function get_attribute(string $key): mixed
+            {
+                return $this->attributes[$key] ?? null;
+            }
+        }
+    }
+
+    if (! class_exists('WP_REST_Response')) {
+        final class WP_REST_Response
+        {
+            /** @var array<string, string> */
+            private array $headers = [];
+
+            public function __construct(
+                private mixed $data = null,
+                private int $status = 200,
+                array $headers = []
+            ) {
+                foreach ($headers as $name => $value) {
+                    $this->header((string) $name, (string) $value);
+                }
+            }
+
+            public function get_data(): mixed
+            {
+                return $this->data;
+            }
+
+            public function set_data(mixed $data): void
+            {
+                $this->data = $data;
+            }
+
+            public function get_status(): int
+            {
+                return $this->status;
+            }
+
+            public function set_status(int $status): void
+            {
+                $this->status = $status;
+            }
+
+            public function header(string $key, string $value, bool $replace = true): void
+            {
+                if (! $replace && isset($this->headers[$key])) {
+                    $this->headers[$key] .= ', ' . $value;
+
+                    return;
+                }
+
+                $this->headers[$key] = $value;
+            }
+
+            /**
+             * @return array<string, string>
+             */
+            public function get_headers(): array
+            {
+                return $this->headers;
+            }
+        }
     }
 
     if (! class_exists('WP_Post')) {
@@ -305,6 +460,62 @@ namespace {
         }
     }
 
+    if (! function_exists('sanitize_title')) {
+        function sanitize_title(string $title): string
+        {
+            $title = strtolower(trim($title));
+            $title = preg_replace('/[^a-z0-9]+/', '-', $title) ?? '';
+
+            return trim($title, '-');
+        }
+    }
+
+    if (! function_exists('wp_unslash')) {
+        function wp_unslash(string|array $value): string|array
+        {
+            if (is_array($value)) {
+                return array_map('wp_unslash', $value);
+            }
+
+            return stripslashes($value);
+        }
+    }
+
+    if (! function_exists('esc_html')) {
+        function esc_html(string $text): string
+        {
+            return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        }
+    }
+
+    if (! function_exists('esc_attr')) {
+        function esc_attr(string $text): string
+        {
+            return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        }
+    }
+
+    if (! function_exists('esc_textarea')) {
+        function esc_textarea(string $text): string
+        {
+            return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        }
+    }
+
+    if (! function_exists('esc_html__')) {
+        function esc_html__(string $text, string $domain = 'default'): string
+        {
+            return esc_html(__($text, $domain));
+        }
+    }
+
+    if (! function_exists('esc_attr__')) {
+        function esc_attr__(string $text, string $domain = 'default'): string
+        {
+            return esc_attr(__($text, $domain));
+        }
+    }
+
     if (! function_exists('home_url')) {
         function home_url(string $path = '/'): string
         {
@@ -462,6 +673,8 @@ namespace {
     if (! function_exists('set_transient')) {
         function set_transient(string $transient, mixed $value, int $expiration = 0): bool
         {
+            \Blockshift\Stubs\WordPressState::$transients[$transient] = $value;
+
             return true;
         }
     }
@@ -469,13 +682,15 @@ namespace {
     if (! function_exists('get_transient')) {
         function get_transient(string $transient): mixed
         {
-            return false;
+            return \Blockshift\Stubs\WordPressState::$transients[$transient] ?? false;
         }
     }
 
     if (! function_exists('delete_transient')) {
         function delete_transient(string $transient): bool
         {
+            unset(\Blockshift\Stubs\WordPressState::$transients[$transient]);
+
             return true;
         }
     }
@@ -511,6 +726,52 @@ namespace {
     if (! function_exists('register_setting')) {
         function register_setting(string $optionGroup, string $optionName, array $args = []): void
         {
+        }
+    }
+
+    if (! function_exists('register_rest_route')) {
+        function register_rest_route(string $namespace, string $route, array $args = [], bool $override = false): bool
+        {
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_hash_password')) {
+        function wp_hash_password(string $password): string
+        {
+            return password_hash($password, PASSWORD_DEFAULT);
+        }
+    }
+
+    if (! function_exists('wp_check_password')) {
+        function wp_check_password(string $password, string $hash): bool
+        {
+            return password_verify($password, $hash);
+        }
+    }
+
+    if (! function_exists('wp_generate_uuid4')) {
+        function wp_generate_uuid4(): string
+        {
+            return '00000000-0000-4000-8000-000000000000';
+        }
+    }
+
+    if (! function_exists('wp_generate_password')) {
+        function wp_generate_password(int $length = 12, bool $specialChars = true, bool $extraSpecialChars = false): string
+        {
+            return str_repeat('a', max(1, $length));
+        }
+    }
+
+    if (! function_exists('current_time')) {
+        function current_time(string $type, bool $gmt = false): string|int
+        {
+            if ($type === 'mysql') {
+                return gmdate('Y-m-d H:i:s');
+            }
+
+            return time();
         }
     }
 
