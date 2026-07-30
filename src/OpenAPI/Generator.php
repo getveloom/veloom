@@ -121,6 +121,50 @@ final class Generator
             ],
         ];
 
+        $paths['/sitemap.json'] = [
+            'get' => [
+                'tags' => ['Sitemap'],
+                'summary' => 'Get JSON sitemap index for static export',
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/StandardResponse',
+                        'JSON sitemap response',
+                        ['total' => 1, 'urls' => []]
+                    ),
+                ],
+            ],
+        ];
+
+        $paths['/health'] = [
+            'get' => [
+                'tags' => ['Health'],
+                'summary' => 'Get admin health and system metrics',
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/StandardResponse',
+                        'Health metrics response',
+                        ['status' => 'healthy', 'version' => '0.4.1']
+                    ),
+                ],
+            ],
+        ];
+
+        if ($this->settings->isEnabled('enable_graphql')) {
+            $paths['/graphql'] = [
+                'post' => [
+                    'tags' => ['GraphQL'],
+                    'summary' => 'Execute GraphQL query',
+                    'responses' => [
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/StandardResponse',
+                            'GraphQL execution result',
+                            ['data' => []]
+                        ),
+                    ],
+                ],
+            ];
+        }
+
         if ($this->settings->isEnabled('enable_pages')) {
             $paths['/pages'] = [
                 'get' => [
@@ -634,7 +678,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.4.0',
+                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.4.1',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
@@ -913,7 +957,7 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.4.0',
+            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.4.1',
         ];
     }
 
