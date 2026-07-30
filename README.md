@@ -66,6 +66,7 @@ to the core architecture, the plugin now includes:
 - conditional responses with `ETag`, `Last-Modified`, and `304 Not Modified` support for cache-friendly frontend delivery
 - configurable CORS policy with preflight handling, exposed caching headers, and credential support when explicitly enabled
 - stronger cache invalidation hooks for content, menu, user, taxonomy, and media changes with targeted tag-based eviction
+- a batch endpoint at `/wp-json/blockshift/v1/batch` for grouping multiple read requests into a single payload
 - a custom block mapping registry so site owners can map any Gutenberg block into a typed component payload
 - a plugin-agnostic SEO provider registry that ships with first-party support for Yoast, Rank Math, AIOSEO, and SEOPress
 
@@ -150,7 +151,7 @@ The generated file includes:
 
 ## Performance Hardening
 
-Blockshift `0.3.1` adds targeted cache invalidation and a more scalable REST performance layer for headless
+Blockshift `0.3.2` adds a batch endpoint for consolidating multiple read requests and a more scalable REST performance layer for headless
 frontends and CDN-backed deployments:
 
 - successful Blockshift responses now emit `ETag` and, when the payload includes

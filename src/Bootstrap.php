@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Blockshift;
 
+use Blockshift\API\Controllers\BatchController;
 use Blockshift\API\Controllers\MediaController;
 use Blockshift\API\Controllers\MenusController;
 use Blockshift\API\Controllers\OpenApiController;
@@ -400,6 +401,13 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            BatchController::class,
+            fn (Container $container): BatchController => new BatchController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class)
+            )
+        );
+        $this->container->singleton(
             PostsController::class,
             fn (Container $container): PostsController => new PostsController(
                 $container->get(SettingsRepository::class),
@@ -517,6 +525,7 @@ final class Bootstrap
             Routes::class,
             fn (Container $container): Routes => new Routes(
                 [
+                    $container->get(BatchController::class),
                     $container->get(PostsController::class),
                     $container->get(PagesController::class),
                     $container->get(PreviewController::class),
