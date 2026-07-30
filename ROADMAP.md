@@ -6,25 +6,27 @@ This roadmap is focused on the next features that will move Blockshift from a so
 
 ## Current State
 
-Current plugin version: `0.1.1`
+Current plugin version: `0.2.1`
 
 Implemented foundation:
 
 - Clean REST API under `/wp-json/blockshift/v1/`
 - Posts, pages, menus, routes, SEO, preview, OpenAPI, and SDK endpoints
 - Structured Gutenberg block transformation
-- ACF field integration through providers
+- ACF, Meta Box, CMB2, and Carbon Fields providers
 - Signed preview tokens
 - Token-based authentication and rate limiting
 - Caching and invalidation hooks
-- Signed outbound webhooks
+- Signed outbound webhooks with async dispatch, retries, and delivery history
 - Generated TypeScript SDK from live OpenAPI output
 - Custom block mapping registry via `blockshift/custom_block_mappings`
+- Plugin-agnostic SEO provider registry (Yoast, Rank Math, AIOSEO, SEOPress)
 - Site discovery endpoint for frontend bootstrapping
 - Author data in content responses and public users API
 - Taxonomy and term API for category and tag navigation
 - Media and attachment API with responsive sizes and metadata
 - Expanded core block transformations including latest posts, categories, tag cloud, archives, search, calendar, RSS, social links, read more, and more separator
+- Webhook delivery log REST endpoint, multi-endpoint configuration, and test pings
 
 ## Guiding Priorities
 
@@ -37,67 +39,31 @@ When choosing what comes next, the priority order should be:
 
 ## Phase 2: Production Hardening and Developer Experience
 
-Target milestone: `v0.2.0`
+Target milestone: `v0.2.1` (achieved)
 
-### 1. Plugin-Agnostic SEO Provider Registry
+### 1. Plugin-Agnostic SEO Provider Registry — Implemented in v0.2.0
 
-**Why this matters**
+- `src/SEO/Contracts/SeoProviderInterface.php` defines the contract
+- `src/SEO/SeoProviderRegistry.php` allows third-party SEO plugins to register
+- Concrete providers: `YoastSeoProvider`, `RankMathSeoProvider`, `AioSeoProvider`, `SeoPressSeoProvider`
+- `SEOTransformer` now delegates extraction through the registry and reports the active provider key
 
-`SEOTransformer` currently hardcodes support for Yoast and Rank Math. The architecture already uses provider registries elsewhere, so SEO should follow the same pattern.
+### 2. Additional Custom Field Providers — Implemented in v0.2.0
 
-**Recommended implementation**
+- `src/Fields/MetaBoxProvider.php` exposes non-prefixed post meta
+- `src/Fields/Cmb2Provider.php` exposes CMB2 field groups (`_cmb2_*` and registered keys)
+- `src/Fields/CarbonFieldsProvider.php` exposes Carbon Fields values (`_carbon_*` and registered keys)
+- All three are wired into `FieldProviderRegistry` and registered in `Bootstrap`
+- Settings toggles: `enable_metabox`, `enable_cmb2`, `enable_carbon_fields`
 
-- Create `src/SEO/SeoProviderInterface.php`
-- Add provider classes for:
-  - Yoast
-  - Rank Math
-  - AIOSEO
-  - SEOPress
-  - The SEO Framework
-- Create `SeoProviderRegistry`
-- Refactor `SEOTransformer` to delegate extraction through providers
+### 3. Webhook Delivery Hardening — Implemented in v0.2.1
 
-**Architecture notes**
-
-- Keep a fallback SEO payload when no SEO plugin is active
-- Prefer provider discovery over hardcoded branching inside the transformer
-
-### 2. Additional Custom Field Providers
-
-**Why this matters**
-
-The provider-based custom field architecture is one of Blockshift's best design decisions. Right now only ACF is implemented. Expanding this makes the plugin more broadly adoptable.
-
-**Recommended implementation**
-
-- Create:
-  - `src/Fields/MetaBoxProvider.php`
-  - `src/Fields/Cmb2Provider.php`
-  - `src/Fields/CarbonFieldsProvider.php`
-- Reuse `FieldValueNormalizer`
-- Add settings toggles for each provider
-- Auto-disable providers when the related plugin is not available
-
-### 3. Webhook Delivery Hardening
-
-**Why this matters**
-
-Webhooks currently dispatch synchronously during WordPress save flows. That can slow down the editor, create timeout issues, and makes delivery tracking difficult.
-
-**Recommended implementation**
-
-- Move webhook dispatching to async execution
-- Add retry logic with exponential backoff or staged retry windows
-- Support multiple webhook endpoints
-- Add webhook delivery logging
-- Add manual replay and test tooling in the admin
-
-**Suggested additions**
-
-- `src/Webhooks/WebhookLogRepository.php`
-- Delivery history UI under Blockshift settings
-- Retry status and error storage
-- Replay failed delivery actions
+- `src/Webhooks/WebhookDeliveryLog.php` stores the last 100 deliveries with retention window
+- `WebhookDispatcher` now dispatches via Action Scheduler when available, falling back to `wp_schedule_single_event`, and finally synchronous execution
+- Exponential-backoff retries controlled by `webhook_retry_max_attempts` and `webhook_retry_base_delay`
+- Multi-endpoint configuration via `webhook_endpoints` plus the legacy `webhook_url` fallback
+- Admin UI: per-endpoint test pings, delivery log table, and clear-log action
+- New REST endpoints: `GET /webhooks/log` (admin) and `GET /webhooks/endpoints` (public)
 
 ## Phase 3: Performance and Scale
 
@@ -291,23 +257,24 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 | Version | Focus | Features |
 | --- | --- | --- |
-| `v0.2.0` | Extensibility | SEO provider registry and field providers |
-| `v0.2.1` | Delivery reliability | Async webhooks, retries, logging |
+| `v0.2.0` | Extensibility | SEO provider registry and field providers — shipped |
+| `v0.2.1` | Delivery reliability | Async webhooks, retries, logging — shipped |
 | `v0.3.0` | Performance | ETags, CORS, better rate limiting |
 | `v0.3.1` | Scalability | Granular cache invalidation |
 | `v0.3.2` | DX and performance | Batch endpoint |
 | `v0.4.0` | Premium milestone | Multilingual, revisions, WP-CLI |
 | `v0.4.1` | Product polish | Sitemap, health dashboard, optional GraphQL |
 
-## Recommended First Moves
+## Recommended Next Moves
 
-If the goal is maximum product value with minimum implementation risk, the next sequence should be:
+With Phase 2 closed, the next sequence should be:
 
-1. Refactor SEO into a provider registry
-2. Harden webhook delivery
-3. Add additional field providers for Meta Box, CMB2, and Carbon Fields
+1. Add ETags and conditional requests for CDN-friendly caching
+2. Ship a configurable CORS policy for cross-origin headless builds
+3. Layer in anonymous IP rate limiting with `X-RateLimit-*` response headers
+4. Move on to granular cache invalidation and the batch endpoint
 
-That order strengthens extensibility first, then production reliability, then broader field plugin coverage.
+That order strengthens production performance, then developer experience, before opening the premium features in Phase 4.
 
 ## Architectural Guardrails
 

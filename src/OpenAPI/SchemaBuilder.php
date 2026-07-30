@@ -108,6 +108,7 @@ final class SchemaBuilder
             'Seo' => [
                 'type' => 'object',
                 'properties' => [
+                    'provider' => ['type' => ['string', 'null']],
                     'title' => ['type' => 'string'],
                     'description' => ['type' => 'string'],
                     'canonical' => ['type' => 'string'],
@@ -115,7 +116,7 @@ final class SchemaBuilder
                     'openGraph' => ['$ref' => '#/components/schemas/OpenGraph'],
                     'twitter' => ['$ref' => '#/components/schemas/Twitter'],
                 ],
-                'required' => ['title', 'description', 'canonical', 'robots', 'openGraph', 'twitter'],
+                'required' => ['provider', 'title', 'description', 'canonical', 'robots', 'openGraph', 'twitter'],
             ],
             'AcfFields' => [
                 'type' => 'object',
@@ -127,6 +128,24 @@ final class SchemaBuilder
                     'acf' => [
                         'oneOf' => [
                             ['$ref' => '#/components/schemas/AcfFields'],
+                            ['type' => 'null'],
+                        ],
+                    ],
+                    'metabox' => [
+                        'oneOf' => [
+                            ['type' => 'object', 'additionalProperties' => true],
+                            ['type' => 'null'],
+                        ],
+                    ],
+                    'cmb2' => [
+                        'oneOf' => [
+                            ['type' => 'object', 'additionalProperties' => true],
+                            ['type' => 'null'],
+                        ],
+                    ],
+                    'carbon' => [
+                        'oneOf' => [
+                            ['type' => 'object', 'additionalProperties' => true],
                             ['type' => 'null'],
                         ],
                     ],
@@ -640,13 +659,18 @@ final class SchemaBuilder
                     'menus' => ['type' => 'boolean'],
                     'seo' => ['type' => 'boolean'],
                     'acf' => ['type' => 'boolean'],
+                    'metabox' => ['type' => 'boolean'],
+                    'cmb2' => ['type' => 'boolean'],
+                    'carbonFields' => ['type' => 'boolean'],
                     'preview' => ['type' => 'boolean'],
                     'webhooks' => ['type' => 'boolean'],
+                    'webhookLog' => ['type' => 'boolean'],
+                    'webhookDelivery' => ['type' => 'boolean'],
                     'openapi' => ['type' => 'boolean'],
                     'typescriptSdk' => ['type' => 'boolean'],
                     'authentication' => ['type' => 'boolean'],
                 ],
-                'required' => ['site', 'posts', 'pages', 'users', 'customPostTypes', 'taxonomies', 'menus', 'seo', 'acf', 'preview', 'webhooks', 'openapi', 'typescriptSdk', 'authentication'],
+                'required' => ['site', 'posts', 'pages', 'users', 'customPostTypes', 'taxonomies', 'menus', 'seo', 'acf', 'metabox', 'cmb2', 'carbonFields', 'preview', 'webhooks', 'webhookLog', 'webhookDelivery', 'openapi', 'typescriptSdk', 'authentication'],
             ],
             'SitePostType' => [
                 'type' => 'object',
@@ -822,6 +846,62 @@ final class SchemaBuilder
                     'item' => ['$ref' => '#/components/schemas/MediaItem'],
                 ],
                 'required' => ['item'],
+            ],
+            'WebhookDelivery' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                    'event' => ['type' => 'string'],
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'status' => ['type' => 'string', 'enum' => ['delivered', 'failed']],
+                    'responseCode' => ['type' => 'integer'],
+                    'attempt' => ['type' => 'integer', 'minimum' => 1],
+                    'error' => ['type' => ['string', 'null']],
+                    'context' => [
+                        'type' => 'object',
+                        'additionalProperties' => true,
+                    ],
+                    'occurredAt' => ['type' => 'string', 'format' => 'date-time'],
+                ],
+                'required' => ['id', 'event', 'url', 'status', 'responseCode', 'attempt', 'error', 'context', 'occurredAt'],
+            ],
+            'WebhookDeliverySummary' => [
+                'type' => 'object',
+                'properties' => [
+                    'delivered' => ['type' => 'integer', 'minimum' => 0],
+                    'failed' => ['type' => 'integer', 'minimum' => 0],
+                    'total' => ['type' => 'integer', 'minimum' => 0],
+                ],
+                'required' => ['delivered', 'failed', 'total'],
+            ],
+            'WebhookDeliveryLogResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/WebhookDelivery'],
+                    ],
+                    'summary' => ['$ref' => '#/components/schemas/WebhookDeliverySummary'],
+                ],
+                'required' => ['items', 'summary'],
+            ],
+            'WebhookEndpoint' => [
+                'type' => 'object',
+                'properties' => [
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'label' => ['type' => 'string'],
+                ],
+                'required' => ['url', 'label'],
+            ],
+            'WebhookEndpointsResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/WebhookEndpoint'],
+                    ],
+                ],
+                'required' => ['items'],
             ],
         ];
     }

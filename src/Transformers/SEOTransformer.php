@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Blockshift\Transformers;
 
+use Blockshift\SEO\SeoProviderRegistry;
 use Blockshift\Settings\SettingsRepository;
 use WP_Post;
 
 final class SEOTransformer
 {
-    public function __construct(private readonly SettingsRepository $settings)
-    {
+    public function __construct(
+        private readonly SettingsRepository $settings,
+        private readonly SeoProviderRegistry $seoProviders
+    ) {
     }
 
     /**
@@ -29,77 +32,70 @@ final class SEOTransformer
             return null;
         }
 
-        $description = $this->description($postObject);
-        $permalink = get_permalink($postObject);
-        $title = $this->metaValue($postObject->ID, [
-            '_yoast_wpseo_title',
-            'rank_math_title',
-        ]) ?: get_the_title($postObject);
-        $robots = $this->metaValue($postObject->ID, [
-            '_yoast_wpseo_meta-robots-noindex',
-            'rank_math_robots',
-        ]);
+        $providerKey = null;
+        $providerPayload = $this->seoProviders->extract($postObject);
+
+        if (is_array($providerPayload)) {
+            $providerKey = $this->detectProviderKey($postObject);
+        }
+
+        $title = (string) ($providerPayload['title'] ?? get_the_title($postObject));
+        $description = (string) ($providerPayload['description'] ?? $this->fallbackDescription($postObject));
+        $permalink = (string) get_permalink($postObject);
+        $canonical = (string) ($providerPayload['canonical'] ?? $permalink);
+        $robots = (string) ($providerPayload['robots'] ?? 'index,follow');
+
+        $openGraph = is_array($providerPayload['openGraph'] ?? null)
+            ? $providerPayload['openGraph']
+            : [];
+        $twitter = is_array($providerPayload['twitter'] ?? null)
+            ? $providerPayload['twitter']
+            : [];
 
         return apply_filters(
             'blockshift/seo_payload',
             [
-                'title' => (string) $title,
+                'provider' => $providerKey,
+                'title' => $title,
                 'description' => $description,
-                'canonical' => (string) ($this->metaValue($postObject->ID, [
-                    '_yoast_wpseo_canonical',
-                    'rank_math_canonical_url',
-                ]) ?: $permalink),
-                'robots' => $robots !== '' ? (string) $robots : 'index,follow',
+                'canonical' => $canonical,
+                'robots' => $robots,
                 'openGraph' => [
-                    'title' => (string) $title,
-                    'description' => $description,
-                    'url' => (string) $permalink,
-                    'image' => $this->featuredImageUrl($postObject->ID),
-                    'type' => $postObject->post_type === 'page' ? 'article' : 'article',
+                    'title' => (string) ($openGraph['title'] ?? $title),
+                    'description' => (string) ($openGraph['description'] ?? $description),
+                    'url' => (string) ($openGraph['url'] ?? $permalink),
+                    'image' => (string) ($openGraph['image'] ?? $this->featuredImageUrl((int) $postObject->ID)),
+                    'type' => (string) ($openGraph['type'] ?? 'article'),
                 ],
                 'twitter' => [
-                    'card' => 'summary_large_image',
-                    'title' => (string) $title,
-                    'description' => $description,
-                    'image' => $this->featuredImageUrl($postObject->ID),
+                    'card' => (string) ($twitter['card'] ?? 'summary_large_image'),
+                    'title' => (string) ($twitter['title'] ?? $title),
+                    'description' => (string) ($twitter['description'] ?? $description),
+                    'image' => (string) ($twitter['image'] ?? $this->featuredImageUrl((int) $postObject->ID)),
                 ],
             ],
             $postObject
         );
     }
 
-    private function description(WP_Post $post): string
+    private function detectProviderKey(WP_Post $post): ?string
     {
-        $metaDescription = $this->metaValue($post->ID, [
-            '_yoast_wpseo_metadesc',
-            'rank_math_description',
-        ]);
-
-        if ($metaDescription !== '') {
-            return (string) $metaDescription;
+        foreach ($this->seoProviders->all() as $provider) {
+            if ($provider->supports($post)) {
+                return $provider->key();
+            }
         }
 
+        return null;
+    }
+
+    private function fallbackDescription(WP_Post $post): string
+    {
         if ($post->post_excerpt !== '') {
             return trim(wp_strip_all_tags($post->post_excerpt));
         }
 
         return trim(wp_trim_words(wp_strip_all_tags($post->post_content), 28, '...'));
-    }
-
-    /**
-     * @param array<int, string> $keys
-     */
-    private function metaValue(int $postId, array $keys): string
-    {
-        foreach ($keys as $key) {
-            $value = get_post_meta($postId, $key, true);
-
-            if (is_string($value) && $value !== '') {
-                return $value;
-            }
-        }
-
-        return '';
     }
 
     private function featuredImageUrl(int $postId): string

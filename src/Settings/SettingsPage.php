@@ -6,13 +6,17 @@ namespace Blockshift\Settings;
 
 use Blockshift\Auth\TokenManager;
 use Blockshift\Preview\PreviewManager;
+use Blockshift\Webhooks\WebhookDeliveryLog;
+use Blockshift\Webhooks\WebhookDispatcher;
 
 final class SettingsPage
 {
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly TokenManager $tokenManager,
-        private readonly PreviewManager $previewManager
+        private readonly PreviewManager $previewManager,
+        private readonly WebhookDispatcher $webhookDispatcher,
+        private readonly WebhookDeliveryLog $deliveryLog
     ) {
     }
 
@@ -56,8 +60,12 @@ final class SettingsPage
             'enable_menus' => __('Enable Menus', 'blockshift'),
             'enable_seo' => __('Enable SEO', 'blockshift'),
             'enable_acf' => __('Enable ACF Integration', 'blockshift'),
+            'enable_metabox' => __('Enable Meta Box Integration', 'blockshift'),
+            'enable_cmb2' => __('Enable CMB2 Integration', 'blockshift'),
+            'enable_carbon_fields' => __('Enable Carbon Fields Integration', 'blockshift'),
             'enable_preview' => __('Enable Preview Mode', 'blockshift'),
             'enable_webhooks' => __('Enable Webhooks', 'blockshift'),
+            'enable_webhook_log' => __('Enable Webhook Delivery Log', 'blockshift'),
             'enable_openapi' => __('Enable OpenAPI', 'blockshift'),
             'enable_typescript_sdk' => __('Enable TypeScript SDK', 'blockshift'),
             'enable_authentication' => __('Enable Authentication', 'blockshift'),
@@ -94,7 +102,7 @@ final class SettingsPage
 
         add_settings_field(
             'webhook_url',
-            __('Webhook URL', 'blockshift'),
+            __('Default Webhook URL', 'blockshift'),
             [$this, 'renderTextField'],
             'blockshift',
             'blockshift_general',
@@ -103,7 +111,7 @@ final class SettingsPage
 
         add_settings_field(
             'webhook_secret',
-            __('Webhook Secret', 'blockshift'),
+            __('Default Webhook Secret', 'blockshift'),
             [$this, 'renderTextField'],
             'blockshift',
             'blockshift_general',
@@ -117,6 +125,41 @@ final class SettingsPage
             'blockshift',
             'blockshift_general',
             ['key' => 'webhook_timeout', 'min' => 1, 'step' => 1]
+        );
+
+        add_settings_field(
+            'webhook_retry_max_attempts',
+            __('Webhook Retry Attempts', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'webhook_retry_max_attempts', 'min' => 0, 'step' => 1]
+        );
+
+        add_settings_field(
+            'webhook_retry_base_delay',
+            __('Webhook Retry Base Delay (seconds)', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'webhook_retry_base_delay', 'min' => 1, 'step' => 1]
+        );
+
+        add_settings_field(
+            'webhook_log_retention',
+            __('Webhook Log Retention (days)', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'webhook_log_retention', 'min' => 1, 'step' => 1]
+        );
+
+        add_settings_field(
+            'webhook_endpoints',
+            __('Additional Webhook Endpoints', 'blockshift'),
+            [$this, 'renderWebhookEndpointsField'],
+            'blockshift',
+            'blockshift_general'
         );
 
         add_settings_field(
@@ -195,6 +238,11 @@ final class SettingsPage
 
         $createdToken = $this->consumeCreatedToken();
         $tokens = $this->tokenManager->listTokens();
+        $testResult = $this->consumeTestResult();
+        $cleared = $this->consumeClearedFlag();
+        $deliveryLog = $this->deliveryLog->recent(15);
+        $deliveryCounts = $this->deliveryLog->countByStatus();
+        $endpoints = $this->webhookDispatcher->endpoints();
 
         echo '<div class="wrap">';
         echo '<h1>' . esc_html__('Blockshift', 'blockshift') . '</h1>';
@@ -204,6 +252,15 @@ final class SettingsPage
             echo esc_html__('Copy this token now. It will not be shown again:', 'blockshift') . ' ';
             echo '<code>' . esc_html($createdToken) . '</code>';
             echo '</p></div>';
+        }
+
+        if ($cleared) {
+            echo '<div class="notice notice-success"><p>' . esc_html__('Webhook delivery log cleared.', 'blockshift') . '</p></div>';
+        }
+
+        if ($testResult !== null) {
+            $noticeClass = $testResult['success'] ? 'notice-success' : 'notice-error';
+            echo '<div class="notice ' . esc_attr($noticeClass) . '"><p>' . esc_html($testResult['message']) . '</p></div>';
         }
 
         echo '<form method="post" action="options.php">';
@@ -225,7 +282,80 @@ final class SettingsPage
         echo '<hr />';
         echo '<h2>' . esc_html__('Webhooks & Revalidation', 'blockshift') . '</h2>';
         echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'blockshift') . '</p>';
-        echo '<p><code>X-Blockshift-Event</code> / <code>X-Blockshift-Signature</code></p>';
+        echo '<p><code>X-Blockshift-Event</code> / <code>X-Blockshift-Signature</code> / <code>X-Blockshift-Attempt</code></p>';
+
+        if ($endpoints !== []) {
+            echo '<h3>' . esc_html__('Configured Endpoints', 'blockshift') . '</h3>';
+            echo '<table class="widefat striped" style="max-width: 960px;">';
+            echo '<thead><tr>';
+            echo '<th>' . esc_html__('Label', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('URL', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('Action', 'blockshift') . '</th>';
+            echo '</tr></thead><tbody>';
+            foreach ($endpoints as $index => $endpoint) {
+                echo '<tr>';
+                echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(__('Endpoint #%d', 'blockshift'), $index + 1))) . '</td>';
+                echo '<td><code>' . esc_html((string) $endpoint['url']) . '</code></td>';
+                echo '<td>';
+                echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+                wp_nonce_field('blockshift_send_test_webhook');
+                echo '<input type="hidden" name="action" value="blockshift_send_test_webhook" />';
+                echo '<input type="hidden" name="endpoint_index" value="' . esc_attr((string) $index) . '" />';
+                submit_button(__('Send Test Ping', 'blockshift'), 'secondary', 'submit', false);
+                echo '</form>';
+                echo '</td>';
+                echo '</tr>';
+            }
+            echo '</tbody></table>';
+        } else {
+            echo '<p><em>' . esc_html__('No webhook endpoints configured yet.', 'blockshift') . '</em></p>';
+        }
+
+        echo '<h3>' . esc_html__('Delivery Log', 'blockshift') . '</h3>';
+        echo '<p>';
+        echo esc_html(
+            sprintf(
+                /* translators: %1$d delivered, %2$d failed, %3$d total */
+                __('Showing the most recent deliveries — %1$d delivered, %2$d failed, %3$d total stored.', 'blockshift'),
+                (int) $deliveryCounts['delivered'],
+                (int) $deliveryCounts['failed'],
+                (int) $deliveryCounts['total']
+            )
+        );
+        echo '</p>';
+
+        if ($deliveryLog === []) {
+            echo '<p><em>' . esc_html__('No webhook deliveries have been recorded yet.', 'blockshift') . '</em></p>';
+        } else {
+            echo '<table class="widefat striped" style="max-width: 1080px;">';
+            echo '<thead><tr>';
+            echo '<th>' . esc_html__('Occurred', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('Event', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('Status', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('Attempt', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('Response', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('Endpoint', 'blockshift') . '</th>';
+            echo '</tr></thead><tbody>';
+            foreach ($deliveryLog as $entry) {
+                $status = (string) ($entry['status'] ?? '');
+                $rowClass = $status === 'failed' ? 'style="background: #fff3f3;"' : '';
+                echo '<tr ' . $rowClass . '>';
+                echo '<td>' . esc_html((string) ($entry['occurredAt'] ?? '')) . '</td>';
+                echo '<td><code>' . esc_html((string) ($entry['event'] ?? '')) . '</code></td>';
+                echo '<td>' . esc_html(ucfirst($status)) . '</td>';
+                echo '<td>' . esc_html((string) ($entry['attempt'] ?? 1)) . '</td>';
+                echo '<td>' . esc_html((string) ($entry['responseCode'] ?? '—')) . '</td>';
+                echo '<td><code>' . esc_html((string) ($entry['url'] ?? '')) . '</code></td>';
+                echo '</tr>';
+            }
+            echo '</tbody></table>';
+        }
+
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top: 12px;">';
+        wp_nonce_field('blockshift_clear_webhook_log');
+        echo '<input type="hidden" name="action" value="blockshift_clear_webhook_log" />';
+        submit_button(__('Clear Delivery Log', 'blockshift'), 'delete', 'submit', false);
+        echo '</form>';
 
         echo '<hr />';
         echo '<h2>' . esc_html__('TypeScript SDK', 'blockshift') . '</h2>';
@@ -329,6 +459,50 @@ final class SettingsPage
         exit;
     }
 
+    public function handleSendTestWebhook(): void
+    {
+        if (! current_user_can('manage_options')) {
+            wp_die(esc_html__('You are not allowed to manage Blockshift.', 'blockshift'));
+        }
+
+        check_admin_referer('blockshift_send_test_webhook');
+
+        $index = max(0, (int) ($_POST['endpoint_index'] ?? 0));
+        $endpoints = $this->webhookDispatcher->endpoints();
+        $endpoint = $endpoints[$index] ?? null;
+
+        $result = ['success' => false, 'message' => __('No endpoint selected.', 'blockshift')];
+
+        if (is_array($endpoint)) {
+            $success = $this->webhookDispatcher->ping($endpoint);
+            $result = [
+                'success' => $success,
+                'message' => $success
+                    ? __('Test ping delivered successfully.', 'blockshift')
+                    : __('Test ping failed. Check the delivery log for details.', 'blockshift'),
+            ];
+        }
+
+        set_transient($this->testResultTransientKey(), $result, MINUTE_IN_SECONDS * 5);
+
+        wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
+        exit;
+    }
+
+    public function handleClearWebhookLog(): void
+    {
+        if (! current_user_can('manage_options')) {
+            wp_die(esc_html__('You are not allowed to manage Blockshift.', 'blockshift'));
+        }
+
+        check_admin_referer('blockshift_clear_webhook_log');
+        $this->deliveryLog->clear();
+        set_transient($this->clearedFlagTransientKey(), 1, MINUTE_IN_SECONDS);
+
+        wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
+        exit;
+    }
+
     /**
      * @param array{key: string, min?: int, step?: int} $args
      */
@@ -419,6 +593,69 @@ final class SettingsPage
         );
     }
 
+    public function renderWebhookEndpointsField(): void
+    {
+        $endpoints = $this->settings->get('webhook_endpoints', []);
+        $endpoints = is_array($endpoints) ? $endpoints : [];
+
+        echo '<div id="blockshift-endpoints" data-blockshift-endpoints>';
+        if ($endpoints === []) {
+            $this->renderEndpointRow(0, ['url' => '', 'secret' => '', 'label' => '']);
+        } else {
+            foreach ($endpoints as $index => $endpoint) {
+                $endpoint = is_array($endpoint) ? $endpoint : [];
+                $this->renderEndpointRow(
+                    (int) $index,
+                    [
+                        'url' => (string) ($endpoint['url'] ?? ''),
+                        'secret' => (string) ($endpoint['secret'] ?? ''),
+                        'label' => (string) ($endpoint['label'] ?? ''),
+                    ]
+                );
+            }
+        }
+        echo '</div>';
+
+        printf(
+            '<p class="description">%s</p>',
+            esc_html__('Add one or more webhook endpoints with optional per-endpoint secrets. The default webhook URL above is always used in addition to these endpoints.', 'blockshift')
+        );
+    }
+
+    /**
+     * @param array<string, string> $endpoint
+     */
+    private function renderEndpointRow(int $index, array $endpoint): void
+    {
+        $name = SettingsRepository::OPTION_NAME . '[webhook_endpoints]';
+        $nameIndex = $name . '[' . $index . ']';
+        $idPrefix = 'blockshift-endpoint-' . $index;
+
+        echo '<div class="blockshift-endpoint-row" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">';
+        printf(
+            '<input id="%1$s-label" type="text" name="%2$s[label]" value="%3$s" placeholder="%4$s" class="regular-text" />',
+            esc_attr($idPrefix),
+            esc_attr($nameIndex),
+            esc_attr((string) ($endpoint['label'] ?? '')),
+            esc_attr__('Label (optional)', 'blockshift')
+        );
+        printf(
+            '<input id="%1$s-url" type="url" name="%2$s[url]" value="%3$s" placeholder="%4$s" class="regular-text" required />',
+            esc_attr($idPrefix),
+            esc_attr($nameIndex),
+            esc_attr((string) ($endpoint['url'] ?? '')),
+            esc_attr__('https://frontend.example.com/hooks/blockshift', 'blockshift')
+        );
+        printf(
+            '<input id="%1$s-secret" type="text" name="%2$s[secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
+            esc_attr($idPrefix),
+            esc_attr($nameIndex),
+            esc_attr((string) ($endpoint['secret'] ?? '')),
+            esc_attr__('Per-endpoint secret (optional)', 'blockshift')
+        );
+        echo '</div>';
+    }
+
     /**
      * @param array<string, string> $choices
      */
@@ -463,5 +700,49 @@ final class SettingsPage
         delete_transient($key);
 
         return $token;
+    }
+
+    private function testResultTransientKey(): string
+    {
+        return 'blockshift_webhook_test_result_' . get_current_user_id();
+    }
+
+    /**
+     * @return array{success: bool, message: string}|null
+     */
+    private function consumeTestResult(): ?array
+    {
+        $key = $this->testResultTransientKey();
+        $result = get_transient($key);
+
+        if (! is_array($result)) {
+            return null;
+        }
+
+        delete_transient($key);
+
+        return [
+            'success' => (bool) ($result['success'] ?? false),
+            'message' => (string) ($result['message'] ?? ''),
+        ];
+    }
+
+    private function clearedFlagTransientKey(): string
+    {
+        return 'blockshift_webhook_log_cleared_' . get_current_user_id();
+    }
+
+    private function consumeClearedFlag(): bool
+    {
+        $key = $this->clearedFlagTransientKey();
+        $flag = get_transient($key);
+
+        if ($flag === false) {
+            return false;
+        }
+
+        delete_transient($key);
+
+        return true;
     }
 }

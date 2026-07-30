@@ -80,8 +80,14 @@ final class SiteController extends BaseController
             'menus' => $settings->isEnabled('enable_menus'),
             'seo' => $settings->isEnabled('enable_seo'),
             'acf' => $settings->isEnabled('enable_acf'),
+            'metabox' => $settings->isEnabled('enable_metabox'),
+            'cmb2' => $settings->isEnabled('enable_cmb2'),
+            'carbonFields' => $settings->isEnabled('enable_carbon_fields'),
             'preview' => $settings->isEnabled('enable_preview'),
             'webhooks' => $settings->isEnabled('enable_webhooks'),
+            'webhookLog' => $settings->isEnabled('enable_webhook_log'),
+            'webhookDelivery' => $settings->isEnabled('enable_webhooks')
+                && $settings->resolvedWebhookEndpoints() !== [],
             'openapi' => $settings->isEnabled('enable_openapi'),
             'typescriptSdk' => $settings->isEnabled('enable_typescript_sdk'),
             'authentication' => $settings->isEnabled('enable_authentication'),
@@ -214,6 +220,6 @@ final class SiteController extends BaseController
 
     private function blockshiftVersion(): string
     {
-        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.1.1';
+        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.2.1';
     }
 }
