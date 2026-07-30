@@ -165,7 +165,7 @@ final class Generator
                         [
                             'token' => 'signed.preview.token',
                             'expiresAt' => '2026-07-29T11:15:00+00:00',
-                            'endpoint' => rest_url('blockshift/v1/preview/42'),
+                            'endpoint' => \rest_url('blockshift/v1/preview/42'),
                         ]
                     ),
                     '403' => $this->errorResponse('Authentication required', 'preview_token_auth_required', 'Authentication must be enabled to mint preview tokens.'),
@@ -259,6 +259,20 @@ final class Generator
             ];
         }
 
+        $paths['/site'] = [
+            'get' => [
+                'tags' => ['Site'],
+                'summary' => 'Get site discovery data for frontend bootstrapping',
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/SiteResponse',
+                        'Site response',
+                        $this->siteExample()
+                    ),
+                ],
+            ],
+        ];
+
         if ($this->settings->isEnabled('enable_openapi')) {
             $operation = [
                 'tags' => ['OpenAPI'],
@@ -346,12 +360,12 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => '0.0.7',
+                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.8',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
                 [
-                    'url' => rest_url('blockshift/v1'),
+                    'url' => \rest_url('blockshift/v1'),
                 ],
             ],
             'tags' => [
@@ -361,6 +375,7 @@ final class Generator
                 ['name' => 'Menus'],
                 ['name' => 'Routes'],
                 ['name' => 'SEO'],
+                ['name' => 'Site'],
                 ['name' => 'OpenAPI'],
                 ['name' => 'SDK'],
             ],
@@ -542,6 +557,77 @@ final class Generator
                 'description' => 'SEO payload for a headless frontend.',
                 'image' => 'https://example.com/uploads/hero.jpg',
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function siteExample(): array
+    {
+        return [
+            'meta' => [
+                'name' => 'Blockshift Demo',
+                'description' => 'A production-focused headless WordPress site.',
+                'url' => 'https://example.com/',
+                'language' => 'en-US',
+                'locale' => 'en_US',
+                'timezone' => 'Europe/Vienna',
+                'dateFormat' => 'F j, Y',
+            ],
+            'features' => [
+                'site' => true,
+                'posts' => true,
+                'pages' => true,
+                'customPostTypes' => true,
+                'taxonomies' => true,
+                'menus' => true,
+                'seo' => true,
+                'acf' => true,
+                'preview' => true,
+                'webhooks' => false,
+                'openapi' => true,
+                'typescriptSdk' => true,
+                'authentication' => false,
+            ],
+            'postTypes' => [
+                [
+                    'name' => 'post',
+                    'label' => 'Posts',
+                    'restBase' => 'posts',
+                    'hasArchive' => true,
+                    'hierarchical' => false,
+                ],
+                [
+                    'name' => 'page',
+                    'label' => 'Pages',
+                    'restBase' => 'pages',
+                    'hasArchive' => false,
+                    'hierarchical' => true,
+                ],
+            ],
+            'taxonomies' => [
+                [
+                    'name' => 'category',
+                    'label' => 'Categories',
+                    'restBase' => 'categories',
+                    'objectTypes' => ['post'],
+                    'hierarchical' => true,
+                ],
+            ],
+            'menuLocations' => [
+                [
+                    'location' => 'primary',
+                    'label' => 'Primary Navigation',
+                ],
+            ],
+            'seoDefaults' => [
+                'title' => 'Blockshift Demo',
+                'description' => 'A production-focused headless WordPress site.',
+                'canonical' => 'https://example.com/',
+                'openGraphImage' => 'https://example.com/uploads/site-icon.png',
+            ],
+            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.8',
         ];
     }
 

@@ -16,7 +16,7 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         $sdk = $generator->generate(
             [
                 'info' => [
-                    'version' => '0.0.7',
+                    'version' => '0.0.8',
                 ],
                 'paths' => [
                     '/posts' => [
@@ -61,6 +61,21 @@ final class TypeScriptSdkGeneratorTest extends TestCase
                             ],
                         ],
                     ],
+                    '/site' => [
+                        'get' => [
+                            'responses' => [
+                                '200' => [
+                                    'content' => [
+                                        'application/json' => [
+                                            'schema' => [
+                                                '$ref' => '#/components/schemas/SiteResponse',
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
                 ],
                 'components' => [
                     'schemas' => [
@@ -82,6 +97,13 @@ final class TypeScriptSdkGeneratorTest extends TestCase
                             ],
                             'required' => ['items'],
                         ],
+                        'SiteResponse' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'blockshiftVersion' => ['type' => 'string'],
+                            ],
+                            'required' => ['blockshiftVersion'],
+                        ],
                     ],
                 ],
             ]
@@ -92,6 +114,8 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         self::assertStringContainsString('per_page?: number;', $sdk);
         self::assertStringContainsString('async listPosts(params: ListPostsParams = {}, options: BlockshiftRequestOptions = {}): Promise<ContentCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<ContentCollectionResponse>(\'/posts\', \'GET\', options, query);', $sdk);
+        self::assertStringContainsString('async getSite(options: BlockshiftRequestOptions = {}): Promise<SiteResponse> {', $sdk);
+        self::assertStringContainsString('return this.requestJson<SiteResponse>(\'/site\', \'GET\', options);', $sdk);
         self::assertStringContainsString('async getTypeScriptSdk(options: BlockshiftRequestOptions = {}): Promise<string> {', $sdk);
         self::assertStringContainsString('return this.requestText(\'/sdk/typescript\', \'GET\', options);', $sdk);
     }
@@ -103,7 +127,7 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         $sdk = $generator->generate(
             [
                 'info' => [
-                    'version' => '0.0.7',
+                    'version' => '0.0.8',
                 ],
                 'paths' => [],
                 'components' => [

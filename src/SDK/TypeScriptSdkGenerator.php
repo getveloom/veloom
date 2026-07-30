@@ -450,6 +450,7 @@ TS;
             ['get', '/menus'] => 'listMenus',
             ['get', '/routes'] => 'listRoutes',
             ['get', '/seo/{id}'] => 'getSeo',
+            ['get', '/site'] => 'getSite',
             ['get', '/openapi.json'] => 'getOpenApiDocument',
             ['get', '/sdk/typescript'] => 'getTypeScriptSdk',
             default => $this->camelCase(trim($method . ' ' . $path)),

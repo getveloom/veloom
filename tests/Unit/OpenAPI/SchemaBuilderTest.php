@@ -25,12 +25,17 @@ final class SchemaBuilderTest extends TestCase
         self::assertArrayHasKey('PreviewTokenResponse', $schemas);
         self::assertArrayHasKey('WebhookPayload', $schemas);
         self::assertArrayHasKey('WebhookResource', $schemas);
+        self::assertArrayHasKey('SiteResponse', $schemas);
+        self::assertArrayHasKey('SiteMeta', $schemas);
+        self::assertArrayHasKey('SiteFeatures', $schemas);
         self::assertSame('object', $schemas['ContentItem']['type']);
         self::assertSame('object', $schemas['Seo']['type']);
         self::assertSame('object', $schemas['Pagination']['type']);
+        self::assertSame('object', $schemas['SiteResponse']['type']);
         self::assertArrayHasKey('oneOf', $schemas['Block']);
         self::assertArrayHasKey('customFields', $schemas['ContentItem']['properties']);
         self::assertArrayHasKey('preview', $schemas['PreviewResponse']['properties']);
         self::assertArrayHasKey('event', $schemas['WebhookPayload']['properties']);
+        self::assertArrayHasKey('meta', $schemas['SiteResponse']['properties']);
     }
 }
