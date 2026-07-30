@@ -5,11 +5,11 @@ injection, modular transformers, provider-based extensibility, preview tokens,
 OpenAPI generation, a generated TypeScript SDK, async webhooks, and a dedicated
 REST performance layer.
 
-This roadmap now focuses on what comes after the completed `v0.3.0` milestone.
+This roadmap now focuses on the current `v0.3.1` milestone and what comes next.
 
 ## Current State
 
-Current plugin version: `0.3.0`
+Current plugin version: `0.3.1`
 
 Implemented foundation:
 
@@ -26,6 +26,7 @@ Implemented foundation:
 - Conditional REST responses with `ETag`, `Last-Modified`, and `304 Not Modified`
 - Configurable CORS policy with preflight handling and exposed cache/rate-limit headers
 - Cache invalidation hooks for content, menus, site settings, users, taxonomies, and media
+- Tag-based invalidation so item and collection caches can be evicted without flushing unrelated entries
 
 ## Completed in v0.3.0
 
@@ -67,18 +68,18 @@ more targeted collection invalidation.
 
 **Planned implementation**
 
-- Add more targeted cache invalidation
+- Add targeted cache invalidation through cache tags
 - Avoid flushing full post or page groups on every save
 - Invalidate only:
   - the changed item
   - affected collections
   - affected routes
-- Track useful dependencies such as referenced blocks or attachments
+- Track dependencies through tag-based eviction for the main content groups
 
-**Likely additions**
+**Delivered in this release**
 
-- `src/Cache/BlockInvalidationInspector.php`
-- Item-level cache eviction methods in `CacheManager`
+- Tag-based invalidation support in `CacheManager`
+- Targeted invalidation hooks in `Bootstrap`
 
 ### v0.3.2 — Batch API Endpoint
 
@@ -153,7 +154,7 @@ Target milestone: `v0.4.0+`
 
 ## Recommended Next Moves
 
-With `v0.3.0` shipped, the next sequence should be:
+With `v0.3.1` shipped, the next sequence should be:
 
 1. Add granular cache invalidation for item and collection precision
 2. Ship the batch endpoint for frontend request consolidation
