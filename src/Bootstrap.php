@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Blockshift;
 
 use Blockshift\API\Controllers\BatchController;
+use Blockshift\API\Controllers\LanguagesController;
 use Blockshift\API\Controllers\MediaController;
 use Blockshift\API\Controllers\MenusController;
 use Blockshift\API\Controllers\OpenApiController;
@@ -12,6 +13,7 @@ use Blockshift\API\Controllers\PagesController;
 use Blockshift\API\Controllers\PreviewController;
 use Blockshift\API\Controllers\PreviewTokensController;
 use Blockshift\API\Controllers\PostsController;
+use Blockshift\API\Controllers\RevisionsController;
 use Blockshift\API\Controllers\RoutesController;
 use Blockshift\API\Controllers\SeoController;
 use Blockshift\API\Controllers\SiteController;
@@ -19,6 +21,10 @@ use Blockshift\API\Controllers\TaxonomiesController;
 use Blockshift\API\Controllers\TypeScriptSdkController;
 use Blockshift\API\Controllers\UsersController;
 use Blockshift\API\Controllers\WebhookController;
+use Blockshift\CLI\Commands;
+use Blockshift\Multilingual\MultilingualProviderRegistry;
+use Blockshift\Multilingual\Providers\PolylangProvider;
+use Blockshift\Multilingual\Providers\WpmlProvider;
 use Blockshift\API\Middleware\BearerTokenAuthenticator;
 use Blockshift\API\Middleware\CorsPolicy;
 use Blockshift\API\Middleware\RateLimiter;
@@ -127,6 +133,10 @@ final class Bootstrap
         add_action('add_attachment', [$this, 'flushMediaCache']);
         add_action('edit_attachment', [$this, 'flushMediaCache']);
         add_action('delete_attachment', [$this, 'flushMediaCache']);
+
+        if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
+            \WP_CLI::add_command('blockshift', $this->container->get(Commands::class));
+        }
     }
 
     public function loadTextDomain(): void
@@ -326,6 +336,17 @@ final class Bootstrap
                 $container->get(SeoProviderRegistry::class)
             )
         );
+        $this->container->singleton(
+            MultilingualProviderRegistry::class,
+            static function (): MultilingualProviderRegistry {
+                return new MultilingualProviderRegistry(
+                    [
+                        new WpmlProvider(),
+                        new PolylangProvider(),
+                    ]
+                );
+            }
+        );
         $this->container->singleton(UserTransformer::class, static fn (): UserTransformer => new UserTransformer());
         $this->container->singleton(TermTransformer::class, static fn (): TermTransformer => new TermTransformer());
         $this->container->singleton(MediaTransformer::class, static fn (): MediaTransformer => new MediaTransformer());
@@ -336,7 +357,8 @@ final class Bootstrap
                 $container->get(BlockTransformer::class),
                 $container->get(SEOTransformer::class),
                 $container->get(FieldProviderRegistry::class),
-                $container->get(UserTransformer::class)
+                $container->get(UserTransformer::class),
+                $container->get(MultilingualProviderRegistry::class)
             )
         );
         $this->container->singleton(
@@ -345,7 +367,8 @@ final class Bootstrap
                 $container->get(BlockTransformer::class),
                 $container->get(SEOTransformer::class),
                 $container->get(FieldProviderRegistry::class),
-                $container->get(UserTransformer::class)
+                $container->get(UserTransformer::class),
+                $container->get(MultilingualProviderRegistry::class)
             )
         );
         $this->container->singleton(
@@ -522,6 +545,32 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            LanguagesController::class,
+            fn (Container $container): LanguagesController => new LanguagesController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(MultilingualProviderRegistry::class)
+            )
+        );
+        $this->container->singleton(
+            RevisionsController::class,
+            fn (Container $container): RevisionsController => new RevisionsController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(PostTransformer::class)
+            )
+        );
+        $this->container->singleton(
+            Commands::class,
+            fn (Container $container): Commands => new Commands(
+                $container->get(CacheManager::class),
+                $container->get(TokenManager::class),
+                $container->get(Generator::class),
+                $container->get(TypeScriptSdkGenerator::class),
+                $container->get(WebhookDispatcher::class)
+            )
+        );
+        $this->container->singleton(
             Routes::class,
             fn (Container $container): Routes => new Routes(
                 [
@@ -540,6 +589,8 @@ final class Bootstrap
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
                     $container->get(WebhookController::class),
+                    $container->get(LanguagesController::class),
+                    $container->get(RevisionsController::class),
                 ],
                 $container->get(BearerTokenAuthenticator::class)
             )

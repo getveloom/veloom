@@ -70,7 +70,56 @@ final class Generator
                     ],
                 ],
             ];
+
+            $paths['/posts/{id}/revisions'] = [
+                'get' => [
+                    'tags' => ['Posts'],
+                    'summary' => 'List revisions for post',
+                    'parameters' => [
+                        $this->pathParameter('id', 'integer', 'Post ID.'),
+                    ],
+                    'responses' => [
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/StandardResponse',
+                            'Revisions list response',
+                            ['items' => [], 'total' => 0]
+                        ),
+                    ],
+                ],
+            ];
+
+            $paths['/posts/{id}/revisions/{revisionId}'] = [
+                'get' => [
+                    'tags' => ['Posts'],
+                    'summary' => 'Get single post revision',
+                    'parameters' => [
+                        $this->pathParameter('id', 'integer', 'Post ID.'),
+                        $this->pathParameter('revisionId', 'integer', 'Revision ID.'),
+                    ],
+                    'responses' => [
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/StandardResponse',
+                            'Revision detail response',
+                            ['id' => 1, 'parent' => 10]
+                        ),
+                    ],
+                ],
+            ];
         }
+
+        $paths['/languages'] = [
+            'get' => [
+                'tags' => ['Multilingual'],
+                'summary' => 'Get active languages and multilingual status',
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/StandardResponse',
+                        'Multilingual languages response',
+                        ['multilingualEnabled' => false, 'defaultLanguage' => 'en', 'languages' => []]
+                    ),
+                ],
+            ],
+        ];
 
         if ($this->settings->isEnabled('enable_pages')) {
             $paths['/pages'] = [
@@ -585,7 +634,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.3.2',
+                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.4.0',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
@@ -864,7 +913,7 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.3.2',
+            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.4.0',
         ];
     }
 
