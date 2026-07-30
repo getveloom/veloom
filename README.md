@@ -151,7 +151,7 @@ The generated file includes:
 
 ## Performance Hardening
 
-Blockshift `0.3.2` adds a batch endpoint for consolidating multiple read requests and a more scalable REST performance layer for headless
+Blockshift `0.4.0` introduces multilingual integrations (WPML/Polylang), post revisions, WP-CLI commands, and a scalable REST performance layer for headless
 frontends and CDN-backed deployments:
 
 - successful Blockshift responses now emit `ETag` and, when the payload includes
