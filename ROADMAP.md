@@ -48,8 +48,7 @@ This document outlines the delivered milestones that compose the current release
 | **Phase 2** (`v0.3.0`) | Performance & Security | `ETag` & `Last-Modified` conditional responses (`304`), configurable CORS policy middleware, dual token/anonymous rate limiting with standard headers. | **Shipped** |
 | **Phase 3** (`v0.3.1` – `v0.3.2`) | Invalidation & Batching | Tag-based granular cache eviction (`CacheManager`), target invalidation hooks, batch API endpoint (`POST /batch`). | **Shipped** |
 | **Phase 4** (`v0.4.0` – `v0.4.1`) | Platform & DX Polish | Multilingual integrations (WPML/Polylang), revisions API, WP-CLI command suite (`wp blockshift`), XML/JSON sitemaps, admin health metrics, optional GraphQL layer (`/graphql`). | **Shipped** |
-| **Phase 5** (`v0.5.0`) | Enterprise Caching | Native Redis & Memcached cache backend adapters with atomic tag eviction, high-concurrency object cache fallback optimization. | **Shipped** |
-| **Phase 6** (`v0.5.1`) | Edge CDN Integration | Automated edge cache purging for Cloudflare, Fastly, Bunny.net, Vercel Edge Cache; surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation. | **Shipped** |
+| **Phase 5** (`v0.5.0` – `v0.5.1`) | Enterprise Caching & Edge CDN Integration | Native Redis & Memcached cache backend adapters with atomic tag eviction, high-concurrency object cache fallback optimization, automated edge cache purging, and surrogate key propagation. | **Shipped** |
 
 ---
 
@@ -78,12 +77,10 @@ This document outlines the delivered milestones that compose the current release
 - **Admin Health Metrics**: Built `HealthController` exposing `/health` for monitoring API usage, cache hit/miss ratios, token metrics, webhook status, and schema health.
 - **Optional GraphQL Layer**: Created `GraphQLController` and `GraphQLManager` for optional GraphQL queries sharing core transformers and performance logic.
 
-### Phase 5: Enterprise Caching Adapters (`v0.5.0`)
+### Phase 5: Enterprise Caching & Edge CDN Integration (`v0.5.0` – `v0.5.1`)
 - **Enterprise Caching Backends**: Implemented native `RedisCacheAdapter` and `MemcachedCacheAdapter` alongside `ObjectCacheAdapter` and `TransientCacheAdapter`.
 - **Atomic Tag Eviction**: High-concurrency O(1) tag invalidation via Redis Sets and Memcached versioned tag counters.
 - **Object Cache Fallback & L1 Cache**: Implemented `FallbackCacheAdapter` to optimize cache resilience and prevent cache stampedes under high concurrency.
-
-### Phase 6: Edge CDN Purge Integration (`v0.5.1`)
 - **Automated Edge CDN Cache Purging**: Automated cache purging for Cloudflare, Fastly, Bunny.net, and Vercel Edge Cache triggered automatically on content invalidations.
 - **Surrogate Key Header Propagation**: Header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation on all REST responses for edge-level cache management.
 
