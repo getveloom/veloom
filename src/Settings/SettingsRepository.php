@@ -8,6 +8,10 @@ final class SettingsRepository
 {
     public const OPTION_NAME = 'blockshift_settings';
 
+    public const DELIVERY_LOG_OPTION = 'blockshift_webhook_delivery_log';
+
+    public const DELIVERY_LOG_CAP = 100;
+
     /**
      * @return array<string, mixed>
      */
@@ -44,16 +48,24 @@ final class SettingsRepository
             'enable_menus' => ! empty($input['enable_menus']) ? 1 : 0,
             'enable_seo' => ! empty($input['enable_seo']) ? 1 : 0,
             'enable_acf' => ! empty($input['enable_acf']) ? 1 : 0,
+            'enable_metabox' => ! empty($input['enable_metabox']) ? 1 : 0,
+            'enable_cmb2' => ! empty($input['enable_cmb2']) ? 1 : 0,
+            'enable_carbon_fields' => ! empty($input['enable_carbon_fields']) ? 1 : 0,
             'enable_preview' => ! empty($input['enable_preview']) ? 1 : 0,
             'enable_webhooks' => ! empty($input['enable_webhooks']) ? 1 : 0,
+            'enable_webhook_log' => ! empty($input['enable_webhook_log']) ? 1 : 0,
             'enable_openapi' => ! empty($input['enable_openapi']) ? 1 : 0,
             'enable_typescript_sdk' => ! empty($input['enable_typescript_sdk']) ? 1 : 0,
             'enable_authentication' => ! empty($input['enable_authentication']) ? 1 : 0,
             'cache_ttl' => max(60, (int) ($input['cache_ttl'] ?? $current['cache_ttl'] ?? 300)),
             'preview_token_ttl' => max(60, (int) ($input['preview_token_ttl'] ?? $current['preview_token_ttl'] ?? 900)),
             'webhook_url' => esc_url_raw((string) ($input['webhook_url'] ?? $current['webhook_url'] ?? '')),
+            'webhook_endpoints' => $this->sanitizeEndpointList($input['webhook_endpoints'] ?? $current['webhook_endpoints'] ?? []),
             'webhook_secret' => sanitize_text_field((string) ($input['webhook_secret'] ?? $current['webhook_secret'] ?? '')),
             'webhook_timeout' => max(1, (int) ($input['webhook_timeout'] ?? $current['webhook_timeout'] ?? 5)),
+            'webhook_retry_max_attempts' => max(0, min(10, (int) ($input['webhook_retry_max_attempts'] ?? $current['webhook_retry_max_attempts'] ?? 3))),
+            'webhook_retry_base_delay' => max(1, min(3600, (int) ($input['webhook_retry_base_delay'] ?? $current['webhook_retry_base_delay'] ?? 60))),
+            'webhook_log_retention' => max(1, min(365, (int) ($input['webhook_log_retention'] ?? $current['webhook_log_retention'] ?? 7))),
             'rate_limit_max_requests' => max(1, (int) ($input['rate_limit_max_requests'] ?? $current['rate_limit_max_requests'] ?? 60)),
             'rate_limit_window' => max(1, (int) ($input['rate_limit_window'] ?? $current['rate_limit_window'] ?? 60)),
             'exposed_post_types' => $this->sanitizeStringList($input['exposed_post_types'] ?? ['post', 'page']),
@@ -87,16 +99,24 @@ final class SettingsRepository
             'enable_menus' => 1,
             'enable_seo' => 1,
             'enable_acf' => 1,
+            'enable_metabox' => 0,
+            'enable_cmb2' => 0,
+            'enable_carbon_fields' => 0,
             'enable_preview' => 1,
             'enable_webhooks' => 0,
+            'enable_webhook_log' => 1,
             'enable_openapi' => 1,
             'enable_typescript_sdk' => 1,
             'enable_authentication' => 0,
             'cache_ttl' => 300,
             'preview_token_ttl' => 900,
             'webhook_url' => '',
+            'webhook_endpoints' => [],
             'webhook_secret' => '',
             'webhook_timeout' => 5,
+            'webhook_retry_max_attempts' => 3,
+            'webhook_retry_base_delay' => 60,
+            'webhook_log_retention' => 7,
             'rate_limit_max_requests' => 60,
             'rate_limit_window' => 60,
             'exposed_post_types' => ['post'],
@@ -198,6 +218,47 @@ final class SettingsRepository
     }
 
     /**
+     * @return array<int, array<string, string>>
+     */
+    public function resolvedWebhookEndpoints(): array
+    {
+        $legacy = trim((string) $this->get('webhook_url', ''));
+        $resolved = [];
+
+        if ($legacy !== '' && filter_var($legacy, FILTER_VALIDATE_URL)) {
+            $resolved[] = [
+                'url' => $legacy,
+                'secret' => (string) $this->get('webhook_secret', ''),
+                'label' => __('Default endpoint', 'blockshift'),
+            ];
+        }
+
+        $endpoints = $this->get('webhook_endpoints', []);
+        $endpoints = is_array($endpoints) ? $endpoints : [];
+
+        foreach ($endpoints as $endpoint) {
+            if (! is_array($endpoint)) {
+                continue;
+            }
+
+            $url = isset($endpoint['url']) ? esc_url_raw((string) $endpoint['url']) : '';
+            $secret = isset($endpoint['secret']) ? sanitize_text_field((string) $endpoint['secret']) : '';
+
+            if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
+                continue;
+            }
+
+            $resolved[] = [
+                'url' => $url,
+                'secret' => $secret,
+                'label' => isset($endpoint['label']) ? sanitize_text_field((string) $endpoint['label']) : '',
+            ];
+        }
+
+        return $resolved;
+    }
+
+    /**
      * @param mixed $value
      * @return array<int, string>
      */
@@ -213,5 +274,36 @@ final class SettingsRepository
                 )
             )
         );
+    }
+
+    /**
+     * @param mixed $value
+     * @return array<int, array<string, string>>
+     */
+    private function sanitizeEndpointList(mixed $value): array
+    {
+        $items = is_array($value) ? $value : [];
+
+        $endpoints = [];
+
+        foreach ($items as $endpoint) {
+            if (! is_array($endpoint)) {
+                continue;
+            }
+
+            $url = isset($endpoint['url']) ? esc_url_raw((string) $endpoint['url']) : '';
+
+            if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
+                continue;
+            }
+
+            $endpoints[] = [
+                'url' => $url,
+                'secret' => isset($endpoint['secret']) ? sanitize_text_field((string) $endpoint['secret']) : '',
+                'label' => isset($endpoint['label']) ? sanitize_text_field((string) $endpoint['label']) : '',
+            ];
+        }
+
+        return $endpoints;
     }
 }
