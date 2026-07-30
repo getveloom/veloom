@@ -62,7 +62,7 @@ final class GraphQLManager
             $data['site'] = [
                 'name' => function_exists('get_bloginfo') ? get_bloginfo('name') : 'Blockshift',
                 'url' => function_exists('home_url') ? home_url('/') : 'https://example.com/',
-                'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.5.0',
+                'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.5.1',
             ];
         }
 

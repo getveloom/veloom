@@ -10,17 +10,22 @@ use Blockshift\Cache\Adapters\MemcachedCacheAdapter;
 use Blockshift\Cache\Adapters\ObjectCacheAdapter;
 use Blockshift\Cache\Adapters\RedisCacheAdapter;
 use Blockshift\Cache\Adapters\TransientCacheAdapter;
+use Blockshift\CDN\CdnPurgeManager;
 use Blockshift\Settings\SettingsRepository;
 
 final class CacheManager
 {
     private CacheAdapterInterface $adapter;
 
+    private ?CdnPurgeManager $cdnPurgeManager;
+
     public function __construct(
         ?CacheAdapterInterface $adapter = null,
-        ?SettingsRepository $settings = null
+        ?SettingsRepository $settings = null,
+        ?CdnPurgeManager $cdnPurgeManager = null
     ) {
         $this->adapter = $adapter ?? $this->resolveAdapter($settings);
+        $this->cdnPurgeManager = $cdnPurgeManager ?? new CdnPurgeManager(null, $settings);
     }
 
     public function get(string $group, array|string $parts): mixed
@@ -66,16 +71,19 @@ final class CacheManager
     public function invalidateTags(array $tags): void
     {
         $this->adapter->invalidateTags($tags);
+        $this->cdnPurgeManager?->purgeTags($tags);
     }
 
     public function flushGroup(string $group): void
     {
         $this->adapter->flushGroup($group);
+        $this->cdnPurgeManager?->purgeTags([$group . ':collection']);
     }
 
     public function flushAll(): void
     {
         $this->adapter->flushAll();
+        $this->cdnPurgeManager?->purgeAll();
     }
 
     public function buildKey(string $group, array|string $parts): string
