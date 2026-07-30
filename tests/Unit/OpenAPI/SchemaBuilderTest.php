@@ -31,16 +31,29 @@ final class SchemaBuilderTest extends TestCase
         self::assertArrayHasKey('SiteResponse', $schemas);
         self::assertArrayHasKey('SiteMeta', $schemas);
         self::assertArrayHasKey('SiteFeatures', $schemas);
+        self::assertArrayHasKey('TaxonomySummary', $schemas);
+        self::assertArrayHasKey('TaxonomiesResponse', $schemas);
+        self::assertArrayHasKey('Term', $schemas);
+        self::assertArrayHasKey('TermsCollectionResponse', $schemas);
+        self::assertArrayHasKey('TermSingleResponse', $schemas);
+        self::assertArrayHasKey('MediaItem', $schemas);
+        self::assertArrayHasKey('MediaSize', $schemas);
+        self::assertArrayHasKey('MediaCollectionResponse', $schemas);
+        self::assertArrayHasKey('MediaSingleResponse', $schemas);
         self::assertSame('object', $schemas['ContentItem']['type']);
         self::assertSame('object', $schemas['Seo']['type']);
         self::assertSame('object', $schemas['Pagination']['type']);
         self::assertSame('object', $schemas['SiteResponse']['type']);
         self::assertSame('object', $schemas['User']['type']);
+        self::assertSame('object', $schemas['Term']['type']);
+        self::assertSame('object', $schemas['MediaItem']['type']);
         self::assertArrayHasKey('oneOf', $schemas['Block']);
         self::assertArrayHasKey('customFields', $schemas['ContentItem']['properties']);
         self::assertArrayHasKey('author', $schemas['ContentItem']['properties']);
         self::assertArrayHasKey('preview', $schemas['PreviewResponse']['properties']);
         self::assertArrayHasKey('event', $schemas['WebhookPayload']['properties']);
         self::assertArrayHasKey('meta', $schemas['SiteResponse']['properties']);
+        self::assertArrayHasKey('count', $schemas['Term']['properties']);
+        self::assertArrayHasKey('mimeType', $schemas['MediaItem']['properties']);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Blockshift;
 
+use Blockshift\API\Controllers\MediaController;
 use Blockshift\API\Controllers\MenusController;
 use Blockshift\API\Controllers\OpenApiController;
 use Blockshift\API\Controllers\PagesController;
@@ -13,6 +14,7 @@ use Blockshift\API\Controllers\PostsController;
 use Blockshift\API\Controllers\RoutesController;
 use Blockshift\API\Controllers\SeoController;
 use Blockshift\API\Controllers\SiteController;
+use Blockshift\API\Controllers\TaxonomiesController;
 use Blockshift\API\Controllers\TypeScriptSdkController;
 use Blockshift\API\Controllers\UsersController;
 use Blockshift\API\Middleware\BearerTokenAuthenticator;
@@ -32,10 +34,12 @@ use Blockshift\Settings\SettingsRepository;
 use Blockshift\Support\Container;
 use Blockshift\Transformers\BlockTransformer;
 use Blockshift\Transformers\CustomBlockMappingRegistry;
+use Blockshift\Transformers\MediaTransformer;
 use Blockshift\Transformers\MenuTransformer;
 use Blockshift\Transformers\PageTransformer;
 use Blockshift\Transformers\PostTransformer;
 use Blockshift\Transformers\SEOTransformer;
+use Blockshift\Transformers\TermTransformer;
 use Blockshift\Transformers\UserTransformer;
 use Blockshift\Webhooks\WebhookDispatcher;
 use Blockshift\Webhooks\WebhookPayloadFactory;
@@ -81,6 +85,9 @@ final class Bootstrap
         add_action('created_term', [$this, 'flushContentCache']);
         add_action('edited_terms', [$this, 'flushContentCache']);
         add_action('delete_term', [$this, 'flushContentCache']);
+        add_action('created_term', [$this, 'flushTaxonomyCache']);
+        add_action('edited_terms', [$this, 'flushTaxonomyCache']);
+        add_action('delete_term', [$this, 'flushTaxonomyCache']);
         add_action('wp_update_nav_menu', [$this, 'handleMenuUpdate']);
         add_action('wp_delete_nav_menu', [$this, 'handleMenuDelete']);
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
@@ -95,6 +102,9 @@ final class Bootstrap
         add_action('user_register', [$this, 'flushUserCache']);
         add_action('deleted_user', [$this, 'flushUserCache']);
         add_action('set_user_role', [$this, 'flushUserCache']);
+        add_action('add_attachment', [$this, 'flushMediaCache']);
+        add_action('edit_attachment', [$this, 'flushMediaCache']);
+        add_action('delete_attachment', [$this, 'flushMediaCache']);
     }
 
     public function loadTextDomain(): void
@@ -139,6 +149,22 @@ final class Bootstrap
         $this->container->get(CacheManager::class)->flushGroup('users');
         $this->container->get(CacheManager::class)->flushGroup('posts');
         $this->container->get(CacheManager::class)->flushGroup('pages');
+    }
+
+    public function flushTaxonomyCache(): void
+    {
+        $this->container->get(CacheManager::class)->flushGroup('taxonomies');
+        $this->container->get(CacheManager::class)->flushGroup('site');
+        $this->container->get(CacheManager::class)->flushGroup('routes');
+        $this->container->get(CacheManager::class)->flushGroup('openapi');
+    }
+
+    public function flushMediaCache(): void
+    {
+        $this->container->get(CacheManager::class)->flushGroup('media');
+        $this->container->get(CacheManager::class)->flushGroup('posts');
+        $this->container->get(CacheManager::class)->flushGroup('pages');
+        $this->container->get(CacheManager::class)->flushGroup('openapi');
     }
 
     private function registerServices(): void
@@ -205,6 +231,8 @@ final class Bootstrap
             fn (Container $container): SEOTransformer => new SEOTransformer($container->get(SettingsRepository::class))
         );
         $this->container->singleton(UserTransformer::class, static fn (): UserTransformer => new UserTransformer());
+        $this->container->singleton(TermTransformer::class, static fn (): TermTransformer => new TermTransformer());
+        $this->container->singleton(MediaTransformer::class, static fn (): MediaTransformer => new MediaTransformer());
         $this->container->singleton(MenuTransformer::class, static fn (): MenuTransformer => new MenuTransformer());
         $this->container->singleton(
             PostTransformer::class,
@@ -319,6 +347,22 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            TaxonomiesController::class,
+            fn (Container $container): TaxonomiesController => new TaxonomiesController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(TermTransformer::class)
+            )
+        );
+        $this->container->singleton(
+            MediaController::class,
+            fn (Container $container): MediaController => new MediaController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(MediaTransformer::class)
+            )
+        );
+        $this->container->singleton(
             UsersController::class,
             fn (Container $container): UsersController => new UsersController(
                 $container->get(SettingsRepository::class),
@@ -355,6 +399,8 @@ final class Bootstrap
                     $container->get(RoutesController::class),
                     $container->get(SeoController::class),
                     $container->get(SiteController::class),
+                    $container->get(TaxonomiesController::class),
+                    $container->get(MediaController::class),
                     $container->get(UsersController::class),
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
