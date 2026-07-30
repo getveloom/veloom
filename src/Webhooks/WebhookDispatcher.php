@@ -71,6 +71,7 @@ final class WebhookDispatcher
     {
         $url = (string) ($endpoint['url'] ?? '');
         $secret = (string) ($endpoint['secret'] ?? '');
+        $previousSecret = (string) ($endpoint['previous_secret'] ?? '');
 
         if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
             return false;
@@ -85,6 +86,10 @@ final class WebhookDispatcher
 
         if ($secret !== '') {
             $headers['X-Blockshift-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
+        }
+
+        if ($previousSecret !== '') {
+            $headers['X-Blockshift-Signature-Previous'] = 'sha256=' . hash_hmac('sha256', $body, $previousSecret);
         }
 
         $args = [
