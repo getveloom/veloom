@@ -160,20 +160,32 @@ final class Bootstrap
         );
     }
 
-    public function flushContentCache(): void
+    public function flushContentCache(int|WP_Post|null $postIdOrPost = null): void
     {
-        $this->container->get(CacheManager::class)->flushGroup('posts');
-        $this->container->get(CacheManager::class)->flushGroup('pages');
-        $this->container->get(CacheManager::class)->flushGroup('routes');
-        $this->container->get(CacheManager::class)->flushGroup('seo');
-        $this->container->get(CacheManager::class)->flushGroup('openapi');
+        $cache = $this->container->get(CacheManager::class);
+        $tags = ['posts:collection', 'pages:collection', 'routes:collection', 'seo:collection', 'openapi:collection'];
+
+        $postId = null;
+
+        if ($postIdOrPost instanceof WP_Post) {
+            $postId = (int) $postIdOrPost->ID;
+        } elseif (is_int($postIdOrPost)) {
+            $postId = $postIdOrPost;
+        } elseif (is_string($postIdOrPost) && is_numeric($postIdOrPost)) {
+            $postId = (int) $postIdOrPost;
+        }
+
+        if ($postId !== null && $postId > 0) {
+            $tags[] = 'posts:item:' . $postId;
+            $tags[] = 'pages:item:' . $postId;
+        }
+
+        $cache->invalidateTags($tags);
     }
 
     public function flushMenuCache(): void
     {
-        $this->container->get(CacheManager::class)->flushGroup('menus');
-        $this->container->get(CacheManager::class)->flushGroup('routes');
-        $this->container->get(CacheManager::class)->flushGroup('openapi');
+        $this->container->get(CacheManager::class)->invalidateTags(['menus:collection', 'routes:collection', 'openapi:collection']);
     }
 
     public function flushAllCache(): void
@@ -183,32 +195,22 @@ final class Bootstrap
 
     public function flushSiteCache(): void
     {
-        $this->container->get(CacheManager::class)->flushGroup('site');
-        $this->container->get(CacheManager::class)->flushGroup('openapi');
-        $this->container->get(CacheManager::class)->flushGroup('sdk');
+        $this->container->get(CacheManager::class)->invalidateTags(['site:collection', 'openapi:collection', 'sdk:collection']);
     }
 
     public function flushUserCache(): void
     {
-        $this->container->get(CacheManager::class)->flushGroup('users');
-        $this->container->get(CacheManager::class)->flushGroup('posts');
-        $this->container->get(CacheManager::class)->flushGroup('pages');
+        $this->container->get(CacheManager::class)->invalidateTags(['users:collection', 'posts:collection', 'pages:collection']);
     }
 
     public function flushTaxonomyCache(): void
     {
-        $this->container->get(CacheManager::class)->flushGroup('taxonomies');
-        $this->container->get(CacheManager::class)->flushGroup('site');
-        $this->container->get(CacheManager::class)->flushGroup('routes');
-        $this->container->get(CacheManager::class)->flushGroup('openapi');
+        $this->container->get(CacheManager::class)->invalidateTags(['taxonomies:collection', 'site:collection', 'routes:collection', 'openapi:collection']);
     }
 
     public function flushMediaCache(): void
     {
-        $this->container->get(CacheManager::class)->flushGroup('media');
-        $this->container->get(CacheManager::class)->flushGroup('posts');
-        $this->container->get(CacheManager::class)->flushGroup('pages');
-        $this->container->get(CacheManager::class)->flushGroup('openapi');
+        $this->container->get(CacheManager::class)->invalidateTags(['media:collection', 'posts:collection', 'pages:collection', 'openapi:collection']);
     }
 
     private function registerServices(): void
