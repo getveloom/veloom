@@ -122,6 +122,52 @@ final class Generator
             ];
         }
 
+        $paths['/users'] = [
+            'get' => [
+                'tags' => ['Users'],
+                'summary' => 'List public authors with published content',
+                'parameters' => [
+                    $this->queryParameter('page', 'integer', 'Page number.', 1),
+                    $this->queryParameter('per_page', 'integer', 'Items per page.', 10),
+                    $this->queryParameter('search', 'string', 'Free-text user search query.'),
+                    $this->queryParameter('role', 'string', 'Filter by user role.'),
+                ],
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/UsersCollectionResponse',
+                        'Users response',
+                        [
+                            'items' => [$this->userExample()],
+                            'pagination' => [
+                                'page' => 1,
+                                'perPage' => 10,
+                                'totalItems' => 1,
+                                'totalPages' => 1,
+                            ],
+                        ]
+                    ),
+                ],
+            ],
+        ];
+
+        $paths['/users/{id}'] = [
+            'get' => [
+                'tags' => ['Users'],
+                'summary' => 'Get a public author profile',
+                'parameters' => [
+                    $this->pathParameter('id', 'integer', 'User ID.'),
+                ],
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/UserSingleResponse',
+                        'User response',
+                        ['item' => $this->userExample()]
+                    ),
+                    '404' => $this->errorResponse('User not found', 'user_not_found', 'The requested user does not exist.'),
+                ],
+            ],
+        ];
+
         if ($this->settings->isEnabled('enable_preview')) {
             $paths['/preview/{id}'] = [
                 'get' => [
@@ -360,7 +406,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.8',
+                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.9',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
@@ -371,6 +417,7 @@ final class Generator
             'tags' => [
                 ['name' => 'Posts'],
                 ['name' => 'Pages'],
+                ['name' => 'Users'],
                 ['name' => 'Preview'],
                 ['name' => 'Menus'],
                 ['name' => 'Routes'],
@@ -495,6 +542,7 @@ final class Generator
             'modified' => '2026-07-29T11:00:00+00:00',
             'modifiedGmt' => '2026-07-29T11:00:00+00:00',
             'url' => $type === 'page' ? '/about' : '/blog/example-post',
+            'author' => $this->userExample(),
             'featuredImage' => [
                 'id' => 13,
                 'url' => 'https://example.com/uploads/hero.jpg',
@@ -579,6 +627,7 @@ final class Generator
                 'site' => true,
                 'posts' => true,
                 'pages' => true,
+                'users' => true,
                 'customPostTypes' => true,
                 'taxonomies' => true,
                 'menus' => true,
@@ -627,7 +676,23 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.8',
+            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.9',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function userExample(): array
+    {
+        return [
+            'id' => 7,
+            'slug' => 'simon-mayrhofer',
+            'name' => 'Simon Mayrhofer',
+            'description' => 'Founder and lead developer for Blockshift.',
+            'avatar' => 'https://example.com/uploads/authors/simon.jpg',
+            'url' => 'https://example.com/author/simon-mayrhofer/',
+            'contentCount' => 12,
         ];
     }
 

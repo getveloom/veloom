@@ -53,6 +53,19 @@ final class SchemaBuilder
                 ],
                 'required' => ['id', 'url', 'alt'],
             ],
+            'User' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'integer'],
+                    'slug' => ['type' => 'string'],
+                    'name' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'avatar' => ['type' => 'string', 'format' => 'uri'],
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'contentCount' => ['type' => 'integer', 'minimum' => 0],
+                ],
+                'required' => ['id', 'slug', 'name', 'description', 'avatar', 'url', 'contentCount'],
+            ],
             'OpenGraph' => [
                 'type' => 'object',
                 'properties' => [
@@ -262,6 +275,12 @@ final class SchemaBuilder
                     'modified' => ['type' => ['string', 'null'], 'format' => 'date-time'],
                     'modifiedGmt' => ['type' => ['string', 'null'], 'format' => 'date-time'],
                     'url' => ['type' => 'string'],
+                    'author' => [
+                        'oneOf' => [
+                            ['$ref' => '#/components/schemas/User'],
+                            ['type' => 'null'],
+                        ],
+                    ],
                     'featuredImage' => [
                         'oneOf' => [
                             ['$ref' => '#/components/schemas/FeaturedImage'],
@@ -280,7 +299,7 @@ final class SchemaBuilder
                         'items' => ['$ref' => '#/components/schemas/Block'],
                     ],
                 ],
-                'required' => ['id', 'type', 'slug', 'status', 'title', 'excerpt', 'url', 'featuredImage', 'seo', 'customFields', 'content'],
+                'required' => ['id', 'type', 'slug', 'status', 'title', 'excerpt', 'url', 'author', 'featuredImage', 'seo', 'customFields', 'content'],
             ],
             'ContentCollectionResponse' => [
                 'type' => 'object',
@@ -297,6 +316,24 @@ final class SchemaBuilder
                 'type' => 'object',
                 'properties' => [
                     'item' => ['$ref' => '#/components/schemas/ContentItem'],
+                ],
+                'required' => ['item'],
+            ],
+            'UsersCollectionResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/User'],
+                    ],
+                    'pagination' => ['$ref' => '#/components/schemas/Pagination'],
+                ],
+                'required' => ['items', 'pagination'],
+            ],
+            'UserSingleResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'item' => ['$ref' => '#/components/schemas/User'],
                 ],
                 'required' => ['item'],
             ],
@@ -436,6 +473,7 @@ final class SchemaBuilder
                     'site' => ['type' => 'boolean'],
                     'posts' => ['type' => 'boolean'],
                     'pages' => ['type' => 'boolean'],
+                    'users' => ['type' => 'boolean'],
                     'customPostTypes' => ['type' => 'boolean'],
                     'taxonomies' => ['type' => 'boolean'],
                     'menus' => ['type' => 'boolean'],
@@ -447,7 +485,7 @@ final class SchemaBuilder
                     'typescriptSdk' => ['type' => 'boolean'],
                     'authentication' => ['type' => 'boolean'],
                 ],
-                'required' => ['site', 'posts', 'pages', 'customPostTypes', 'taxonomies', 'menus', 'seo', 'acf', 'preview', 'webhooks', 'openapi', 'typescriptSdk', 'authentication'],
+                'required' => ['site', 'posts', 'pages', 'users', 'customPostTypes', 'taxonomies', 'menus', 'seo', 'acf', 'preview', 'webhooks', 'openapi', 'typescriptSdk', 'authentication'],
             ],
             'SitePostType' => [
                 'type' => 'object',
