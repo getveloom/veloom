@@ -6,7 +6,7 @@ This roadmap is focused on the next features that will move Blockshift from a so
 
 ## Current State
 
-Current plugin version: `0.0.9`
+Current plugin version: `0.1.0`
 
 Implemented foundation:
 
@@ -22,6 +22,8 @@ Implemented foundation:
 - Custom block mapping registry via `blockshift/custom_block_mappings`
 - Site discovery endpoint for frontend bootstrapping
 - Author data in content responses and public users API
+- Taxonomy and term API for category and tag navigation
+- Media and attachment API with responsive sizes and metadata
 
 ## Guiding Priorities
 
@@ -35,58 +37,6 @@ When choosing what comes next, the priority order should be:
 ## Phase 1: Foundational API Completion
 
 Target milestone: `v0.1.0`
-
-### 1. Taxonomy and Term API
-
-**Why this matters**
-
-The setting `enable_taxonomies` already exists, and post queries already support taxonomy filters, but there is no taxonomy controller yet. That leaves a major gap for blogs, magazines, directories, and any frontend that needs category or tag navigation.
-
-**Recommended implementation**
-
-- Create `src/API/Controllers/TaxonomiesController.php`
-- Add `GET /taxonomies` to list exposed taxonomies
-- Add `GET /taxonomies/{taxonomy}` to list terms with pagination and counts
-- Add `GET /taxonomies/{taxonomy}/{id}` to fetch a single term
-- Create a `TermTransformer`
-- Add a `taxonomies` cache group
-- Add webhook events:
-  - `term_created`
-  - `term_updated`
-  - `term_deleted`
-
-**Architecture notes**
-
-- Reuse the same controller and transformer conventions as posts and pages
-- Keep term payloads component-friendly and consistent with existing response shapes
-- Extend OpenAPI and SDK generation immediately when this lands
-
-### 2. Media and Attachment API
-
-**Why this matters**
-
-Blocks reference media by URL and ID, but there is no dedicated media endpoint. Real headless frontends need attachment metadata, responsive image sizes, captions, alt text, and file information.
-
-**Recommended implementation**
-
-- Create `src/API/Controllers/MediaController.php`
-- Add `GET /media`
-- Add `GET /media/{id}`
-- Create a `MediaTransformer`
-- Add a `media` cache group
-- Return:
-  - mime type
-  - caption
-  - alt text
-  - attachment metadata
-  - responsive sizes
-  - `srcset`
-  - image dimensions
-
-**Architecture notes**
-
-- Keep the base image block payload lightweight by default
-- Consider a setting for including expanded media metadata in transformed block output
 
 ## Phase 2: Production Hardening and Developer Experience
 
@@ -370,7 +320,6 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 | Version | Focus | Features |
 | --- | --- | --- |
-| `v0.1.0` | API completion | Taxonomy API and media API |
 | `v0.1.1` | Content quality | More core block transformations |
 | `v0.2.0` | Extensibility | SEO provider registry and field providers |
 | `v0.2.1` | Delivery reliability | Async webhooks, retries, logging |
@@ -384,12 +333,11 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 If the goal is maximum product value with minimum implementation risk, the next sequence should be:
 
-1. Add the taxonomy API
-2. Add the media API
-3. Refactor SEO into a provider registry
-4. Harden webhook delivery
+1. Expand the core block transformer with first-party dynamic block mappings
+2. Refactor SEO into a provider registry
+3. Harden webhook delivery
 
-That order fills the biggest frontend gaps first, then improves extensibility, then strengthens production reliability.
+That order reduces frontend cleanup, then improves extensibility, then strengthens production reliability.
 
 ## Architectural Guardrails
 
