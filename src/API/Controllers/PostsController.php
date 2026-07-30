@@ -85,7 +85,8 @@ final class PostsController extends BaseController
                         'totalPages' => (int) $query->max_num_pages,
                     ],
                 ];
-            }
+            },
+            ['posts:collection']
         );
 
         return $this->respond($payload);
@@ -117,7 +118,8 @@ final class PostsController extends BaseController
                 return [
                     'item' => $this->transformer->transform($post),
                 ];
-            }
+            },
+            ['posts:item:' . $id]
         );
 
         return $payload instanceof \WP_Error ? $payload : $this->respond($payload);

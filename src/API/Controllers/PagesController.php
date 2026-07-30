@@ -93,7 +93,8 @@ final class PagesController extends BaseController
                         'totalPages' => (int) $query->max_num_pages,
                     ],
                 ];
-            }
+            },
+            ['pages:collection']
         );
 
         return $this->respond($payload);
@@ -116,7 +117,8 @@ final class PagesController extends BaseController
                 'pages',
                 ['id' => $page->ID],
                 $this->ttl(),
-                fn (): array => ['item' => $this->transformer->transform($page)]
+                fn (): array => ['item' => $this->transformer->transform($page)],
+                ['pages:item:' . $page->ID]
             )
         );
     }
