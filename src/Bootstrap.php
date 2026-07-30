@@ -14,6 +14,7 @@ use Blockshift\API\Controllers\RoutesController;
 use Blockshift\API\Controllers\SeoController;
 use Blockshift\API\Controllers\SiteController;
 use Blockshift\API\Controllers\TypeScriptSdkController;
+use Blockshift\API\Controllers\UsersController;
 use Blockshift\API\Middleware\BearerTokenAuthenticator;
 use Blockshift\API\Routes;
 use Blockshift\Auth\TokenManager;
@@ -35,6 +36,7 @@ use Blockshift\Transformers\MenuTransformer;
 use Blockshift\Transformers\PageTransformer;
 use Blockshift\Transformers\PostTransformer;
 use Blockshift\Transformers\SEOTransformer;
+use Blockshift\Transformers\UserTransformer;
 use Blockshift\Webhooks\WebhookDispatcher;
 use Blockshift\Webhooks\WebhookPayloadFactory;
 use WP_Post;
@@ -89,6 +91,10 @@ final class Bootstrap
         add_action('update_option_blogname', [$this, 'flushSiteCache']);
         add_action('update_option_blogdescription', [$this, 'flushSiteCache']);
         add_action('update_option_site_icon', [$this, 'flushSiteCache']);
+        add_action('profile_update', [$this, 'flushUserCache']);
+        add_action('user_register', [$this, 'flushUserCache']);
+        add_action('deleted_user', [$this, 'flushUserCache']);
+        add_action('set_user_role', [$this, 'flushUserCache']);
     }
 
     public function loadTextDomain(): void
@@ -126,6 +132,13 @@ final class Bootstrap
         $this->container->get(CacheManager::class)->flushGroup('site');
         $this->container->get(CacheManager::class)->flushGroup('openapi');
         $this->container->get(CacheManager::class)->flushGroup('sdk');
+    }
+
+    public function flushUserCache(): void
+    {
+        $this->container->get(CacheManager::class)->flushGroup('users');
+        $this->container->get(CacheManager::class)->flushGroup('posts');
+        $this->container->get(CacheManager::class)->flushGroup('pages');
     }
 
     private function registerServices(): void
@@ -191,13 +204,15 @@ final class Bootstrap
             SEOTransformer::class,
             fn (Container $container): SEOTransformer => new SEOTransformer($container->get(SettingsRepository::class))
         );
+        $this->container->singleton(UserTransformer::class, static fn (): UserTransformer => new UserTransformer());
         $this->container->singleton(MenuTransformer::class, static fn (): MenuTransformer => new MenuTransformer());
         $this->container->singleton(
             PostTransformer::class,
             fn (Container $container): PostTransformer => new PostTransformer(
                 $container->get(BlockTransformer::class),
                 $container->get(SEOTransformer::class),
-                $container->get(FieldProviderRegistry::class)
+                $container->get(FieldProviderRegistry::class),
+                $container->get(UserTransformer::class)
             )
         );
         $this->container->singleton(
@@ -205,7 +220,8 @@ final class Bootstrap
             fn (Container $container): PageTransformer => new PageTransformer(
                 $container->get(BlockTransformer::class),
                 $container->get(SEOTransformer::class),
-                $container->get(FieldProviderRegistry::class)
+                $container->get(FieldProviderRegistry::class),
+                $container->get(UserTransformer::class)
             )
         );
         $this->container->singleton(
@@ -303,6 +319,14 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            UsersController::class,
+            fn (Container $container): UsersController => new UsersController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(UserTransformer::class)
+            )
+        );
+        $this->container->singleton(
             OpenApiController::class,
             fn (Container $container): OpenApiController => new OpenApiController(
                 $container->get(SettingsRepository::class),
@@ -331,6 +355,7 @@ final class Bootstrap
                     $container->get(RoutesController::class),
                     $container->get(SeoController::class),
                     $container->get(SiteController::class),
+                    $container->get(UsersController::class),
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
                 ],

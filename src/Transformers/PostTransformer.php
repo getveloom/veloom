@@ -12,7 +12,8 @@ final class PostTransformer
     public function __construct(
         private readonly BlockTransformer $blockTransformer,
         private readonly SEOTransformer $seoTransformer,
-        private readonly FieldProviderRegistry $fieldProviders
+        private readonly FieldProviderRegistry $fieldProviders,
+        private readonly UserTransformer $userTransformer
     ) {
     }
 
@@ -35,6 +36,7 @@ final class PostTransformer
                 'modified' => get_post_modified_time(DATE_ATOM, false, $post, true),
                 'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $post, true),
                 'url' => (string) get_permalink($post),
+                'author' => $this->userTransformer->transform((int) $post->post_author, [(string) $post->post_type]),
                 'featuredImage' => $this->featuredImage($post->ID),
                 'seo' => $this->seoTransformer->transform($post),
                 'customFields' => $this->fieldProviders->fieldsForPost((int) $post->ID),
