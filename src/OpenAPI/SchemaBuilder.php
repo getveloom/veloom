@@ -66,6 +66,24 @@ final class SchemaBuilder
                 ],
                 'required' => ['id', 'slug', 'name', 'description', 'avatar', 'url', 'contentCount'],
             ],
+            'UsersCollectionResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/User'],
+                    ],
+                    'pagination' => ['$ref' => '#/components/schemas/Pagination'],
+                ],
+                'required' => ['items', 'pagination'],
+            ],
+            'UserSingleResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'item' => ['$ref' => '#/components/schemas/User'],
+                ],
+                'required' => ['item'],
+            ],
             'OpenGraph' => [
                 'type' => 'object',
                 'properties' => [
@@ -551,6 +569,116 @@ final class SchemaBuilder
                     'blockshiftVersion' => ['type' => 'string'],
                 ],
                 'required' => ['meta', 'features', 'postTypes', 'taxonomies', 'menuLocations', 'seoDefaults', 'blockshiftVersion'],
+            ],
+            'TaxonomySummary' => [
+                'type' => 'object',
+                'properties' => [
+                    'name' => ['type' => 'string'],
+                    'label' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'hierarchical' => ['type' => 'boolean'],
+                    'objectTypes' => [
+                        'type' => 'array',
+                        'items' => ['type' => 'string'],
+                    ],
+                    'restBase' => ['type' => 'string'],
+                ],
+                'required' => ['name', 'label', 'description', 'hierarchical', 'objectTypes', 'restBase'],
+            ],
+            'TaxonomiesResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/TaxonomySummary'],
+                    ],
+                ],
+                'required' => ['items'],
+            ],
+            'Term' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'integer'],
+                    'taxonomy' => ['type' => 'string'],
+                    'slug' => ['type' => 'string'],
+                    'name' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'parent' => ['type' => 'integer'],
+                    'count' => ['type' => 'integer', 'minimum' => 0],
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                ],
+                'required' => ['id', 'taxonomy', 'slug', 'name', 'description', 'parent', 'count', 'url'],
+            ],
+            'TermsCollectionResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/Term'],
+                    ],
+                    'pagination' => ['$ref' => '#/components/schemas/Pagination'],
+                ],
+                'required' => ['items', 'pagination'],
+            ],
+            'TermSingleResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'item' => ['$ref' => '#/components/schemas/Term'],
+                ],
+                'required' => ['item'],
+            ],
+            'MediaSize' => [
+                'type' => 'object',
+                'properties' => [
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'width' => ['type' => 'integer', 'minimum' => 0],
+                    'height' => ['type' => 'integer', 'minimum' => 0],
+                ],
+                'required' => ['url', 'width', 'height'],
+            ],
+            'MediaItem' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'integer'],
+                    'slug' => ['type' => 'string'],
+                    'title' => ['type' => 'string'],
+                    'caption' => ['type' => 'string'],
+                    'alt' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'mimeType' => ['type' => 'string'],
+                    'isImage' => ['type' => 'boolean'],
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'srcset' => ['type' => 'string'],
+                    'sizes' => [
+                        'type' => 'object',
+                        'additionalProperties' => ['$ref' => '#/components/schemas/MediaSize'],
+                    ],
+                    'width' => ['type' => 'integer', 'minimum' => 0],
+                    'height' => ['type' => 'integer', 'minimum' => 0],
+                    'meta' => [
+                        'type' => 'object',
+                        'additionalProperties' => true,
+                    ],
+                ],
+                'required' => ['id', 'slug', 'title', 'caption', 'alt', 'description', 'mimeType', 'isImage', 'url', 'srcset', 'sizes', 'width', 'height', 'meta'],
+            ],
+            'MediaCollectionResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/MediaItem'],
+                    ],
+                    'pagination' => ['$ref' => '#/components/schemas/Pagination'],
+                ],
+                'required' => ['items', 'pagination'],
+            ],
+            'MediaSingleResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'item' => ['$ref' => '#/components/schemas/MediaItem'],
+                ],
+                'required' => ['item'],
             ],
         ];
     }

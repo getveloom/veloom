@@ -214,6 +214,6 @@ final class SiteController extends BaseController
 
     private function blockshiftVersion(): string
     {
-        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.9';
+        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.1.0';
     }
 }

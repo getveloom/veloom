@@ -319,6 +319,120 @@ final class Generator
             ],
         ];
 
+        if ($this->settings->isEnabled('enable_taxonomies')) {
+            $paths['/taxonomies'] = [
+                'get' => [
+                    'tags' => ['Taxonomies'],
+                    'summary' => 'List exposed taxonomies',
+                    'responses' => [
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/TaxonomiesResponse',
+                            'Taxonomies response',
+                            ['items' => [$this->taxonomySummaryExample()]]
+                        ),
+                    ],
+                ],
+            ];
+
+            $paths['/taxonomies/{taxonomy}'] = [
+                'get' => [
+                    'tags' => ['Taxonomies'],
+                    'summary' => 'List terms for a taxonomy',
+                    'parameters' => [
+                        $this->pathParameter('taxonomy', 'string', 'Taxonomy slug.'),
+                        $this->queryParameter('page', 'integer', 'Page number.', 1),
+                        $this->queryParameter('per_page', 'integer', 'Items per page.', 10),
+                        $this->queryParameter('search', 'string', 'Free-text search query.'),
+                        $this->queryParameter('orderby', 'string', 'Sort field.', 'name'),
+                        $this->queryParameter('order', 'string', 'Sort direction.', 'ASC'),
+                    ],
+                    'responses' => [
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/TermsCollectionResponse',
+                            'Terms response',
+                            [
+                                'items' => [$this->termExample()],
+                                'pagination' => [
+                                    'page' => 1,
+                                    'perPage' => 10,
+                                    'totalItems' => 1,
+                                    'totalPages' => 1,
+                                ],
+                            ]
+                        ),
+                        '404' => $this->errorResponse('Taxonomy not exposed', 'taxonomy_not_exposed', 'The requested taxonomy is not exposed.'),
+                    ],
+                ],
+            ];
+
+            $paths['/taxonomies/{taxonomy}/{id}'] = [
+                'get' => [
+                    'tags' => ['Taxonomies'],
+                    'summary' => 'Get a single term',
+                    'parameters' => [
+                        $this->pathParameter('taxonomy', 'string', 'Taxonomy slug.'),
+                        $this->pathParameter('id', 'integer', 'Term ID.'),
+                    ],
+                    'responses' => [
+                        '200' => $this->jsonResponse(
+                            '#/components/schemas/TermSingleResponse',
+                            'Term response',
+                            ['item' => $this->termExample()]
+                        ),
+                        '404' => $this->errorResponse('Term not found', 'term_not_found', 'The requested term does not exist.'),
+                    ],
+                ],
+            ];
+        }
+
+        $paths['/media'] = [
+            'get' => [
+                'tags' => ['Media'],
+                'summary' => 'List media attachments',
+                'parameters' => [
+                    $this->queryParameter('page', 'integer', 'Page number.', 1),
+                    $this->queryParameter('per_page', 'integer', 'Items per page.', 10),
+                    $this->queryParameter('search', 'string', 'Free-text search query.'),
+                    $this->queryParameter('mime_type', 'string', 'Filter by mime type prefix (e.g. image/).'),
+                    $this->queryParameter('orderby', 'string', 'Sort field.', 'date'),
+                    $this->queryParameter('order', 'string', 'Sort direction.', 'DESC'),
+                ],
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/MediaCollectionResponse',
+                        'Media response',
+                        [
+                            'items' => [$this->mediaExample()],
+                            'pagination' => [
+                                'page' => 1,
+                                'perPage' => 10,
+                                'totalItems' => 1,
+                                'totalPages' => 1,
+                            ],
+                        ]
+                    ),
+                ],
+            ],
+        ];
+
+        $paths['/media/{id}'] = [
+            'get' => [
+                'tags' => ['Media'],
+                'summary' => 'Get a media attachment',
+                'parameters' => [
+                    $this->pathParameter('id', 'integer', 'Attachment ID.'),
+                ],
+                'responses' => [
+                    '200' => $this->jsonResponse(
+                        '#/components/schemas/MediaSingleResponse',
+                        'Media response',
+                        ['item' => $this->mediaExample()]
+                    ),
+                    '404' => $this->errorResponse('Media not found', 'media_not_found', 'The requested media item does not exist.'),
+                ],
+            ],
+        ];
+
         if ($this->settings->isEnabled('enable_openapi')) {
             $operation = [
                 'tags' => ['OpenAPI'],
@@ -406,7 +520,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.9',
+                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.1.0',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
@@ -423,6 +537,8 @@ final class Generator
                 ['name' => 'Routes'],
                 ['name' => 'SEO'],
                 ['name' => 'Site'],
+                ['name' => 'Taxonomies'],
+                ['name' => 'Media'],
                 ['name' => 'OpenAPI'],
                 ['name' => 'SDK'],
             ],
@@ -676,7 +792,84 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.9',
+            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.1.0',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function taxonomySummaryExample(): array
+    {
+        return [
+            'name' => 'category',
+            'label' => 'Categories',
+            'description' => 'Topical groupings for posts.',
+            'hierarchical' => true,
+            'objectTypes' => ['post'],
+            'restBase' => 'categories',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function termExample(): array
+    {
+        return [
+            'id' => 7,
+            'taxonomy' => 'category',
+            'slug' => 'design',
+            'name' => 'Design',
+            'description' => 'Articles about visual design.',
+            'parent' => 0,
+            'count' => 12,
+            'url' => 'https://example.com/category/design',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mediaExample(): array
+    {
+        return [
+            'id' => 91,
+            'slug' => 'editorial-hero',
+            'title' => 'Editorial hero',
+            'caption' => 'Photography for the cover story.',
+            'alt' => 'A studio workspace with a notebook and camera',
+            'description' => 'Cover photo for the agency milestone post.',
+            'mimeType' => 'image/jpeg',
+            'isImage' => true,
+            'url' => 'https://example.com/uploads/editorial-hero.jpg',
+            'srcset' => 'https://example.com/uploads/editorial-hero.jpg 1024w, https://example.com/uploads/editorial-hero-300x200.jpg 300w',
+            'sizes' => [
+                'thumbnail' => [
+                    'url' => 'https://example.com/uploads/editorial-hero-150x150.jpg',
+                    'width' => 150,
+                    'height' => 150,
+                ],
+                'medium' => [
+                    'url' => 'https://example.com/uploads/editorial-hero-300x200.jpg',
+                    'width' => 300,
+                    'height' => 200,
+                ],
+                'full' => [
+                    'url' => 'https://example.com/uploads/editorial-hero.jpg',
+                    'width' => 1024,
+                    'height' => 682,
+                ],
+            ],
+            'width' => 1024,
+            'height' => 682,
+            'meta' => [
+                'attachment' => [
+                    'width' => 1024,
+                    'height' => 682,
+                    'file' => 'editorial-hero.jpg',
+                ],
+            ],
         ];
     }
 
