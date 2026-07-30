@@ -1,217 +1,111 @@
 # Blockshift Roadmap
 
-Blockshift now ships with a strong production foundation: strict dependency
-injection, modular transformers, provider-based extensibility, preview tokens,
-OpenAPI generation, a generated TypeScript SDK, async webhooks, and a dedicated
-REST performance layer.
+Blockshift is a production-hardened headless WordPress plugin engineered for modern frontend stacks. Having evolved from initial MVP architecture through extensive performance hardening, provider registries, developer tooling, and enterprise features, Blockshift has reached **`v0.4.1`**.
 
-This roadmap now focuses on the current `v0.4.1` milestone and what comes next.
+This document outlines the delivered milestones that compose the current release and defines the future product roadmap for `v0.5.0` and beyond.
+
+---
 
 ## Current State
 
-Current plugin version: `0.4.1`
+- **Current Version**: `0.4.1`
+- **Status**: Production Ready & Fully Featured
 
-Implemented foundation:
+### Shipped Capability Overview
 
-- Clean REST API under `/wp-json/blockshift/v1/`
-- Posts, pages, menus, routes, SEO, preview, users, taxonomies, media, webhooks, OpenAPI, SDK endpoints, multilingual, revisions, WP-CLI, sitemaps, health dashboard, and optional GraphQL layer
-- Posts, pages, menus, routes, SEO, preview, users, taxonomies, media, webhooks, OpenAPI, and SDK endpoints
-- Structured Gutenberg block transformation with expanded core block coverage
-- Custom block mapping registry via `blockshift/custom_block_mappings`
-- Provider-based SEO and custom field integrations
-- Signed preview tokens and protected preview tooling
-- Signed outbound webhooks with async dispatch, retries, multi-endpoint configuration, and delivery history
-- Generated TypeScript SDK from the live OpenAPI document
-- Token authentication plus token and anonymous rate limiting
-- Standard `X-RateLimit-*` and `Retry-After` headers
-- Conditional REST responses with `ETag`, `Last-Modified`, and `304 Not Modified`
-- Configurable CORS policy with preflight handling and exposed cache/rate-limit headers
-- Cache invalidation hooks for content, menus, site settings, users, taxonomies, and media
-- Tag-based invalidation so item and collection caches can be evicted without flushing unrelated entries
-- Batch request handling for grouped reads with a simple request limit
+- **REST API Surface**: Namespace `/wp-json/blockshift/v1/` covering site discovery, posts, pages, menus, routes, taxonomies, media, users, revisions, languages, batch reads, preview tokens, webhooks, health metrics, OpenAPI 3.0, TypeScript SDK generator, and optional GraphQL.
+- **Component-Ready Gutenberg Engine**: Converts core Gutenberg blocks into structured JSON components with dynamic block support and custom block mapping via `blockshift/custom_block_mappings`.
+- **Extensible Provider Architecture**:
+  - **SEO Providers**: Native adapters for Yoast SEO, Rank Math, All-in-One SEO (AIOSEO), and SEOPress.
+  - **Field Providers**: Native payload normalization for ACF, Meta Box, CMB2, and Carbon Fields.
+  - **Multilingual Providers**: Native support for WPML and Polylang with locale-aware routes and `hreflang` alternates.
+- **Content History & Revisions**: Revision snapshots exposed through `/posts/{id}/revisions` and `/pages/{id}/revisions`.
+- **Async Outbound Webhooks**: Dispatcher using Action Scheduler with exponential backoff retries and admin delivery log.
+- **Signed Draft Previews**: Secure preview token minting and preview validation for external frontend apps.
+- **Production Performance**:
+  - Conditional HTTP caching with `ETag`, `Last-Modified`, and `304 Not Modified` responses.
+  - Granular tag-based cache eviction (`posts:item:123`, `pages:collection`, etc.).
+  - Configurable CORS policy middleware.
+  - Dual-layer rate limiting (bearer token + IP-based anonymous limits).
+  - Batch API endpoint (`POST /batch`) for multi-request grouping.
+- **Developer Tooling & Admin Operations**:
+  - Live OpenAPI 3.0 generator and live TypeScript SDK exporter.
+  - Comprehensive WP-CLI command suite (`wp blockshift`).
+  - XML & JSON sitemaps with multilingual alternate links.
+  - Health metrics API (`/health`) and WP Admin settings dashboard.
 
-## Completed in v0.3.0
+---
 
-### 1. ETags and Conditional Requests
+## Version & Phase History
 
-- Successful Blockshift responses now emit `ETag`
-- `Last-Modified` is added when the payload exposes timestamp metadata
-- Matching `If-None-Match` and `If-Modified-Since` requests now return `304 Not Modified`
-- Responses emit `Cache-Control` based on the configured Blockshift cache TTL
+| Phase / Version | Focus | Delivered Scope | Status |
+| :--- | :--- | :--- | :--- |
+| **Phase 1** (`v0.1.0` – `v0.2.0`) | Core Foundation | Clean REST API (`/posts`, `/pages`, `/menus`, `/routes`, `/taxonomies`, `/media`), basic Gutenberg block transformation, bearer token authentication, admin settings UI. | **Shipped** |
+| **Phase 2** (`v0.3.0`) | Performance & Security | `ETag` & `Last-Modified` conditional responses (`304`), configurable CORS policy middleware, dual token/anonymous rate limiting with standard headers. | **Shipped** |
+| **Phase 3** (`v0.3.1` – `v0.3.2`) | Invalidation & Batching | Tag-based granular cache eviction (`CacheManager`), target invalidation hooks, batch API endpoint (`POST /batch`). | **Shipped** |
+| **Phase 4** (`v0.4.0` – `v0.4.1`) | Platform & DX Polish | Multilingual integrations (WPML/Polylang), revisions API, WP-CLI command suite (`wp blockshift`), XML/JSON sitemaps, admin health metrics, optional GraphQL layer (`/graphql`). | **Shipped** |
 
-### 2. Configurable CORS Policy
+---
 
-- Blockshift now includes a dedicated `CorsPolicy` middleware
-- Settings support:
-  - allowed origins
-  - allowed methods
-  - allowed headers
-  - exposed headers
-  - credentials support
-  - preflight max age
-- Blockshift handles preflight requests and exposes caching plus rate-limit headers to frontends
+## Completed Release Milestones
 
-### 3. Better Rate Limiting
+### Phase 1: Core Architecture & Gutenberg Transformation (`v0.1.0` – `v0.2.0`)
+- Built strict dependency injection container (`Container`) and centralized bootstrapper (`Bootstrap`).
+- Implemented core REST endpoints under `/wp-json/blockshift/v1/`.
+- Created structured block transformation layer converting Gutenberg HTML into typed component objects.
+- Implemented hashed bearer token authentication and initial admin settings panel.
 
-- Token-based limits now emit standard rate-limit headers
-- Anonymous IP-based rate limiting is available for public traffic
-- Anonymous limiting is applied before route callbacks run
-- Both token and anonymous flows can emit `Retry-After` on `429` responses
+### Phase 2: REST Performance & Security Layer (`v0.3.0`)
+- **Conditional HTTP Caching**: Added `ETag` and `Last-Modified` headers to REST responses; added automatic pre-dispatch handling for `If-None-Match` and `If-Modified-Since` returning `304 Not Modified`.
+- **CorsPolicy Middleware**: Added configurable allowed origins, methods, headers, exposed headers, credentials support, and preflight max age.
+- **Rate Limiting**: Added independent token and anonymous IP rate limiting emitting standard `X-RateLimit-*` and `Retry-After` headers.
 
-## Next Milestones
+### Phase 3: Targeted Invalidation & Batch API (`v0.3.1` – `v0.3.2`)
+- **Tag-Based Invalidation**: Upgraded `CacheManager` with tag tracking (`posts:collection`, `posts:item:{id}`, etc.) so post updates evict only affected items and collections rather than flushing the entire cache.
+- **Batch Endpoint**: Created `BatchController` for `POST /wp-json/blockshift/v1/batch`, executing multiple internal read requests in a single HTTP payload.
 
-### v0.3.1 — Granular Cache Invalidation
+### Phase 4: Premium Features & Platform Polish (`v0.4.0` – `v0.4.1`)
+- **Multilingual Integration**: Built `MultilingualProviderRegistry` supporting WPML and Polylang for localized routes, translation mappings, and sitemap alternates.
+- **Revisions API**: Created `RevisionsController` returning historical content snapshots using native transformers.
+- **WP-CLI Commands**: Built `Blockshift\CLI\Commands` exposing `wp blockshift` for cache flushing, OpenAPI generation, SDK exports, token management, and webhook testing.
+- **XML & JSON Sitemaps**: Built `SitemapController` serving XML (`/sitemap.xml`) and JSON sitemaps with multilingual alternate links.
+- **Admin Health Metrics**: Built `HealthController` exposing `/health` for monitoring API usage, cache hit/miss ratios, token metrics, webhook status, and schema health.
+- **Optional GraphQL Layer**: Created `GraphQLController` and `GraphQLManager` for optional GraphQL queries sharing core transformers and performance logic.
 
-**Why this matters**
+---
 
-Blockshift still invalidates some cache groups broadly. That works well enough
-for smaller sites, but larger content sets benefit from item-level eviction and
-more targeted collection invalidation.
+## Future Horizons (`v0.5.0`+)
 
-**Planned implementation**
+With Phase 4 completed, future development will expand Blockshift's enterprise capabilities and edge deployment integrations:
 
-- Add targeted cache invalidation through cache tags
-- Avoid flushing full post or page groups on every save
-- Invalidate only:
-  - the changed item
-  - affected collections
-  - affected routes
-- Track dependencies through tag-based eviction for the main content groups
+### 1. Enterprise Caching Adapters (`v0.5.0`)
+- Native Redis and Memcached cache backend adapters with atomic tag eviction.
+- Object cache fallback optimization for high-concurrency enterprise hosts.
 
-**Delivered in this release**
+### 2. Edge CDN Purge Integration (`v0.5.1`)
+- Automated edge cache purging for Cloudflare, Fastly, Bunny.net, and Vercel Edge Cache.
+- Header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation for CDN-level cache invalidation.
 
-- Tag-based invalidation support in `CacheManager`
-- Targeted invalidation hooks in `Bootstrap`
+### 3. Webhook Customization & Event Filtering (`v0.5.2`)
+- User-configurable webhook payload filtering and custom trigger event registration.
+- HMAC signature secret rotation per webhook endpoint.
 
-### v0.3.2 — Batch API Endpoint
+### 4. Additional Field Provider Adapters (`v0.5.3`)
+- Native field normalization adapters for Pods and Fieldmanager plugins.
 
-**Why this matters**
+### 5. Real-Time Editing & WebSockets (`v0.6.0`)
+- WebSocket or Server-Sent Events (SSE) adapter for real-time draft updates and live editing synchronizer with frontend preview environments.
 
-Modern headless frontends often need multiple Blockshift requests to render a
-single route. A batch endpoint can reduce round trips and simplify frontend
-bootstrapping.
-
-**Delivered in this release**
-
-- Added `src/API/Controllers/BatchController.php`
-- Added `POST /batch`
-- Supports multiple read requests in a single call
-- Enforces a request limit per batch
-- Returns the normalized batch payload for downstream consumption
-
-## Phase 4: Premium and Enterprise Features
-
-Target milestone: `v0.4.0+`
-
-### 1. Multilingual Integrations
-
-- Add a multilingual provider layer
-- Support WPML and Polylang
-- Expose translations, active languages, locale-aware routes, and language-filtered menus/taxonomies
-
-### 2. Revisions and Content History API
-
-- Create `src/API/Controllers/RevisionsController.php`
-- Add revision listing and detail endpoints
-- Reuse the existing transformers so revision payloads stay aligned with normal content responses
-
-### 3. WP-CLI Support
-
-- Create `src/CLI/Commands.php`
-- Add commands for cache operations, token management, OpenAPI export, SDK generation, webhook tests, and route reindexing
-
-### 4. Sitemap and Static Export Support
-
-- Create `src/API/Controllers/SitemapController.php`
-- Add XML sitemap support
-- Add JSON sitemap or static export support for SSG workflows
-- Include multilingual alternates when multilingual providers are active
-
-### 5. Admin Health Dashboard
-
-- Add API usage metrics
-- Add cache hit and miss visibility
-- Add token usage stats
-- Add webhook delivery monitoring
-- Add unknown block reporting
-- Add OpenAPI drift checks
-
-### 6. Optional GraphQL Layer
-
-- Keep it optional and disabled by default
-- Reuse existing transformers and payload shapes
-- Apply the same authentication and rate limiting
-- Consider persisted queries for production hardening
-
-## Recommended Version Order
-
-| Version | Focus | Features |
-| --- | --- | --- |
-| `v0.3.0` | Performance | ETags, CORS, better rate limiting — shipped |
-| `v0.3.2` | DX and performance | Batch endpoint — shipped |
-| `v0.4.0` | Premium milestone | Multilingual, revisions, WP-CLI — shipped |
-| `v0.4.1` | Product polish | Sitemap, health dashboard, optional GraphQL — shipped |
-
-## Recommended Next Moves
-
-With `v0.3.2` shipped, the next sequence should be:
-
-1. Open Phase 4 with multilingual providers and revisions
-2. Add broader admin health and export tooling
-3. Continue refining the headless DX layer around batching and documentation
-
-That order keeps the next work focused on scale first, then frontend DX, then
-premium product expansion.
+---
 
 ## Architectural Guardrails
 
-To keep Blockshift consistent as it grows, these conventions should stay in place:
+To maintain stability and developer experience as Blockshift expands, all code contributions must observe these core guardrails:
 
-### 1. Service Registration
-
-- Register every new service in `Bootstrap::registerServices()`
-- Keep constructor injection explicit
-- Avoid service-locator style lookups inside domain logic
-
-### 2. Transformer Isolation
-
-- Each new resource gets its own transformer
-- Keep transformers focused on shaping payloads
-- Add filters such as `blockshift/transform_*` for extensibility
-
-### 3. Registry-Based Integrations
-
-- Use registries and interfaces for third-party integrations
-- Apply this pattern to SEO providers, field providers, and future multilingual providers
-
-### 4. Cache Discipline
-
-- Give every new endpoint or resource a clear cache group
-- Register invalidation hooks at bootstrap level
-- Avoid hidden cache writes inside transformers
-
-### 5. OpenAPI Completeness
-
-- Every new endpoint should be documented in `src/OpenAPI/Generator.php`
-- Keep schema coverage aligned with the SDK generator
-- Treat OpenAPI as part of the public product surface
-
-### 6. Explicit Permissions
-
-- Every route must have a clear `permission_callback`
-- Public reads can stay public
-- Sensitive operations should use `BearerTokenAuthenticator::maybeRequire()`
-
-### 7. Version Consistency
-
-- Keep versions aligned across:
-  - `blockshift.php`
-  - `src/OpenAPI/Generator.php`
-  - `src/API/Controllers/SiteController.php`
-  - project documentation
-- Keep tests aligned with the public version surface
-
-## Closing Note
-
-Blockshift is now past the initial hardening phase and into the work that makes
-it easier to scale, operate, and sell as a premium headless WordPress product.
+1. **Explicit Service Registration**: Register every service in `Bootstrap::registerServices()`. Use strict dependency injection without service-locator anti-patterns inside domain logic.
+2. **Transformer Isolation**: Keep resource transformers focused purely on payload shaping. Expose extensibility filters (e.g., `blockshift/transform_*`).
+3. **Registry-Based Extensibility**: Use registries and contracts (`SeoProviderInterface`, `FieldProviderInterface`, `MultilingualProviderInterface`) for third-party integrations.
+4. **Cache Discipline & Tag Tracking**: Assign explicit cache groups and tags to every new endpoint. Invalidate strictly through `CacheManager::invalidateTags()`.
+5. **OpenAPI & SDK Completeness**: Every REST route must be fully schema-documented in `src/OpenAPI/Generator.php` to maintain 100% TypeScript SDK generation coverage.
+6. **Explicit Permissions & Security**: Enforce permission callbacks on every route and require `BearerTokenAuthenticator` for protected actions.
+7. **Synchronized Versioning**: Maintain synchronized version strings across `blockshift.php`, `BLOCKSHIFT_VERSION`, `src/OpenAPI/Generator.php`, and project documentation.
