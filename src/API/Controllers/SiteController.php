@@ -91,6 +91,8 @@ final class SiteController extends BaseController
             'openapi' => $settings->isEnabled('enable_openapi'),
             'typescriptSdk' => $settings->isEnabled('enable_typescript_sdk'),
             'authentication' => $settings->isEnabled('enable_authentication'),
+            'cors' => $settings->isEnabled('enable_cors'),
+            'anonymousRateLimit' => $settings->isEnabled('enable_anonymous_rate_limit'),
         ];
     }
 
@@ -220,6 +222,6 @@ final class SiteController extends BaseController
 
     private function blockshiftVersion(): string
     {
-        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.2.1';
+        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.3.0';
     }
 }

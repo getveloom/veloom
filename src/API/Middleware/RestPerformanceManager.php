@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Blockshift\API\Middleware;
+
+use Blockshift\Helpers\ApiResponse;
+use Blockshift\Settings\SettingsRepository;
+use WP_REST_Request;
+use WP_REST_Response;
+
+final class RestPerformanceManager
+{
+    private const RATE_LIMIT_ATTRIBUTE = 'blockshift_rate_limit_headers';
+
+    public function __construct(
+        private readonly SettingsRepository $settings,
+        private readonly RateLimiter $rateLimiter,
+        private readonly CorsPolicy $corsPolicy
+    ) {
+    }
+
+    public function maybeInterceptRequest(mixed $result, mixed $server, WP_REST_Request $request): mixed
+    {
+        if ($result !== null || ! $this->isBlockshiftRequest($request)) {
+            return $result;
+        }
+
+        $preflight = $this->corsPolicy->preflightResponse($request);
+
+        if ($preflight instanceof WP_REST_Response) {
+            return $preflight;
+        }
+
+        if (! $this->shouldApplyAnonymousRateLimit($request)) {
+            return $result;
+        }
+
+        $rateLimit = $this->rateLimiter->consume(
+            'anonymous',
+            $this->clientIdentifier(),
+            $request->get_route(),
+            max(1, (int) $this->settings->get('anonymous_rate_limit_max_requests', 120)),
+            max(1, (int) $this->settings->get('anonymous_rate_limit_window', 60))
+        );
+
+        $this->storeRateLimitHeaders($request, $this->rateLimiter->headers($rateLimit, ! $rateLimit['allowed']));
+
+        if ($rateLimit['allowed']) {
+            return $result;
+        }
+
+        return ApiResponse::error(
+            'anonymous_rate_limit_exceeded',
+            'Rate limit exceeded for this client.',
+            429,
+            [
+                'retry_after' => $rateLimit['retryAfter'],
+            ]
+        );
+    }
+
+    public function filterResponse(mixed $response, mixed $handler, WP_REST_Request $request): mixed
+    {
+        if (! $response instanceof WP_REST_Response || ! $this->isBlockshiftRequest($request)) {
+            return $response;
+        }
+
+        $this->corsPolicy->apply($response, $request);
+        $this->applyRateLimitHeaders($response, $request);
+        $this->applyConditionalCaching($response, $request);
+
+        return $response;
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    public function storeRateLimitHeaders(WP_REST_Request $request, array $headers): void
+    {
+        $request->set_attribute(self::RATE_LIMIT_ATTRIBUTE, $headers);
+    }
+
+    private function applyRateLimitHeaders(WP_REST_Response $response, WP_REST_Request $request): void
+    {
+        $headers = $request->get_attribute(self::RATE_LIMIT_ATTRIBUTE);
+
+        if (! is_array($headers)) {
+            return;
+        }
+
+        foreach ($headers as $name => $value) {
+            $response->header((string) $name, (string) $value);
+        }
+    }
+
+    private function applyConditionalCaching(WP_REST_Response $response, WP_REST_Request $request): void
+    {
+        if (! in_array(strtoupper($request->get_method()), ['GET', 'HEAD'], true)) {
+            return;
+        }
+
+        if ($response->get_status() < 200 || $response->get_status() >= 300) {
+            return;
+        }
+
+        $body = $this->responseBody($response->get_data());
+
+        if ($body === '') {
+            return;
+        }
+
+        $etag = '"' . sha1($body) . '"';
+        $response->header('ETag', $etag);
+        $response->header('Cache-Control', sprintf('public, max-age=%d, must-revalidate', max(0, (int) $this->settings->get('cache_ttl', 300))));
+
+        $lastModified = $this->extractLastModifiedTimestamp($response->get_data());
+
+        if ($lastModified !== null) {
+            $response->header('Last-Modified', gmdate('D, d M Y H:i:s', $lastModified) . ' GMT');
+        }
+
+        if (! $this->matchesConditionalRequest($request, $etag, $lastModified)) {
+            return;
+        }
+
+        $response->set_status(304);
+        $response->set_data(null);
+    }
+
+    private function matchesConditionalRequest(WP_REST_Request $request, string $etag, ?int $lastModified): bool
+    {
+        $ifNoneMatch = trim($request->get_header('if-none-match'));
+
+        if ($ifNoneMatch !== '') {
+            foreach (explode(',', $ifNoneMatch) as $candidate) {
+                $candidate = trim($candidate);
+
+                if ($candidate === '*' || $candidate === $etag || 'W/' . $candidate === $etag || $candidate === 'W/' . $etag) {
+                    return true;
+                }
+            }
+        }
+
+        if ($lastModified === null) {
+            return false;
+        }
+
+        $ifModifiedSince = trim($request->get_header('if-modified-since'));
+
+        if ($ifModifiedSince === '') {
+            return false;
+        }
+
+        $timestamp = strtotime($ifModifiedSince);
+
+        return $timestamp !== false && $timestamp >= $lastModified;
+    }
+
+    private function shouldApplyAnonymousRateLimit(WP_REST_Request $request): bool
+    {
+        if (! $this->settings->isEnabled('enable_anonymous_rate_limit')) {
+            return false;
+        }
+
+        if (! in_array(strtoupper($request->get_method()), ['GET', 'HEAD'], true)) {
+            return false;
+        }
+
+        return trim($request->get_header('authorization')) === '';
+    }
+
+    private function clientIdentifier(): string
+    {
+        $forwarded = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '';
+
+        if (is_string($forwarded) && $forwarded !== '') {
+            $parts = array_filter(array_map('trim', explode(',', $forwarded)));
+
+            if ($parts !== []) {
+                return (string) reset($parts);
+            }
+        }
+
+        foreach (['HTTP_CLIENT_IP', 'REMOTE_ADDR'] as $key) {
+            $value = $_SERVER[$key] ?? '';
+
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+
+        return 'unknown';
+    }
+
+    private function isBlockshiftRequest(WP_REST_Request $request): bool
+    {
+        return str_starts_with($request->get_route(), '/blockshift/v1/');
+    }
+
+    private function responseBody(mixed $data): string
+    {
+        if (is_string($data)) {
+            return $data;
+        }
+
+        $encoded = wp_json_encode($data);
+
+        return is_string($encoded) ? $encoded : '';
+    }
+
+    private function extractLastModifiedTimestamp(mixed $data): ?int
+    {
+        $timestamps = [];
+        $this->collectTimestamps($data, $timestamps);
+
+        return $timestamps === [] ? null : max($timestamps);
+    }
+
+    /**
+     * @param array<int, int> $timestamps
+     */
+    private function collectTimestamps(mixed $value, array &$timestamps): void
+    {
+        if (is_array($value)) {
+            foreach ($value as $key => $item) {
+                if (is_string($key) && is_string($item) && $this->looksLikeTimestampKey($key)) {
+                    $timestamp = strtotime($item);
+
+                    if ($timestamp !== false) {
+                        $timestamps[] = $timestamp;
+                    }
+                }
+
+                $this->collectTimestamps($item, $timestamps);
+            }
+        }
+    }
+
+    private function looksLikeTimestampKey(string $key): bool
+    {
+        return in_array($key, ['modified', 'modifiedGmt', 'date', 'dateGmt', 'occurredAt', 'expiresAt', 'created_at', 'last_used'], true);
+    }
+}

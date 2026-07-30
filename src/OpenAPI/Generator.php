@@ -585,7 +585,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'Blockshift API',
-                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.2.1',
+                'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.3.0',
                 'description' => 'Structured component-ready APIs for Blockshift.',
             ],
             'servers' => [
@@ -824,6 +824,8 @@ final class Generator
                 'openapi' => true,
                 'typescriptSdk' => true,
                 'authentication' => false,
+                'cors' => false,
+                'anonymousRateLimit' => true,
             ],
             'postTypes' => [
                 [
@@ -862,7 +864,7 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.2.1',
+            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.3.0',
         ];
     }
 
