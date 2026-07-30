@@ -9,11 +9,12 @@ This roadmap now focuses on the current `v0.3.2` milestone and what comes next.
 
 ## Current State
 
-Current plugin version: `0.3.2`
+Current plugin version: `0.4.0`
 
 Implemented foundation:
 
 - Clean REST API under `/wp-json/blockshift/v1/`
+- Posts, pages, menus, routes, SEO, preview, users, taxonomies, media, webhooks, OpenAPI, SDK endpoints, multilingual, revisions, and WP-CLI commands
 - Posts, pages, menus, routes, SEO, preview, users, taxonomies, media, webhooks, OpenAPI, and SDK endpoints
 - Structured Gutenberg block transformation with expanded core block coverage
 - Custom block mapping registry via `blockshift/custom_block_mappings`
@@ -148,7 +149,7 @@ Target milestone: `v0.4.0+`
 | --- | --- | --- |
 | `v0.3.0` | Performance | ETags, CORS, better rate limiting — shipped |
 | `v0.3.2` | DX and performance | Batch endpoint — shipped |
-| `v0.4.0` | Premium milestone | Multilingual, revisions, WP-CLI |
+| `v0.4.0` | Premium milestone | Multilingual, revisions, WP-CLI — shipped |
 | `v0.4.1` | Product polish | Sitemap, health dashboard, optional GraphQL |
 
 ## Recommended Next Moves

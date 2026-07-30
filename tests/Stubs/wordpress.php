@@ -37,6 +37,12 @@ namespace Blockshift\Stubs {
         /** @var array<int, array<string, mixed>> */
         public static array $remotePosts = [];
 
+        /** @var array<int, \WP_Post> */
+        public static array $posts = [];
+
+        /** @var array<int, array<int, \WP_Post>> */
+        public static array $revisions = [];
+
         public static function reset(): void
         {
             self::$options = [];
@@ -47,6 +53,8 @@ namespace Blockshift\Stubs {
             self::$filters = [];
             self::$postMeta = [];
             self::$remotePosts = [];
+            self::$posts = [];
+            self::$revisions = [];
         }
     }
 
@@ -279,6 +287,8 @@ namespace {
 
             public int $post_author;
 
+            public int $post_parent;
+
             /**
              * @param array<string, mixed> $data
              */
@@ -293,6 +303,7 @@ namespace {
                 $this->post_status = (string) ($data['post_status'] ?? 'publish');
                 $this->post_date_gmt = (string) ($data['post_date_gmt'] ?? '2026-01-01 00:00:00');
                 $this->post_author = (int) ($data['post_author'] ?? 0);
+                $this->post_parent = (int) ($data['post_parent'] ?? 0);
             }
         }
     }
@@ -846,6 +857,70 @@ namespace {
         function get_taxonomies(array $args = [], string $output = 'names'): array
         {
             return [];
+        }
+    }
+
+    if (! function_exists('get_post')) {
+        function get_post(mixed $post = null): ?\WP_Post
+        {
+            if ($post instanceof \WP_Post) {
+                return $post;
+            }
+
+            $id = (int) $post;
+
+            return \Blockshift\Stubs\WordPressState::$posts[$id] ?? null;
+        }
+    }
+
+    if (! function_exists('wp_get_post_revisions')) {
+        function wp_get_post_revisions(int $postId): array
+        {
+            return \Blockshift\Stubs\WordPressState::$revisions[$postId] ?? [];
+        }
+    }
+
+    if (! function_exists('wp_get_post_revision')) {
+        function wp_get_post_revision(int $revisionId): ?\WP_Post
+        {
+            foreach (\Blockshift\Stubs\WordPressState::$revisions as $list) {
+                foreach ($list as $rev) {
+                    if ($rev instanceof \WP_Post && (int) $rev->ID === $revisionId) {
+                        return $rev;
+                    }
+                }
+            }
+
+            return \Blockshift\Stubs\WordPressState::$posts[$revisionId] ?? null;
+        }
+    }
+
+    if (! function_exists('get_post_datetime')) {
+        function get_post_datetime(mixed $post = null, string $field = 'date'): ?\DateTimeImmutable
+        {
+            return new \DateTimeImmutable('2026-01-01T00:00:00+00:00');
+        }
+    }
+
+    if (! function_exists('get_post_modified_time')) {
+        function get_post_modified_time(string $format = 'U', bool $gmt = false, mixed $post = null, bool $translate = false): string
+        {
+            return '2026-01-01T00:00:00+00:00';
+        }
+    }
+
+    if (! function_exists('get_user_by')) {
+        function get_user_by(string $field, mixed $value): ?object
+        {
+            return (object) [
+                'ID' => (int) $value,
+                'user_login' => 'testuser',
+                'display_name' => 'Test User',
+                'user_email' => 'test@example.com',
+                'user_nicename' => 'testuser',
+                'user_url' => '',
+                'description' => '',
+            ];
         }
     }
 }

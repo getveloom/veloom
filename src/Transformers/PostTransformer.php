@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Blockshift\Transformers;
 
 use Blockshift\Fields\FieldProviderRegistry;
+use Blockshift\Multilingual\MultilingualProviderRegistry;
 use WP_Post;
 
 final class PostTransformer
@@ -13,7 +14,8 @@ final class PostTransformer
         private readonly BlockTransformer $blockTransformer,
         private readonly SEOTransformer $seoTransformer,
         private readonly FieldProviderRegistry $fieldProviders,
-        private readonly UserTransformer $userTransformer
+        private readonly UserTransformer $userTransformer,
+        private readonly ?MultilingualProviderRegistry $multilingual = null
     ) {
     }
 
@@ -22,28 +24,31 @@ final class PostTransformer
      */
     public function transform(WP_Post $post): array
     {
-        return apply_filters(
-            'blockshift/transform_post',
-            [
-                'id' => (int) $post->ID,
-                'type' => (string) $post->post_type,
-                'slug' => (string) $post->post_name,
-                'status' => (string) $post->post_status,
-                'title' => html_entity_decode(get_the_title($post), ENT_QUOTES, 'UTF-8'),
-                'excerpt' => $this->excerpt($post),
-                'date' => get_post_datetime($post, 'date')?->format(DATE_ATOM),
-                'dateGmt' => get_post_datetime($post, 'gmt')?->format(DATE_ATOM),
-                'modified' => get_post_modified_time(DATE_ATOM, false, $post, true),
-                'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $post, true),
-                'url' => (string) get_permalink($post),
-                'author' => $this->userTransformer->transform((int) $post->post_author, [(string) $post->post_type]),
-                'featuredImage' => $this->featuredImage($post->ID),
-                'seo' => $this->seoTransformer->transform($post),
-                'customFields' => $this->fieldProviders->fieldsForPost((int) $post->ID),
-                'content' => $this->blockTransformer->transformBlocks((string) $post->post_content),
-            ],
-            $post
-        );
+        $payload = [
+            'id' => (int) $post->ID,
+            'type' => (string) $post->post_type,
+            'slug' => (string) $post->post_name,
+            'status' => (string) $post->post_status,
+            'title' => html_entity_decode(get_the_title($post), ENT_QUOTES, 'UTF-8'),
+            'excerpt' => $this->excerpt($post),
+            'date' => get_post_datetime($post, 'date')?->format(DATE_ATOM),
+            'dateGmt' => get_post_datetime($post, 'gmt')?->format(DATE_ATOM),
+            'modified' => get_post_modified_time(DATE_ATOM, false, $post, true),
+            'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $post, true),
+            'url' => (string) get_permalink($post),
+            'author' => $this->userTransformer->transform((int) $post->post_author, [(string) $post->post_type]),
+            'featuredImage' => $this->featuredImage($post->ID),
+            'seo' => $this->seoTransformer->transform($post),
+            'customFields' => $this->fieldProviders->fieldsForPost((int) $post->ID),
+            'content' => $this->blockTransformer->transformBlocks((string) $post->post_content),
+        ];
+
+        if ($this->multilingual !== null && $this->multilingual->hasActiveProvider()) {
+            $payload['language'] = $this->multilingual->getPostLanguage((int) $post->ID);
+            $payload['translations'] = $this->multilingual->getPostTranslations((int) $post->ID);
+        }
+
+        return apply_filters('blockshift/transform_post', $payload, $post);
     }
 
     private function excerpt(WP_Post $post): string
