@@ -95,6 +95,68 @@ final class SettingsPage
         );
 
         add_settings_field(
+            'cache_driver',
+            __('Cache Backend Driver', 'blockshift'),
+            [$this, 'renderSelectField'],
+            'blockshift',
+            'blockshift_general',
+            [
+                'key' => 'cache_driver',
+                'options' => [
+                    'transient' => __('Transient (Default)', 'blockshift'),
+                    'object_cache' => __('WordPress Object Cache', 'blockshift'),
+                    'redis' => __('Native Redis', 'blockshift'),
+                    'memcached' => __('Native Memcached', 'blockshift'),
+                ],
+            ]
+        );
+
+        add_settings_field(
+            'enable_cache_fallback',
+            __('Enable Cache Fallback', 'blockshift'),
+            [$this, 'renderCheckboxField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'enable_cache_fallback']
+        );
+
+        add_settings_field(
+            'redis_host',
+            __('Redis Host', 'blockshift'),
+            [$this, 'renderTextField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'redis_host']
+        );
+
+        add_settings_field(
+            'redis_port',
+            __('Redis Port', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'redis_port', 'min' => 1]
+        );
+
+        add_settings_field(
+            'memcached_host',
+            __('Memcached Host', 'blockshift'),
+            [$this, 'renderTextField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'memcached_host']
+        );
+
+        add_settings_field(
+            'memcached_port',
+            __('Memcached Port', 'blockshift'),
+            [$this, 'renderNumberField'],
+            'blockshift',
+            'blockshift_general',
+            ['key' => 'memcached_port', 'min' => 1]
+        );
+
+        add_settings_field(
             'preview_token_ttl',
             __('Preview Token TTL (seconds)', 'blockshift'),
             [$this, 'renderNumberField'],
@@ -766,6 +828,33 @@ final class SettingsPage
 
         echo '</select>';
         echo '<p class="description">' . esc_html__('Hold Command to select multiple items.', 'blockshift') . '</p>';
+    }
+
+    /**
+     * @param array{key: string, options: array<string, string>} $args
+     */
+    public function renderSelectField(array $args): void
+    {
+        $key = $args['key'];
+        $options = $args['options'] ?? [];
+        $currentValue = (string) $this->settings->get($key, '');
+
+        printf(
+            '<select id="blockshift-%1$s" name="%2$s[%1$s]">',
+            esc_attr($key),
+            esc_attr(SettingsRepository::OPTION_NAME)
+        );
+
+        foreach ($options as $val => $label) {
+            printf(
+                '<option value="%1$s" %2$s>%3$s</option>',
+                esc_attr($val),
+                selected($currentValue, $val, false),
+                esc_html($label)
+            );
+        }
+
+        echo '</select>';
     }
 
     private function createdTokenTransientKey(): string

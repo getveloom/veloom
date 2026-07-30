@@ -88,7 +88,8 @@ final class Commands
             }
         } elseif ($action === 'create') {
             $name = (string) ($assocArgs['name'] ?? 'CLI Generated Token');
-            $rawToken = $this->tokens->createToken($name);
+            $created = $this->tokens->createToken($name);
+            $rawToken = $created['plain_text'] ?? '';
             $this->logSuccess("Token created successfully. Raw token: {$rawToken}");
         } elseif ($action === 'revoke') {
             $id = (string) ($assocArgs['id'] ?? '');

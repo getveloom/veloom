@@ -43,6 +43,11 @@ namespace Blockshift\Stubs {
         /** @var array<int, array<int, \WP_Post>> */
         public static array $revisions = [];
 
+        /** @var array<string, mixed> */
+        public static array $objectCache = [];
+
+        public static bool $usingExtObjectCache = false;
+
         public static function reset(): void
         {
             self::$options = [];
@@ -55,6 +60,8 @@ namespace Blockshift\Stubs {
             self::$remotePosts = [];
             self::$posts = [];
             self::$revisions = [];
+            self::$objectCache = [];
+            self::$usingExtObjectCache = false;
         }
     }
 
@@ -921,6 +928,63 @@ namespace {
                 'user_url' => '',
                 'description' => '',
             ];
+        }
+    }
+
+    if (! function_exists('wp_cache_get')) {
+        function wp_cache_get(string|int $key, string $group = '', bool $force = false, ?bool &$found = null): mixed
+        {
+            $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
+
+            if (array_key_exists($compositeKey, \Blockshift\Stubs\WordPressState::$objectCache)) {
+                $found = true;
+
+                return \Blockshift\Stubs\WordPressState::$objectCache[$compositeKey];
+            }
+
+            $found = false;
+
+            return false;
+        }
+    }
+
+    if (! function_exists('wp_cache_set')) {
+        function wp_cache_set(string|int $key, mixed $data, string $group = '', int $expire = 0): bool
+        {
+            $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
+            \Blockshift\Stubs\WordPressState::$objectCache[$compositeKey] = $data;
+
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_cache_delete')) {
+        function wp_cache_delete(string|int $key, string $group = ''): bool
+        {
+            $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
+            unset(\Blockshift\Stubs\WordPressState::$objectCache[$compositeKey]);
+
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_cache_flush')) {
+        function wp_cache_flush(): bool
+        {
+            \Blockshift\Stubs\WordPressState::$objectCache = [];
+
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_using_ext_object_cache')) {
+        function wp_using_ext_object_cache(?bool $using = null): bool
+        {
+            if ($using !== null) {
+                \Blockshift\Stubs\WordPressState::$usingExtObjectCache = $using;
+            }
+
+            return \Blockshift\Stubs\WordPressState::$usingExtObjectCache;
         }
     }
 }
