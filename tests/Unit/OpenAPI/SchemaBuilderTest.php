@@ -40,6 +40,17 @@ final class SchemaBuilderTest extends TestCase
         self::assertArrayHasKey('MediaSize', $schemas);
         self::assertArrayHasKey('MediaCollectionResponse', $schemas);
         self::assertArrayHasKey('MediaSingleResponse', $schemas);
+        self::assertArrayHasKey('LatestPostsBlock', $schemas);
+        self::assertArrayHasKey('CategoriesBlock', $schemas);
+        self::assertArrayHasKey('TagCloudBlock', $schemas);
+        self::assertArrayHasKey('ArchivesBlock', $schemas);
+        self::assertArrayHasKey('SearchBlock', $schemas);
+        self::assertArrayHasKey('CalendarBlock', $schemas);
+        self::assertArrayHasKey('RssBlock', $schemas);
+        self::assertArrayHasKey('SocialLinksBlock', $schemas);
+        self::assertArrayHasKey('SocialLinkBlock', $schemas);
+        self::assertArrayHasKey('ReadMoreBlock', $schemas);
+        self::assertArrayHasKey('MoreBlock', $schemas);
         self::assertSame('object', $schemas['ContentItem']['type']);
         self::assertSame('object', $schemas['Seo']['type']);
         self::assertSame('object', $schemas['Pagination']['type']);
@@ -55,5 +66,6 @@ final class SchemaBuilderTest extends TestCase
         self::assertArrayHasKey('meta', $schemas['SiteResponse']['properties']);
         self::assertArrayHasKey('count', $schemas['Term']['properties']);
         self::assertArrayHasKey('mimeType', $schemas['MediaItem']['properties']);
+        self::assertCount(21, $schemas['Block']['oneOf']);
     }
 }

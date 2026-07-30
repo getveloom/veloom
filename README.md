@@ -9,11 +9,13 @@ OpenAPI documentation, authentication, caching, and extensible integrations.
 The initial release targets:
 
 - Clean REST API under `/wp-json/blockshift/v1/`
-- Posts, pages, menus, routes, SEO, and OpenAPI endpoints
+- Posts, pages, menus, routes, SEO, preview, users, taxonomies, media, OpenAPI, and SDK endpoints
 - Component-ready transformation layer for WordPress content
-- Gutenberg block parsing with structured JSON output
+- Gutenberg block parsing with structured JSON output, including dynamic block support
 - Bearer token authentication with hashed token storage
-- Configurable plugin settings and response caching
+- Configurable plugin settings, response caching, and cache invalidation hooks
+- Site discovery endpoint for frontend bootstrapping
+- Author data attached to every content response
 
 ## Requirements
 
@@ -47,14 +49,15 @@ This repository currently contains the MVP foundation and the first hardening
 pass for production readiness. In addition to the core architecture, the plugin
 now includes:
 
-- broader Gutenberg block transformation coverage
+- broader Gutenberg block transformation coverage, including latest posts, categories, tag cloud, archives, search, calendar, RSS, social links, read more, and more separator blocks
 - provider-based ACF field integration for typed custom field payloads
 - signed preview token minting and draft preview endpoints for frontend preview flows
 - signed outbound webhooks for content, menu, settings, and SEO revalidation events
-- richer OpenAPI schemas and response examples
+- richer OpenAPI schemas and response examples, including dedicated schemas for users, taxonomies, and media
 - generated TypeScript SDK export based on the live OpenAPI document
 - configurable token-based rate limiting
-- stronger cache invalidation hooks for content and menu changes
+- stronger cache invalidation hooks for content, menu, user, taxonomy, and media changes
+- a custom block mapping registry so site owners can map any Gutenberg block into a typed component payload
 
 The project is intended to become the base for future premium headless
 WordPress modules.
