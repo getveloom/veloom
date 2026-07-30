@@ -6,7 +6,7 @@ This roadmap is focused on the next features that will move Blockshift from a so
 
 ## Current State
 
-Current plugin version: `0.0.7`
+Current plugin version: `0.0.8`
 
 Implemented foundation:
 

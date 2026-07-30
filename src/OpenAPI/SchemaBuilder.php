@@ -417,6 +417,103 @@ final class SchemaBuilder
                 ],
                 'required' => ['items'],
             ],
+            'SiteMeta' => [
+                'type' => 'object',
+                'properties' => [
+                    'name' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'language' => ['type' => 'string'],
+                    'locale' => ['type' => 'string'],
+                    'timezone' => ['type' => 'string'],
+                    'dateFormat' => ['type' => 'string'],
+                ],
+                'required' => ['name', 'description', 'url', 'language', 'locale', 'timezone', 'dateFormat'],
+            ],
+            'SiteFeatures' => [
+                'type' => 'object',
+                'properties' => [
+                    'site' => ['type' => 'boolean'],
+                    'posts' => ['type' => 'boolean'],
+                    'pages' => ['type' => 'boolean'],
+                    'customPostTypes' => ['type' => 'boolean'],
+                    'taxonomies' => ['type' => 'boolean'],
+                    'menus' => ['type' => 'boolean'],
+                    'seo' => ['type' => 'boolean'],
+                    'acf' => ['type' => 'boolean'],
+                    'preview' => ['type' => 'boolean'],
+                    'webhooks' => ['type' => 'boolean'],
+                    'openapi' => ['type' => 'boolean'],
+                    'typescriptSdk' => ['type' => 'boolean'],
+                    'authentication' => ['type' => 'boolean'],
+                ],
+                'required' => ['site', 'posts', 'pages', 'customPostTypes', 'taxonomies', 'menus', 'seo', 'acf', 'preview', 'webhooks', 'openapi', 'typescriptSdk', 'authentication'],
+            ],
+            'SitePostType' => [
+                'type' => 'object',
+                'properties' => [
+                    'name' => ['type' => 'string'],
+                    'label' => ['type' => 'string'],
+                    'restBase' => ['type' => 'string'],
+                    'hasArchive' => ['type' => 'boolean'],
+                    'hierarchical' => ['type' => 'boolean'],
+                ],
+                'required' => ['name', 'label', 'restBase', 'hasArchive', 'hierarchical'],
+            ],
+            'SiteTaxonomy' => [
+                'type' => 'object',
+                'properties' => [
+                    'name' => ['type' => 'string'],
+                    'label' => ['type' => 'string'],
+                    'restBase' => ['type' => 'string'],
+                    'objectTypes' => [
+                        'type' => 'array',
+                        'items' => ['type' => 'string'],
+                    ],
+                    'hierarchical' => ['type' => 'boolean'],
+                ],
+                'required' => ['name', 'label', 'restBase', 'objectTypes', 'hierarchical'],
+            ],
+            'SiteMenuLocation' => [
+                'type' => 'object',
+                'properties' => [
+                    'location' => ['type' => 'string'],
+                    'label' => ['type' => 'string'],
+                ],
+                'required' => ['location', 'label'],
+            ],
+            'SiteSeoDefaults' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'canonical' => ['type' => 'string', 'format' => 'uri'],
+                    'openGraphImage' => ['type' => 'string'],
+                ],
+                'required' => ['title', 'description', 'canonical', 'openGraphImage'],
+            ],
+            'SiteResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'meta' => ['$ref' => '#/components/schemas/SiteMeta'],
+                    'features' => ['$ref' => '#/components/schemas/SiteFeatures'],
+                    'postTypes' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/SitePostType'],
+                    ],
+                    'taxonomies' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/SiteTaxonomy'],
+                    ],
+                    'menuLocations' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/SiteMenuLocation'],
+                    ],
+                    'seoDefaults' => ['$ref' => '#/components/schemas/SiteSeoDefaults'],
+                    'blockshiftVersion' => ['type' => 'string'],
+                ],
+                'required' => ['meta', 'features', 'postTypes', 'taxonomies', 'menuLocations', 'seoDefaults', 'blockshiftVersion'],
+            ],
         ];
     }
 
