@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Blockshift;
 
-use Blockshift\API\Controllers\BatchController;
+use Blockshift\API\Controllers\GraphQLController;
+use Blockshift\API\Controllers\HealthController;
 use Blockshift\API\Controllers\LanguagesController;
 use Blockshift\API\Controllers\MediaController;
 use Blockshift\API\Controllers\MenusController;
@@ -17,11 +18,13 @@ use Blockshift\API\Controllers\RevisionsController;
 use Blockshift\API\Controllers\RoutesController;
 use Blockshift\API\Controllers\SeoController;
 use Blockshift\API\Controllers\SiteController;
+use Blockshift\API\Controllers\SitemapController;
 use Blockshift\API\Controllers\TaxonomiesController;
 use Blockshift\API\Controllers\TypeScriptSdkController;
 use Blockshift\API\Controllers\UsersController;
 use Blockshift\API\Controllers\WebhookController;
 use Blockshift\CLI\Commands;
+use Blockshift\GraphQL\GraphQLManager;
 use Blockshift\Multilingual\MultilingualProviderRegistry;
 use Blockshift\Multilingual\Providers\PolylangProvider;
 use Blockshift\Multilingual\Providers\WpmlProvider;
@@ -571,6 +574,42 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            SitemapController::class,
+            fn (Container $container): SitemapController => new SitemapController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(MultilingualProviderRegistry::class)
+            )
+        );
+        $this->container->singleton(
+            HealthController::class,
+            fn (Container $container): HealthController => new HealthController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(TokenManager::class),
+                $container->get(WebhookDeliveryLog::class),
+                $container->get(Generator::class)
+            )
+        );
+        $this->container->singleton(
+            GraphQLManager::class,
+            fn (Container $container): GraphQLManager => new GraphQLManager(
+                $container->get(PostTransformer::class),
+                $container->get(PageTransformer::class),
+                $container->get(MenuTransformer::class),
+                $container->get(TermTransformer::class),
+                $container->get(MediaTransformer::class)
+            )
+        );
+        $this->container->singleton(
+            GraphQLController::class,
+            fn (Container $container): GraphQLController => new GraphQLController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(GraphQLManager::class)
+            )
+        );
+        $this->container->singleton(
             Routes::class,
             fn (Container $container): Routes => new Routes(
                 [
@@ -591,6 +630,9 @@ final class Bootstrap
                     $container->get(WebhookController::class),
                     $container->get(LanguagesController::class),
                     $container->get(RevisionsController::class),
+                    $container->get(SitemapController::class),
+                    $container->get(HealthController::class),
+                    $container->get(GraphQLController::class),
                 ],
                 $container->get(BearerTokenAuthenticator::class)
             )
