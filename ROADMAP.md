@@ -6,7 +6,7 @@ This roadmap is focused on the next features that will move Blockshift from a so
 
 ## Current State
 
-Current plugin version: `0.0.8`
+Current plugin version: `0.0.9`
 
 Implemented foundation:
 
@@ -20,6 +20,8 @@ Implemented foundation:
 - Signed outbound webhooks
 - Generated TypeScript SDK from live OpenAPI output
 - Custom block mapping registry via `blockshift/custom_block_mappings`
+- Site discovery endpoint for frontend bootstrapping
+- Author data in content responses and public users API
 
 ## Guiding Priorities
 
@@ -59,38 +61,7 @@ The setting `enable_taxonomies` already exists, and post queries already support
 - Keep term payloads component-friendly and consistent with existing response shapes
 - Extend OpenAPI and SDK generation immediately when this lands
 
-### 2. Author and User Data
-
-**Why this matters**
-
-`PostTransformer` currently exposes content, featured image, SEO, and custom fields, but not author information. Most headless frontends need author cards, bios, avatars, and contributor pages.
-
-**Recommended implementation**
-
-- Extend `src/Transformers/PostTransformer.php`
-- Add an `author` key with:
-  - `id`
-  - `name`
-  - `slug`
-  - `description`
-  - `avatar`
-  - `url`
-- Create `src/API/Controllers/UsersController.php`
-- Add:
-  - `GET /users`
-  - `GET /users/{id}`
-- Add a `UserTransformer`
-- Add a `users` cache group
-- Invalidate on:
-  - `profile_update`
-  - `user_register`
-
-**Architecture notes**
-
-- Mirror the existing `blockshift/transform_post` pattern with a `blockshift/transform_user` filter
-- Keep visibility conservative and aligned with WordPress capabilities
-
-### 3. Media and Attachment API
+### 2. Media and Attachment API
 
 **Why this matters**
 
@@ -116,36 +87,6 @@ Blocks reference media by URL and ID, but there is no dedicated media endpoint. 
 
 - Keep the base image block payload lightweight by default
 - Consider a setting for including expanded media metadata in transformed block output
-
-### 4. Site Discovery Endpoint
-
-**Why this matters**
-
-A frontend app usually needs multiple startup requests just to understand the site. A single discovery endpoint gives the client a clean bootstrap payload and reduces roundtrips.
-
-**Recommended implementation**
-
-- Create `src/API/Controllers/SiteController.php`
-- Add `GET /site`
-- Return:
-  - site meta
-  - enabled Blockshift features
-  - exposed post types
-  - exposed taxonomies
-  - menu locations
-  - SEO defaults
-  - Blockshift version
-- Add a `site` cache group
-
-**Useful payload sections**
-
-- `meta`
-- `features`
-- `postTypes`
-- `taxonomies`
-- `menuLocations`
-- `seoDefaults`
-- `blockshiftVersion`
 
 ## Phase 2: Production Hardening and Developer Experience
 
@@ -429,8 +370,6 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 | Version | Focus | Features |
 | --- | --- | --- |
-| `v0.0.8` | Quick win | Site discovery endpoint |
-| `v0.0.9` | Frontend completeness | Author data and users API |
 | `v0.1.0` | API completion | Taxonomy API and media API |
 | `v0.1.1` | Content quality | More core block transformations |
 | `v0.2.0` | Extensibility | SEO provider registry and field providers |
@@ -445,12 +384,10 @@ REST already covers the main use case, but an optional GraphQL layer could incre
 
 If the goal is maximum product value with minimum implementation risk, the next sequence should be:
 
-1. Add the site discovery endpoint
-2. Add author data and the users API
-3. Add the taxonomy API
-4. Add the media API
-5. Refactor SEO into a provider registry
-6. Harden webhook delivery
+1. Add the taxonomy API
+2. Add the media API
+3. Refactor SEO into a provider registry
+4. Harden webhook delivery
 
 That order fills the biggest frontend gaps first, then improves extensibility, then strengthens production reliability.
 

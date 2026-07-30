@@ -16,7 +16,7 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         $sdk = $generator->generate(
             [
                 'info' => [
-                    'version' => '0.0.8',
+                    'version' => '0.0.9',
                 ],
                 'paths' => [
                     '/posts' => [
@@ -76,6 +76,44 @@ final class TypeScriptSdkGeneratorTest extends TestCase
                             ],
                         ],
                     ],
+                    '/users' => [
+                        'get' => [
+                            'responses' => [
+                                '200' => [
+                                    'content' => [
+                                        'application/json' => [
+                                            'schema' => [
+                                                '$ref' => '#/components/schemas/UsersCollectionResponse',
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    '/users/{id}' => [
+                        'get' => [
+                            'parameters' => [
+                                [
+                                    'name' => 'id',
+                                    'in' => 'path',
+                                    'required' => true,
+                                    'schema' => ['type' => 'integer'],
+                                ],
+                            ],
+                            'responses' => [
+                                '200' => [
+                                    'content' => [
+                                        'application/json' => [
+                                            'schema' => [
+                                                '$ref' => '#/components/schemas/UserSingleResponse',
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
                 ],
                 'components' => [
                     'schemas' => [
@@ -104,6 +142,23 @@ final class TypeScriptSdkGeneratorTest extends TestCase
                             ],
                             'required' => ['blockshiftVersion'],
                         ],
+                        'UsersCollectionResponse' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'items' => [
+                                    'type' => 'array',
+                                    'items' => ['type' => 'string'],
+                                ],
+                            ],
+                            'required' => ['items'],
+                        ],
+                        'UserSingleResponse' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'item' => ['type' => 'string'],
+                            ],
+                            'required' => ['item'],
+                        ],
                     ],
                 ],
             ]
@@ -116,6 +171,10 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         self::assertStringContainsString('return this.requestJson<ContentCollectionResponse>(\'/posts\', \'GET\', options, query);', $sdk);
         self::assertStringContainsString('async getSite(options: BlockshiftRequestOptions = {}): Promise<SiteResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<SiteResponse>(\'/site\', \'GET\', options);', $sdk);
+        self::assertStringContainsString('async listUsers(options: BlockshiftRequestOptions = {}): Promise<UsersCollectionResponse> {', $sdk);
+        self::assertStringContainsString('return this.requestJson<UsersCollectionResponse>(\'/users\', \'GET\', options);', $sdk);
+        self::assertStringContainsString('async getUser(params: GetUserParams, options: BlockshiftRequestOptions = {}): Promise<UserSingleResponse> {', $sdk);
+        self::assertStringContainsString('return this.requestJson<UserSingleResponse>(`/users/${encodeURIComponent(String(params.id))}`, \'GET\', options);', $sdk);
         self::assertStringContainsString('async getTypeScriptSdk(options: BlockshiftRequestOptions = {}): Promise<string> {', $sdk);
         self::assertStringContainsString('return this.requestText(\'/sdk/typescript\', \'GET\', options);', $sdk);
     }
@@ -127,7 +186,7 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         $sdk = $generator->generate(
             [
                 'info' => [
-                    'version' => '0.0.8',
+                    'version' => '0.0.9',
                 ],
                 'paths' => [],
                 'components' => [

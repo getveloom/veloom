@@ -74,6 +74,7 @@ final class SiteController extends BaseController
             'site' => true,
             'posts' => $settings->isEnabled('enable_posts'),
             'pages' => $settings->isEnabled('enable_pages'),
+            'users' => true,
             'customPostTypes' => $settings->isEnabled('enable_custom_post_types'),
             'taxonomies' => $settings->isEnabled('enable_taxonomies'),
             'menus' => $settings->isEnabled('enable_menus'),
@@ -213,6 +214,6 @@ final class SiteController extends BaseController
 
     private function blockshiftVersion(): string
     {
-        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.8';
+        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.0.9';
     }
 }

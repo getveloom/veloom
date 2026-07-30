@@ -12,7 +12,8 @@ final class PageTransformer
     public function __construct(
         private readonly BlockTransformer $blockTransformer,
         private readonly SEOTransformer $seoTransformer,
-        private readonly FieldProviderRegistry $fieldProviders
+        private readonly FieldProviderRegistry $fieldProviders,
+        private readonly UserTransformer $userTransformer
     ) {
     }
 
@@ -37,6 +38,7 @@ final class PageTransformer
                 'modified' => get_post_modified_time(DATE_ATOM, false, $page, true),
                 'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $page, true),
                 'url' => (string) get_permalink($page),
+                'author' => $this->userTransformer->transform((int) $page->post_author, ['page']),
                 'seo' => $this->seoTransformer->transform($page),
                 'customFields' => $this->fieldProviders->fieldsForPost((int) $page->ID),
                 'content' => $this->blockTransformer->transformBlocks((string) $page->post_content),
