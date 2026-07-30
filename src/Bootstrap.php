@@ -12,6 +12,7 @@ use Blockshift\API\Controllers\PreviewTokensController;
 use Blockshift\API\Controllers\PostsController;
 use Blockshift\API\Controllers\RoutesController;
 use Blockshift\API\Controllers\SeoController;
+use Blockshift\API\Controllers\SiteController;
 use Blockshift\API\Controllers\TypeScriptSdkController;
 use Blockshift\API\Middleware\BearerTokenAuthenticator;
 use Blockshift\API\Routes;
@@ -85,6 +86,9 @@ final class Bootstrap
         add_action('switch_theme', [$this, 'flushAllCache']);
         add_action('update_option_blockshift_settings', [$this, 'handleSettingsUpdate'], 10, 2);
         add_action('update_option_blockshift_settings', [$this, 'flushAllCache']);
+        add_action('update_option_blogname', [$this, 'flushSiteCache']);
+        add_action('update_option_blogdescription', [$this, 'flushSiteCache']);
+        add_action('update_option_site_icon', [$this, 'flushSiteCache']);
     }
 
     public function loadTextDomain(): void
@@ -115,6 +119,13 @@ final class Bootstrap
     public function flushAllCache(): void
     {
         $this->container->get(CacheManager::class)->flushAll();
+    }
+
+    public function flushSiteCache(): void
+    {
+        $this->container->get(CacheManager::class)->flushGroup('site');
+        $this->container->get(CacheManager::class)->flushGroup('openapi');
+        $this->container->get(CacheManager::class)->flushGroup('sdk');
     }
 
     private function registerServices(): void
@@ -285,6 +296,13 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            SiteController::class,
+            fn (Container $container): SiteController => new SiteController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class)
+            )
+        );
+        $this->container->singleton(
             OpenApiController::class,
             fn (Container $container): OpenApiController => new OpenApiController(
                 $container->get(SettingsRepository::class),
@@ -312,6 +330,7 @@ final class Bootstrap
                     $container->get(MenusController::class),
                     $container->get(RoutesController::class),
                     $container->get(SeoController::class),
+                    $container->get(SiteController::class),
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
                 ],
