@@ -17,18 +17,27 @@ use Blockshift\API\Controllers\SiteController;
 use Blockshift\API\Controllers\TaxonomiesController;
 use Blockshift\API\Controllers\TypeScriptSdkController;
 use Blockshift\API\Controllers\UsersController;
+use Blockshift\API\Controllers\WebhookController;
 use Blockshift\API\Middleware\BearerTokenAuthenticator;
 use Blockshift\API\Routes;
 use Blockshift\Auth\TokenManager;
 use Blockshift\Cache\CacheManager;
 use Blockshift\Fields\AcfFieldProvider;
+use Blockshift\Fields\CarbonFieldsProvider;
+use Blockshift\Fields\Cmb2Provider;
 use Blockshift\Fields\FieldProviderRegistry;
 use Blockshift\Fields\FieldValueNormalizer;
+use Blockshift\Fields\MetaBoxProvider;
 use Blockshift\OpenAPI\Generator;
 use Blockshift\OpenAPI\SchemaBuilder;
 use Blockshift\Preview\PreviewManager;
 use Blockshift\Preview\PreviewTokenCodec;
 use Blockshift\SDK\TypeScriptSdkGenerator;
+use Blockshift\SEO\Providers\AioSeoProvider;
+use Blockshift\SEO\Providers\RankMathSeoProvider;
+use Blockshift\SEO\Providers\SeoPressSeoProvider;
+use Blockshift\SEO\Providers\YoastSeoProvider;
+use Blockshift\SEO\SeoProviderRegistry;
 use Blockshift\Settings\SettingsPage;
 use Blockshift\Settings\SettingsRepository;
 use Blockshift\Support\Container;
@@ -41,6 +50,7 @@ use Blockshift\Transformers\PostTransformer;
 use Blockshift\Transformers\SEOTransformer;
 use Blockshift\Transformers\TermTransformer;
 use Blockshift\Transformers\UserTransformer;
+use Blockshift\Webhooks\WebhookDeliveryLog;
 use Blockshift\Webhooks\WebhookDispatcher;
 use Blockshift\Webhooks\WebhookPayloadFactory;
 use WP_Post;
@@ -58,6 +68,7 @@ final class Bootstrap
     {
         $this->registerServices();
         $this->loadTextDomain();
+        $this->registerAsyncWebhookHooks();
 
         /** @var SettingsPage $settingsPage */
         $settingsPage = $this->container->get(SettingsPage::class);
@@ -70,6 +81,8 @@ final class Bootstrap
         add_action('admin_post_blockshift_create_token', [$settingsPage, 'handleCreateToken']);
         add_action('admin_post_blockshift_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
         add_action('admin_post_blockshift_revoke_token', [$settingsPage, 'handleRevokeToken']);
+        add_action('admin_post_blockshift_send_test_webhook', [$settingsPage, 'handleSendTestWebhook']);
+        add_action('admin_post_blockshift_clear_webhook_log', [$settingsPage, 'handleClearWebhookLog']);
         add_action('rest_api_init', [$routes, 'register']);
         add_action('transition_post_status', [$this, 'handleStatusTransition'], 10, 3);
         add_action('save_post', [$this, 'handleContentUpdate'], 10, 3);
@@ -113,6 +126,29 @@ final class Bootstrap
             'blockshift',
             false,
             dirname(plugin_basename($this->pluginFile)) . '/languages'
+        );
+    }
+
+    private function registerAsyncWebhookHooks(): void
+    {
+        $dispatcher = $this->container->get(WebhookDispatcher::class);
+
+        add_action(
+            WebhookDispatcher::HOOK_DELIVER,
+            static function (...$args) use ($dispatcher): void {
+                $dispatcher->runScheduled(WebhookDispatcher::HOOK_DELIVER, $args);
+            },
+            10,
+            4
+        );
+
+        add_action(
+            WebhookDispatcher::HOOK_RETRY,
+            static function (...$args) use ($dispatcher): void {
+                $dispatcher->runScheduled(WebhookDispatcher::HOOK_RETRY, $args);
+            },
+            10,
+            4
         );
     }
 
@@ -174,10 +210,17 @@ final class Bootstrap
         $this->container->singleton(TokenManager::class, static fn (): TokenManager => new TokenManager());
         $this->container->singleton(WebhookPayloadFactory::class, static fn (): WebhookPayloadFactory => new WebhookPayloadFactory());
         $this->container->singleton(
+            WebhookDeliveryLog::class,
+            fn (Container $container): WebhookDeliveryLog => new WebhookDeliveryLog(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
             WebhookDispatcher::class,
             fn (Container $container): WebhookDispatcher => new WebhookDispatcher(
                 $container->get(SettingsRepository::class),
-                $container->get(WebhookPayloadFactory::class)
+                $container->get(WebhookPayloadFactory::class),
+                $container->get(WebhookDeliveryLog::class)
             )
         );
         $this->container->singleton(PreviewTokenCodec::class, static fn (): PreviewTokenCodec => new PreviewTokenCodec());
@@ -219,16 +262,58 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            MetaBoxProvider::class,
+            fn (Container $container): MetaBoxProvider => new MetaBoxProvider(
+                $container->get(SettingsRepository::class),
+                $container->get(FieldValueNormalizer::class)
+            )
+        );
+        $this->container->singleton(
+            Cmb2Provider::class,
+            fn (Container $container): Cmb2Provider => new Cmb2Provider(
+                $container->get(SettingsRepository::class),
+                $container->get(FieldValueNormalizer::class)
+            )
+        );
+        $this->container->singleton(
+            CarbonFieldsProvider::class,
+            fn (Container $container): CarbonFieldsProvider => new CarbonFieldsProvider(
+                $container->get(SettingsRepository::class),
+                $container->get(FieldValueNormalizer::class)
+            )
+        );
+        $this->container->singleton(
             FieldProviderRegistry::class,
             fn (Container $container): FieldProviderRegistry => new FieldProviderRegistry(
                 [
                     $container->get(AcfFieldProvider::class),
+                    $container->get(MetaBoxProvider::class),
+                    $container->get(Cmb2Provider::class),
+                    $container->get(CarbonFieldsProvider::class),
                 ]
             )
         );
         $this->container->singleton(
+            SeoProviderRegistry::class,
+            static function (): SeoProviderRegistry {
+                $registry = new SeoProviderRegistry(
+                    [
+                        new YoastSeoProvider(),
+                        new RankMathSeoProvider(),
+                        new AioSeoProvider(),
+                        new SeoPressSeoProvider(),
+                    ]
+                );
+
+                return $registry;
+            }
+        );
+        $this->container->singleton(
             SEOTransformer::class,
-            fn (Container $container): SEOTransformer => new SEOTransformer($container->get(SettingsRepository::class))
+            fn (Container $container): SEOTransformer => new SEOTransformer(
+                $container->get(SettingsRepository::class),
+                $container->get(SeoProviderRegistry::class)
+            )
         );
         $this->container->singleton(UserTransformer::class, static fn (): UserTransformer => new UserTransformer());
         $this->container->singleton(TermTransformer::class, static fn (): TermTransformer => new TermTransformer());
@@ -279,7 +364,9 @@ final class Bootstrap
             fn (Container $container): SettingsPage => new SettingsPage(
                 $container->get(SettingsRepository::class),
                 $container->get(TokenManager::class),
-                $container->get(PreviewManager::class)
+                $container->get(PreviewManager::class),
+                $container->get(WebhookDispatcher::class),
+                $container->get(WebhookDeliveryLog::class)
             )
         );
         $this->container->singleton(
@@ -388,6 +475,15 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            WebhookController::class,
+            fn (Container $container): WebhookController => new WebhookController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(WebhookDeliveryLog::class),
+                $container->get(WebhookDispatcher::class)
+            )
+        );
+        $this->container->singleton(
             Routes::class,
             fn (Container $container): Routes => new Routes(
                 [
@@ -404,6 +500,7 @@ final class Bootstrap
                     $container->get(UsersController::class),
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
+                    $container->get(WebhookController::class),
                 ],
                 $container->get(BearerTokenAuthenticator::class)
             )
@@ -601,7 +698,22 @@ final class Bootstrap
 
     private function isSeoMetaKey(string $metaKey): bool
     {
-        foreach (['_yoast_wpseo_', 'rank_math_', '_rank_math_'] as $prefix) {
+        $prefixes = apply_filters(
+            'blockshift/seo_meta_prefixes',
+            ['_yoast_wpseo_', 'rank_math_', '_rank_math_', '_aioseo_', '_seopress_']
+        );
+
+        if (! is_array($prefixes)) {
+            return false;
+        }
+
+        foreach ($prefixes as $prefix) {
+            $prefix = (string) $prefix;
+
+            if ($prefix === '') {
+                continue;
+            }
+
             if (str_starts_with($metaKey, $prefix)) {
                 return true;
             }

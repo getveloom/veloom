@@ -1,0 +1,567 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Lightweight stubs for the WordPress runtime functions used by the
+ * Blockshift unit test suite. The real plugin runs inside WordPress, but
+ * the unit tests intentionally avoid booting it. Instead, these helpers
+ * provide a tiny in-memory replacement for the subset of the API that
+ * the unit tests need to exercise.
+ */
+
+namespace Blockshift\Stubs {
+    final class WordPressState
+    {
+        /** @var array<string, mixed> */
+        public static array $options = [];
+
+        /** @var array<int, string> */
+        public static array $cron = [];
+
+        /** @var array<int, array{0:string, 1:array<int, mixed>}> */
+        public static array $cronArgs = [];
+
+        /** @var array<int, string> */
+        public static array $actions = [];
+
+        /** @var array<string, array<int, callable>> */
+        public static array $filters = [];
+
+        /** @var array<string, array<int, mixed>> */
+        public static array $postMeta = [];
+
+        /** @var array<int, array<string, mixed>> */
+        public static array $remotePosts = [];
+
+        public static function reset(): void
+        {
+            self::$options = [];
+            self::$cron = [];
+            self::$cronArgs = [];
+            self::$actions = [];
+            self::$filters = [];
+            self::$postMeta = [];
+            self::$remotePosts = [];
+        }
+    }
+
+    final class WP_Error
+    {
+        public function __construct(private string $code, private string $message)
+        {
+        }
+
+        public function get_error_message(): string
+        {
+            return $this->message;
+        }
+    }
+}
+
+namespace {
+    if (! defined('ABSPATH')) {
+        define('ABSPATH', sys_get_temp_dir() . '/');
+    }
+
+    if (! defined('MINUTE_IN_SECONDS')) {
+        define('MINUTE_IN_SECONDS', 60);
+    }
+
+    if (! defined('HOUR_IN_SECONDS')) {
+        define('HOUR_IN_SECONDS', 60 * MINUTE_IN_SECONDS);
+    }
+
+    if (! defined('DAY_IN_SECONDS')) {
+        define('DAY_IN_SECONDS', 24 * HOUR_IN_SECONDS);
+    }
+
+    if (! defined('DATE_ATOM')) {
+        define('DATE_ATOM', 'Y-m-d\TH:i:sP');
+    }
+
+    if (! class_exists('WP_Post')) {
+        final class WP_Post
+        {
+            public int $ID;
+
+            public string $post_type;
+
+            public string $post_name;
+
+            public string $post_title;
+
+            public string $post_content;
+
+            public string $post_excerpt;
+
+            public string $post_status;
+
+            public string $post_date_gmt;
+
+            public int $post_author;
+
+            /**
+             * @param array<string, mixed> $data
+             */
+            public function __construct(array $data)
+            {
+                $this->ID = (int) ($data['ID'] ?? 0);
+                $this->post_type = (string) ($data['post_type'] ?? 'post');
+                $this->post_name = (string) ($data['post_name'] ?? '');
+                $this->post_title = (string) ($data['post_title'] ?? '');
+                $this->post_content = (string) ($data['post_content'] ?? '');
+                $this->post_excerpt = (string) ($data['post_excerpt'] ?? '');
+                $this->post_status = (string) ($data['post_status'] ?? 'publish');
+                $this->post_date_gmt = (string) ($data['post_date_gmt'] ?? '2026-01-01 00:00:00');
+                $this->post_author = (int) ($data['post_author'] ?? 0);
+            }
+        }
+    }
+
+    if (! function_exists('get_option')) {
+        function get_option(string $name, mixed $default = false): mixed
+        {
+            return \Blockshift\Stubs\WordPressState::$options[$name] ?? $default;
+        }
+    }
+
+    if (! function_exists('update_option')) {
+        function update_option(string $name, mixed $value, bool $autoload = true): bool
+        {
+            \Blockshift\Stubs\WordPressState::$options[$name] = $value;
+
+            return true;
+        }
+    }
+
+    if (! function_exists('delete_option')) {
+        function delete_option(string $name): bool
+        {
+            unset(\Blockshift\Stubs\WordPressState::$options[$name]);
+
+            return true;
+        }
+    }
+
+    if (! function_exists('add_action')) {
+        function add_action(string $hook, callable $callback, int $priority = 10, int $acceptedArgs = 1): void
+        {
+            \Blockshift\Stubs\WordPressState::$actions[] = $hook;
+        }
+    }
+
+    if (! function_exists('do_action')) {
+        function do_action(string $hook, mixed ...$args): void
+        {
+            \Blockshift\Stubs\WordPressState::$actions[] = $hook;
+        }
+    }
+
+    if (! function_exists('apply_filters')) {
+        function apply_filters(string $hook, mixed $value, mixed ...$args): mixed
+        {
+            $callbacks = \Blockshift\Stubs\WordPressState::$filters[$hook] ?? [];
+
+            foreach ($callbacks as $callback) {
+                $value = $callback($value, ...$args);
+            }
+
+            return $value;
+        }
+    }
+
+    if (! function_exists('add_filter')) {
+        function add_filter(string $hook, callable $callback, int $priority = 10, int $acceptedArgs = 1): bool
+        {
+            \Blockshift\Stubs\WordPressState::$filters[$hook][] = $callback;
+
+            return true;
+        }
+    }
+
+    if (! function_exists('remove_all_filters')) {
+        function remove_all_filters(string $hook, bool $alsoRemovePriorities = true): bool
+        {
+            unset(\Blockshift\Stubs\WordPressState::$filters[$hook]);
+
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_schedule_single_event')) {
+        function wp_schedule_single_event(int $timestamp, string $hook, array $args = []): bool
+        {
+            \Blockshift\Stubs\WordPressState::$cron[] = $hook;
+            \Blockshift\Stubs\WordPressState::$cronArgs[] = [$hook, $args];
+
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_next_scheduled')) {
+        function wp_next_scheduled(string $hook, array $args = []): int|false
+        {
+            foreach (\Blockshift\Stubs\WordPressState::$cronArgs as $entry) {
+                if ($entry[0] === $hook && $entry[1] === $args) {
+                    return time() + 1;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    if (! function_exists('wp_remote_post')) {
+        function wp_remote_post(string $url, array $args = [])
+        {
+            $payload = \Blockshift\Stubs\WordPressState::$remotePosts[$url] ?? [
+                'code' => 200,
+                'error' => null,
+            ];
+
+            if (isset($payload['error']) && $payload['error'] !== null) {
+                return new \Blockshift\Stubs\WP_Error('http_error', (string) $payload['error']);
+            }
+
+            return [
+                'response' => ['code' => (int) $payload['code']],
+                'body' => (string) ($payload['body'] ?? ''),
+                'headers' => new \ArrayObject(),
+            ];
+        }
+    }
+
+    if (! function_exists('wp_remote_retrieve_response_code')) {
+        function wp_remote_retrieve_response_code(mixed $response): int
+        {
+            if (is_wp_error($response)) {
+                return 0;
+            }
+
+            if (is_array($response) && isset($response['response']['code'])) {
+                return (int) $response['response']['code'];
+            }
+
+            return 0;
+        }
+    }
+
+    if (! function_exists('is_wp_error')) {
+        function is_wp_error(mixed $thing): bool
+        {
+            return $thing instanceof \Blockshift\Stubs\WP_Error;
+        }
+    }
+
+    if (! function_exists('wp_json_encode')) {
+        function wp_json_encode(mixed $data, int $options = 0, int $depth = 512): string|false
+        {
+            return (string) json_encode($data, $options, $depth);
+        }
+    }
+
+    if (! function_exists('get_post_meta')) {
+        function get_post_meta(int $postId, string $key = '', bool $single = false): mixed
+        {
+            $meta = \Blockshift\Stubs\WordPressState::$postMeta[$postId] ?? [];
+
+            if ($key === '') {
+                return $meta;
+            }
+
+            if (! array_key_exists($key, $meta)) {
+                return '';
+            }
+
+            $value = $meta[$key];
+
+            if ($single) {
+                return is_array($value) ? ($value[0] ?? '') : $value;
+            }
+
+            return is_array($value) ? $value : [$value];
+        }
+    }
+
+    if (! function_exists('esc_url_raw')) {
+        function esc_url_raw(string $url): string
+        {
+            return filter_var($url, FILTER_SANITIZE_URL) ?: '';
+        }
+    }
+
+    if (! function_exists('sanitize_text_field')) {
+        function sanitize_text_field(string $value): string
+        {
+            return trim(strip_tags($value));
+        }
+    }
+
+    if (! function_exists('sanitize_key')) {
+        function sanitize_key(string $key): string
+        {
+            return preg_replace('/[^a-z0-9_\-]/', '', strtolower($key)) ?? '';
+        }
+    }
+
+    if (! function_exists('home_url')) {
+        function home_url(string $path = '/'): string
+        {
+            return 'https://example.com' . $path;
+        }
+    }
+
+    if (! function_exists('get_bloginfo')) {
+        function get_bloginfo(string $key = ''): string
+        {
+            return $key === 'name' ? 'Blockshift Demo' : '';
+        }
+    }
+
+    if (! function_exists('current_user_can')) {
+        function current_user_can(string $capability, mixed $args = null): bool
+        {
+            return true;
+        }
+    }
+
+    if (! function_exists('get_current_user_id')) {
+        function get_current_user_id(): int
+        {
+            return 1;
+        }
+    }
+
+    if (! function_exists('admin_url')) {
+        function admin_url(string $path = ''): string
+        {
+            return 'https://example.com/wp-admin/' . ltrim($path, '/');
+        }
+    }
+
+    if (! function_exists('rest_url')) {
+        function rest_url(string $path = ''): string
+        {
+            return 'https://example.com/wp-json/' . ltrim($path, '/');
+        }
+    }
+
+    if (! function_exists('get_permalink')) {
+        function get_permalink(mixed $post = 0): string
+        {
+            return 'https://example.com/?p=' . (is_object($post) ? (int) $post->ID : (int) $post);
+        }
+    }
+
+    if (! function_exists('get_the_title')) {
+        function get_the_title(mixed $post = 0): string
+        {
+            return is_object($post) ? (string) ($post->post_title ?? '') : '';
+        }
+    }
+
+    if (! function_exists('wp_strip_all_tags')) {
+        function wp_strip_all_tags(string $html): string
+        {
+            return trim(strip_tags($html));
+        }
+    }
+
+    if (! function_exists('wp_trim_words')) {
+        function wp_trim_words(string $text, int $numWords = 55, string $more = '&hellip;'): string
+        {
+            $words = preg_split('/\s+/', trim($text));
+            $words = is_array($words) ? $words : [];
+
+            if (count($words) <= $numWords) {
+                return implode(' ', $words);
+            }
+
+            return implode(' ', array_slice($words, 0, $numWords)) . $more;
+        }
+    }
+
+    if (! function_exists('get_post_thumbnail_id')) {
+        function get_post_thumbnail_id(int $postId): int
+        {
+            return 0;
+        }
+    }
+
+    if (! function_exists('wp_get_attachment_image_url')) {
+        function wp_get_attachment_image_url(int $attachmentId, string $size = 'thumbnail'): string|false
+        {
+            return '';
+        }
+    }
+
+    if (! function_exists('wp_parse_args')) {
+        function wp_parse_args(array $args, array $defaults): array
+        {
+            return array_merge($defaults, $args);
+        }
+    }
+
+    if (! function_exists('checked')) {
+        function checked(mixed $checked, mixed $current = true, bool $display = true): string
+        {
+            $result = (string) $checked === (string) $current ? ' checked="checked"' : '';
+            if (! $display) {
+                return $result;
+            }
+            echo $result;
+
+            return '';
+        }
+    }
+
+    if (! function_exists('selected')) {
+        function selected(mixed $selected, mixed $current = true, bool $display = true): string
+        {
+            $result = (string) $selected === (string) $current ? ' selected="selected"' : '';
+            if (! $display) {
+                return $result;
+            }
+            echo $result;
+
+            return '';
+        }
+    }
+
+    if (! function_exists('submit_button')) {
+        function submit_button(string $text = 'Save Changes', string $type = 'primary', string $name = 'submit', bool $wrap = true): void
+        {
+        }
+    }
+
+    if (! function_exists('wp_nonce_field')) {
+        function wp_nonce_field(string $action): void
+        {
+        }
+    }
+
+    if (! function_exists('check_admin_referer')) {
+        function check_admin_referer(string $action): void
+        {
+        }
+    }
+
+    if (! function_exists('wp_safe_redirect')) {
+        function wp_safe_redirect(string $location): void
+        {
+        }
+    }
+
+    if (! function_exists('wp_die')) {
+        function wp_die(string $message = ''): void
+        {
+        }
+    }
+
+    if (! function_exists('set_transient')) {
+        function set_transient(string $transient, mixed $value, int $expiration = 0): bool
+        {
+            return true;
+        }
+    }
+
+    if (! function_exists('get_transient')) {
+        function get_transient(string $transient): mixed
+        {
+            return false;
+        }
+    }
+
+    if (! function_exists('delete_transient')) {
+        function delete_transient(string $transient): bool
+        {
+            return true;
+        }
+    }
+
+    if (! function_exists('plugin_basename')) {
+        function plugin_basename(string $file): string
+        {
+            return basename($file);
+        }
+    }
+
+    if (! function_exists('load_plugin_textdomain')) {
+        function load_plugin_textdomain(string $domain, string $deprecated = '', string $pluginRelPath = ''): bool
+        {
+            return true;
+        }
+    }
+
+    if (! function_exists('__')) {
+        function __(string $text, string $domain = 'default'): string
+        {
+            return $text;
+        }
+    }
+
+    if (! function_exists('_e')) {
+        function _e(string $text, string $domain = 'default'): void
+        {
+            echo $text;
+        }
+    }
+
+    if (! function_exists('register_setting')) {
+        function register_setting(string $optionGroup, string $optionName, array $args = []): void
+        {
+        }
+    }
+
+    if (! function_exists('add_settings_section')) {
+        function add_settings_section(string $id, string $title, callable $callback, string $page): void
+        {
+        }
+    }
+
+    if (! function_exists('add_settings_field')) {
+        function add_settings_field(string $id, string $title, callable $callback, string $page, string $section, array $args = []): void
+        {
+        }
+    }
+
+    if (! function_exists('settings_fields')) {
+        function settings_fields(string $optionGroup): void
+        {
+        }
+    }
+
+    if (! function_exists('do_settings_sections')) {
+        function do_settings_sections(string $page): void
+        {
+        }
+    }
+
+    if (! function_exists('add_options_page')) {
+        function add_options_page(string $pageTitle, string $menuTitle, string $capability, string $menuSlug, callable $callback): void
+        {
+        }
+    }
+
+    if (! function_exists('get_registered_nav_menus')) {
+        function get_registered_nav_menus(): array
+        {
+            return [];
+        }
+    }
+
+    if (! function_exists('get_post_types')) {
+        function get_post_types(array $args = [], string $output = 'names'): array
+        {
+            return [];
+        }
+    }
+
+    if (! function_exists('get_taxonomies')) {
+        function get_taxonomies(array $args = [], string $output = 'names'): array
+        {
+            return [];
+        }
+    }
+}
