@@ -241,6 +241,138 @@ final class SchemaBuilder
                     'height' => ['type' => 'integer', 'minimum' => 0],
                 ]
             ),
+            'LatestPostsBlock' => $this->blockSchema(
+                'latest-posts',
+                'LatestPosts',
+                [
+                    'postType' => ['type' => 'string'],
+                    'categories' => [
+                        'type' => 'array',
+                        'items' => ['type' => 'string'],
+                    ],
+                    'postsToShow' => ['type' => 'integer', 'minimum' => 1],
+                    'order' => ['type' => 'string', 'enum' => ['ASC', 'DESC']],
+                    'orderBy' => ['type' => 'string'],
+                    'displayFeaturedImage' => ['type' => 'boolean'],
+                    'featuredImageSizeSlug' => ['type' => 'string'],
+                    'excerptLength' => ['type' => 'integer', 'minimum' => 0],
+                    'showAuthor' => ['type' => 'boolean'],
+                    'showDate' => ['type' => 'boolean'],
+                ]
+            ),
+            'CategoriesBlock' => $this->blockSchema(
+                'categories',
+                'Categories',
+                [
+                    'showHierarchy' => ['type' => 'boolean'],
+                    'showPostCounts' => ['type' => 'boolean'],
+                    'displayAsDropdown' => ['type' => 'boolean'],
+                    'onlyIncludeCategories' => [
+                        'type' => 'array',
+                        'items' => ['type' => 'integer'],
+                    ],
+                    'orderBy' => ['type' => 'string'],
+                    'order' => ['type' => 'string', 'enum' => ['ASC', 'DESC']],
+                ]
+            ),
+            'TagCloudBlock' => $this->blockSchema(
+                'tag-cloud',
+                'TagCloud',
+                [
+                    'numberOfTags' => ['type' => 'integer', 'minimum' => 1],
+                    'taxonomy' => ['type' => 'string'],
+                    'showTagCounts' => ['type' => 'boolean'],
+                    'smallestFontSize' => ['type' => 'integer', 'minimum' => 1],
+                    'largestFontSize' => ['type' => 'integer', 'minimum' => 1],
+                ]
+            ),
+            'ArchivesBlock' => $this->blockSchema(
+                'archives',
+                'Archives',
+                [
+                    'displayAsDropdown' => ['type' => 'boolean'],
+                    'showPostCounts' => ['type' => 'boolean'],
+                    'groupBy' => ['type' => 'string', 'enum' => ['year', 'month']],
+                    'type' => ['type' => 'string', 'enum' => ['yearly', 'monthly']],
+                ]
+            ),
+            'SearchBlock' => $this->blockSchema(
+                'search',
+                'Search',
+                [
+                    'label' => ['type' => 'string'],
+                    'placeholder' => ['type' => 'string'],
+                    'buttonText' => ['type' => 'string'],
+                    'buttonPosition' => ['type' => 'string', 'enum' => ['button-inside', 'button-outside', 'no-button']],
+                ]
+            ),
+            'CalendarBlock' => $this->blockSchema(
+                'calendar',
+                'Calendar',
+                [
+                    'month' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 12],
+                    'year' => ['type' => 'integer', 'minimum' => 1],
+                    'align' => ['type' => 'string'],
+                ]
+            ),
+            'RssBlock' => $this->blockSchema(
+                'rss',
+                'Rss',
+                [
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'itemsToShow' => ['type' => 'integer', 'minimum' => 1],
+                    'excerptLength' => ['type' => 'integer', 'minimum' => 0],
+                    'displayAuthor' => ['type' => 'boolean'],
+                    'displayDate' => ['type' => 'boolean'],
+                    'displayExcerpt' => ['type' => 'boolean'],
+                ]
+            ),
+            'SocialLinkItem' => [
+                'type' => 'object',
+                'properties' => [
+                    'service' => ['type' => 'string'],
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'label' => ['type' => 'string'],
+                ],
+                'required' => ['service', 'url', 'label'],
+            ],
+            'SocialLinksBlock' => $this->blockSchema(
+                'social-links',
+                'SocialLinks',
+                [
+                    'align' => ['type' => 'string'],
+                    'size' => ['type' => 'string'],
+                    'iconColor' => ['type' => 'string'],
+                    'iconColorValue' => ['type' => 'string'],
+                    'items' => [
+                        'type' => 'array',
+                        'items' => ['$ref' => '#/components/schemas/SocialLinkItem'],
+                    ],
+                ]
+            ),
+            'SocialLinkBlock' => $this->blockSchema(
+                'social-link',
+                'SocialLink',
+                [
+                    'service' => ['type' => 'string'],
+                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'label' => ['type' => 'string'],
+                ]
+            ),
+            'ReadMoreBlock' => $this->blockSchema(
+                'read-more',
+                'ReadMore',
+                [
+                    'content' => ['type' => 'string'],
+                ]
+            ),
+            'MoreBlock' => $this->blockSchema(
+                'more',
+                'MoreSeparator',
+                [
+                    'noTeaser' => ['type' => 'boolean'],
+                ]
+            ),
             'UnknownBlock' => [
                 'type' => 'object',
                 'properties' => [
@@ -273,6 +405,17 @@ final class SchemaBuilder
                     ['$ref' => '#/components/schemas/TableBlock'],
                     ['$ref' => '#/components/schemas/EmbedBlock'],
                     ['$ref' => '#/components/schemas/SpacerBlock'],
+                    ['$ref' => '#/components/schemas/LatestPostsBlock'],
+                    ['$ref' => '#/components/schemas/CategoriesBlock'],
+                    ['$ref' => '#/components/schemas/TagCloudBlock'],
+                    ['$ref' => '#/components/schemas/ArchivesBlock'],
+                    ['$ref' => '#/components/schemas/SearchBlock'],
+                    ['$ref' => '#/components/schemas/CalendarBlock'],
+                    ['$ref' => '#/components/schemas/RssBlock'],
+                    ['$ref' => '#/components/schemas/SocialLinksBlock'],
+                    ['$ref' => '#/components/schemas/SocialLinkBlock'],
+                    ['$ref' => '#/components/schemas/ReadMoreBlock'],
+                    ['$ref' => '#/components/schemas/MoreBlock'],
                     ['$ref' => '#/components/schemas/UnknownBlock'],
                 ],
                 'discriminator' => [
