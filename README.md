@@ -24,7 +24,7 @@
 
 **Blockshift** bridges the gap between WordPress content management and modern frontend architectures (Next.js, Nuxt, Astro, Remix, SvelteKit, mobile apps). Instead of raw HTML strings or bloated REST payloads, Blockshift transforms Gutenberg blocks into clean, typed, component-ready JSON structures designed for direct mapping to frontend UI components.
 
-Blockshift `v0.4.1` is a complete, production-hardened headless platform featuring conditional HTTP caching, granular tag-based invalidation, dual rate-limiting, custom block registries, provider-based SEO/fields/multilingual adapters, signed draft previews, an optional GraphQL layer, async webhooks, XML/JSON sitemaps, admin health metrics, and automatic TypeScript SDK generation.
+Blockshift `v0.5.0` is a complete, production-hardened headless platform featuring enterprise caching adapters (native Redis & Memcached with atomic tag eviction and object cache fallback), conditional HTTP caching, granular tag-based invalidation, dual rate-limiting, custom block registries, provider-based SEO/fields/multilingual adapters, signed draft previews, an optional GraphQL layer, async webhooks, XML/JSON sitemaps, admin health metrics, and automatic TypeScript SDK generation.
 
 ---
 
@@ -40,7 +40,10 @@ Blockshift `v0.4.1` is a complete, production-hardened headless platform featuri
 - **Custom Field Providers**: Integrated payload normalization for **ACF (Advanced Custom Fields)**, **Meta Box**, **CMB2**, and **Carbon Fields**.
 - **Multilingual Provider Registry**: First-class multilingual support for **WPML** and **Polylang**. Exposes language switcher options, active locale, translated post IDs, locale-aware routing, and `hreflang` sitemap alternates.
 
-### 🚀 Production Performance & Caching
+### 🚀 Enterprise Caching & Production Performance
+- **Enterprise Cache Backend Adapters**: Native adapters for **Redis** and **Memcached** alongside WordPress Object Cache and Transient backends.
+- **Atomic Tag Eviction**: High-concurrency O(1) atomic tag invalidation via Redis Sets (`sAdd`/`sMembers`) and Memcached tag version counters.
+- **Object Cache Fallback Optimization**: Automatic high-concurrency fallback decorator preventing cache failures when primary drivers encounter connection issues.
 - **Conditional HTTP Responses**: Emits `ETag` and `Last-Modified` headers; automatically handles `If-None-Match` and `If-Modified-Since` requests with `304 Not Modified` status.
 - **Granular Tag-Based Cache Invalidation**: Evicts specific item caches (`posts:item:123`) and target collections without flushing unrelated cache groups when content is saved.
 - **Configurable CORS Policy**: Complete CORS control in WP Admin (origins, methods, allowed/exposed headers, credentials support, preflight max age).

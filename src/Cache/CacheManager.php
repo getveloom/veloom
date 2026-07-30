@@ -4,20 +4,36 @@ declare(strict_types=1);
 
 namespace Blockshift\Cache;
 
+use Blockshift\Cache\Adapters\CacheAdapterInterface;
+use Blockshift\Cache\Adapters\FallbackCacheAdapter;
+use Blockshift\Cache\Adapters\MemcachedCacheAdapter;
+use Blockshift\Cache\Adapters\ObjectCacheAdapter;
+use Blockshift\Cache\Adapters\RedisCacheAdapter;
+use Blockshift\Cache\Adapters\TransientCacheAdapter;
+use Blockshift\Settings\SettingsRepository;
+
 final class CacheManager
 {
-    private const INDEX_OPTION = 'blockshift_cache_index';
+    private CacheAdapterInterface $adapter;
+
+    public function __construct(
+        ?CacheAdapterInterface $adapter = null,
+        ?SettingsRepository $settings = null
+    ) {
+        $this->adapter = $adapter ?? $this->resolveAdapter($settings);
+    }
 
     public function get(string $group, array|string $parts): mixed
     {
-        return get_transient($this->buildKey($group, $parts));
+        $key = $this->buildKey($group, $parts);
+
+        return $this->adapter->get($key);
     }
 
     public function set(string $group, array|string $parts, mixed $value, int $ttl, array $tags = []): void
     {
         $key = $this->buildKey($group, $parts);
-        set_transient($key, $value, $ttl);
-        $this->registerKey($group, $key, $tags);
+        $this->adapter->set($group, $key, $value, $ttl, $tags);
     }
 
     /**
@@ -26,15 +42,14 @@ final class CacheManager
     public function remember(string $group, array|string $parts, int $ttl, callable $callback, array $tags = []): mixed
     {
         $key = $this->buildKey($group, $parts);
-        $cached = get_transient($key);
+        $cached = $this->adapter->get($key);
 
         if ($cached !== false) {
             return $cached;
         }
 
         $value = $callback();
-        set_transient($key, $value, $ttl);
-        $this->registerKey($group, $key, $tags);
+        $this->adapter->set($group, $key, $value, $ttl, $tags);
 
         return $value;
     }
@@ -42,79 +57,25 @@ final class CacheManager
     public function invalidate(string $group, array|string $parts): void
     {
         $key = $this->buildKey($group, $parts);
-        delete_transient($key);
-        $this->removeKey($group, $key);
+        $this->adapter->delete($key);
     }
 
+    /**
+     * @param array<int, string> $tags
+     */
     public function invalidateTags(array $tags): void
     {
-        $index = $this->getIndex();
-        $keysToDelete = [];
-
-        foreach ($tags as $tag) {
-            $tag = (string) $tag;
-
-            if ($tag === '') {
-                continue;
-            }
-
-            foreach ($index['tags'][$tag] ?? [] as $key) {
-                $keysToDelete[(string) $key] = true;
-            }
-        }
-
-        foreach (array_keys($keysToDelete) as $key) {
-            delete_transient($key);
-        }
-
-        foreach ($index['groups'] as $group => $registeredKeys) {
-            $index['groups'][$group] = array_values(array_filter(
-                $registeredKeys,
-                static fn (string $registeredKey): bool => ! isset($keysToDelete[$registeredKey])
-            ));
-
-            if ($index['groups'][$group] === []) {
-                unset($index['groups'][$group]);
-            }
-        }
-
-        foreach ($index['tags'] as $tag => $registeredKeys) {
-            $index['tags'][$tag] = array_values(array_filter(
-                $registeredKeys,
-                static fn (string $registeredKey): bool => ! isset($keysToDelete[$registeredKey])
-            ));
-
-            if ($index['tags'][$tag] === []) {
-                unset($index['tags'][$tag]);
-            }
-        }
-
-        update_option(self::INDEX_OPTION, $index, false);
+        $this->adapter->invalidateTags($tags);
     }
 
     public function flushGroup(string $group): void
     {
-        $index = $this->getIndex();
-
-        foreach ($index['groups'][$group] ?? [] as $key) {
-            delete_transient((string) $key);
-        }
-
-        unset($index['groups'][$group]);
-        update_option(self::INDEX_OPTION, $index, false);
+        $this->adapter->flushGroup($group);
     }
 
     public function flushAll(): void
     {
-        $index = $this->getIndex();
-
-        foreach ($index['groups'] as $keys) {
-            foreach ($keys as $key) {
-                delete_transient((string) $key);
-            }
-        }
-
-        update_option(self::INDEX_OPTION, ['groups' => [], 'tags' => []], false);
+        $this->adapter->flushAll();
     }
 
     public function buildKey(string $group, array|string $parts): string
@@ -124,77 +85,49 @@ final class CacheManager
         return 'blockshift_' . $group . '_' . sha1((string) $normalized);
     }
 
-    private function registerKey(string $group, string $key, array $tags = []): void
+    public function getAdapter(): CacheAdapterInterface
     {
-        $index = $this->getIndex();
-        $index['groups'][$group] = $index['groups'][$group] ?? [];
-
-        if (! in_array($key, $index['groups'][$group], true)) {
-            $index['groups'][$group][] = $key;
-        }
-
-        foreach ($tags as $tag) {
-            $tag = (string) $tag;
-
-            if ($tag === '') {
-                continue;
-            }
-
-            $index['tags'][$tag] = $index['tags'][$tag] ?? [];
-
-            if (! in_array($key, $index['tags'][$tag], true)) {
-                $index['tags'][$tag][] = $key;
-            }
-        }
-
-        update_option(self::INDEX_OPTION, $index, false);
+        return $this->adapter;
     }
 
-    private function removeKey(string $group, string $key): void
+    public function getDriverName(): string
     {
-        $index = $this->getIndex();
-        $index['groups'][$group] = $index['groups'][$group] ?? [];
-
-        $index['groups'][$group] = array_values(array_filter(
-            $index['groups'][$group],
-            static fn (string $registeredKey): bool => $registeredKey !== $key
-        ));
-
-        if ($index['groups'][$group] === []) {
-            unset($index['groups'][$group]);
-        }
-
-        foreach ($index['tags'] as $tag => $registeredKeys) {
-            $index['tags'][$tag] = array_values(array_filter(
-                $registeredKeys,
-                static fn (string $registeredKey): bool => $registeredKey !== $key
-            ));
-
-            if ($index['tags'][$tag] === []) {
-                unset($index['tags'][$tag]);
-            }
-        }
-
-        update_option(self::INDEX_OPTION, $index, false);
+        return $this->adapter->getDriverName();
     }
 
-    /**
-     * @return array{groups: array<string, array<int, string>>, tags: array<string, array<int, string>>}
-     */
-    private function getIndex(): array
+    private function resolveAdapter(?SettingsRepository $settingsRepository): CacheAdapterInterface
     {
-        $index = get_option(self::INDEX_OPTION, []);
+        $settings = $settingsRepository?->all() ?? (new SettingsRepository())->all();
 
-        if (! is_array($index)) {
-            return ['groups' => [], 'tags' => []];
+        $driver = defined('BLOCKSHIFT_CACHE_DRIVER')
+            ? (string) BLOCKSHIFT_CACHE_DRIVER
+            : (string) ($settings['cache_driver'] ?? 'transient');
+
+        $enableFallback = ! empty($settings['enable_cache_fallback'] ?? 1);
+
+        $fallbackAdapter = (function_exists('wp_using_ext_object_cache') && wp_using_ext_object_cache())
+            ? new ObjectCacheAdapter()
+            : new TransientCacheAdapter();
+
+        $primary = match ($driver) {
+            'object_cache' => new ObjectCacheAdapter(),
+            'redis' => new RedisCacheAdapter([
+                'host' => (string) ($settings['redis_host'] ?? '127.0.0.1'),
+                'port' => (int) ($settings['redis_port'] ?? 6379),
+                'password' => (string) ($settings['redis_password'] ?? ''),
+                'database' => (int) ($settings['redis_database'] ?? 0),
+            ]),
+            'memcached' => new MemcachedCacheAdapter([
+                'host' => (string) ($settings['memcached_host'] ?? '127.0.0.1'),
+                'port' => (int) ($settings['memcached_port'] ?? 11211),
+            ]),
+            default => new TransientCacheAdapter(),
+        };
+
+        if ($driver === 'transient' || $driver === 'object_cache' || ! $enableFallback) {
+            return $primary;
         }
 
-        $groups = $index['groups'] ?? $index;
-        $tags = $index['tags'] ?? [];
-
-        return [
-            'groups' => is_array($groups) ? $groups : [],
-            'tags' => is_array($tags) ? $tags : [],
-        ];
+        return new FallbackCacheAdapter($primary, $fallbackAdapter);
     }
 }

@@ -230,7 +230,10 @@ final class Bootstrap
     private function registerServices(): void
     {
         $this->container->singleton(SettingsRepository::class, static fn (): SettingsRepository => new SettingsRepository());
-        $this->container->singleton(CacheManager::class, static fn (): CacheManager => new CacheManager());
+        $this->container->singleton(
+            CacheManager::class,
+            fn (Container $container): CacheManager => new CacheManager(null, $container->get(SettingsRepository::class))
+        );
         $this->container->singleton(TokenManager::class, static fn (): TokenManager => new TokenManager());
         $this->container->singleton(WebhookPayloadFactory::class, static fn (): WebhookPayloadFactory => new WebhookPayloadFactory());
         $this->container->singleton(

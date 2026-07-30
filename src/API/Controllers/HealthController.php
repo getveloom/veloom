@@ -50,7 +50,7 @@ final class HealthController extends BaseController
 
         $payload = [
             'status' => 'healthy',
-            'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.4.1',
+            'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.5.0',
             'timestamp' => gmdate('Y-m-d\TH:i:sP'),
             'metrics' => [
                 'api' => [
@@ -61,8 +61,8 @@ final class HealthController extends BaseController
                 ],
                 'cache' => [
                     'defaultTtl' => $this->ttl(),
-                    'driver' => 'transient',
-                    'status' => 'active',
+                    'driver' => $this->cache->getDriverName(),
+                    'status' => $this->cache->getAdapter()->isAvailable() ? 'active' : 'degraded',
                 ],
                 'tokens' => [
                     'activeTokens' => $activeTokens,
