@@ -38,9 +38,11 @@ use Blockshift\Cache\CacheManager;
 use Blockshift\Fields\AcfFieldProvider;
 use Blockshift\Fields\CarbonFieldsProvider;
 use Blockshift\Fields\Cmb2Provider;
+use Blockshift\Fields\FieldmanagerFieldProvider;
 use Blockshift\Fields\FieldProviderRegistry;
 use Blockshift\Fields\FieldValueNormalizer;
 use Blockshift\Fields\MetaBoxProvider;
+use Blockshift\Fields\PodsFieldProvider;
 use Blockshift\OpenAPI\Generator;
 use Blockshift\OpenAPI\SchemaBuilder;
 use Blockshift\Preview\PreviewManager;
@@ -310,6 +312,20 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            PodsFieldProvider::class,
+            fn (Container $container): PodsFieldProvider => new PodsFieldProvider(
+                $container->get(SettingsRepository::class),
+                $container->get(FieldValueNormalizer::class)
+            )
+        );
+        $this->container->singleton(
+            FieldmanagerFieldProvider::class,
+            fn (Container $container): FieldmanagerFieldProvider => new FieldmanagerFieldProvider(
+                $container->get(SettingsRepository::class),
+                $container->get(FieldValueNormalizer::class)
+            )
+        );
+        $this->container->singleton(
             FieldProviderRegistry::class,
             fn (Container $container): FieldProviderRegistry => new FieldProviderRegistry(
                 [
@@ -317,6 +333,8 @@ final class Bootstrap
                     $container->get(MetaBoxProvider::class),
                     $container->get(Cmb2Provider::class),
                     $container->get(CarbonFieldsProvider::class),
+                    $container->get(PodsFieldProvider::class),
+                    $container->get(FieldmanagerFieldProvider::class),
                 ]
             )
         );
