@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The gold-standard headless WordPress API layer.</strong><br/>
-  Production-grade JSON APIs, real-time previews, enterprise caching, and a generated TypeScript SDK — all in one plugin.
+  Production-grade JSON APIs, subscription-based webhooks, real-time previews, enterprise caching, and a generated TypeScript SDK — all in one plugin.
 </p>
 
 <p align="center">
@@ -71,8 +71,10 @@ Frontend preview environments can now receive instant notifications when a WordP
 ### 🔐 Auth, Previews & Webhooks
 - Hashed bearer token authentication with per-token rate limiting
 - Signed draft preview tokens for external frontend apps — editors can share preview links without publishing
-- Async outbound webhooks via Action Scheduler with exponential backoff and an admin delivery log
-- User-configurable payload filtering and custom trigger event registration
+- **Subscription-based webhook platform**: per-content-type, per-author, per-taxonomy-term subscriptions with conditional delivery rules
+- Event deduplication (5 s window) prevents duplicate deliveries from WordPress multi-hook bursts
+- Endpoint health monitoring with automatic circuit-breaking and admin notification
+- **Signed Webhook Verifier SDK**: PHP `SignedWebhookVerifier` class + TypeScript/Edge `verifyBlockshiftWebhook()` helper for Node.js, Next.js, Vercel Edge, Cloudflare Workers
 - Zero-downtime HMAC secret rotation via primary + transition secrets
 
 ### 🛠 Developer Experience
@@ -238,6 +240,67 @@ add_filter('blockshift/webhook_payload_product_synced', function (array $payload
     $payload['resource'] = ['id' => (int)($ctx['resource']['id'] ?? 0)];
     return $payload;
 }, 10, 2);
+```
+
+---
+
+## Webhook Platform v2
+
+Blockshift `v0.7.0` upgrades the webhook engine from fire-and-forget to a full subscription platform.
+
+### Subscriptions with Conditional Delivery
+
+```php
+// Register a subscription programmatically
+add_filter('blockshift/webhook_subscriptions', function (array $subs): array {
+    $subs[] = [
+        'id'             => 'news-hook',
+        'url'            => 'https://frontend.example.com/api/revalidate',
+        'secret'         => 'your-secret',
+        'events'         => ['content_published', 'content_updated'],
+        'post_types'     => ['post'],         // Only fire for posts
+        'taxonomy_terms' => ['news'],         // Only when category = news
+        'conditions'     => ['status' => 'publish'],
+        'active'         => true,
+    ];
+    return $subs;
+});
+```
+
+### Verify Signatures (TypeScript / Edge)
+
+```typescript
+import { verifyBlockshiftWebhook } from './blockshift-webhook-verifier';
+
+// Next.js App Router
+export async function POST(request: Request) {
+  const rawBody = await request.text();
+  const valid = await verifyBlockshiftWebhook(
+    rawBody,
+    request.headers,
+    process.env.WEBHOOK_SECRET!
+  );
+  if (!valid) return new Response('Unauthorized', { status: 401 });
+  const event = JSON.parse(rawBody);
+  // revalidate, trigger ISR, etc.
+  return new Response('OK');
+}
+```
+
+### Verify Signatures (PHP)
+
+```php
+use Blockshift\Webhooks\SignedWebhookVerifier;
+
+$verifier = new SignedWebhookVerifier();
+$rawBody  = file_get_contents('php://input');
+
+if (! $verifier->verify($rawBody, $_SERVER, $secret)) {
+    http_response_code(401);
+    exit;
+}
+
+$payload = json_decode($rawBody, true);
 ```
 
 ---
