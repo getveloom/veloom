@@ -1,14 +1,14 @@
 # Blockshift Roadmap
 
-Blockshift is a production-hardened headless WordPress plugin engineered for modern frontend stacks. Having evolved from initial MVP architecture through extensive performance hardening, provider registries, developer tooling, and enterprise features, Blockshift has reached **`v0.5.1`**.
+Blockshift is a production-hardened headless WordPress plugin engineered for modern frontend stacks. Having evolved from initial MVP architecture through extensive performance hardening, provider registries, developer tooling, and enterprise features, Blockshift has reached **`v0.5.2`**.
 
-This document outlines the delivered milestones that compose the current release and defines the future product roadmap for `v0.5.2` and beyond.
+This document outlines the delivered milestones that compose the current release and defines the future product roadmap for `v0.5.3` and beyond.
 
 ---
 
 ## Current State
 
-- **Current Version**: `0.5.1`
+- **Current Version**: `0.5.2`
 - **Status**: Production Ready & Fully Featured
 
 ### Shipped Capability Overview
@@ -48,7 +48,7 @@ This document outlines the delivered milestones that compose the current release
 | **Phase 2** (`v0.3.0`) | Performance & Security | `ETag` & `Last-Modified` conditional responses (`304`), configurable CORS policy middleware, dual token/anonymous rate limiting with standard headers. | **Shipped** |
 | **Phase 3** (`v0.3.1` – `v0.3.2`) | Invalidation & Batching | Tag-based granular cache eviction (`CacheManager`), target invalidation hooks, batch API endpoint (`POST /batch`). | **Shipped** |
 | **Phase 4** (`v0.4.0` – `v0.4.1`) | Platform & DX Polish | Multilingual integrations (WPML/Polylang), revisions API, WP-CLI command suite (`wp blockshift`), XML/JSON sitemaps, admin health metrics, optional GraphQL layer (`/graphql`). | **Shipped** |
-| **Phase 5** (`v0.5.0` – `v0.5.1`) | Enterprise Caching & Edge CDN Integration | Native Redis & Memcached cache backend adapters with atomic tag eviction, high-concurrency object cache fallback optimization, automated edge cache purging, and surrogate key propagation. | **Shipped** |
+| **Phase 5** (`v0.5.0` – `v0.5.2`) | Enterprise Caching, Edge CDN & Webhook Customization | Native Redis & Memcached cache backend adapters with atomic tag eviction, high-concurrency object cache fallback optimization, automated edge cache purging, surrogate key propagation, user-configurable webhook payload filtering, custom trigger event registration, and HMAC secret rotation. | **Shipped** |
 
 ---
 
@@ -77,27 +77,26 @@ This document outlines the delivered milestones that compose the current release
 - **Admin Health Metrics**: Built `HealthController` exposing `/health` for monitoring API usage, cache hit/miss ratios, token metrics, webhook status, and schema health.
 - **Optional GraphQL Layer**: Created `GraphQLController` and `GraphQLManager` for optional GraphQL queries sharing core transformers and performance logic.
 
-### Phase 5: Enterprise Caching & Edge CDN Integration (`v0.5.0` – `v0.5.1`)
+### Phase 5: Enterprise Caching, Edge CDN & Webhook Customization (`v0.5.0` – `v0.5.2`)
 - **Enterprise Caching Backends**: Implemented native `RedisCacheAdapter` and `MemcachedCacheAdapter` alongside `ObjectCacheAdapter` and `TransientCacheAdapter`.
 - **Atomic Tag Eviction**: High-concurrency O(1) tag invalidation via Redis Sets and Memcached versioned tag counters.
 - **Object Cache Fallback & L1 Cache**: Implemented `FallbackCacheAdapter` to optimize cache resilience and prevent cache stampedes under high concurrency.
 - **Automated Edge CDN Cache Purging**: Automated cache purging for Cloudflare, Fastly, Bunny.net, and Vercel Edge Cache triggered automatically on content invalidations.
 - **Surrogate Key Header Propagation**: Header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation on all REST responses for edge-level cache management.
+- **Webhook Event Customization**: Added custom webhook event registration via `WebhookEventRegistry` and the `blockshift/webhook_events` filter.
+- **Webhook Payload Filtering**: Added configurable payload key exclusion and payload shaping via `blockshift/webhook_payload` and event-specific webhook payload filters.
+- **HMAC Secret Rotation**: Added primary and transition webhook secrets for zero-downtime endpoint secret rotation.
 
 ---
 
-## Future Horizons (`v0.5.2`+)
+## Future Horizons (`v0.5.3`+)
 
-With Phase 6 completed, future development will expand Blockshift's webhook event customization and field provider adapters:
+With Phase 5 completed through `v0.5.2`, future development will expand Blockshift's field provider coverage and real-time delivery tooling:
 
-### 1. Webhook Customization & Event Filtering (`v0.5.2`)
-- User-configurable webhook payload filtering and custom trigger event registration.
-- HMAC signature secret rotation per webhook endpoint.
-
-### 2. Additional Field Provider Adapters (`v0.5.3`)
+### 1. Additional Field Provider Adapters (`v0.5.3`)
 - Native field normalization adapters for Pods and Fieldmanager plugins.
 
-### 3. Real-Time Editing & WebSockets (`v0.6.0`)
+### 2. Real-Time Editing & WebSockets (`v0.6.0`)
 - WebSocket or Server-Sent Events (SSE) adapter for real-time draft updates and live editing synchronizer with frontend preview environments.
 
 ---
