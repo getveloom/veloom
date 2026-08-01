@@ -8,6 +8,7 @@ use Blockshift\API\Controllers\GraphQLController;
 use Blockshift\API\Controllers\HealthController;
 use Blockshift\API\Controllers\LanguagesController;
 use Blockshift\API\Controllers\MediaController;
+use Blockshift\API\Controllers\MediaOptimizationController;
 use Blockshift\API\Controllers\MenusController;
 use Blockshift\API\Controllers\OpenApiController;
 use Blockshift\API\Controllers\PagesController;
