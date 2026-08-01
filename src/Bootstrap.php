@@ -71,7 +71,13 @@ use Blockshift\Transformers\TermTransformer;
 use Blockshift\Transformers\UserTransformer;
 use Blockshift\Webhooks\WebhookDeliveryLog;
 use Blockshift\Webhooks\WebhookDispatcher;
+use Blockshift\Webhooks\WebhookDispatcherV2;
+use Blockshift\Webhooks\WebhookEndpointHealthMonitor;
 use Blockshift\Webhooks\WebhookPayloadFactory;
+use Blockshift\Webhooks\ConditionalDeliveryEvaluator;
+use Blockshift\Webhooks\EventDeduplicator;
+use Blockshift\Webhooks\Subscriptions\SubscriptionFilter;
+use Blockshift\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
 use WP_Post;
 
 final class Bootstrap
@@ -259,11 +265,26 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            WebhookSubscriptionRegistry::class,
+            fn (Container $container): WebhookSubscriptionRegistry => new WebhookSubscriptionRegistry(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(SubscriptionFilter::class, static fn (): SubscriptionFilter => new SubscriptionFilter());
+        $this->container->singleton(ConditionalDeliveryEvaluator::class, static fn (): ConditionalDeliveryEvaluator => new ConditionalDeliveryEvaluator());
+        $this->container->singleton(EventDeduplicator::class, static fn (): EventDeduplicator => new EventDeduplicator());
+        $this->container->singleton(WebhookEndpointHealthMonitor::class, static fn (): WebhookEndpointHealthMonitor => new WebhookEndpointHealthMonitor());
+        $this->container->singleton(
             WebhookDispatcher::class,
-            fn (Container $container): WebhookDispatcher => new WebhookDispatcher(
+            fn (Container $container): WebhookDispatcherV2 => new WebhookDispatcherV2(
                 $container->get(SettingsRepository::class),
                 $container->get(WebhookPayloadFactory::class),
-                $container->get(WebhookDeliveryLog::class)
+                $container->get(WebhookDeliveryLog::class),
+                $container->get(WebhookSubscriptionRegistry::class),
+                $container->get(SubscriptionFilter::class),
+                $container->get(ConditionalDeliveryEvaluator::class),
+                $container->get(EventDeduplicator::class),
+                $container->get(WebhookEndpointHealthMonitor::class),
             )
         );
         $this->container->singleton(PreviewTokenCodec::class, static fn (): PreviewTokenCodec => new PreviewTokenCodec());
