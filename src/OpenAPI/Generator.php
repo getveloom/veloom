@@ -143,7 +143,10 @@ final class Generator
                     '200' => $this->jsonResponse(
                         '#/components/schemas/StandardResponse',
                         'Health metrics response',
-                        ['status' => 'healthy', 'version' => '0.4.1']
+                        [
+                            'status' => 'healthy',
+                            'version' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.5.2',
+                        ]
                     ),
                 ],
             ],
@@ -957,7 +960,7 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.4.1',
+            'blockshiftVersion' => \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.5.2',
         ];
     }
 
