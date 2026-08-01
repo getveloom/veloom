@@ -50,7 +50,7 @@ final class HealthController extends BaseController
 
         $payload = [
             'status' => 'healthy',
-            'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.5.2',
+            'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.5.23',
             'timestamp' => gmdate('Y-m-d\TH:i:sP'),
             'metrics' => [
                 'api' => [
