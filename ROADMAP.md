@@ -59,13 +59,24 @@ The north star is simple: a developer should be able to point any modern fronten
 - `FieldmanagerFieldProvider`: reads project-registered meta keys via `blockshift/fieldmanager_field_keys` filter; unpacks serialized repeatable fields automatically
 - `FieldProviderRegistry` now wires six providers: ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
 
-### Phase 6 — Real-Time SSE (`v0.6.0`) ✅ Current
+### Phase 6 — Real-Time SSE (`v0.6.0`)
 - `SseEmitter`: HTTP header management and SSE wire format
 - `RealtimeEvent`: typed value object with `draft.saved`, `post.published`, `post.updated`, `post.deleted` event types
 - `RealtimeManager`: transient-backed event queue, heartbeat loop, configurable max runtime
 - `RealtimeEventDispatcher`: WordPress hook bridge dispatching to per-post and global channels
 - `RealtimeController`: `GET /realtime/stream` with bearer token auth via query param for native `EventSource` clients
 - Works on any standard PHP host — no additional infrastructure required
+
+### Phase 7 — Webhook Platform v2 (`v0.7.0`) ✅ Current
+- `WebhookSubscription` value object: per-content-type, per-author, per-taxonomy-term filtering, arbitrary conditions
+- `WebhookSubscriptionRegistry`: CRUD, filter hook injection (`blockshift/webhook_subscriptions`), legacy endpoint fallback
+- `SubscriptionFilter`: structural pre-filtering (post type, author, taxonomy terms)
+- `ConditionalDeliveryEvaluator`: arbitrary key/value conditions (`category = news`, `author_id = 5`); extensible via `blockshift/webhook_condition_{key}` filter
+- `EventDeduplicator`: 5 s transient window prevents duplicate deliveries from WordPress multi-hook bursts
+- `WebhookEndpointHealthMonitor`: automatic circuit-breaking with configurable failure threshold and back-off; admin email notification on endpoint suspension
+- `WebhookDispatcherV2`: drop-in extension of original dispatcher, fully backwards-compatible with legacy flat endpoint configs
+- `SignedWebhookVerifier` (PHP): HMAC-SHA256 signature verification for custom receivers
+- `blockshift-webhook-verifier.ts`: TypeScript/Edge SDK for Node.js, Next.js, Vercel Edge, Cloudflare Workers with constant-time comparison and zero dependencies
 
 ---
 
@@ -79,8 +90,8 @@ The north star is simple: a developer should be able to point any modern fronten
 | `v0.4.0` – `v0.4.1` | Platform & DX Polish | Shipped |
 | `v0.5.0` – `v0.5.2` | Enterprise Caching, Edge CDN & Webhooks | Shipped |
 | `v0.5.23` | Additional Field Provider Adapters | Shipped |
-| `v0.6.0` | Real-Time SSE | **Shipped** |
-| `v0.7.0` | Content Subscriptions & Webhook v2 | Planned |
+| `v0.6.0` | Real-Time SSE | Shipped |
+| `v0.7.0` | Webhook Platform v2 | **Shipped** |
 | `v0.8.0` | Native Media Optimization API | Planned |
 | `v0.9.0` | Access Control & Multi-Tenant Auth | Planned |
 | `v1.0.0` | SDK Ecosystem & Developer Platform | Planned |
@@ -88,19 +99,6 @@ The north star is simple: a developer should be able to point any modern fronten
 ---
 
 ## Upcoming Roadmap
-
-### `v0.7.0` — Content Subscriptions & Webhook Platform v2
-
-The webhook engine gets a major upgrade, moving from fire-and-forget delivery to a full subscription and filtering platform.
-
-- **Per-content-type webhook subscriptions**: Subscribe endpoints to specific post types, taxonomies, or authors rather than receiving all events
-- **Conditional delivery rules**: Filter webhook delivery based on content metadata (e.g. only fire when `category = news` and `author = 5`)
-- **Webhook delivery dashboard**: Full admin UI showing delivery history, latency stats, failure rates, and one-click retry
-- **Signed webhook verification SDK**: Companion JavaScript/TypeScript helper for verifying `X-Blockshift-Signature` in Node.js and Edge runtimes
-- **Webhook endpoint health monitoring**: Automatic backoff and admin notification when an endpoint fails repeatedly
-- **Event deduplication**: Prevent duplicate deliveries when multiple WordPress hooks fire for the same logical change
-
----
 
 ### `v0.8.0` — Native Media Optimization API
 
