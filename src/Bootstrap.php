@@ -22,8 +22,12 @@ use Blockshift\API\Controllers\SitemapController;
 use Blockshift\API\Controllers\TaxonomiesController;
 use Blockshift\API\Controllers\TypeScriptSdkController;
 use Blockshift\API\Controllers\UsersController;
+use Blockshift\API\Controllers\RealtimeController;
 use Blockshift\API\Controllers\WebhookController;
 use Blockshift\CLI\Commands;
+use Blockshift\Realtime\RealtimeEventDispatcher;
+use Blockshift\Realtime\RealtimeManager;
+use Blockshift\Realtime\SseEmitter;
 use Blockshift\GraphQL\GraphQLManager;
 use Blockshift\Multilingual\MultilingualProviderRegistry;
 use Blockshift\Multilingual\Providers\PolylangProvider;
@@ -139,6 +143,16 @@ final class Bootstrap
         add_action('edit_attachment', [$this, 'flushMediaCache']);
         add_action('delete_attachment', [$this, 'flushMediaCache']);
 
+        // Real-time SSE event hooks.
+        if ($this->settings->isEnabled('enable_realtime')) {
+            /** @var RealtimeEventDispatcher $dispatcher */
+            $dispatcher = $this->container->get(RealtimeEventDispatcher::class);
+
+            add_action('save_post',              [$dispatcher, 'onSavePost'],        20, 3);
+            add_action('before_delete_post',     [$dispatcher, 'onDeletePost'],      20, 2);
+            add_action('transition_post_status', [$dispatcher, 'onTransitionStatus'], 20, 3);
+        }
+
         if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
             \WP_CLI::add_command('blockshift', $this->container->get(Commands::class));
         }
@@ -253,7 +267,21 @@ final class Bootstrap
             )
         );
         $this->container->singleton(PreviewTokenCodec::class, static fn (): PreviewTokenCodec => new PreviewTokenCodec());
+        $this->container->singleton(SseEmitter::class, static fn (): SseEmitter => new SseEmitter());
         $this->container->singleton(
+            RealtimeManager::class,
+            fn (Container $container): RealtimeManager => new RealtimeManager(
+                $container->get(SettingsRepository::class),
+                $container->get(SseEmitter::class),
+            )
+        );
+        $this->container->singleton(
+            RealtimeEventDispatcher::class,
+            fn (Container $container): RealtimeEventDispatcher => new RealtimeEventDispatcher(
+                $container->get(RealtimeManager::class),
+                $container->get(SettingsRepository::class),
+            )
+        );        $this->container->singleton(
             PreviewManager::class,
             fn (Container $container): PreviewManager => new PreviewManager(
                 $container->get(SettingsRepository::class),
@@ -631,6 +659,15 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            RealtimeController::class,
+            fn (Container $container): RealtimeController => new RealtimeController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(RealtimeManager::class),
+                $container->get(TokenManager::class),
+            )
+        );
+        $this->container->singleton(
             Routes::class,
             fn (Container $container): Routes => new Routes(
                 [
@@ -654,6 +691,7 @@ final class Bootstrap
                     $container->get(SitemapController::class),
                     $container->get(HealthController::class),
                     $container->get(GraphQLController::class),
+                    $container->get(RealtimeController::class),
                 ],
                 $container->get(BearerTokenAuthenticator::class)
             )
