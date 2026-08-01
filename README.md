@@ -24,7 +24,7 @@
 
 **Blockshift** bridges the gap between WordPress content management and modern frontend architectures (Next.js, Nuxt, Astro, Remix, SvelteKit, mobile apps). Instead of raw HTML strings or bloated REST payloads, Blockshift transforms Gutenberg blocks into clean, typed, component-ready JSON structures designed for direct mapping to frontend UI components.
 
-Blockshift `v0.5.2` is a complete, production-hardened headless platform featuring user-configurable webhook payload filtering, custom trigger event registration, zero-downtime HMAC secret rotation, automated edge CDN purging (Cloudflare, Fastly, Bunny.net, Vercel Edge Cache), header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation, native enterprise caching adapters (Redis, Memcached, Object Cache fallback), conditional HTTP caching, granular tag-based invalidation, dual rate-limiting, custom block registries, provider-based SEO/fields/multilingual adapters, signed draft previews, an optional GraphQL layer, async webhooks, XML/JSON sitemaps, admin health metrics, and automatic TypeScript SDK generation.
+Blockshift `v0.5.2` completes Phase 5 and is a production-hardened headless platform featuring user-configurable webhook payload filtering, custom trigger event registration, zero-downtime HMAC secret rotation, automated edge CDN purging (Cloudflare, Fastly, Bunny.net, Vercel Edge Cache), header-based surrogate key (`Surrogate-Key` / `Cache-Tags`) propagation, native enterprise caching adapters (Redis, Memcached, Object Cache fallback), conditional HTTP caching, granular tag-based invalidation, dual rate-limiting, custom block registries, provider-based SEO/fields/multilingual adapters, signed draft previews, an optional GraphQL layer, async webhooks, XML/JSON sitemaps, admin health metrics, and automatic TypeScript SDK generation.
 
 ---
 
@@ -192,6 +192,39 @@ add_filter(
     }
 );
 ```
+
+### 4. Webhook Customization
+
+Register custom webhook events and shape delivery payloads before dispatch:
+
+```php
+add_filter(
+    'blockshift/webhook_events',
+    static function (array $events): array {
+        $events['product_synced'] = 'Product synced';
+
+        return $events;
+    }
+);
+
+add_filter(
+    'blockshift/webhook_payload_product_synced',
+    static function (array $payload, array $context): array {
+        unset($payload['site']);
+
+        $payload['resource'] = [
+            'id' => (int) ($context['resource']['id'] ?? 0),
+            'sku' => (string) ($context['resource']['sku'] ?? ''),
+        ];
+
+        return $payload;
+    },
+    10,
+    2
+);
+```
+
+Per-endpoint secret rotation is supported in WP Admin through the primary `secret` and transition `previous_secret` fields. During rotation, Blockshift signs outgoing requests with both `X-Blockshift-Signature` and `X-Blockshift-Signature-Previous`.
 
 ---
 
