@@ -1,14 +1,14 @@
 # Blockshift Roadmap
 
-Blockshift is a production-hardened headless WordPress plugin engineered for modern frontend stacks. Having evolved from initial MVP architecture through extensive performance hardening, provider registries, developer tooling, and enterprise features, Blockshift has reached **`v0.5.2`**.
+Blockshift is a production-hardened headless WordPress plugin engineered for modern frontend stacks. Having evolved from initial MVP architecture through extensive performance hardening, provider registries, developer tooling, and enterprise features, Blockshift has reached **`v0.5.23`**.
 
-This document outlines the delivered milestones that compose the current release and defines the future product roadmap for `v0.5.3` and beyond.
+This document outlines the delivered milestones that compose the current release and defines the future product roadmap for `v0.6.0` and beyond.
 
 ---
 
 ## Current State
 
-- **Current Version**: `0.5.2`
+- **Current Version**: `0.5.23`
 - **Status**: Production Ready & Fully Featured
 
 ### Shipped Capability Overview
@@ -17,7 +17,7 @@ This document outlines the delivered milestones that compose the current release
 - **Component-Ready Gutenberg Engine**: Converts core Gutenberg blocks into structured JSON components with dynamic block support and custom block mapping via `blockshift/custom_block_mappings`.
 - **Extensible Provider Architecture**:
   - **SEO Providers**: Native adapters for Yoast SEO, Rank Math, All-in-One SEO (AIOSEO), and SEOPress.
-  - **Field Providers**: Native payload normalization for ACF, Meta Box, CMB2, and Carbon Fields.
+  - **Field Providers**: Native payload normalization for ACF, Meta Box, CMB2, Carbon Fields, **Pods**, and **Fieldmanager**.
   - **Multilingual Providers**: Native support for WPML and Polylang with locale-aware routes and `hreflang` alternates.
 - **Content History & Revisions**: Revision snapshots exposed through `/posts/{id}/revisions` and `/pages/{id}/revisions`.
 - **Async Outbound Webhooks**: Dispatcher using Action Scheduler with exponential backoff retries and admin delivery log.
@@ -49,6 +49,7 @@ This document outlines the delivered milestones that compose the current release
 | **Phase 3** (`v0.3.1` – `v0.3.2`) | Invalidation & Batching | Tag-based granular cache eviction (`CacheManager`), target invalidation hooks, batch API endpoint (`POST /batch`). | **Shipped** |
 | **Phase 4** (`v0.4.0` – `v0.4.1`) | Platform & DX Polish | Multilingual integrations (WPML/Polylang), revisions API, WP-CLI command suite (`wp blockshift`), XML/JSON sitemaps, admin health metrics, optional GraphQL layer (`/graphql`). | **Shipped** |
 | **Phase 5** (`v0.5.0` – `v0.5.2`) | Enterprise Caching, Edge CDN & Webhook Customization | Native Redis & Memcached cache backend adapters with atomic tag eviction, high-concurrency object cache fallback optimization, automated edge cache purging, surrogate key propagation, user-configurable webhook payload filtering, custom trigger event registration, and HMAC secret rotation. | **Shipped** |
+| **Phase 5.3** (`v0.5.23`) | Additional Field Provider Adapters | Native field normalization adapters for **Pods** and **Fieldmanager** plugins, expanding the field provider registry to six supported plugins. | **Shipped** |
 
 ---
 
@@ -87,16 +88,18 @@ This document outlines the delivered milestones that compose the current release
 - **Webhook Payload Filtering**: Added configurable payload key exclusion and payload shaping via `blockshift/webhook_payload` and event-specific webhook payload filters.
 - **HMAC Secret Rotation**: Added primary and transition webhook secrets for zero-downtime endpoint secret rotation.
 
+### Phase 5.3: Additional Field Provider Adapters (`v0.5.23`)
+- **Pods Framework Adapter**: Implemented `PodsFieldProvider` with automatic field discovery via `pods_get_fields()` and value retrieval via the Pods object API. Supports filter-based exclusion of individual field names via `blockshift/pods_excluded_fields`.
+- **Fieldmanager Adapter**: Implemented `FieldmanagerFieldProvider` that reads Fieldmanager-managed meta keys from `get_post_meta()`. Because Fieldmanager has no public field discovery API, consuming projects register their field keys via the `blockshift/fieldmanager_field_keys` filter (with optional per-post override via `blockshift/fieldmanager_field_keys_{$postId}`). Serialized repeatable/complex field values are unpacked automatically.
+- **Registry Expansion**: `FieldProviderRegistry` now wires six field providers (ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager), all resolved through the dependency injection container in `Bootstrap`.
+
 ---
 
-## Future Horizons (`v0.5.3`+)
+## Future Horizons (`v0.6.0`+)
 
-With Phase 5 completed through `v0.5.2`, future development will expand Blockshift's field provider coverage and real-time delivery tooling:
+With Phase 5.3 completed through `v0.5.23`, all planned field provider adapters are now shipped. Future development will focus on real-time delivery tooling:
 
-### 1. Additional Field Provider Adapters (`v0.5.3`)
-- Native field normalization adapters for Pods and Fieldmanager plugins.
-
-### 2. Real-Time Editing & WebSockets (`v0.6.0`)
+### 1. Real-Time Editing & WebSockets (`v0.6.0`)
 - WebSocket or Server-Sent Events (SSE) adapter for real-time draft updates and live editing synchronizer with frontend preview environments.
 
 ---
