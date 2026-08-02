@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Fields;
+namespace TypeBlock\Tests\Unit\Fields;
 
-use Blockshift\Fields\CarbonFieldsProvider;
-use Blockshift\Fields\Cmb2Provider;
-use Blockshift\Fields\FieldValueNormalizer;
-use Blockshift\Fields\MetaBoxProvider;
-use Blockshift\Stubs\WordPressState;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\Fields\CarbonFieldsProvider;
+use TypeBlock\Fields\Cmb2Provider;
+use TypeBlock\Fields\FieldValueNormalizer;
+use TypeBlock\Fields\MetaBoxProvider;
+use TypeBlock\Stubs\WordPressState;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 
-final class CustomFieldProvidersTest extends BlockshiftTestCase
+final class CustomFieldProvidersTest extends TypeBlockTestCase
 {
     public function testMetaBoxProviderExposesNonPrivateMeta(): void
     {
@@ -73,7 +73,7 @@ final class CustomFieldProvidersTest extends BlockshiftTestCase
         ];
 
         add_filter(
-            'blockshift/cmb2_field_keys',
+            'typeblock/cmb2_field_keys',
             static fn (array $keys): array => ['cta_url']
         );
 
@@ -83,7 +83,7 @@ final class CustomFieldProvidersTest extends BlockshiftTestCase
         self::assertArrayHasKey('cta_url', $fields);
         self::assertSame('https://example.com/cta', $fields['cta_url']);
 
-        remove_all_filters('blockshift/cmb2_field_keys');
+        remove_all_filters('typeblock/cmb2_field_keys');
     }
 
     public function testCarbonFieldsProviderExposesCarbonPrefixedKeys(): void

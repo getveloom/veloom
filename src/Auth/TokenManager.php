@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Auth;
+namespace TypeBlock\Auth;
 
 final class TokenManager
 {
-    private const OPTION_NAME = 'blockshift_tokens';
+    private const OPTION_NAME = 'typeblock_tokens';
 
     /**
      * @return array{id: string, plain_text: string}

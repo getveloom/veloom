@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Multilingual;
+namespace TypeBlock\Tests\Unit\Multilingual;
 
-use Blockshift\Multilingual\MultilingualProviderRegistry;
-use Blockshift\Multilingual\Providers\PolylangProvider;
-use Blockshift\Multilingual\Providers\WpmlProvider;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\Multilingual\MultilingualProviderRegistry;
+use TypeBlock\Multilingual\Providers\PolylangProvider;
+use TypeBlock\Multilingual\Providers\WpmlProvider;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 
-final class MultilingualProviderRegistryTest extends BlockshiftTestCase
+final class MultilingualProviderRegistryTest extends TypeBlockTestCase
 {
     public function testFallbackWhenNoActiveProviders(): void
     {

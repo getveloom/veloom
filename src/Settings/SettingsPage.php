@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Settings;
+namespace TypeBlock\Settings;
 
-use Blockshift\Auth\TokenManager;
-use Blockshift\Preview\PreviewManager;
-use Blockshift\Webhooks\WebhookDeliveryLog;
-use Blockshift\Webhooks\WebhookDispatcher;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Preview\PreviewManager;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Webhooks\WebhookDispatcher;
 
 final class SettingsPage
 {
@@ -23,10 +23,10 @@ final class SettingsPage
     public function registerMenu(): void
     {
         add_options_page(
-            __('Blockshift', 'blockshift'),
-            __('Blockshift', 'blockshift'),
+            __('TypeBlock', 'typeblock'),
+            __('TypeBlock', 'typeblock'),
             'manage_options',
-            'blockshift',
+            'typeblock',
             [$this, 'render']
         );
     }
@@ -34,7 +34,7 @@ final class SettingsPage
     public function registerSettings(): void
     {
         register_setting(
-            'blockshift',
+            'typeblock',
             SettingsRepository::OPTION_NAME,
             [
                 'type' => 'array',
@@ -44,34 +44,34 @@ final class SettingsPage
         );
 
         add_settings_section(
-            'blockshift_general',
-            __('API Features', 'blockshift'),
+            'typeblock_general',
+            __('API Features', 'typeblock'),
             static function (): void {
-                echo '<p>' . esc_html__('Configure exposed content, authentication, and cache settings.', 'blockshift') . '</p>';
+                echo '<p>' . esc_html__('Configure exposed content, authentication, and cache settings.', 'typeblock') . '</p>';
             },
-            'blockshift'
+            'typeblock'
         );
 
         $checkboxFields = [
-            'enable_posts' => __('Enable Posts', 'blockshift'),
-            'enable_pages' => __('Enable Pages', 'blockshift'),
-            'enable_custom_post_types' => __('Enable Custom Post Types', 'blockshift'),
-            'enable_taxonomies' => __('Enable Taxonomies', 'blockshift'),
-            'enable_menus' => __('Enable Menus', 'blockshift'),
-            'enable_seo' => __('Enable SEO', 'blockshift'),
-            'enable_acf' => __('Enable ACF Integration', 'blockshift'),
-            'enable_metabox' => __('Enable Meta Box Integration', 'blockshift'),
-            'enable_cmb2' => __('Enable CMB2 Integration', 'blockshift'),
-            'enable_carbon_fields' => __('Enable Carbon Fields Integration', 'blockshift'),
-            'enable_preview' => __('Enable Preview Mode', 'blockshift'),
-            'enable_webhooks' => __('Enable Webhooks', 'blockshift'),
-            'enable_webhook_log' => __('Enable Webhook Delivery Log', 'blockshift'),
-            'enable_openapi' => __('Enable OpenAPI', 'blockshift'),
-            'enable_typescript_sdk' => __('Enable TypeScript SDK', 'blockshift'),
-            'enable_authentication' => __('Enable Authentication', 'blockshift'),
-            'enable_cors' => __('Enable CORS Policy', 'blockshift'),
-            'cors_allow_credentials' => __('Allow CORS Credentials', 'blockshift'),
-            'enable_anonymous_rate_limit' => __('Enable Anonymous Rate Limiting', 'blockshift'),
+            'enable_posts' => __('Enable Posts', 'typeblock'),
+            'enable_pages' => __('Enable Pages', 'typeblock'),
+            'enable_custom_post_types' => __('Enable Custom Post Types', 'typeblock'),
+            'enable_taxonomies' => __('Enable Taxonomies', 'typeblock'),
+            'enable_menus' => __('Enable Menus', 'typeblock'),
+            'enable_seo' => __('Enable SEO', 'typeblock'),
+            'enable_acf' => __('Enable ACF Integration', 'typeblock'),
+            'enable_metabox' => __('Enable Meta Box Integration', 'typeblock'),
+            'enable_cmb2' => __('Enable CMB2 Integration', 'typeblock'),
+            'enable_carbon_fields' => __('Enable Carbon Fields Integration', 'typeblock'),
+            'enable_preview' => __('Enable Preview Mode', 'typeblock'),
+            'enable_webhooks' => __('Enable Webhooks', 'typeblock'),
+            'enable_webhook_log' => __('Enable Webhook Delivery Log', 'typeblock'),
+            'enable_openapi' => __('Enable OpenAPI', 'typeblock'),
+            'enable_typescript_sdk' => __('Enable TypeScript SDK', 'typeblock'),
+            'enable_authentication' => __('Enable Authentication', 'typeblock'),
+            'enable_cors' => __('Enable CORS Policy', 'typeblock'),
+            'cors_allow_credentials' => __('Allow CORS Credentials', 'typeblock'),
+            'enable_anonymous_rate_limit' => __('Enable Anonymous Rate Limiting', 'typeblock'),
         ];
 
         foreach ($checkboxFields as $key => $label) {
@@ -79,345 +79,345 @@ final class SettingsPage
                 $key,
                 $label,
                 [$this, 'renderCheckboxField'],
-                'blockshift',
-                'blockshift_general',
+                'typeblock',
+                'typeblock_general',
                 ['key' => $key]
             );
         }
 
         add_settings_field(
             'cache_ttl',
-            __('Cache TTL (seconds)', 'blockshift'),
+            __('Cache TTL (seconds)', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cache_ttl', 'min' => 60, 'step' => 60]
         );
 
         add_settings_field(
             'cache_driver',
-            __('Cache Backend Driver', 'blockshift'),
+            __('Cache Backend Driver', 'typeblock'),
             [$this, 'renderSelectField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             [
                 'key' => 'cache_driver',
                 'options' => [
-                    'transient' => __('Transient (Default)', 'blockshift'),
-                    'object_cache' => __('WordPress Object Cache', 'blockshift'),
-                    'redis' => __('Native Redis', 'blockshift'),
-                    'memcached' => __('Native Memcached', 'blockshift'),
+                    'transient' => __('Transient (Default)', 'typeblock'),
+                    'object_cache' => __('WordPress Object Cache', 'typeblock'),
+                    'redis' => __('Native Redis', 'typeblock'),
+                    'memcached' => __('Native Memcached', 'typeblock'),
                 ],
             ]
         );
 
         add_settings_field(
             'enable_cache_fallback',
-            __('Enable Cache Fallback', 'blockshift'),
+            __('Enable Cache Fallback', 'typeblock'),
             [$this, 'renderCheckboxField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'enable_cache_fallback']
         );
 
         add_settings_field(
             'redis_host',
-            __('Redis Host', 'blockshift'),
+            __('Redis Host', 'typeblock'),
             [$this, 'renderTextField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'redis_host']
         );
 
         add_settings_field(
             'redis_port',
-            __('Redis Port', 'blockshift'),
+            __('Redis Port', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'redis_port', 'min' => 1]
         );
 
         add_settings_field(
             'memcached_host',
-            __('Memcached Host', 'blockshift'),
+            __('Memcached Host', 'typeblock'),
             [$this, 'renderTextField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'memcached_host']
         );
 
         add_settings_field(
             'memcached_port',
-            __('Memcached Port', 'blockshift'),
+            __('Memcached Port', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'memcached_port', 'min' => 1]
         );
 
         add_settings_field(
             'enable_cdn_purge',
-            __('Enable Edge CDN Purge Integration', 'blockshift'),
+            __('Enable Edge CDN Purge Integration', 'typeblock'),
             [$this, 'renderCheckboxField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'enable_cdn_purge']
         );
 
         add_settings_field(
             'enable_cdn_headers',
-            __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'blockshift'),
+            __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'typeblock'),
             [$this, 'renderCheckboxField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'enable_cdn_headers']
         );
 
         add_settings_field(
             'cdn_provider',
-            __('CDN Provider', 'blockshift'),
+            __('CDN Provider', 'typeblock'),
             [$this, 'renderSelectField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             [
                 'key' => 'cdn_provider',
                 'options' => [
-                    'none' => __('None', 'blockshift'),
-                    'cloudflare' => __('Cloudflare', 'blockshift'),
-                    'fastly' => __('Fastly', 'blockshift'),
-                    'bunny' => __('Bunny.net', 'blockshift'),
-                    'vercel' => __('Vercel Edge Cache', 'blockshift'),
+                    'none' => __('None', 'typeblock'),
+                    'cloudflare' => __('Cloudflare', 'typeblock'),
+                    'fastly' => __('Fastly', 'typeblock'),
+                    'bunny' => __('Bunny.net', 'typeblock'),
+                    'vercel' => __('Vercel Edge Cache', 'typeblock'),
                 ],
             ]
         );
 
         add_settings_field(
             'cdn_api_key',
-            __('CDN API Key / Token', 'blockshift'),
+            __('CDN API Key / Token', 'typeblock'),
             [$this, 'renderTextField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cdn_api_key', 'type' => 'password']
         );
 
         add_settings_field(
             'cdn_zone_id',
-            __('CDN Zone ID (Cloudflare)', 'blockshift'),
+            __('CDN Zone ID (Cloudflare)', 'typeblock'),
             [$this, 'renderTextField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cdn_zone_id']
         );
 
         add_settings_field(
             'cdn_service_id',
-            __('CDN Service ID (Fastly)', 'blockshift'),
+            __('CDN Service ID (Fastly)', 'typeblock'),
             [$this, 'renderTextField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cdn_service_id']
         );
 
         add_settings_field(
             'cdn_custom_purge_url',
-            __('CDN Custom Purge / Revalidate URL', 'blockshift'),
+            __('CDN Custom Purge / Revalidate URL', 'typeblock'),
             [$this, 'renderTextField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cdn_custom_purge_url', 'type' => 'url', 'placeholder' => 'https://frontend.example.com/api/revalidate']
         );
 
         add_settings_field(
             'preview_token_ttl',
-            __('Preview Token TTL (seconds)', 'blockshift'),
+            __('Preview Token TTL (seconds)', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'preview_token_ttl', 'min' => 60, 'step' => 60]
         );
 
         add_settings_field(
             'webhook_url',
-            __('Default Webhook URL', 'blockshift'),
+            __('Default Webhook URL', 'typeblock'),
             [$this, 'renderTextField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'webhook_url', 'type' => 'url', 'placeholder' => 'https://frontend.example.com/api/revalidate']
         );
 
         add_settings_field(
             'webhook_secret',
-            __('Default Webhook Secret', 'blockshift'),
+            __('Default Webhook Secret', 'typeblock'),
             [$this, 'renderTextField'],
-            'blockshift',
-            'blockshift_general',
-            ['key' => 'webhook_secret', 'type' => 'password', 'placeholder' => __('Shared secret for request signatures', 'blockshift')]
+            'typeblock',
+            'typeblock_general',
+            ['key' => 'webhook_secret', 'type' => 'password', 'placeholder' => __('Shared secret for request signatures', 'typeblock')]
         );
 
         add_settings_field(
             'webhook_timeout',
-            __('Webhook Timeout (seconds)', 'blockshift'),
+            __('Webhook Timeout (seconds)', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'webhook_timeout', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'webhook_retry_max_attempts',
-            __('Webhook Retry Attempts', 'blockshift'),
+            __('Webhook Retry Attempts', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'webhook_retry_max_attempts', 'min' => 0, 'step' => 1]
         );
 
         add_settings_field(
             'webhook_retry_base_delay',
-            __('Webhook Retry Base Delay (seconds)', 'blockshift'),
+            __('Webhook Retry Base Delay (seconds)', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'webhook_retry_base_delay', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'webhook_log_retention',
-            __('Webhook Log Retention (days)', 'blockshift'),
+            __('Webhook Log Retention (days)', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'webhook_log_retention', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'webhook_endpoints',
-            __('Additional Webhook Endpoints', 'blockshift'),
+            __('Additional Webhook Endpoints', 'typeblock'),
             [$this, 'renderWebhookEndpointsField'],
-            'blockshift',
-            'blockshift_general'
+            'typeblock',
+            'typeblock_general'
         );
 
         add_settings_field(
             'rate_limit_max_requests',
-            __('Rate Limit Max Requests', 'blockshift'),
+            __('Rate Limit Max Requests', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'rate_limit_max_requests', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'rate_limit_window',
-            __('Rate Limit Window (seconds)', 'blockshift'),
+            __('Rate Limit Window (seconds)', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'rate_limit_window', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'anonymous_rate_limit_max_requests',
-            __('Anonymous Rate Limit Max Requests', 'blockshift'),
+            __('Anonymous Rate Limit Max Requests', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'anonymous_rate_limit_max_requests', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'anonymous_rate_limit_window',
-            __('Anonymous Rate Limit Window (seconds)', 'blockshift'),
+            __('Anonymous Rate Limit Window (seconds)', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'anonymous_rate_limit_window', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'cors_allowed_origins',
-            __('CORS Allowed Origins', 'blockshift'),
+            __('CORS Allowed Origins', 'typeblock'),
             [$this, 'renderTextareaField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cors_allowed_origins', 'placeholder' => "https://app.example.com\nhttps://preview.example.com\n*"]
         );
 
         add_settings_field(
             'cors_allowed_methods',
-            __('CORS Allowed Methods', 'blockshift'),
+            __('CORS Allowed Methods', 'typeblock'),
             [$this, 'renderTextareaField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cors_allowed_methods', 'placeholder' => "GET\nHEAD\nOPTIONS"]
         );
 
         add_settings_field(
             'cors_allowed_headers',
-            __('CORS Allowed Headers', 'blockshift'),
+            __('CORS Allowed Headers', 'typeblock'),
             [$this, 'renderTextareaField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cors_allowed_headers', 'placeholder' => "Authorization\nContent-Type\nIf-None-Match\nIf-Modified-Since"]
         );
 
         add_settings_field(
             'cors_exposed_headers',
-            __('CORS Exposed Headers', 'blockshift'),
+            __('CORS Exposed Headers', 'typeblock'),
             [$this, 'renderTextareaField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cors_exposed_headers', 'placeholder' => "ETag\nLast-Modified\nX-RateLimit-Limit\nX-RateLimit-Remaining\nX-RateLimit-Reset\nRetry-After"]
         );
 
         add_settings_field(
             'cors_max_age',
-            __('CORS Max Age (seconds)', 'blockshift'),
+            __('CORS Max Age (seconds)', 'typeblock'),
             [$this, 'renderNumberField'],
-            'blockshift',
-            'blockshift_general',
+            'typeblock',
+            'typeblock_general',
             ['key' => 'cors_max_age', 'min' => 0, 'step' => 1]
         );
 
         add_settings_field(
             'exposed_post_types',
-            __('Exposed Post Types', 'blockshift'),
+            __('Exposed Post Types', 'typeblock'),
             [$this, 'renderPostTypeField'],
-            'blockshift',
-            'blockshift_general'
+            'typeblock',
+            'typeblock_general'
         );
 
         add_settings_field(
             'exposed_taxonomies',
-            __('Exposed Taxonomies', 'blockshift'),
+            __('Exposed Taxonomies', 'typeblock'),
             [$this, 'renderTaxonomyField'],
-            'blockshift',
-            'blockshift_general'
+            'typeblock',
+            'typeblock_general'
         );
 
         add_settings_field(
             'exposed_menu_locations',
-            __('Exposed Menu Locations', 'blockshift'),
+            __('Exposed Menu Locations', 'typeblock'),
             [$this, 'renderMenuLocationField'],
-            'blockshift',
-            'blockshift_general'
+            'typeblock',
+            'typeblock_general'
         );
 
         add_settings_field(
             'protected_endpoints',
-            __('Protected Endpoints', 'blockshift'),
+            __('Protected Endpoints', 'typeblock'),
             [$this, 'renderProtectedEndpointsField'],
-            'blockshift',
-            'blockshift_general'
+            'typeblock',
+            'typeblock_general'
         );
 
         add_settings_field(
             'webhook_events',
-            __('Webhook Events', 'blockshift'),
+            __('Webhook Events', 'typeblock'),
             [$this, 'renderWebhookEventsField'],
-            'blockshift',
-            'blockshift_general'
+            'typeblock',
+            'typeblock_general'
         );
     }
 
@@ -445,17 +445,17 @@ final class SettingsPage
         $endpoints = $this->webhookDispatcher->endpoints();
 
         echo '<div class="wrap">';
-        echo '<h1>' . esc_html__('Blockshift', 'blockshift') . '</h1>';
+        echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
 
         if ($createdToken !== null) {
             echo '<div class="notice notice-success"><p>';
-            echo esc_html__('Copy this token now. It will not be shown again:', 'blockshift') . ' ';
+            echo esc_html__('Copy this token now. It will not be shown again:', 'typeblock') . ' ';
             echo '<code>' . esc_html($createdToken) . '</code>';
             echo '</p></div>';
         }
 
         if ($cleared) {
-            echo '<div class="notice notice-success"><p>' . esc_html__('Webhook delivery log cleared.', 'blockshift') . '</p></div>';
+            echo '<div class="notice notice-success"><p>' . esc_html__('Webhook delivery log cleared.', 'typeblock') . '</p></div>';
         }
 
         if ($testResult !== null) {
@@ -464,59 +464,59 @@ final class SettingsPage
         }
 
         echo '<form method="post" action="options.php">';
-        settings_fields('blockshift');
-        do_settings_sections('blockshift');
-        submit_button(__('Save Settings', 'blockshift'));
+        settings_fields('typeblock');
+        do_settings_sections('typeblock');
+        submit_button(__('Save Settings', 'typeblock'));
         echo '</form>';
 
         echo '<hr />';
-        echo '<h2>' . esc_html__('Preview Mode', 'blockshift') . '</h2>';
-        echo '<p>' . esc_html__('Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'blockshift') . '</p>';
-        echo '<p><strong>' . esc_html__('Secret status:', 'blockshift') . '</strong> ' . esc_html($this->previewManager->hasSecret() ? __('Configured', 'blockshift') : __('Not generated yet', 'blockshift')) . '</p>';
+        echo '<h2>' . esc_html__('Preview Mode', 'typeblock') . '</h2>';
+        echo '<p>' . esc_html__('Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'typeblock') . '</p>';
+        echo '<p><strong>' . esc_html__('Secret status:', 'typeblock') . '</strong> ' . esc_html($this->previewManager->hasSecret() ? __('Configured', 'typeblock') : __('Not generated yet', 'typeblock')) . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-        wp_nonce_field('blockshift_regenerate_preview_secret');
-        echo '<input type="hidden" name="action" value="blockshift_regenerate_preview_secret" />';
-        submit_button(__('Regenerate Preview Secret', 'blockshift'), 'secondary', 'submit', false);
+        wp_nonce_field('typeblock_regenerate_preview_secret');
+        echo '<input type="hidden" name="action" value="typeblock_regenerate_preview_secret" />';
+        submit_button(__('Regenerate Preview Secret', 'typeblock'), 'secondary', 'submit', false);
         echo '</form>';
 
         echo '<hr />';
-        echo '<h2>' . esc_html__('Webhooks & Revalidation', 'blockshift') . '</h2>';
-        echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'blockshift') . '</p>';
-        echo '<p><code>X-Blockshift-Event</code> / <code>X-Blockshift-Signature</code> / <code>X-Blockshift-Attempt</code></p>';
+        echo '<h2>' . esc_html__('Webhooks & Revalidation', 'typeblock') . '</h2>';
+        echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'typeblock') . '</p>';
+        echo '<p><code>X-TypeBlock-Event</code> / <code>X-TypeBlock-Signature</code> / <code>X-TypeBlock-Attempt</code></p>';
 
         if ($endpoints !== []) {
-            echo '<h3>' . esc_html__('Configured Endpoints', 'blockshift') . '</h3>';
+            echo '<h3>' . esc_html__('Configured Endpoints', 'typeblock') . '</h3>';
             echo '<table class="widefat striped" style="max-width: 960px;">';
             echo '<thead><tr>';
-            echo '<th>' . esc_html__('Label', 'blockshift') . '</th>';
-            echo '<th>' . esc_html__('URL', 'blockshift') . '</th>';
-            echo '<th>' . esc_html__('Action', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('Label', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('URL', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Action', 'typeblock') . '</th>';
             echo '</tr></thead><tbody>';
             foreach ($endpoints as $index => $endpoint) {
                 echo '<tr>';
-                echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(__('Endpoint #%d', 'blockshift'), $index + 1))) . '</td>';
+                echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(__('Endpoint #%d', 'typeblock'), $index + 1))) . '</td>';
                 echo '<td><code>' . esc_html((string) $endpoint['url']) . '</code></td>';
                 echo '<td>';
                 echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-                wp_nonce_field('blockshift_send_test_webhook');
-                echo '<input type="hidden" name="action" value="blockshift_send_test_webhook" />';
+                wp_nonce_field('typeblock_send_test_webhook');
+                echo '<input type="hidden" name="action" value="typeblock_send_test_webhook" />';
                 echo '<input type="hidden" name="endpoint_index" value="' . esc_attr((string) $index) . '" />';
-                submit_button(__('Send Test Ping', 'blockshift'), 'secondary', 'submit', false);
+                submit_button(__('Send Test Ping', 'typeblock'), 'secondary', 'submit', false);
                 echo '</form>';
                 echo '</td>';
                 echo '</tr>';
             }
             echo '</tbody></table>';
         } else {
-            echo '<p><em>' . esc_html__('No webhook endpoints configured yet.', 'blockshift') . '</em></p>';
+            echo '<p><em>' . esc_html__('No webhook endpoints configured yet.', 'typeblock') . '</em></p>';
         }
 
-        echo '<h3>' . esc_html__('Delivery Log', 'blockshift') . '</h3>';
+        echo '<h3>' . esc_html__('Delivery Log', 'typeblock') . '</h3>';
         echo '<p>';
         echo esc_html(
             sprintf(
                 /* translators: %1$d delivered, %2$d failed, %3$d total */
-                __('Showing the most recent deliveries — %1$d delivered, %2$d failed, %3$d total stored.', 'blockshift'),
+                __('Showing the most recent deliveries — %1$d delivered, %2$d failed, %3$d total stored.', 'typeblock'),
                 (int) $deliveryCounts['delivered'],
                 (int) $deliveryCounts['failed'],
                 (int) $deliveryCounts['total']
@@ -525,16 +525,16 @@ final class SettingsPage
         echo '</p>';
 
         if ($deliveryLog === []) {
-            echo '<p><em>' . esc_html__('No webhook deliveries have been recorded yet.', 'blockshift') . '</em></p>';
+            echo '<p><em>' . esc_html__('No webhook deliveries have been recorded yet.', 'typeblock') . '</em></p>';
         } else {
             echo '<table class="widefat striped" style="max-width: 1080px;">';
             echo '<thead><tr>';
-            echo '<th>' . esc_html__('Occurred', 'blockshift') . '</th>';
-            echo '<th>' . esc_html__('Event', 'blockshift') . '</th>';
-            echo '<th>' . esc_html__('Status', 'blockshift') . '</th>';
-            echo '<th>' . esc_html__('Attempt', 'blockshift') . '</th>';
-            echo '<th>' . esc_html__('Response', 'blockshift') . '</th>';
-            echo '<th>' . esc_html__('Endpoint', 'blockshift') . '</th>';
+            echo '<th>' . esc_html__('Occurred', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Event', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Status', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Attempt', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Response', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Endpoint', 'typeblock') . '</th>';
             echo '</tr></thead><tbody>';
             foreach ($deliveryLog as $entry) {
                 $status = (string) ($entry['status'] ?? '');
@@ -552,28 +552,28 @@ final class SettingsPage
         }
 
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top: 12px;">';
-        wp_nonce_field('blockshift_clear_webhook_log');
-        echo '<input type="hidden" name="action" value="blockshift_clear_webhook_log" />';
-        submit_button(__('Clear Delivery Log', 'blockshift'), 'delete', 'submit', false);
+        wp_nonce_field('typeblock_clear_webhook_log');
+        echo '<input type="hidden" name="action" value="typeblock_clear_webhook_log" />';
+        submit_button(__('Clear Delivery Log', 'typeblock'), 'delete', 'submit', false);
         echo '</form>';
 
         echo '<hr />';
-        echo '<h2>' . esc_html__('TypeScript SDK', 'blockshift') . '</h2>';
-        echo '<p>' . esc_html__('Generate a typed TypeScript client directly from the Blockshift OpenAPI document for frontend integrations and tooling.', 'blockshift') . '</p>';
-        echo '<p><code>' . esc_html(rest_url('blockshift/v1/sdk/typescript')) . '</code></p>';
+        echo '<h2>' . esc_html__('TypeScript SDK', 'typeblock') . '</h2>';
+        echo '<p>' . esc_html__('Generate a typed TypeScript client directly from the TypeBlock OpenAPI document for frontend integrations and tooling.', 'typeblock') . '</p>';
+        echo '<p><code>' . esc_html(rest_url('typeblock/v1/sdk/typescript')) . '</code></p>';
 
         echo '<hr />';
-        echo '<h2>' . esc_html__('API Tokens', 'blockshift') . '</h2>';
+        echo '<h2>' . esc_html__('API Tokens', 'typeblock') . '</h2>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-        wp_nonce_field('blockshift_create_token');
-        echo '<input type="hidden" name="action" value="blockshift_create_token" />';
-        echo '<label for="blockshift-token-name" class="screen-reader-text">' . esc_html__('Token name', 'blockshift') . '</label>';
-        echo '<input id="blockshift-token-name" name="token_name" type="text" class="regular-text" placeholder="' . esc_attr__('Production frontend', 'blockshift') . '" required />';
-        submit_button(__('Generate Token', 'blockshift'), 'secondary', 'submit', false);
+        wp_nonce_field('typeblock_create_token');
+        echo '<input type="hidden" name="action" value="typeblock_create_token" />';
+        echo '<label for="blockshift-token-name" class="screen-reader-text">' . esc_html__('Token name', 'typeblock') . '</label>';
+        echo '<input id="blockshift-token-name" name="token_name" type="text" class="regular-text" placeholder="' . esc_attr__('Production frontend', 'typeblock') . '" required />';
+        submit_button(__('Generate Token', 'typeblock'), 'secondary', 'submit', false);
         echo '</form>';
 
         if ($tokens === []) {
-            echo '<p>' . esc_html__('No tokens have been created yet.', 'blockshift') . '</p>';
+            echo '<p>' . esc_html__('No tokens have been created yet.', 'typeblock') . '</p>';
             echo '</div>';
 
             return;
@@ -581,25 +581,25 @@ final class SettingsPage
 
         echo '<table class="widefat striped" style="max-width: 960px;">';
         echo '<thead><tr>';
-        echo '<th>' . esc_html__('Name', 'blockshift') . '</th>';
-        echo '<th>' . esc_html__('Created', 'blockshift') . '</th>';
-        echo '<th>' . esc_html__('Last Used', 'blockshift') . '</th>';
-        echo '<th>' . esc_html__('Token ID', 'blockshift') . '</th>';
-        echo '<th>' . esc_html__('Actions', 'blockshift') . '</th>';
+        echo '<th>' . esc_html__('Name', 'typeblock') . '</th>';
+        echo '<th>' . esc_html__('Created', 'typeblock') . '</th>';
+        echo '<th>' . esc_html__('Last Used', 'typeblock') . '</th>';
+        echo '<th>' . esc_html__('Token ID', 'typeblock') . '</th>';
+        echo '<th>' . esc_html__('Actions', 'typeblock') . '</th>';
         echo '</tr></thead><tbody>';
 
         foreach ($tokens as $token) {
             echo '<tr>';
             echo '<td>' . esc_html($token['name']) . '</td>';
             echo '<td>' . esc_html($token['created_at']) . '</td>';
-            echo '<td>' . esc_html($token['last_used'] ?? __('Never', 'blockshift')) . '</td>';
+            echo '<td>' . esc_html($token['last_used'] ?? __('Never', 'typeblock')) . '</td>';
             echo '<td><code>' . esc_html($token['id']) . '</code></td>';
             echo '<td>';
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-            wp_nonce_field('blockshift_revoke_token_' . $token['id']);
-            echo '<input type="hidden" name="action" value="blockshift_revoke_token" />';
+            wp_nonce_field('typeblock_revoke_token_' . $token['id']);
+            echo '<input type="hidden" name="action" value="typeblock_revoke_token" />';
             echo '<input type="hidden" name="token_id" value="' . esc_attr($token['id']) . '" />';
-            submit_button(__('Revoke', 'blockshift'), 'delete', 'submit', false);
+            submit_button(__('Revoke', 'typeblock'), 'delete', 'submit', false);
             echo '</form>';
             echo '</td>';
             echo '</tr>';
@@ -612,10 +612,10 @@ final class SettingsPage
     public function handleCreateToken(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Blockshift.', 'blockshift'));
+            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
         }
 
-        check_admin_referer('blockshift_create_token');
+        check_admin_referer('typeblock_create_token');
 
         $name = sanitize_text_field(wp_unslash($_POST['token_name'] ?? ''));
 
@@ -631,10 +631,10 @@ final class SettingsPage
     public function handleRegeneratePreviewSecret(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Blockshift.', 'blockshift'));
+            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
         }
 
-        check_admin_referer('blockshift_regenerate_preview_secret');
+        check_admin_referer('typeblock_regenerate_preview_secret');
         $this->previewManager->regenerateSecret();
 
         wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
@@ -644,12 +644,12 @@ final class SettingsPage
     public function handleRevokeToken(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Blockshift.', 'blockshift'));
+            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
         }
 
         $tokenId = sanitize_text_field(wp_unslash($_POST['token_id'] ?? ''));
 
-        check_admin_referer('blockshift_revoke_token_' . $tokenId);
+        check_admin_referer('typeblock_revoke_token_' . $tokenId);
 
         if ($tokenId !== '') {
             $this->tokenManager->revokeToken($tokenId);
@@ -662,24 +662,24 @@ final class SettingsPage
     public function handleSendTestWebhook(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Blockshift.', 'blockshift'));
+            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
         }
 
-        check_admin_referer('blockshift_send_test_webhook');
+        check_admin_referer('typeblock_send_test_webhook');
 
         $index = max(0, (int) ($_POST['endpoint_index'] ?? 0));
         $endpoints = $this->webhookDispatcher->endpoints();
         $endpoint = $endpoints[$index] ?? null;
 
-        $result = ['success' => false, 'message' => __('No endpoint selected.', 'blockshift')];
+        $result = ['success' => false, 'message' => __('No endpoint selected.', 'typeblock')];
 
         if (is_array($endpoint)) {
             $success = $this->webhookDispatcher->ping($endpoint);
             $result = [
                 'success' => $success,
                 'message' => $success
-                    ? __('Test ping delivered successfully.', 'blockshift')
-                    : __('Test ping failed. Check the delivery log for details.', 'blockshift'),
+                    ? __('Test ping delivered successfully.', 'typeblock')
+                    : __('Test ping failed. Check the delivery log for details.', 'typeblock'),
             ];
         }
 
@@ -692,10 +692,10 @@ final class SettingsPage
     public function handleClearWebhookLog(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Blockshift.', 'blockshift'));
+            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
         }
 
-        check_admin_referer('blockshift_clear_webhook_log');
+        check_admin_referer('typeblock_clear_webhook_log');
         $this->deliveryLog->clear();
         set_transient($this->clearedFlagTransientKey(), 1, MINUTE_IN_SECONDS);
 
@@ -749,7 +749,7 @@ final class SettingsPage
             esc_attr(SettingsRepository::OPTION_NAME),
             esc_attr($args['key']),
             checked($checked, true, false),
-            esc_html__('Enabled', 'blockshift')
+            esc_html__('Enabled', 'typeblock')
         );
     }
 
@@ -769,7 +769,7 @@ final class SettingsPage
             esc_textarea($rows)
         );
 
-        echo '<p class="description">' . esc_html__('Enter one value per line. Comma-separated values are also supported.', 'blockshift') . '</p>';
+        echo '<p class="description">' . esc_html__('Enter one value per line. Comma-separated values are also supported.', 'typeblock') . '</p>';
     }
 
     public function renderPostTypeField(): void
@@ -837,7 +837,7 @@ final class SettingsPage
 
         printf(
             '<p class="description">%s</p>',
-            esc_html__('Add one or more webhook endpoints with optional per-endpoint secrets. The default webhook URL above is always used in addition to these endpoints.', 'blockshift')
+            esc_html__('Add one or more webhook endpoints with optional per-endpoint secrets. The default webhook URL above is always used in addition to these endpoints.', 'typeblock')
         );
     }
 
@@ -856,28 +856,28 @@ final class SettingsPage
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['label'] ?? '')),
-            esc_attr__('Label (optional)', 'blockshift')
+            esc_attr__('Label (optional)', 'typeblock')
         );
         printf(
             '<input id="%1$s-url" type="url" name="%2$s[url]" value="%3$s" placeholder="%4$s" class="regular-text" required />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['url'] ?? '')),
-            esc_attr__('https://frontend.example.com/hooks/blockshift', 'blockshift')
+            esc_attr__('https://frontend.example.com/hooks/blockshift', 'typeblock')
         );
         printf(
             '<input id="%1$s-secret" type="text" name="%2$s[secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['secret'] ?? '')),
-            esc_attr__('Per-endpoint primary secret', 'blockshift')
+            esc_attr__('Per-endpoint primary secret', 'typeblock')
         );
         printf(
             '<input id="%1$s-previous-secret" type="text" name="%2$s[previous_secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['previous_secret'] ?? '')),
-            esc_attr__('Transition secret (rotation)', 'blockshift')
+            esc_attr__('Transition secret (rotation)', 'typeblock')
         );
         echo '</div>';
     }
@@ -906,7 +906,7 @@ final class SettingsPage
         }
 
         echo '</select>';
-        echo '<p class="description">' . esc_html__('Hold Command to select multiple items.', 'blockshift') . '</p>';
+        echo '<p class="description">' . esc_html__('Hold Command to select multiple items.', 'typeblock') . '</p>';
     }
 
     /**
@@ -938,7 +938,7 @@ final class SettingsPage
 
     private function createdTokenTransientKey(): string
     {
-        return 'blockshift_created_token_' . get_current_user_id();
+        return 'typeblock_created_token_' . get_current_user_id();
     }
 
     private function consumeCreatedToken(): ?string
@@ -957,7 +957,7 @@ final class SettingsPage
 
     private function testResultTransientKey(): string
     {
-        return 'blockshift_webhook_test_result_' . get_current_user_id();
+        return 'typeblock_webhook_test_result_' . get_current_user_id();
     }
 
     /**
@@ -982,7 +982,7 @@ final class SettingsPage
 
     private function clearedFlagTransientKey(): string
     {
-        return 'blockshift_webhook_log_cleared_' . get_current_user_id();
+        return 'typeblock_webhook_log_cleared_' . get_current_user_id();
     }
 
     private function consumeClearedFlag(): bool

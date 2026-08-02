@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\CDN;
+namespace TypeBlock\CDN;
 
 interface CdnProviderInterface
 {

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\CDN;
+namespace TypeBlock\Tests\Unit\CDN;
 
-use Blockshift\CDN\CdnHeaderMiddleware;
-use Blockshift\CDN\CdnPurgeManager;
-use Blockshift\CDN\Providers\BunnyCdnProvider;
-use Blockshift\CDN\Providers\CloudflareCdnProvider;
-use Blockshift\CDN\Providers\FastlyCdnProvider;
-use Blockshift\CDN\Providers\VercelCdnProvider;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\CDN\CdnHeaderMiddleware;
+use TypeBlock\CDN\CdnPurgeManager;
+use TypeBlock\CDN\Providers\BunnyCdnProvider;
+use TypeBlock\CDN\Providers\CloudflareCdnProvider;
+use TypeBlock\CDN\Providers\FastlyCdnProvider;
+use TypeBlock\CDN\Providers\VercelCdnProvider;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 use WP_REST_Request;
 use WP_REST_Response;
 
-final class CdnTest extends BlockshiftTestCase
+final class CdnTest extends TypeBlockTestCase
 {
     public function test_cloudflare_provider_dispatches_tag_purge(): void
     {
@@ -99,7 +99,7 @@ final class CdnTest extends BlockshiftTestCase
         $settings = $this->settings(['enable_cdn_headers' => 1]);
         $middleware = new CdnHeaderMiddleware($settings);
 
-        $request = new WP_REST_Request('GET', '/blockshift/v1/posts/42');
+        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/42');
         $response = new WP_REST_Response(['item' => ['id' => 42]], 200);
 
         $middleware->apply($response, $request);

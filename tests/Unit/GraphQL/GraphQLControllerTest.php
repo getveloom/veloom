@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\GraphQL;
+namespace TypeBlock\Tests\Unit\GraphQL;
 
-use Blockshift\API\Controllers\GraphQLController;
-use Blockshift\Cache\CacheManager;
-use Blockshift\Fields\FieldProviderRegistry;
-use Blockshift\GraphQL\GraphQLManager;
-use Blockshift\SEO\Providers\YoastSeoProvider;
-use Blockshift\SEO\SeoProviderRegistry;
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
-use Blockshift\Transformers\BlockTransformer;
-use Blockshift\Transformers\CustomBlockMappingRegistry;
-use Blockshift\Transformers\MediaTransformer;
-use Blockshift\Transformers\MenuTransformer;
-use Blockshift\Transformers\PageTransformer;
-use Blockshift\Transformers\PostTransformer;
-use Blockshift\Transformers\SEOTransformer;
-use Blockshift\Transformers\TermTransformer;
-use Blockshift\Transformers\UserTransformer;
+use TypeBlock\API\Controllers\GraphQLController;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Fields\FieldProviderRegistry;
+use TypeBlock\GraphQL\GraphQLManager;
+use TypeBlock\SEO\Providers\YoastSeoProvider;
+use TypeBlock\SEO\SeoProviderRegistry;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use TypeBlock\Transformers\BlockTransformer;
+use TypeBlock\Transformers\CustomBlockMappingRegistry;
+use TypeBlock\Transformers\MediaTransformer;
+use TypeBlock\Transformers\MenuTransformer;
+use TypeBlock\Transformers\PageTransformer;
+use TypeBlock\Transformers\PostTransformer;
+use TypeBlock\Transformers\SEOTransformer;
+use TypeBlock\Transformers\TermTransformer;
+use TypeBlock\Transformers\UserTransformer;
 use WP_REST_Request;
 
-final class GraphQLControllerTest extends BlockshiftTestCase
+final class GraphQLControllerTest extends TypeBlockTestCase
 {
     private GraphQLController $controller;
 
@@ -49,7 +49,7 @@ final class GraphQLControllerTest extends BlockshiftTestCase
 
     public function testGraphQLDisabledByDefault(): void
     {
-        $request = new WP_REST_Request('POST', '/blockshift/v1/graphql');
+        $request = new WP_REST_Request('POST', '/typeblock/v1/graphql');
         $request->set_body(json_encode(['query' => '{ site { name } }']) ?: '');
 
         $response = $this->controller->handleQuery($request);
@@ -72,7 +72,7 @@ final class GraphQLControllerTest extends BlockshiftTestCase
         $manager = new GraphQLManager($postTransformer, $pageTransformer, new MenuTransformer(), new TermTransformer(), new MediaTransformer());
         $controller = new GraphQLController($settings, $cache, $manager);
 
-        $request = new WP_REST_Request('POST', '/blockshift/v1/graphql');
+        $request = new WP_REST_Request('POST', '/typeblock/v1/graphql');
         $request->set_body(json_encode(['query' => '{ site { name } }']) ?: '');
 
         $response = $controller->handleQuery($request);

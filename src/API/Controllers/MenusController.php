@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Transformers\MenuTransformer;
+use TypeBlock\Transformers\MenuTransformer;
 use WP_REST_Request;
 
 final class MenusController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'menus';
 
     public function __construct(
-        \Blockshift\Settings\SettingsRepository $settings,
-        \Blockshift\Cache\CacheManager $cache,
+        \TypeBlock\Settings\SettingsRepository $settings,
+        \TypeBlock\Cache\CacheManager $cache,
         private readonly MenuTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

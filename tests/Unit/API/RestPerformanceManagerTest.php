@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\API;
+namespace TypeBlock\Tests\Unit\API;
 
-use Blockshift\API\Middleware\CorsPolicy;
-use Blockshift\API\Middleware\RateLimiter;
-use Blockshift\API\Middleware\RestPerformanceManager;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\API\Middleware\CorsPolicy;
+use TypeBlock\API\Middleware\RateLimiter;
+use TypeBlock\API\Middleware\RestPerformanceManager;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 
-final class RestPerformanceManagerTest extends BlockshiftTestCase
+final class RestPerformanceManagerTest extends TypeBlockTestCase
 {
     public function test_preflight_requests_return_cors_headers(): void
     {
@@ -26,7 +26,7 @@ final class RestPerformanceManagerTest extends BlockshiftTestCase
         ]);
 
         $manager = new RestPerformanceManager($settings, new RateLimiter(), new CorsPolicy($settings));
-        $request = new WP_REST_Request('OPTIONS', '/blockshift/v1/posts');
+        $request = new WP_REST_Request('OPTIONS', '/typeblock/v1/posts');
         $request->set_header('Origin', 'https://app.example.com');
         $request->set_header('Access-Control-Request-Headers', 'Authorization, If-None-Match');
 
@@ -49,8 +49,8 @@ final class RestPerformanceManagerTest extends BlockshiftTestCase
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 
         $manager = new RestPerformanceManager($settings, new RateLimiter(), new CorsPolicy($settings));
-        $firstRequest = new WP_REST_Request('GET', '/blockshift/v1/posts');
-        $secondRequest = new WP_REST_Request('GET', '/blockshift/v1/posts');
+        $firstRequest = new WP_REST_Request('GET', '/typeblock/v1/posts');
+        $secondRequest = new WP_REST_Request('GET', '/typeblock/v1/posts');
 
         self::assertNull($manager->maybeInterceptRequest(null, null, $firstRequest));
 
@@ -60,7 +60,7 @@ final class RestPerformanceManagerTest extends BlockshiftTestCase
         self::assertSame('anonymous_rate_limit_exceeded', $result->get_error_code());
         self::assertSame(
             '0',
-            $secondRequest->get_attribute('blockshift_rate_limit_headers')['X-RateLimit-Remaining']
+            $secondRequest->get_attribute('typeblock_rate_limit_headers')['X-RateLimit-Remaining']
         );
     }
 
@@ -73,7 +73,7 @@ final class RestPerformanceManagerTest extends BlockshiftTestCase
         ]);
 
         $manager = new RestPerformanceManager($settings, new RateLimiter(), new CorsPolicy($settings));
-        $request = new WP_REST_Request('GET', '/blockshift/v1/posts/42');
+        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/42');
         $request->set_header('Origin', 'https://app.example.com');
         $response = new WP_REST_Response([
             'item' => [
@@ -90,7 +90,7 @@ final class RestPerformanceManagerTest extends BlockshiftTestCase
         self::assertArrayHasKey('ETag', $headers);
         self::assertArrayHasKey('Last-Modified', $headers);
 
-        $conditionalRequest = new WP_REST_Request('GET', '/blockshift/v1/posts/42');
+        $conditionalRequest = new WP_REST_Request('GET', '/typeblock/v1/posts/42');
         $conditionalRequest->set_header('If-None-Match', $headers['ETag']);
         $conditionalResponse = new WP_REST_Response([
             'item' => [

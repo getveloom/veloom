@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\GraphQL;
+namespace TypeBlock\GraphQL;
 
-use Blockshift\Transformers\MediaTransformer;
-use Blockshift\Transformers\MenuTransformer;
-use Blockshift\Transformers\PageTransformer;
-use Blockshift\Transformers\PostTransformer;
-use Blockshift\Transformers\TermTransformer;
+use TypeBlock\Transformers\MediaTransformer;
+use TypeBlock\Transformers\MenuTransformer;
+use TypeBlock\Transformers\PageTransformer;
+use TypeBlock\Transformers\PostTransformer;
+use TypeBlock\Transformers\TermTransformer;
 use WP_Post;
 
 final class GraphQLManager
@@ -60,9 +60,9 @@ final class GraphQLManager
 
         if (str_contains($query, 'site')) {
             $data['site'] = [
-                'name' => function_exists('get_bloginfo') ? get_bloginfo('name') : 'Blockshift',
+                'name' => function_exists('get_bloginfo') ? get_bloginfo('name') : 'TypeBlock',
                 'url' => function_exists('home_url') ? home_url('/') : 'https://example.com/',
-                'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.8.0',
+                'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '0.9.0',
             ];
         }
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Middleware;
+namespace TypeBlock\API\Middleware;
 
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Cache\Adapters;
+namespace TypeBlock\Cache\Adapters;
 
 final class ObjectCacheAdapter implements CacheAdapterInterface
 {
-    private const CACHE_GROUP = 'blockshift';
+    private const CACHE_GROUP = 'typeblock';
 
-    private const INDEX_GROUP = 'blockshift_index';
+    private const INDEX_GROUP = 'typeblock_index';
 
     private const INDEX_KEY = 'cache_index';
 

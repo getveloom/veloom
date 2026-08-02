@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Preview;
+namespace TypeBlock\Tests\Unit\Preview;
 
-use Blockshift\Preview\PreviewTokenCodec;
+use TypeBlock\Preview\PreviewTokenCodec;
 use PHPUnit\Framework\TestCase;
 
 final class PreviewTokenCodecTest extends TestCase

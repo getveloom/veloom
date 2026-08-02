@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Auth\TokenManager;
-use Blockshift\Cache\CacheManager;
-use Blockshift\Helpers\ApiResponse;
-use Blockshift\Realtime\RealtimeManager;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Helpers\ApiResponse;
+use TypeBlock\Realtime\RealtimeManager;
+use TypeBlock\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -16,13 +16,13 @@ use WP_REST_Response;
 /**
  * REST controller for the Server-Sent Events stream endpoint.
  *
- * Endpoint: GET /wp-json/blockshift/v1/realtime/stream
+ * Endpoint: GET /wp-json/typeblock/v1/realtime/stream
  *
  * Query parameters:
  *   - post_id  (optional int)    Subscribe to a single post channel.
  *                                When omitted the client subscribes to the
  *                                global channel.
- *   - token    (required string) A valid Blockshift bearer token. Because
+ *   - token    (required string) A valid TypeBlock bearer token. Because
  *              the browser's native EventSource API cannot send custom
  *              request headers, the token is accepted as a query parameter
  *              for SSE connections only and validated server-side before
@@ -45,7 +45,7 @@ final class RealtimeController extends BaseController
     public function register_routes(): void
     {
         register_rest_route(
-            'blockshift/v1',
+            'typeblock/v1',
             '/realtime/stream',
             [
                 [
@@ -82,7 +82,7 @@ final class RealtimeController extends BaseController
     {
         if (! $this->settings->isEnabled('enable_realtime')) {
             return ApiResponse::error(
-                'blockshift_realtime_disabled',
+                'typeblock_realtime_disabled',
                 'Real-time streaming is disabled.',
                 403
             );
@@ -103,7 +103,7 @@ final class RealtimeController extends BaseController
 
         if ($rawToken === '') {
             return ApiResponse::error(
-                'blockshift_missing_token',
+                'typeblock_missing_token',
                 'A bearer token is required to access the real-time stream.',
                 401
             );
@@ -113,7 +113,7 @@ final class RealtimeController extends BaseController
 
         if ($token === null) {
             return ApiResponse::error(
-                'blockshift_invalid_token',
+                'typeblock_invalid_token',
                 'The provided bearer token is invalid or has been revoked.',
                 401
             );

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Transformers;
+namespace TypeBlock\Transformers;
 
-use Blockshift\SEO\SeoProviderRegistry;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\SEO\SeoProviderRegistry;
+use TypeBlock\Settings\SettingsRepository;
 use WP_Post;
 
 final class SEOTransformer
@@ -53,7 +53,7 @@ final class SEOTransformer
             : [];
 
         return apply_filters(
-            'blockshift/seo_payload',
+            'typeblock/seo_payload',
             [
                 'provider' => $providerKey,
                 'title' => $title,

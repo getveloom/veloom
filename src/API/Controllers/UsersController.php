@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Transformers\UserTransformer;
+use TypeBlock\Transformers\UserTransformer;
 use WP_REST_Request;
 use WP_User;
 
 final class UsersController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'users';
 
     public function __construct(
-        \Blockshift\Settings\SettingsRepository $settings,
-        \Blockshift\Cache\CacheManager $cache,
+        \TypeBlock\Settings\SettingsRepository $settings,
+        \TypeBlock\Cache\CacheManager $cache,
         private readonly UserTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

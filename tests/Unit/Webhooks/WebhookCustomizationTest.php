@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Webhooks;
+namespace TypeBlock\Tests\Unit\Webhooks;
 
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
-use Blockshift\Webhooks\WebhookDeliveryLog;
-use Blockshift\Webhooks\WebhookDispatcher;
-use Blockshift\Webhooks\WebhookEventRegistry;
-use Blockshift\Webhooks\WebhookPayloadFactory;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Webhooks\WebhookDispatcher;
+use TypeBlock\Webhooks\WebhookEventRegistry;
+use TypeBlock\Webhooks\WebhookPayloadFactory;
 
-final class WebhookCustomizationTest extends BlockshiftTestCase
+final class WebhookCustomizationTest extends TypeBlockTestCase
 {
     public function test_webhook_event_registry_registers_custom_events(): void
     {
@@ -60,14 +60,14 @@ final class WebhookCustomizationTest extends BlockshiftTestCase
         $dispatcher->deliver($endpoint, 'content_updated', $payload, 1);
 
         // Check remotePost state recorded in stubs
-        $remotePosts = \Blockshift\Stubs\WordPressState::$remotePosts;
+        $remotePosts = \TypeBlock\Stubs\WordPressState::$remotePosts;
         self::assertNotEmpty($remotePosts);
 
         $lastRequest = end($remotePosts);
         $headers = $lastRequest[1]['headers'] ?? [];
 
-        self::assertSame($expectedPrimary, $headers['X-Blockshift-Signature'] ?? null);
-        self::assertSame($expectedPrevious, $headers['X-Blockshift-Signature-Previous'] ?? null);
+        self::assertSame($expectedPrimary, $headers['X-TypeBlock-Signature'] ?? null);
+        self::assertSame($expectedPrevious, $headers['X-TypeBlock-Signature-Previous'] ?? null);
     }
 
     public function test_settings_repository_rotates_endpoint_secret(): void

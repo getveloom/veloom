@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Cache\Adapters;
+namespace TypeBlock\Cache\Adapters;
 
 final class RedisCacheAdapter implements CacheAdapterInterface
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Preview;
+namespace TypeBlock\Preview;
 
 final class PreviewTokenCodec
 {

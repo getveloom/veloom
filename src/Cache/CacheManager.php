@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Cache;
+namespace TypeBlock\Cache;
 
-use Blockshift\Cache\Adapters\CacheAdapterInterface;
-use Blockshift\Cache\Adapters\FallbackCacheAdapter;
-use Blockshift\Cache\Adapters\MemcachedCacheAdapter;
-use Blockshift\Cache\Adapters\ObjectCacheAdapter;
-use Blockshift\Cache\Adapters\RedisCacheAdapter;
-use Blockshift\Cache\Adapters\TransientCacheAdapter;
-use Blockshift\CDN\CdnPurgeManager;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Cache\Adapters\CacheAdapterInterface;
+use TypeBlock\Cache\Adapters\FallbackCacheAdapter;
+use TypeBlock\Cache\Adapters\MemcachedCacheAdapter;
+use TypeBlock\Cache\Adapters\ObjectCacheAdapter;
+use TypeBlock\Cache\Adapters\RedisCacheAdapter;
+use TypeBlock\Cache\Adapters\TransientCacheAdapter;
+use TypeBlock\CDN\CdnPurgeManager;
+use TypeBlock\Settings\SettingsRepository;
 
 final class CacheManager
 {
@@ -90,7 +90,7 @@ final class CacheManager
     {
         $normalized = is_array($parts) ? wp_json_encode($parts) : (string) $parts;
 
-        return 'blockshift_' . $group . '_' . sha1((string) $normalized);
+        return 'typeblock_' . $group . '_' . sha1((string) $normalized);
     }
 
     public function getAdapter(): CacheAdapterInterface
@@ -107,8 +107,8 @@ final class CacheManager
     {
         $settings = $settingsRepository?->all() ?? (new SettingsRepository())->all();
 
-        $driver = defined('BLOCKSHIFT_CACHE_DRIVER')
-            ? (string) BLOCKSHIFT_CACHE_DRIVER
+        $driver = defined('TYPEBLOCK_CACHE_DRIVER')
+            ? (string) TYPEBLOCK_CACHE_DRIVER
             : (string) ($settings['cache_driver'] ?? 'transient');
 
         $enableFallback = ! empty($settings['enable_cache_fallback'] ?? 1);

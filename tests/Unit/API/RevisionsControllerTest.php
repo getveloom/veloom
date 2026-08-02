@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\API;
+namespace TypeBlock\Tests\Unit\API;
 
-use Blockshift\API\Controllers\RevisionsController;
-use Blockshift\Cache\CacheManager;
-use Blockshift\Fields\FieldProviderRegistry;
-use Blockshift\SEO\Providers\YoastSeoProvider;
-use Blockshift\SEO\SeoProviderRegistry;
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Stubs\WordPressState;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
-use Blockshift\Transformers\BlockTransformer;
-use Blockshift\Transformers\CustomBlockMappingRegistry;
-use Blockshift\Transformers\PostTransformer;
-use Blockshift\Transformers\SEOTransformer;
-use Blockshift\Transformers\UserTransformer;
+use TypeBlock\API\Controllers\RevisionsController;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Fields\FieldProviderRegistry;
+use TypeBlock\SEO\Providers\YoastSeoProvider;
+use TypeBlock\SEO\SeoProviderRegistry;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Stubs\WordPressState;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use TypeBlock\Transformers\BlockTransformer;
+use TypeBlock\Transformers\CustomBlockMappingRegistry;
+use TypeBlock\Transformers\PostTransformer;
+use TypeBlock\Transformers\SEOTransformer;
+use TypeBlock\Transformers\UserTransformer;
 use WP_Post;
 use WP_REST_Request;
 
-final class RevisionsControllerTest extends BlockshiftTestCase
+final class RevisionsControllerTest extends TypeBlockTestCase
 {
     private RevisionsController $controller;
 
@@ -41,7 +41,7 @@ final class RevisionsControllerTest extends BlockshiftTestCase
 
     public function testGetRevisionsPostNotFound(): void
     {
-        $request = new WP_REST_Request('GET', '/blockshift/v1/posts/999/revisions');
+        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/999/revisions');
         $request->set_params(['id' => 999]);
 
         $response = $this->controller->getRevisions($request);
@@ -67,7 +67,7 @@ final class RevisionsControllerTest extends BlockshiftTestCase
         WordPressState::$posts[10] = $post;
         WordPressState::$revisions[10] = [$revision];
 
-        $request = new WP_REST_Request('GET', '/blockshift/v1/posts/10/revisions');
+        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/10/revisions');
         $request->set_params(['id' => 10]);
 
         $response = $this->controller->getRevisions($request);
@@ -95,7 +95,7 @@ final class RevisionsControllerTest extends BlockshiftTestCase
         WordPressState::$posts[10] = $post;
         WordPressState::$revisions[10] = [$revision];
 
-        $request = new WP_REST_Request('GET', '/blockshift/v1/posts/10/revisions/101');
+        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/10/revisions/101');
         $request->set_params(['id' => 10, 'revision_id' => 101]);
 
         $response = $this->controller->getRevisionDetail($request);

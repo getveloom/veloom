@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Transformers;
+namespace TypeBlock\Transformers;
 
 use WP_Term;
 
@@ -39,7 +39,7 @@ final class TermTransformer
         }
 
         return \apply_filters(
-            'blockshift/transform_term',
+            'typeblock/transform_term',
             [
                 'id' => (int) $termObject->term_id,
                 'taxonomy' => (string) $termObject->taxonomy,

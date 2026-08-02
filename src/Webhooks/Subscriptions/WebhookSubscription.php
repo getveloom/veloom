@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Webhooks\Subscriptions;
+namespace TypeBlock\Webhooks\Subscriptions;
 
 /**
  * Value object representing a webhook subscription.

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\SEO;
+namespace TypeBlock\Tests\Unit\SEO;
 
-use Blockshift\SEO\Providers\YoastSeoProvider;
-use Blockshift\Stubs\WordPressState;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\SEO\Providers\YoastSeoProvider;
+use TypeBlock\Stubs\WordPressState;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 
-final class YoastSeoProviderTest extends BlockshiftTestCase
+final class YoastSeoProviderTest extends TypeBlockTestCase
 {
     public function testSupportsReturnsTrueWhenYoastMetaExists(): void
     {

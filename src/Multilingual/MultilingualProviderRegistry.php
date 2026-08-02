@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Multilingual;
+namespace TypeBlock\Multilingual;
 
-use Blockshift\Multilingual\Contracts\MultilingualProviderInterface;
+use TypeBlock\Multilingual\Contracts\MultilingualProviderInterface;
 
 final class MultilingualProviderRegistry
 {

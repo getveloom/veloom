@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Cache\CacheManager;
-use Blockshift\Multilingual\MultilingualProviderRegistry;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Multilingual\MultilingualProviderRegistry;
+use TypeBlock\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 
 final class SitemapController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'sitemap';
 

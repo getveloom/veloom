@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\SEO\Providers;
+namespace TypeBlock\SEO\Providers;
 
-use Blockshift\SEO\Contracts\SeoProviderInterface;
+use TypeBlock\SEO\Contracts\SeoProviderInterface;
 use WP_Post;
 
 abstract class AbstractMetaSeoProvider implements SeoProviderInterface

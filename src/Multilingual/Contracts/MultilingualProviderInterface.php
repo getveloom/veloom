@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Multilingual\Contracts;
+namespace TypeBlock\Multilingual\Contracts;
 
 interface MultilingualProviderInterface
 {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
 use WP_REST_Request;
 
 final class SiteController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'site';
 
@@ -222,6 +222,6 @@ final class SiteController extends BaseController
 
     private function blockshiftVersion(): string
     {
-        return \defined('BLOCKSHIFT_VERSION') ? (string) BLOCKSHIFT_VERSION : '0.8.0';
+        return \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.9.0';
     }
 }

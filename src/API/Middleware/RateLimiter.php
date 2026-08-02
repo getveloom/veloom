@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Middleware;
+namespace TypeBlock\API\Middleware;
 
 final class RateLimiter
 {
@@ -73,6 +73,6 @@ final class RateLimiter
 
     private function bucketKey(string $scope, string $identity, string $route): string
     {
-        return 'blockshift_rate_limit_' . sha1($scope . '|' . $identity . '|' . $route);
+        return 'typeblock_rate_limit_' . sha1($scope . '|' . $identity . '|' . $route);
     }
 }

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\CDN;
+namespace TypeBlock\CDN;
 
-use Blockshift\CDN\Providers\BunnyCdnProvider;
-use Blockshift\CDN\Providers\CloudflareCdnProvider;
-use Blockshift\CDN\Providers\FastlyCdnProvider;
-use Blockshift\CDN\Providers\VercelCdnProvider;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\CDN\Providers\BunnyCdnProvider;
+use TypeBlock\CDN\Providers\CloudflareCdnProvider;
+use TypeBlock\CDN\Providers\FastlyCdnProvider;
+use TypeBlock\CDN\Providers\VercelCdnProvider;
+use TypeBlock\Settings\SettingsRepository;
 
 final class CdnPurgeManager
 {
@@ -33,7 +33,7 @@ final class CdnPurgeManager
         $result = $this->provider->purgeTags($tags);
 
         if (function_exists('do_action')) {
-            do_action('blockshift/cdn_purged', $tags, $this->provider->getName(), $result);
+            do_action('typeblock/cdn_purged', $tags, $this->provider->getName(), $result);
         }
 
         return $result;
@@ -48,7 +48,7 @@ final class CdnPurgeManager
         $result = $this->provider->purgeAll();
 
         if (function_exists('do_action')) {
-            do_action('blockshift/cdn_purged', ['*'], $this->provider->getName(), $result);
+            do_action('typeblock/cdn_purged', ['*'], $this->provider->getName(), $result);
         }
 
         return $result;

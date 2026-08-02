@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\SEO\Contracts;
+namespace TypeBlock\SEO\Contracts;
 
 use WP_Post;
 

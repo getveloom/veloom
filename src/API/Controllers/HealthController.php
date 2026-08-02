@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Auth\TokenManager;
-use Blockshift\Cache\CacheManager;
-use Blockshift\OpenAPI\Generator;
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\OpenAPI\Generator;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
 
 final class HealthController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'health';
 
@@ -50,7 +50,7 @@ final class HealthController extends BaseController
 
         $payload = [
             'status' => 'healthy',
-            'version' => defined('BLOCKSHIFT_VERSION') ? BLOCKSHIFT_VERSION : '0.8.0',
+            'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '0.9.0',
             'timestamp' => gmdate('Y-m-d\TH:i:sP'),
             'metrics' => [
                 'api' => [

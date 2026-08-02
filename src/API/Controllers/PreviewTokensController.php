@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Preview\PreviewManager;
+use TypeBlock\Preview\PreviewManager;
 use WP_Post;
 use WP_REST_Request;
 
 final class PreviewTokensController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'preview-tokens';
 
     public function __construct(
-        \Blockshift\Settings\SettingsRepository $settings,
-        \Blockshift\Cache\CacheManager $cache,
+        \TypeBlock\Settings\SettingsRepository $settings,
+        \TypeBlock\Cache\CacheManager $cache,
         private readonly PreviewManager $previewManager
     ) {
         parent::__construct($settings, $cache);
@@ -65,7 +65,7 @@ final class PreviewTokensController extends BaseController
             [
                 'token' => $token['token'],
                 'expiresAt' => $token['expiresAt'],
-                'endpoint' => rest_url(sprintf('blockshift/v1/preview/%d', (int) $post->ID)),
+                'endpoint' => rest_url(sprintf('typeblock/v1/preview/%d', (int) $post->ID)),
             ],
             201
         );
