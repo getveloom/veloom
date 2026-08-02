@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The gold-standard headless WordPress connector.</strong><br/>
-  Production-grade JSON APIs, subscription webhooks, real-time previews, native media optimization, full SDK ecosystem, enterprise caching — all in one plugin.
+  Production-grade JSON APIs · Real-time previews · Enterprise caching · SDK ecosystem · Access control · Observability — all in one plugin.
 </p>
 
 <p align="center">
@@ -18,9 +18,16 @@
   <a href="#extensibility">Extensibility</a> •
   <a href="#real-time-sse">Real-Time SSE</a> •
   <a href="#media-optimization">Media Optimization</a> •
+  <a href="#access-control">Access Control</a> •
+  <a href="#observability">Observability</a> •
   <a href="#webhook-platform">Webhook Platform</a> •
+  <a href="#sdk-ecosystem">SDK Ecosystem</a> •
   <a href="#wp-cli">WP-CLI</a> •
   <a href="#license">License</a>
+</p>
+
+<p align="center">
+  <strong>Current version: 0.13.0</strong>
 </p>
 
 ---
@@ -31,7 +38,7 @@ WordPress powers over 40 % of the web. But the default REST API was designed for
 
 **TypeBlock changes that.** It replaces the raw WordPress REST surface with a developer-first, component-ready API that speaks the language of modern frontends — typed JSON objects that map directly to your UI components, not raw `post_content` blobs.
 
-Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit rely on TypeBlock as the single source of truth between WordPress and their frontend. One plugin, one authenticated endpoint, and your frontend has everything it needs: structured blocks, SEO metadata, navigation menus, taxonomy trees, media assets, multilingual data, live previews, and real-time draft change notifications.
+Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit rely on TypeBlock as the single source of truth between WordPress and their frontend. One plugin, one authenticated endpoint, and your frontend has everything it needs: structured blocks, SEO metadata, navigation menus, taxonomy trees, media assets, multilingual data, live previews, real-time draft notifications, and a fully-typed SDK generated from your live schema.
 
 ---
 
@@ -59,54 +66,71 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - Per-post channels (`?post_id=123`) and a global activity channel
 - Automatic heartbeat and client reconnect (SSE spec)
 - Works with the browser's native `EventSource` API — no WebSocket server needed
+- Bearer token via `?token=` query param for `EventSource` clients
 
 ### 🖼 Native Media Optimization API
-- On-demand image transformation: resize, WebP/AVIF conversion, quality, crop
-- Responsive `srcset` metadata for `<img>` and `<picture>` elements
-- Blurhash + LQIP placeholders with zero dependencies (pure-PHP GD)
-- Video metadata: duration, dimensions, codec, thumbnail URL
-- XSS-safe inline SVG delivery
+- On-demand image transformation: resize, WebP/AVIF/JPEG/PNG conversion, quality, crop
+- Responsive `srcset` + `sizes` metadata for `<img>` and `<picture>` elements
+- Blurhash + LQIP placeholders — pure-PHP GD, zero external dependencies
+- Video metadata: duration, dimensions, codec, bitrate, thumbnail URL
+- XSS-safe inline SVG delivery (strips `<script>`, event handlers, `javascript:` URIs)
 - CDN URL rewriting: Cloudflare Images, Imgix, Bunny Optimizer
 
 ### 🔔 Webhook Platform v2
 - Per-content-type, per-author, per-taxonomy subscriptions
 - Conditional delivery rules (`category = news`, `author_id = 5`)
-- Event deduplication and automatic endpoint circuit-breaking
-- Signed webhook verification SDK (PHP + TypeScript/Edge)
+- Event deduplication (5 s window) prevents WordPress multi-hook duplicate deliveries
+- Automatic endpoint circuit-breaking with admin email notification
+- Signed webhook verification SDK — PHP `SignedWebhookVerifier` + TypeScript `verifyTypeBlockWebhook()` for Node.js, Next.js, Vercel Edge, Cloudflare Workers
+
+### 🔐 Access Control & Multi-Tenant Auth
+- **Scoped tokens**: `read:posts`, `read:drafts`, `read:media`, `admin`, `export:sdk` — frontend apps get read-only tokens, CI pipelines get export tokens
+- **JWT authentication**: optional HS256 JWT alongside bearer tokens (zero-dependency PHP implementation)
+- **Per-route permission policies**: map route patterns → scopes via `typeblock/route_permissions` filter
+- **IP allowlist / blocklist**: IPv4 and IPv6 CIDR ranges with proxy header support
+- **Audit log**: tamper-evident `{prefix}typeblock_audit_log` DB table with HMAC integrity per row
+- **Multi-tenant Multisite isolation**: per-site token pools, rate-limit buckets, and REST namespaces
 
 ### 🚀 Edge CDN & Enterprise Caching
-- Automated edge cache purging: Cloudflare, Fastly, Bunny.net, Vercel
-- `Surrogate-Key` / `Cache-Tags` header propagation
+- Automated edge cache purging: Cloudflare, Fastly, Bunny.net, Vercel Edge Cache
+- `Surrogate-Key` / `Cache-Tags` header propagation on all REST responses
 - Native Redis and Memcached adapters with O(1) atomic tag eviction
-- `ETag` / `Last-Modified` conditional HTTP caching
-- Granular tag-based invalidation
+- `ETag` / `Last-Modified` conditional HTTP caching with `304 Not Modified`
+- Granular tag-based invalidation (`posts:item:42`, `pages:collection`, etc.)
+- Request coalescing: thundering herd prevention via distributed lock
 
-### 🔐 Auth, Previews & Security
-- Hashed bearer token authentication with per-token rate limiting
-- Signed draft preview tokens — share preview links without publishing
-- Zero-downtime HMAC secret rotation
+### 📊 Observability Platform
+- **Prometheus metrics** at `/metrics` — cache hit/miss counters, API request counters, response time histogram, active SSE connections gauge
+- **OpenTelemetry-compatible tracing** — spans for cache lookups, block transforms, field providers, webhook dispatch; forwards via `typeblock/telemetry_span_end` action
+- **Edge worker patterns** — ready-to-use Cloudflare Workers and Fastly Compute code snippets at `/metrics/edge-patterns`
 
-### 📦 SDK Ecosystem (`v0.10.0`)
+### 📐 Content Modeling & Schema Management
+- **Schema drift detection** — compares current OpenAPI spec against stored snapshot; fires `typeblock/schema_drift_detected` action + optional admin email
+- **Content relationship graph** — post-to-post, post-to-term, post-to-media, post-to-author edges as structured JSON
+- **Block pattern library** — all registered WordPress block patterns and categories as structured JSON
+- **Content diff API** — structured field-level and block-level diff between any two revisions
+- **Custom post type registration via API** — define content types from the frontend without touching `functions.php`
 
-TypeBlock generates production-ready SDK packages for every major frontend framework — all served directly from the REST API.
+### 📦 SDK Ecosystem
+TypeBlock generates production-ready packages for every major frontend framework, served directly from the REST API.
 
 | Endpoint | Output |
 | :--- | :--- |
 | `GET /sdk/typescript` | Full TypeScript client with typed interfaces |
-| `GET /sdk/zod` | Zod schema file for runtime validation |
-| `GET /sdk/react` | `@typeblock/react` hooks (`usePost`, `usePosts`, `useSite`, `useMenu`, `useLiveSync`) |
+| `GET /sdk/zod` | Zod schema file with inferred types + `typeblockSchemas` map |
+| `GET /sdk/react` | `@typeblock/react` — `usePost`, `usePosts`, `useSite`, `useMenu`, `useLiveSync` |
 | `GET /sdk/next` | `@typeblock/next` — `generateStaticParams`, `typeblockMetadata()`, ISR helpers |
-| `GET /sdk/nuxt` | `@typeblock/nuxt` — Nuxt 3 module + composables |
+| `GET /sdk/nuxt` | `@typeblock/nuxt` — Nuxt 3 module + `$typeblock` plugin + composables |
 | `GET /sdk/astro` | `@typeblock/astro` — Content Collections loader |
 | `GET /sdk/npm` | `package.json` + `tsconfig.json` + GitHub Actions publish workflow |
-| `POST /sdk/preview` | Render block JSON → HTML server-side |
+| `POST /sdk/preview` | Render block JSON → HTML server-side (20+ block types) |
 
 ### 🛠 Developer Experience
 - **Live OpenAPI 3.0** schema at `/openapi`
-- **Generated TypeScript SDK** from your live schema at `/sdk/typescript`
-- **WP-CLI suite** (`wp typeblock`) for cache, tokens, OpenAPI, SDK, webhooks
+- **Generated TypeScript SDK** at `/sdk/typescript`
+- **WP-CLI suite** (`wp typeblock`) for cache, tokens, OpenAPI, SDK, webhooks, audit
 - **Batch API** at `/batch` — multiple reads in one HTTP request
-- **XML & JSON sitemaps** with multilingual alternates
+- **XML & JSON sitemaps** with multilingual alternates at `/sitemap.xml` and `/sitemap.json`
 - **Admin health dashboard** at `/health`
 - **Optional GraphQL layer** at `/graphql`
 
@@ -126,7 +150,7 @@ TypeBlock generates production-ready SDK packages for every major frontend frame
 
 ```bash
 cd wp-content/plugins/
-git clone https://github.com/mayrhofer-engineer/blockshift.git typeblock
+git clone https://github.com/typeblock/typeblock.git typeblock
 cd typeblock
 composer install --no-dev --optimize-autoloader
 wp plugin activate typeblock
@@ -165,6 +189,19 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/users` | `GET` | Public author profiles |
 | `/languages` | `GET` | Language list and active locale |
 
+### Content Modeling
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/content/patterns` | `GET` | All registered block patterns |
+| `/content/patterns/categories` | `GET` | Block pattern categories |
+| `/content/graph/{id}` | `GET` | Relationship graph for a post |
+| `/content/diff/{id}/{revA}/{revB}` | `GET` | Structured diff between two revisions |
+| `/content/schema-drift` | `GET` | Detect OpenAPI schema drift since last snapshot |
+| `/content/post-types` | `GET` | List API-registered post types |
+| `/content/post-types` | `POST` | Register a new post type via API |
+| `/content/post-types/{slug}` | `DELETE` | Remove a post type definition |
+
 ### Infrastructure
 
 | Endpoint | Method | Description |
@@ -177,8 +214,14 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/sitemap.json` | `GET` | JSON sitemap |
 | `/webhooks/endpoints` | `GET` | List webhook endpoints |
 | `/webhooks/log` | `GET` | Webhook delivery log (admin) |
-| `/health` | `GET` | Health metrics and schema drift check |
+| `/health` | `GET` | Health metrics and OpenAPI drift check |
 | `/openapi` | `GET` | Live OpenAPI 3.0 specification |
+| `/graphql` | `POST` | Optional GraphQL endpoint |
+
+### SDK & Developer Tools
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
 | `/sdk/typescript` | `GET` | Generated TypeScript SDK |
 | `/sdk/zod` | `GET` | Zod schema file for runtime validation |
 | `/sdk/react` | `GET` | `@typeblock/react` hooks source + package.json |
@@ -187,7 +230,15 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/sdk/astro` | `GET` | `@typeblock/astro` integration source + package.json |
 | `/sdk/npm` | `GET` | npm package.json + tsconfig + publish workflow |
 | `/sdk/preview` | `POST` | Render block JSON → HTML server-side |
-| `/graphql` | `POST` | Optional GraphQL endpoint |
+
+### Observability
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/metrics` | `GET` | Prometheus text metrics (admin) |
+| `/metrics/snapshot` | `GET` | JSON metrics snapshot |
+| `/metrics/trace` | `GET` | Current request trace spans (admin) |
+| `/metrics/edge-patterns` | `GET` | Cloudflare Workers + Fastly Compute code snippets |
 
 ---
 
@@ -228,15 +279,6 @@ add_filter('typeblock/pods_excluded_fields', function (array $excluded): array {
 });
 ```
 
-### Custom SEO Provider
-
-```php
-add_filter('typeblock/seo_providers', function (array $providers): array {
-    $providers['custom'] = new MyCustomSeoProvider();
-    return $providers;
-});
-```
-
 ### Webhook Subscriptions
 
 ```php
@@ -251,6 +293,38 @@ add_filter('typeblock/webhook_subscriptions', function (array $subs): array {
         'active'         => true,
     ];
     return $subs;
+});
+```
+
+### Route Permission Policies
+
+```php
+// Map REST routes to required token scopes
+add_filter('typeblock/route_permissions', function (array $map): array {
+    $map['/typeblock/v1/sdk'] = ['export:sdk'];
+    $map['/typeblock/v1/users'] = ['read:users'];
+    return $map;
+});
+```
+
+### Schema Drift Alerts
+
+```php
+// React when TypeBlock detects API schema drift
+add_action('typeblock/schema_drift_detected', function (array $drift): void {
+    // $drift = ['added' => [...], 'removed' => [...], 'changed' => [...]]
+    // Send to Slack, trigger CI alert, etc.
+    error_log('TypeBlock schema drift: ' . json_encode($drift));
+});
+```
+
+### Custom Telemetry Span Export
+
+```php
+// Forward TypeBlock spans to your OTel collector
+add_action('typeblock/telemetry_span_end', function (array $span): void {
+    // $span = ['name', 'traceId', 'spanId', 'durationMs', 'attributes', 'status']
+    // Forward to OpenTelemetry PHP SDK, Datadog, New Relic, etc.
 });
 ```
 
@@ -311,8 +385,8 @@ export function LiveSync({ postId, token, onUpdate }: {
 # Resize to 800 px wide WebP at quality 85
 GET /wp-json/typeblock/v1/media/42/transform?width=800&format=webp&quality=85
 
-# With blurhash placeholder
-GET /wp-json/typeblock/v1/media/42/transform?width=400&height=300&format=webp&blurhash=true
+# With blurhash + srcset in one request
+GET /wp-json/typeblock/v1/media/42/transform?width=400&height=300&format=webp&blurhash=true&srcset=true
 ```
 
 ```javascript
@@ -320,7 +394,68 @@ const { srcset, sizes } = await fetch(
   '/wp-json/typeblock/v1/media/42/srcset'
 ).then(r => r.json());
 
+// Build <img srcset="..." sizes="...">
 const srcsetAttr = srcset.map(s => `${s.url} ${s.width}w`).join(', ');
+```
+
+---
+
+## Access Control
+
+### Scoped Tokens
+
+```php
+// Enable scoped tokens in Settings → TypeBlock → Access Control
+// Then assign scopes when creating tokens, e.g.:
+// Frontend app token: read:posts, read:pages, read:media, read:site
+// CI pipeline token:  export:sdk, export:openapi
+```
+
+### JWT Authentication
+
+```bash
+# Issue a JWT via WP-CLI (when enable_jwt_auth is active)
+wp typeblock tokens issue --scopes=read:posts,read:pages --ttl=3600
+```
+
+### IP Access Control
+
+```php
+// Extend the allowlist at runtime
+add_filter('typeblock/ip_allowlist', function (array $list): array {
+    $list[] = '203.0.113.0/24';   // your Vercel deployment range
+    $list[] = '2001:db8::/32';    // IPv6 example
+    return $list;
+});
+```
+
+---
+
+## Observability
+
+### Prometheus Metrics
+
+```bash
+# Scrape TypeBlock metrics (requires enable_prometheus_metrics setting)
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  https://cms.example.com/wp-json/typeblock/v1/metrics
+```
+
+```
+# HELP typeblock_cache_hits_total Total cache hits
+# TYPE typeblock_cache_hits_total counter
+typeblock_cache_hits_total 1842
+# HELP typeblock_api_response_time_ms API response time in milliseconds
+# TYPE typeblock_api_response_time_ms histogram
+typeblock_api_response_time_ms_bucket{le="10"} 412
+...
+```
+
+### Edge Worker Patterns
+
+```bash
+# Get ready-to-deploy Cloudflare Workers / Fastly Compute snippets
+GET /wp-json/typeblock/v1/metrics/edge-patterns
 ```
 
 ---
@@ -344,22 +479,27 @@ export async function POST(request: Request) {
 
 ---
 
-## TypeScript SDK
+## SDK Ecosystem
 
 ```bash
+# Download the TypeScript SDK
 curl -s https://cms.example.com/wp-json/typeblock/v1/sdk/typescript > typeblock-sdk.ts
+
+# Download the Zod schemas
+curl -s https://cms.example.com/wp-json/typeblock/v1/sdk/zod > typeblock-schemas.ts
 ```
 
 ```typescript
 import { TypeBlockClient } from './typeblock-sdk';
+import { PostSchema } from './typeblock-schemas';
 
-const client = new TypeBlockClient({ baseUrl: 'https://cms.example.com' });
+const client = new TypeBlockClient({
+  baseUrl: 'https://cms.example.com',
+  token: process.env.TYPEBLOCK_TOKEN,
+});
 
-const [posts, menus, site] = await Promise.all([
-  client.getPosts(),
-  client.getMenus(),
-  client.getSite(),
-]);
+const posts = await client.getPosts();
+const validated = posts.map(p => PostSchema.parse(p)); // runtime validation
 ```
 
 ---
@@ -368,9 +508,12 @@ const [posts, menus, site] = await Promise.all([
 
 ```bash
 wp typeblock cache flush
+wp typeblock cache flush --tag=posts:collection
 wp typeblock openapi generate --output=openapi.json
 wp typeblock sdk export --output=src/lib/typeblock.ts
+wp typeblock sdk export --format=zod --output=src/lib/typeblock-schemas.ts
 wp typeblock tokens list
+wp typeblock tokens create --scopes=read:posts,read:pages --label="Frontend App"
 wp typeblock webhook test --endpoint=https://frontend.example.com/revalidate
 ```
 
