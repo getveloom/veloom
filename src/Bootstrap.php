@@ -39,7 +39,14 @@ use TypeBlock\API\Middleware\CorsPolicy;
 use TypeBlock\API\Middleware\RateLimiter;
 use TypeBlock\API\Middleware\RestPerformanceManager;
 use TypeBlock\API\Routes;
+use TypeBlock\Auth\AuditLog;
+use TypeBlock\Auth\IpAccessControl;
+use TypeBlock\Auth\JwtAuthenticator;
+use TypeBlock\Auth\MultiTenantManager;
+use TypeBlock\Auth\RoutePermissionPolicy;
 use TypeBlock\Auth\TokenManager;
+use TypeBlock\Auth\TokenScope;
+use TypeBlock\Auth\TokenScopeValidator;
 use TypeBlock\Cache\CacheManager;
 use TypeBlock\Fields\AcfFieldProvider;
 use TypeBlock\Fields\CarbonFieldsProvider;
@@ -272,6 +279,42 @@ final class Bootstrap
             fn (Container $container): CacheManager => new CacheManager(null, $container->get(SettingsRepository::class))
         );
         $this->container->singleton(TokenManager::class, static fn (): TokenManager => new TokenManager());
+        $this->container->singleton(
+            JwtAuthenticator::class,
+            fn (Container $container): JwtAuthenticator => new JwtAuthenticator(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            TokenScopeValidator::class,
+            fn (Container $container): TokenScopeValidator => new TokenScopeValidator(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            RoutePermissionPolicy::class,
+            fn (Container $container): RoutePermissionPolicy => new RoutePermissionPolicy(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            IpAccessControl::class,
+            fn (Container $container): IpAccessControl => new IpAccessControl(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            AuditLog::class,
+            fn (Container $container): AuditLog => new AuditLog(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            MultiTenantManager::class,
+            fn (Container $container): MultiTenantManager => new MultiTenantManager(
+                $container->get(SettingsRepository::class)
+            )
+        );
         $this->container->singleton(WebhookPayloadFactory::class, static fn (): WebhookPayloadFactory => new WebhookPayloadFactory());
         $this->container->singleton(
             WebhookDeliveryLog::class,

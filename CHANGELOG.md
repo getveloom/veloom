@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.11.0] — 2026-08-02
+
+### Added — Access Control & Multi-Tenant Auth
+- `TokenScope`: defines all permission scopes (`read:posts`, `read:pages`, `read:drafts`, `read:media`, `read:users`, `read:taxonomies`, `read:menus`, `read:routes`, `read:site`, `read:seo`, `read:webhooks`, `manage:webhooks`, `export:sdk`, `export:openapi`, `admin`, `*`); built-in preset lists: `FRONTEND_READONLY`, `CI_EXPORT`
+- `TokenScopeValidator`: validates that a REST request carries required scope(s); reads resolved scopes from request attribute set by `BearerTokenAuthenticator`; backwards-compatible wildcard fallback when scoped tokens are disabled
+- `RoutePermissionPolicy`: maps REST route patterns to required scopes with exact match → prefix match → default fallback; extensible via `typeblock/route_permissions` filter
+- `JwtAuthenticator`: zero-dependency HS256 JWT validation and issuance using PHP's `hash_hmac()`; validates `exp` / `nbf`; works alongside existing bearer token system when enabled
+- `IpAccessControl`: IPv4/IPv6 CIDR allowlist and blocklist; proxy header support (`X-Forwarded-For`, `CF-Connecting-IP`); `typeblock/ip_allowlist` and `typeblock/ip_blocklist` filters for runtime injection
+- `AuditLog`: tamper-evident audit log in `{prefix}typeblock_audit_log` DB table; HMAC-SHA256 integrity tag per row; `prune()` with configurable retention; `verifyIntegrity()` for post-hoc validation
+- `MultiTenantManager`: per-site namespace isolation on WordPress Multisite; namespaces option keys, rate-limit buckets, and token validation by site ID; `restNamespace()` for per-site REST routing
+- Version bumped to `0.11.0`
+
+---
+
 ## [0.10.0] — 2026-08-02
 
 ### Added — SDK Ecosystem & Developer Platform
