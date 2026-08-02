@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.12.0] — 2026-08-02
+
+### Added — Content Modeling & Schema Management
+- `SchemaDriftDetector`: snapshots OpenAPI component schema fingerprints in a WP option; detects added/removed/changed schemas on each run; fires `typeblock/schema_drift_detected` action and optional admin email alert
+- `ContentRelationshipGraph`: resolves post-to-post (parent), post-to-term (all taxonomies), post-to-media (featured image, gallery blocks), and post-to-user (author) edges as a structured graph; extensible via `typeblock/content_relationship_edges` filter
+- `ContentDiffEngine`: structured deep diff between two revision data arrays; tracks added/removed/changed fields and block-level changes (by index)
+- `BlockPatternLibrary`: exposes all registered WordPress block patterns and categories as structured JSON; filterable by category slug
+- `PostTypeRegistrar`: stores post type definitions in a WP option; registers them on `init`; supports create/update/delete via the REST API; enabled when `enable_api_post_type_registration` is active
+- `ContentModelingController`: 8 REST endpoints — `GET /content/patterns`, `/content/patterns/categories`, `/content/graph/{id}`, `/content/diff/{id}/{revA}/{revB}`, `/content/schema-drift`, `GET/POST /content/post-types`, `DELETE /content/post-types/{slug}`
+- Version bumped to `0.12.0`
+
+---
+
 ## [0.11.0] — 2026-08-02
 
 ### Added — Access Control & Multi-Tenant Auth
