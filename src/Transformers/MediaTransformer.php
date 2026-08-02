@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Transformers;
+namespace TypeBlock\Transformers;
 
 use WP_Post;
 
@@ -25,7 +25,7 @@ final class MediaTransformer
         $sizes = $this->imageSizes((int) $postObject->ID, is_array($metadata) ? $metadata : []);
 
         return \apply_filters(
-            'blockshift/transform_media',
+            'typeblock/transform_media',
             [
                 'id' => (int) $postObject->ID,
                 'slug' => (string) $postObject->post_name,

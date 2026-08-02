@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Fields;
+namespace TypeBlock\Fields;
 
-use Blockshift\Contracts\CustomFieldProviderInterface;
+use TypeBlock\Contracts\CustomFieldProviderInterface;
 
 final class FieldProviderRegistry
 {

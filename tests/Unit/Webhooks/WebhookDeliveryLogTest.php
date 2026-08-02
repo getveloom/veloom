@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Webhooks;
+namespace TypeBlock\Tests\Unit\Webhooks;
 
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
-use Blockshift\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
 
-final class WebhookDeliveryLogTest extends BlockshiftTestCase
+final class WebhookDeliveryLogTest extends TypeBlockTestCase
 {
     public function testRecordsAndReturnsRecentEntries(): void
     {

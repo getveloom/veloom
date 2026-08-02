@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Multilingual\Providers;
+namespace TypeBlock\Multilingual\Providers;
 
 final class WpmlProvider extends AbstractMultilingualProvider
 {

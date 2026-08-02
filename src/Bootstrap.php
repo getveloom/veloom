@@ -2,89 +2,89 @@
 
 declare(strict_types=1);
 
-namespace Blockshift;
+namespace TypeBlock;
 
-use Blockshift\API\Controllers\GraphQLController;
-use Blockshift\API\Controllers\HealthController;
-use Blockshift\API\Controllers\LanguagesController;
-use Blockshift\API\Controllers\MediaController;
-use Blockshift\API\Controllers\MediaOptimizationController;
-use Blockshift\API\Controllers\MenusController;
-use Blockshift\API\Controllers\OpenApiController;
-use Blockshift\API\Controllers\PagesController;
-use Blockshift\API\Controllers\PreviewController;
-use Blockshift\API\Controllers\PreviewTokensController;
-use Blockshift\API\Controllers\PostsController;
-use Blockshift\API\Controllers\RevisionsController;
-use Blockshift\API\Controllers\RoutesController;
-use Blockshift\API\Controllers\SeoController;
-use Blockshift\API\Controllers\SiteController;
-use Blockshift\API\Controllers\SitemapController;
-use Blockshift\API\Controllers\TaxonomiesController;
-use Blockshift\API\Controllers\TypeScriptSdkController;
-use Blockshift\API\Controllers\UsersController;
-use Blockshift\API\Controllers\RealtimeController;
-use Blockshift\API\Controllers\WebhookController;
-use Blockshift\CLI\Commands;
-use Blockshift\Realtime\RealtimeEventDispatcher;
-use Blockshift\Realtime\RealtimeManager;
-use Blockshift\Realtime\SseEmitter;
-use Blockshift\GraphQL\GraphQLManager;
-use Blockshift\Multilingual\MultilingualProviderRegistry;
-use Blockshift\Multilingual\Providers\PolylangProvider;
-use Blockshift\Multilingual\Providers\WpmlProvider;
-use Blockshift\API\Middleware\BearerTokenAuthenticator;
-use Blockshift\API\Middleware\CorsPolicy;
-use Blockshift\API\Middleware\RateLimiter;
-use Blockshift\API\Middleware\RestPerformanceManager;
-use Blockshift\API\Routes;
-use Blockshift\Auth\TokenManager;
-use Blockshift\Cache\CacheManager;
-use Blockshift\Fields\AcfFieldProvider;
-use Blockshift\Fields\CarbonFieldsProvider;
-use Blockshift\Fields\Cmb2Provider;
-use Blockshift\Fields\FieldmanagerFieldProvider;
-use Blockshift\Fields\FieldProviderRegistry;
-use Blockshift\Fields\FieldValueNormalizer;
-use Blockshift\Fields\MetaBoxProvider;
-use Blockshift\Fields\PodsFieldProvider;
-use Blockshift\OpenAPI\Generator;
-use Blockshift\OpenAPI\SchemaBuilder;
-use Blockshift\Preview\PreviewManager;
-use Blockshift\Preview\PreviewTokenCodec;
-use Blockshift\SDK\TypeScriptSdkGenerator;
-use Blockshift\SEO\Providers\AioSeoProvider;
-use Blockshift\SEO\Providers\RankMathSeoProvider;
-use Blockshift\SEO\Providers\SeoPressSeoProvider;
-use Blockshift\SEO\Providers\YoastSeoProvider;
-use Blockshift\SEO\SeoProviderRegistry;
-use Blockshift\Settings\SettingsPage;
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Support\Container;
-use Blockshift\Transformers\BlockTransformer;
-use Blockshift\Transformers\CustomBlockMappingRegistry;
-use Blockshift\Media\BlurhashGenerator;
-use Blockshift\Media\CdnUrlRewriter;
-use Blockshift\Media\ImageTransformer;
-use Blockshift\Media\SrcsetGenerator;
-use Blockshift\Media\SvgSanitizer;
-use Blockshift\Media\VideoMetadataExtractor;
-use Blockshift\Transformers\MediaTransformer;
-use Blockshift\Transformers\MenuTransformer;
-use Blockshift\Transformers\PageTransformer;
-use Blockshift\Transformers\PostTransformer;
-use Blockshift\Transformers\SEOTransformer;
-use Blockshift\Transformers\TermTransformer;
-use Blockshift\Transformers\UserTransformer;
-use Blockshift\Webhooks\WebhookDeliveryLog;
-use Blockshift\Webhooks\WebhookDispatcher;
-use Blockshift\Webhooks\WebhookDispatcherV2;
-use Blockshift\Webhooks\WebhookEndpointHealthMonitor;
-use Blockshift\Webhooks\WebhookPayloadFactory;
-use Blockshift\Webhooks\ConditionalDeliveryEvaluator;
-use Blockshift\Webhooks\EventDeduplicator;
-use Blockshift\Webhooks\Subscriptions\SubscriptionFilter;
-use Blockshift\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
+use TypeBlock\API\Controllers\GraphQLController;
+use TypeBlock\API\Controllers\HealthController;
+use TypeBlock\API\Controllers\LanguagesController;
+use TypeBlock\API\Controllers\MediaController;
+use TypeBlock\API\Controllers\MediaOptimizationController;
+use TypeBlock\API\Controllers\MenusController;
+use TypeBlock\API\Controllers\OpenApiController;
+use TypeBlock\API\Controllers\PagesController;
+use TypeBlock\API\Controllers\PreviewController;
+use TypeBlock\API\Controllers\PreviewTokensController;
+use TypeBlock\API\Controllers\PostsController;
+use TypeBlock\API\Controllers\RevisionsController;
+use TypeBlock\API\Controllers\RoutesController;
+use TypeBlock\API\Controllers\SeoController;
+use TypeBlock\API\Controllers\SiteController;
+use TypeBlock\API\Controllers\SitemapController;
+use TypeBlock\API\Controllers\TaxonomiesController;
+use TypeBlock\API\Controllers\TypeScriptSdkController;
+use TypeBlock\API\Controllers\UsersController;
+use TypeBlock\API\Controllers\RealtimeController;
+use TypeBlock\API\Controllers\WebhookController;
+use TypeBlock\CLI\Commands;
+use TypeBlock\Realtime\RealtimeEventDispatcher;
+use TypeBlock\Realtime\RealtimeManager;
+use TypeBlock\Realtime\SseEmitter;
+use TypeBlock\GraphQL\GraphQLManager;
+use TypeBlock\Multilingual\MultilingualProviderRegistry;
+use TypeBlock\Multilingual\Providers\PolylangProvider;
+use TypeBlock\Multilingual\Providers\WpmlProvider;
+use TypeBlock\API\Middleware\BearerTokenAuthenticator;
+use TypeBlock\API\Middleware\CorsPolicy;
+use TypeBlock\API\Middleware\RateLimiter;
+use TypeBlock\API\Middleware\RestPerformanceManager;
+use TypeBlock\API\Routes;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Fields\AcfFieldProvider;
+use TypeBlock\Fields\CarbonFieldsProvider;
+use TypeBlock\Fields\Cmb2Provider;
+use TypeBlock\Fields\FieldmanagerFieldProvider;
+use TypeBlock\Fields\FieldProviderRegistry;
+use TypeBlock\Fields\FieldValueNormalizer;
+use TypeBlock\Fields\MetaBoxProvider;
+use TypeBlock\Fields\PodsFieldProvider;
+use TypeBlock\OpenAPI\Generator;
+use TypeBlock\OpenAPI\SchemaBuilder;
+use TypeBlock\Preview\PreviewManager;
+use TypeBlock\Preview\PreviewTokenCodec;
+use TypeBlock\SDK\TypeScriptSdkGenerator;
+use TypeBlock\SEO\Providers\AioSeoProvider;
+use TypeBlock\SEO\Providers\RankMathSeoProvider;
+use TypeBlock\SEO\Providers\SeoPressSeoProvider;
+use TypeBlock\SEO\Providers\YoastSeoProvider;
+use TypeBlock\SEO\SeoProviderRegistry;
+use TypeBlock\Settings\SettingsPage;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Support\Container;
+use TypeBlock\Transformers\BlockTransformer;
+use TypeBlock\Transformers\CustomBlockMappingRegistry;
+use TypeBlock\Media\BlurhashGenerator;
+use TypeBlock\Media\CdnUrlRewriter;
+use TypeBlock\Media\ImageTransformer;
+use TypeBlock\Media\SrcsetGenerator;
+use TypeBlock\Media\SvgSanitizer;
+use TypeBlock\Media\VideoMetadataExtractor;
+use TypeBlock\Transformers\MediaTransformer;
+use TypeBlock\Transformers\MenuTransformer;
+use TypeBlock\Transformers\PageTransformer;
+use TypeBlock\Transformers\PostTransformer;
+use TypeBlock\Transformers\SEOTransformer;
+use TypeBlock\Transformers\TermTransformer;
+use TypeBlock\Transformers\UserTransformer;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Webhooks\WebhookDispatcher;
+use TypeBlock\Webhooks\WebhookDispatcherV2;
+use TypeBlock\Webhooks\WebhookEndpointHealthMonitor;
+use TypeBlock\Webhooks\WebhookPayloadFactory;
+use TypeBlock\Webhooks\ConditionalDeliveryEvaluator;
+use TypeBlock\Webhooks\EventDeduplicator;
+use TypeBlock\Webhooks\Subscriptions\SubscriptionFilter;
+use TypeBlock\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
 use WP_Post;
 
 final class Bootstrap
@@ -113,11 +113,11 @@ final class Bootstrap
 
         add_action('admin_menu', [$settingsPage, 'registerMenu']);
         add_action('admin_init', [$settingsPage, 'registerSettings']);
-        add_action('admin_post_blockshift_create_token', [$settingsPage, 'handleCreateToken']);
-        add_action('admin_post_blockshift_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
-        add_action('admin_post_blockshift_revoke_token', [$settingsPage, 'handleRevokeToken']);
-        add_action('admin_post_blockshift_send_test_webhook', [$settingsPage, 'handleSendTestWebhook']);
-        add_action('admin_post_blockshift_clear_webhook_log', [$settingsPage, 'handleClearWebhookLog']);
+        add_action('admin_post_typeblock_create_token', [$settingsPage, 'handleCreateToken']);
+        add_action('admin_post_typeblock_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
+        add_action('admin_post_typeblock_revoke_token', [$settingsPage, 'handleRevokeToken']);
+        add_action('admin_post_typeblock_send_test_webhook', [$settingsPage, 'handleSendTestWebhook']);
+        add_action('admin_post_typeblock_clear_webhook_log', [$settingsPage, 'handleClearWebhookLog']);
         add_action('rest_api_init', [$routes, 'register']);
         add_filter('rest_pre_dispatch', [$restPerformance, 'maybeInterceptRequest'], 10, 3);
         add_filter('rest_post_dispatch', [$restPerformance, 'filterResponse'], 10, 3);
@@ -143,8 +143,8 @@ final class Bootstrap
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
         add_action('wp_delete_nav_menu', [$this, 'flushMenuCache']);
         add_action('switch_theme', [$this, 'flushAllCache']);
-        add_action('update_option_blockshift_settings', [$this, 'handleSettingsUpdate'], 10, 2);
-        add_action('update_option_blockshift_settings', [$this, 'flushAllCache']);
+        add_action('update_option_typeblock_settings', [$this, 'handleSettingsUpdate'], 10, 2);
+        add_action('update_option_typeblock_settings', [$this, 'flushAllCache']);
         add_action('update_option_blogname', [$this, 'flushSiteCache']);
         add_action('update_option_blogdescription', [$this, 'flushSiteCache']);
         add_action('update_option_site_icon', [$this, 'flushSiteCache']);
@@ -167,14 +167,14 @@ final class Bootstrap
         }
 
         if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
-            \WP_CLI::add_command('blockshift', $this->container->get(Commands::class));
+            \WP_CLI::add_command('typeblock', $this->container->get(Commands::class));
         }
     }
 
     public function loadTextDomain(): void
     {
         load_plugin_textdomain(
-            'blockshift',
+            'typeblock',
             false,
             dirname(plugin_basename($this->pluginFile)) . '/languages'
         );
@@ -322,7 +322,7 @@ final class Bootstrap
                 $registry = new CustomBlockMappingRegistry();
 
                 if (function_exists('apply_filters')) {
-                    $mappings = apply_filters('blockshift/custom_block_mappings', []);
+                    $mappings = apply_filters('typeblock/custom_block_mappings', []);
 
                     if (is_array($mappings)) {
                         $registry->registerMany($mappings);
@@ -943,7 +943,7 @@ final class Bootstrap
     private function isSeoMetaKey(string $metaKey): bool
     {
         $prefixes = apply_filters(
-            'blockshift/seo_meta_prefixes',
+            'typeblock/seo_meta_prefixes',
             ['_yoast_wpseo_', 'rank_math_', '_rank_math_', '_aioseo_', '_seopress_']
         );
 

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\API;
+namespace TypeBlock\Tests\Unit\API;
 
-use Blockshift\API\Controllers\SitemapController;
-use Blockshift\Cache\CacheManager;
-use Blockshift\Multilingual\MultilingualProviderRegistry;
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\API\Controllers\SitemapController;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Multilingual\MultilingualProviderRegistry;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 use WP_REST_Request;
 
-final class SitemapControllerTest extends BlockshiftTestCase
+final class SitemapControllerTest extends TypeBlockTestCase
 {
     private SitemapController $controller;
 
@@ -28,7 +28,7 @@ final class SitemapControllerTest extends BlockshiftTestCase
 
     public function testGetJsonSitemap(): void
     {
-        $request = new WP_REST_Request('GET', '/blockshift/v1/sitemap.json');
+        $request = new WP_REST_Request('GET', '/typeblock/v1/sitemap.json');
 
         $response = $this->controller->getJsonSitemap($request);
 
@@ -40,7 +40,7 @@ final class SitemapControllerTest extends BlockshiftTestCase
 
     public function testGetXmlSitemap(): void
     {
-        $request = new WP_REST_Request('GET', '/blockshift/v1/sitemap.xml');
+        $request = new WP_REST_Request('GET', '/typeblock/v1/sitemap.xml');
 
         $response = $this->controller->getXmlSitemap($request);
 

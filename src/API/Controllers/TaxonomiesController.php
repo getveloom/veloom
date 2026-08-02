@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Transformers\TermTransformer;
+use TypeBlock\Transformers\TermTransformer;
 use WP_REST_Request;
 use WP_Term;
 use WP_Term_Query;
 
 final class TaxonomiesController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'taxonomies';
 
     public function __construct(
-        \Blockshift\Settings\SettingsRepository $settings,
-        \Blockshift\Cache\CacheManager $cache,
+        \TypeBlock\Settings\SettingsRepository $settings,
+        \TypeBlock\Cache\CacheManager $cache,
         private readonly TermTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

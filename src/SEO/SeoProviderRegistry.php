@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\SEO;
+namespace TypeBlock\SEO;
 
-use Blockshift\SEO\Contracts\SeoProviderInterface;
+use TypeBlock\SEO\Contracts\SeoProviderInterface;
 use WP_Post;
 
 final class SeoProviderRegistry

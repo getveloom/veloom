@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Multilingual\Providers;
+namespace TypeBlock\Multilingual\Providers;
 
-use Blockshift\Multilingual\Contracts\MultilingualProviderInterface;
+use TypeBlock\Multilingual\Contracts\MultilingualProviderInterface;
 
 abstract class AbstractMultilingualProvider implements MultilingualProviderInterface
 {

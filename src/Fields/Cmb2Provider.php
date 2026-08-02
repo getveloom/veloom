@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Fields;
+namespace TypeBlock\Fields;
 
-use Blockshift\Contracts\CustomFieldProviderInterface;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Contracts\CustomFieldProviderInterface;
+use TypeBlock\Settings\SettingsRepository;
 
 final class Cmb2Provider implements CustomFieldProviderInterface
 {
@@ -61,7 +61,7 @@ final class Cmb2Provider implements CustomFieldProviderInterface
 
     private function isRegisteredCmb2Key(string $key): bool
     {
-        $registered = apply_filters('blockshift/cmb2_field_keys', []);
+        $registered = apply_filters('typeblock/cmb2_field_keys', []);
 
         if (! is_array($registered)) {
             return false;

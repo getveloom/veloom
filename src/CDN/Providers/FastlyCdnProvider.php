@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\CDN\Providers;
+namespace TypeBlock\CDN\Providers;
 
-use Blockshift\CDN\CdnProviderInterface;
+use TypeBlock\CDN\CdnProviderInterface;
 
 final class FastlyCdnProvider implements CdnProviderInterface
 {

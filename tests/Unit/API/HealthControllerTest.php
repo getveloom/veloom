@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\API;
+namespace TypeBlock\Tests\Unit\API;
 
-use Blockshift\API\Controllers\HealthController;
-use Blockshift\Auth\TokenManager;
-use Blockshift\Cache\CacheManager;
-use Blockshift\OpenAPI\Generator;
-use Blockshift\OpenAPI\SchemaBuilder;
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
-use Blockshift\Webhooks\WebhookDeliveryLog;
+use TypeBlock\API\Controllers\HealthController;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\OpenAPI\Generator;
+use TypeBlock\OpenAPI\SchemaBuilder;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
 use WP_REST_Request;
 
-final class HealthControllerTest extends BlockshiftTestCase
+final class HealthControllerTest extends TypeBlockTestCase
 {
     private HealthController $controller;
 
@@ -33,14 +33,14 @@ final class HealthControllerTest extends BlockshiftTestCase
 
     public function testGetHealthStatus(): void
     {
-        $request = new WP_REST_Request('GET', '/blockshift/v1/health');
+        $request = new WP_REST_Request('GET', '/typeblock/v1/health');
 
         $response = $this->controller->getHealth($request);
 
         $this->assertEquals(200, $response->get_status());
         $data = $response->get_data();
         $this->assertEquals('healthy', $data['status']);
-        $this->assertEquals('0.8.0', $data['version']);
+        $this->assertEquals('0.9.0', $data['version']);
         $this->assertArrayHasKey('metrics', $data);
         $this->assertEquals('passed', $data['metrics']['openApi']['driftCheck']);
     }

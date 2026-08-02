@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Webhooks\WebhookDeliveryLog;
-use Blockshift\Webhooks\WebhookDispatcher;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Webhooks\WebhookDispatcher;
 use WP_REST_Request;
 
 final class WebhookController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'webhooks';
 
     public function __construct(
         SettingsRepository $settings,
-        \Blockshift\Cache\CacheManager $cache,
+        \TypeBlock\Cache\CacheManager $cache,
         private readonly WebhookDeliveryLog $deliveryLog,
         private readonly WebhookDispatcher $dispatcher
     ) {

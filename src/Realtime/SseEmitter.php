@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Realtime;
+namespace TypeBlock\Realtime;
 
 /**
  * Low-level Server-Sent Events emitter.

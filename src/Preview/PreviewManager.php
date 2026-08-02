@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Preview;
+namespace TypeBlock\Preview;
 
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Settings\SettingsRepository;
 
 final class PreviewManager
 {
-    private const SECRET_OPTION_NAME = 'blockshift_preview_secret';
+    private const SECRET_OPTION_NAME = 'typeblock_preview_secret';
 
     public function __construct(
         private readonly SettingsRepository $settings,

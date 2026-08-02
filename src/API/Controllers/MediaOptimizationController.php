@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Cache\CacheManager;
-use Blockshift\Media\BlurhashGenerator;
-use Blockshift\Media\CdnUrlRewriter;
-use Blockshift\Media\ImageTransformer;
-use Blockshift\Media\MediaTransformRequest;
-use Blockshift\Media\SrcsetGenerator;
-use Blockshift\Media\SvgSanitizer;
-use Blockshift\Media\VideoMetadataExtractor;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Media\BlurhashGenerator;
+use TypeBlock\Media\CdnUrlRewriter;
+use TypeBlock\Media\ImageTransformer;
+use TypeBlock\Media\MediaTransformRequest;
+use TypeBlock\Media\SrcsetGenerator;
+use TypeBlock\Media\SvgSanitizer;
+use TypeBlock\Media\VideoMetadataExtractor;
+use TypeBlock\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -21,11 +21,11 @@ use WP_REST_Response;
  * REST controller for the Native Media Optimization API.
  *
  * Endpoints:
- *   GET  /wp-json/blockshift/v1/media/{id}/transform   — on-demand image transform
- *   GET  /wp-json/blockshift/v1/media/{id}/srcset      — responsive srcset metadata
- *   GET  /wp-json/blockshift/v1/media/{id}/blurhash    — blurhash + LQIP placeholder
- *   GET  /wp-json/blockshift/v1/media/{id}/video       — video metadata
- *   GET  /wp-json/blockshift/v1/media/{id}/svg         — sanitized SVG delivery
+ *   GET  /wp-json/typeblock/v1/media/{id}/transform   — on-demand image transform
+ *   GET  /wp-json/typeblock/v1/media/{id}/srcset      — responsive srcset metadata
+ *   GET  /wp-json/typeblock/v1/media/{id}/blurhash    — blurhash + LQIP placeholder
+ *   GET  /wp-json/typeblock/v1/media/{id}/video       — video metadata
+ *   GET  /wp-json/typeblock/v1/media/{id}/svg         — sanitized SVG delivery
  */
 final class MediaOptimizationController extends BaseController
 {
@@ -45,7 +45,7 @@ final class MediaOptimizationController extends BaseController
     public function register_routes(): void
     {
         // On-demand image transformation.
-        register_rest_route('blockshift/v1', '/media/(?P<id>\d+)/transform', [[
+        register_rest_route('typeblock/v1', '/media/(?P<id>\d+)/transform', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'transform'],
             'permission_callback' => '__return_true',
@@ -53,7 +53,7 @@ final class MediaOptimizationController extends BaseController
         ]]);
 
         // Responsive srcset metadata.
-        register_rest_route('blockshift/v1', '/media/(?P<id>\d+)/srcset', [[
+        register_rest_route('typeblock/v1', '/media/(?P<id>\d+)/srcset', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'srcset'],
             'permission_callback' => '__return_true',
@@ -61,7 +61,7 @@ final class MediaOptimizationController extends BaseController
         ]]);
 
         // Blurhash + LQIP.
-        register_rest_route('blockshift/v1', '/media/(?P<id>\d+)/blurhash', [[
+        register_rest_route('typeblock/v1', '/media/(?P<id>\d+)/blurhash', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'blurhash'],
             'permission_callback' => '__return_true',
@@ -73,7 +73,7 @@ final class MediaOptimizationController extends BaseController
         ]]);
 
         // Video metadata.
-        register_rest_route('blockshift/v1', '/media/(?P<id>\d+)/video', [[
+        register_rest_route('typeblock/v1', '/media/(?P<id>\d+)/video', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'video'],
             'permission_callback' => '__return_true',
@@ -81,7 +81,7 @@ final class MediaOptimizationController extends BaseController
         ]]);
 
         // Sanitized SVG delivery.
-        register_rest_route('blockshift/v1', '/media/(?P<id>\d+)/svg', [[
+        register_rest_route('typeblock/v1', '/media/(?P<id>\d+)/svg', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'svg'],
             'permission_callback' => '__return_true',
@@ -106,11 +106,11 @@ final class MediaOptimizationController extends BaseController
         $transformReq   = MediaTransformRequest::fromParams($attachmentId, $request->get_params());
 
         if (! is_string($sourcePath) || ! is_readable($sourcePath)) {
-            return $this->error('blockshift_media_not_found', 'Attachment file not found on disk.', 404);
+            return $this->error('typeblock_media_not_found', 'Attachment file not found on disk.', 404);
         }
 
         $cacheKey = 'media:transform:' . $attachmentId . ':' . md5(serialize($request->get_params()));
-        $cached   = $this->cache->get($cacheKey, 'blockshift_media');
+        $cached   = $this->cache->get($cacheKey, 'typeblock_media');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -119,7 +119,7 @@ final class MediaOptimizationController extends BaseController
         $result = $this->imageTransformer->transform($transformReq, $sourcePath);
 
         if ($result['error'] !== null) {
-            return $this->error('blockshift_transform_failed', (string) $result['error'], 500);
+            return $this->error('typeblock_transform_failed', (string) $result['error'], 500);
         }
 
         // Rewrite URL through CDN if configured.
@@ -139,7 +139,7 @@ final class MediaOptimizationController extends BaseController
             $result['lqip']     = $bhResult['lqip'];
         }
 
-        $this->cache->set($cacheKey, $result, $this->ttl(), 'blockshift_media', ['media:item:' . $attachmentId]);
+        $this->cache->set($cacheKey, $result, $this->ttl(), 'typeblock_media', ['media:item:' . $attachmentId]);
 
         return $this->respond($result);
     }
@@ -154,7 +154,7 @@ final class MediaOptimizationController extends BaseController
         }
 
         $cacheKey = 'media:srcset:' . $attachmentId;
-        $cached   = $this->cache->get($cacheKey, 'blockshift_media');
+        $cached   = $this->cache->get($cacheKey, 'typeblock_media');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -172,7 +172,7 @@ final class MediaOptimizationController extends BaseController
             $data['srcset']
         );
 
-        $this->cache->set($cacheKey, $data, $this->ttl(), 'blockshift_media', ['media:item:' . $attachmentId]);
+        $this->cache->set($cacheKey, $data, $this->ttl(), 'typeblock_media', ['media:item:' . $attachmentId]);
 
         return $this->respond($data);
     }
@@ -189,11 +189,11 @@ final class MediaOptimizationController extends BaseController
         $sourcePath = get_attached_file($attachmentId);
 
         if (! is_string($sourcePath) || ! is_readable($sourcePath)) {
-            return $this->error('blockshift_media_not_found', 'Attachment file not found on disk.', 404);
+            return $this->error('typeblock_media_not_found', 'Attachment file not found on disk.', 404);
         }
 
         $cacheKey = 'media:blurhash:' . $attachmentId;
-        $cached   = $this->cache->get($cacheKey, 'blockshift_media');
+        $cached   = $this->cache->get($cacheKey, 'typeblock_media');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -211,7 +211,7 @@ final class MediaOptimizationController extends BaseController
         ];
 
         if ($result['error'] === null) {
-            $this->cache->set($cacheKey, $data, $this->ttl() * 10, 'blockshift_media', ['media:item:' . $attachmentId]);
+            $this->cache->set($cacheKey, $data, $this->ttl() * 10, 'typeblock_media', ['media:item:' . $attachmentId]);
         }
 
         return $this->respond($data);
@@ -229,11 +229,11 @@ final class MediaOptimizationController extends BaseController
         $sourcePath = get_attached_file($attachmentId);
 
         if (! is_string($sourcePath) || ! is_readable($sourcePath)) {
-            return $this->error('blockshift_media_not_found', 'Attachment file not found on disk.', 404);
+            return $this->error('typeblock_media_not_found', 'Attachment file not found on disk.', 404);
         }
 
         $cacheKey = 'media:video:' . $attachmentId;
-        $cached   = $this->cache->get($cacheKey, 'blockshift_media');
+        $cached   = $this->cache->get($cacheKey, 'typeblock_media');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -242,7 +242,7 @@ final class MediaOptimizationController extends BaseController
         $meta = $this->videoMetadataExtractor->extract($attachmentId, $sourcePath);
 
         if ($meta['error'] !== null) {
-            return $this->error('blockshift_video_meta_failed', (string) $meta['error'], 422);
+            return $this->error('typeblock_video_meta_failed', (string) $meta['error'], 422);
         }
 
         // Rewrite thumbnail URL.
@@ -250,7 +250,7 @@ final class MediaOptimizationController extends BaseController
             $meta['thumbnailUrl'] = $this->cdnUrlRewriter->rewrite($meta['thumbnailUrl']);
         }
 
-        $this->cache->set($cacheKey, $meta, $this->ttl(), 'blockshift_media', ['media:item:' . $attachmentId]);
+        $this->cache->set($cacheKey, $meta, $this->ttl(), 'typeblock_media', ['media:item:' . $attachmentId]);
 
         return $this->respond($meta);
     }
@@ -267,19 +267,19 @@ final class MediaOptimizationController extends BaseController
         $sourcePath = get_attached_file($attachmentId);
 
         if (! is_string($sourcePath) || ! is_readable($sourcePath)) {
-            return $this->error('blockshift_media_not_found', 'Attachment file not found on disk.', 404);
+            return $this->error('typeblock_media_not_found', 'Attachment file not found on disk.', 404);
         }
 
         $raw = file_get_contents($sourcePath);
 
         if ($raw === false) {
-            return $this->error('blockshift_svg_unreadable', 'Could not read SVG file.', 500);
+            return $this->error('typeblock_svg_unreadable', 'Could not read SVG file.', 500);
         }
 
         $result = $this->svgSanitizer->sanitize($raw);
 
         if ($result['error'] !== null) {
-            return $this->error('blockshift_svg_invalid', (string) $result['error'], 422);
+            return $this->error('typeblock_svg_invalid', (string) $result['error'], 422);
         }
 
         return $this->respond([
@@ -298,7 +298,7 @@ final class MediaOptimizationController extends BaseController
         $post = get_post($id);
 
         if (! $post instanceof \WP_Post || $post->post_type !== 'attachment') {
-            return $this->error('blockshift_not_found', 'Attachment not found.', 404);
+            return $this->error('typeblock_not_found', 'Attachment not found.', 404);
         }
 
         return $post;

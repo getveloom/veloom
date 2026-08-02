@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API;
+namespace TypeBlock\API;
 
-use Blockshift\API\Middleware\BearerTokenAuthenticator;
+use TypeBlock\API\Middleware\BearerTokenAuthenticator;
 
 final class Routes
 {

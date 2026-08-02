@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Media;
+namespace TypeBlock\Media;
 
 /**
  * Value object representing an image transformation request.

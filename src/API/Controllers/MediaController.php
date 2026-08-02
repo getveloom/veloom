@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Transformers\MediaTransformer;
+use TypeBlock\Transformers\MediaTransformer;
 use WP_Post;
 use WP_Query;
 use WP_REST_Request;
 
 final class MediaController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'media';
 
     public function __construct(
-        \Blockshift\Settings\SettingsRepository $settings,
-        \Blockshift\Cache\CacheManager $cache,
+        \TypeBlock\Settings\SettingsRepository $settings,
+        \TypeBlock\Cache\CacheManager $cache,
         private readonly MediaTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

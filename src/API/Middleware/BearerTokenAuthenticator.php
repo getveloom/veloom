@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Middleware;
+namespace TypeBlock\API\Middleware;
 
-use Blockshift\Auth\TokenManager;
-use Blockshift\Helpers\ApiResponse;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Helpers\ApiResponse;
+use TypeBlock\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 

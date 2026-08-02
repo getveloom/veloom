@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\SEO\Providers;
+namespace TypeBlock\SEO\Providers;
 
 final class SeoPressSeoProvider extends AbstractMetaSeoProvider
 {

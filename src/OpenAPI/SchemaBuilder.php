@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\OpenAPI;
+namespace TypeBlock\OpenAPI;
 
 final class SchemaBuilder
 {

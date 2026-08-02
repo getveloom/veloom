@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Cache;
+namespace TypeBlock\Tests\Unit\Cache;
 
-use Blockshift\Cache\CacheManager;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 
-final class CacheManagerTest extends BlockshiftTestCase
+final class CacheManagerTest extends TypeBlockTestCase
 {
     public function test_invalidate_removes_the_specific_cache_entry_without_flushing_the_entire_group(): void
     {
@@ -18,7 +18,7 @@ final class CacheManagerTest extends BlockshiftTestCase
 
         $manager->invalidate('posts', ['id' => 42]);
 
-        self::assertFalse(get_transient('blockshift_posts_' . sha1(wp_json_encode(['id' => 42]))));
+        self::assertFalse(get_transient('typeblock_posts_' . sha1(wp_json_encode(['id' => 42]))));
         self::assertSame(['item' => ['id' => 43]], $manager->get('posts', ['id' => 43]));
     }
 
@@ -31,7 +31,7 @@ final class CacheManagerTest extends BlockshiftTestCase
 
         $manager->invalidateTags(['posts:item:42']);
 
-        self::assertFalse(get_transient('blockshift_posts_' . sha1(wp_json_encode(['id' => 42]))));
+        self::assertFalse(get_transient('typeblock_posts_' . sha1(wp_json_encode(['id' => 42]))));
         self::assertSame(['item' => ['id' => 43]], $manager->get('posts', ['id' => 43]));
     }
 }

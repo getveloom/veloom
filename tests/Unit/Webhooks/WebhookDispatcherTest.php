@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Webhooks;
+namespace TypeBlock\Tests\Unit\Webhooks;
 
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Stubs\WordPressState;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
-use Blockshift\Webhooks\WebhookDeliveryLog;
-use Blockshift\Webhooks\WebhookDispatcher;
-use Blockshift\Webhooks\WebhookPayloadFactory;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Stubs\WordPressState;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Webhooks\WebhookDispatcher;
+use TypeBlock\Webhooks\WebhookPayloadFactory;
 
-final class WebhookDispatcherTest extends BlockshiftTestCase
+final class WebhookDispatcherTest extends TypeBlockTestCase
 {
     public function testDispatchSchedulesAsyncDeliveryForEachEndpoint(): void
     {
@@ -40,10 +40,10 @@ final class WebhookDispatcherTest extends BlockshiftTestCase
 
         $dispatcher->dispatch('content_updated', ['resource' => ['type' => 'post', 'id' => 5]]);
 
-        self::assertContains('blockshift/webhook_deliver', WordPressState::$cron);
+        self::assertContains('typeblock/webhook_deliver', WordPressState::$cron);
         self::assertCount(2, array_filter(
             WordPressState::$cron,
-            static fn (string $hook): bool => $hook === 'blockshift/webhook_deliver'
+            static fn (string $hook): bool => $hook === 'typeblock/webhook_deliver'
         ));
     }
 
@@ -92,7 +92,7 @@ final class WebhookDispatcherTest extends BlockshiftTestCase
         $success = $dispatcher->deliver($endpoint, 'content_updated', $payload, 1);
 
         self::assertFalse($success);
-        self::assertContains('blockshift/webhook_retry', WordPressState::$cron);
+        self::assertContains('typeblock/webhook_retry', WordPressState::$cron);
     }
 
     public function testFailureStopsRetryingWhenMaxAttemptsReached(): void
@@ -115,7 +115,7 @@ final class WebhookDispatcherTest extends BlockshiftTestCase
         $payload = (new WebhookPayloadFactory())->create('content_updated');
         $dispatcher->deliver($endpoint, 'content_updated', $payload, 3);
 
-        self::assertNotContains('blockshift/webhook_retry', WordPressState::$cron);
+        self::assertNotContains('typeblock/webhook_retry', WordPressState::$cron);
     }
 
     public function testDispatchIsNoOpWhenWebhooksAreDisabled(): void

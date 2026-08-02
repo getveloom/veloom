@@ -1,0 +1,111 @@
+# Changelog
+
+All notable changes to TypeBlock are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+---
+
+## [0.9.0] — 2026-08-02
+
+### Changed — Project Rebrand
+- **Project renamed from Blockshift to TypeBlock** across all PHP namespaces (`TypeBlock\`), text domains (`typeblock`), hooks, filters, REST namespace (`typeblock/v1`), WP-CLI commands (`wp typeblock`), option keys, transient keys, and documentation
+- Plugin entry file renamed `typeblock.php`
+- Composer package renamed `mayrhofer-dev/typeblock`
+- All `BLOCKSHIFT_*` constants renamed to `TYPEBLOCK_*`
+- New brand identity: TypeBlock SVG logo (hexagonal icon + emerald accent block)
+- REST API base updated: `/wp-json/typeblock/v1/`
+- README and ROADMAP fully rewritten under TypeBlock branding
+
+---
+
+## [0.8.0] — 2026-08-02
+
+### Added — Native Media Optimization API
+- `MediaTransformRequest` value object: width, height, format (WebP/AVIF/JPEG/PNG), quality, crop, blurhash + srcset flags
+- `ImageTransformer`: on-demand image resizing and format conversion via WordPress `WP_Image_Editor`; deterministic disk cache — repeat requests served from file without re-processing
+- `BlurhashGenerator`: pure-PHP GD DCT Blurhash encoder + 32 px JPEG LQIP data URI fallback; no external dependencies
+- `SrcsetGenerator`: all registered WordPress image sizes as `{url, width, height, size}` tuples plus a `wp_calculate_image_sizes()` string
+- `VideoMetadataExtractor`: duration, dimensions, codec, bitrate, file size, and thumbnail URL for video attachments
+- `SvgSanitizer`: DOM-based XSS sanitizer — strips `<script>`, `<foreignObject>`, event-handler attributes, and `javascript:`/`data:` URIs
+- `CdnUrlRewriter`: transparent URL rewriting to Cloudflare Images (`/cdn-cgi/image/`), Imgix, and Bunny Optimizer
+- `MediaOptimizationController`: 5 new REST endpoints
+  - `GET /media/{id}/transform`
+  - `GET /media/{id}/srcset`
+  - `GET /media/{id}/blurhash`
+  - `GET /media/{id}/video`
+  - `GET /media/{id}/svg`
+- All media optimization responses cached with `media:item:{id}` tags for tag-based invalidation
+
+---
+
+## [0.7.0] — 2026-08-02
+
+### Added — Webhook Platform v2
+- `WebhookSubscription` value object: per-content-type, per-author, per-taxonomy-term filtering, arbitrary condition map, `fromArray()` / `toArray()` serialization
+- `WebhookSubscriptionRegistry`: CRUD persistence in WordPress options, `blockshift/webhook_subscriptions` filter hook, legacy flat-endpoint fallback for pre-v0.7 installs
+- `SubscriptionFilter`: structural pre-filter (post type, author, taxonomy terms) before condition evaluation
+- `ConditionalDeliveryEvaluator`: arbitrary key/value delivery conditions; extensible via `blockshift/webhook_condition_{key}` filter
+- `EventDeduplicator`: 5 s transient window absorbs WordPress multi-hook bursts and prevents duplicate deliveries
+- `WebhookEndpointHealthMonitor`: automatic circuit-breaking with configurable failure threshold (`blockshift/webhook_health_failure_threshold`), auto back-off, and admin email notification on endpoint suspension
+- `WebhookDispatcherV2`: extends `WebhookDispatcher`, wires all v2 capabilities, fully backwards-compatible with pre-v0.7 installs
+- `SignedWebhookVerifier` (PHP): HMAC-SHA256 signature verification for custom receiver endpoints
+- `blockshift-webhook-verifier.ts`: TypeScript/Edge SDK for Node.js, Next.js App Router, Vercel Edge Functions, Cloudflare Workers; constant-time comparison via Web Crypto API; zero npm dependencies
+
+---
+
+## [0.6.0] — 2026-08-02
+
+### Added — Real-Time SSE
+- `SseEmitter`: HTTP header management (`Content-Type: text/event-stream`, `X-Accel-Buffering: no`) and SSE wire format
+- `RealtimeEvent`: typed value object with event type constants: `draft.saved`, `post.published`, `post.updated`, `post.deleted`, `connected`
+- `RealtimeManager`: transient-backed event queue, configurable heartbeat (8 s), 25 s max runtime before graceful reconnect
+- `RealtimeEventDispatcher`: WordPress hook bridge (`save_post`, `before_delete_post`, `transition_post_status`) dispatching to per-post channel (`post:{id}`) and global channel
+- `RealtimeController`: `GET /realtime/stream` with bearer token auth via `?token=` query param for native `EventSource` clients
+- Works on standard shared PHP hosting — no WebSocket server or additional infrastructure required
+
+---
+
+## [0.5.23] — 2026-08-01
+
+### Added — Additional Field Provider Adapters
+- `PodsFieldProvider`: auto-discovers all fields via `pods_get_fields()`, reads values through the Pods object API, supports `blockshift/pods_excluded_fields` filter
+- `FieldmanagerFieldProvider`: reads project-registered meta keys via `blockshift/fieldmanager_field_keys` filter (with per-post override via `blockshift/fieldmanager_field_keys_{$postId}`); unpacks serialized repeatable fields automatically
+- `FieldProviderRegistry` now wires six providers: ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
+
+---
+
+## [0.5.0] – [0.5.2] — Enterprise Caching, Edge CDN & Webhooks
+- Native Redis (`RedisCacheAdapter`) and Memcached (`MemcachedCacheAdapter`) cache adapters with atomic O(1) tag eviction
+- `FallbackCacheAdapter` for high-concurrency object cache resilience
+- Automated edge cache purging: Cloudflare, Fastly, Bunny.net, Vercel Edge Cache
+- `Surrogate-Key` / `Cache-Tags` header propagation on all REST responses
+- Custom webhook event registration via `WebhookEventRegistry`
+- Configurable payload filtering and shaping per event
+- Zero-downtime HMAC secret rotation (primary + transition secrets)
+
+---
+
+## [0.4.0] – [0.4.1] — Platform & DX Polish
+- Multilingual provider registry — WPML and Polylang with locale routing and `hreflang` alternates
+- Revisions API (`/posts/{id}/revisions`, `/pages/{id}/revisions`)
+- WP-CLI suite (`wp blockshift`)
+- XML and JSON sitemaps with multilingual support
+- Admin health metrics dashboard (`/health`)
+- Optional GraphQL layer (`/graphql`) sharing core transformers
+
+---
+
+## [0.3.0] – [0.3.2] — REST Performance, Security & Batch API
+- `ETag` / `Last-Modified` conditional HTTP responses with `304 Not Modified`
+- Configurable CORS policy middleware
+- Dual rate limiting: per-token and per-IP with `X-RateLimit-*` headers
+- Tag-based granular cache eviction
+- Batch endpoint (`POST /batch`) for multi-request grouping
+
+---
+
+## [0.1.0] – [0.2.0] — Core Foundation
+- Strict DI container and centralized `Bootstrap`
+- REST API namespace `/wp-json/blockshift/v1/` with all core endpoints
+- Structured Gutenberg block transformation engine
+- Hashed bearer token authentication and WP Admin settings panel
