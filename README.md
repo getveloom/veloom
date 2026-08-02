@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The gold-standard headless WordPress API layer.</strong><br/>
-  Production-grade JSON APIs, subscription-based webhooks, real-time previews, enterprise caching, and a generated TypeScript SDK — all in one plugin.
+  Production-grade JSON APIs, subscription-based webhooks, real-time previews, native media optimization, enterprise caching, and a generated TypeScript SDK — all in one plugin.
 </p>
 
 <p align="center">
@@ -50,6 +50,17 @@ Blockshift is built around a provider pattern. Every cross-cutting concern — S
 **Custom Field Providers** — ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager. All six providers normalize field values through a shared `FieldValueNormalizer` that handles nested objects, WP_Post references, WP_Term references, WP_User references, and serialized repeatable fields.
 
 **Multilingual Providers** — WPML and Polylang. Locale-aware routing, translation mappings, language switcher data, and `hreflang` sitemap alternates exposed through every content response.
+
+### 🖼 Native Media Optimization API
+
+WordPress's default media API returns raw attachment URLs. Blockshift `v0.8.0` adds a first-class media delivery layer.
+
+- **On-demand image transformation** at `/media/{id}/transform` — width, height, format (WebP/AVIF/JPEG/PNG), quality, and crop parameters; results cached to disk automatically
+- **Responsive srcset generation** at `/media/{id}/srcset` — all registered WordPress image sizes as structured `{url, width, height, size}` tuples plus a ready-to-use `sizes` attribute string
+- **Blurhash + LQIP** at `/media/{id}/blurhash` — compact (~25 char) Blurhash string and a base64 JPEG data URI for CSS `background-image` placeholders; pure-PHP GD implementation, no extra packages
+- **Video metadata** at `/media/{id}/video` — duration, dimensions, codec, bitrate, file size, and thumbnail URL for video attachments
+- **Safe SVG delivery** at `/media/{id}/svg` — XSS-safe inline SVG with `<script>`, `<foreignObject>`, event-handler attributes, and `javascript:`/`data:` URIs stripped
+- **CDN URL rewriting** — transparently rewrites media URLs to Cloudflare Images, Imgix, or Bunny Optimizer when configured
 
 ### ⚡ Real-Time Draft Previews (SSE)
 Frontend preview environments can now receive instant notifications when a WordPress author saves a draft — without polling.
@@ -144,6 +155,11 @@ All endpoints are served under `/wp-json/blockshift/v1`.
 | `/taxonomies` | `GET` | All taxonomies and terms |
 | `/taxonomies/{id}` | `GET` | Single taxonomy with term hierarchy |
 | `/media` | `GET` | Media library with sizes and metadata |
+| `/media/{id}/transform` | `GET` | On-demand image resize/format/crop |
+| `/media/{id}/srcset` | `GET` | Responsive srcset variants + sizes string |
+| `/media/{id}/blurhash` | `GET` | Blurhash string + LQIP data URI |
+| `/media/{id}/video` | `GET` | Video duration, dimensions, codec, thumbnail |
+| `/media/{id}/svg` | `GET` | XSS-sanitized inline SVG |
 | `/users` | `GET` | Public author profiles |
 | `/languages` | `GET` | Language list and active locale |
 
@@ -240,6 +256,43 @@ add_filter('blockshift/webhook_payload_product_synced', function (array $payload
     $payload['resource'] = ['id' => (int)($ctx['resource']['id'] ?? 0)];
     return $payload;
 }, 10, 2);
+```
+
+---
+
+## Media Optimization
+
+### On-Demand Image Transformation
+
+```bash
+# Resize to 800 px wide WebP at quality 85
+GET /wp-json/blockshift/v1/media/42/transform?width=800&format=webp&quality=85
+
+# Resize and crop with blurhash placeholder
+GET /wp-json/blockshift/v1/media/42/transform?width=400&height=300&format=webp&crop=center&blurhash=true
+```
+
+```json
+{
+  "url": "https://cdn.example.com/uploads/2024/01/hero-w800-q85-webp.webp",
+  "width": 800,
+  "height": 450,
+  "format": "webp",
+  "quality": 85,
+  "blurhash": "LKO2:N%2Tw=w]~RBVZRi};RPxuwH",
+  "lqip": "data:image/jpeg;base64,/9j/4AAQSkZJR..."
+}
+```
+
+### Responsive Srcset
+
+```javascript
+const { srcset, sizes } = await fetch(
+  '/wp-json/blockshift/v1/media/42/srcset'
+).then(r => r.json());
+
+// Build <img srcset="..." sizes="...">
+const srcsetAttr = srcset.map(s => `${s.url} ${s.width}w`).join(', ');
 ```
 
 ---
