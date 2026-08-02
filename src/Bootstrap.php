@@ -28,9 +28,13 @@ use TypeBlock\API\Controllers\UsersController;
 use TypeBlock\API\Controllers\RealtimeController;
 use TypeBlock\API\Controllers\WebhookController;
 use TypeBlock\CLI\Commands;
+use TypeBlock\Realtime\ChannelRegistry;
+use TypeBlock\Realtime\RedisPubSubBackend;
 use TypeBlock\Realtime\RealtimeEventDispatcher;
 use TypeBlock\Realtime\RealtimeManager;
+use TypeBlock\Realtime\SseBackendInterface;
 use TypeBlock\Realtime\SseEmitter;
+use TypeBlock\Realtime\TransientSseBackend;
 use TypeBlock\GraphQL\GraphQLManager;
 use TypeBlock\Multilingual\MultilingualProviderRegistry;
 use TypeBlock\Multilingual\Providers\PolylangProvider;
@@ -353,10 +357,22 @@ final class Bootstrap
         $this->container->singleton(PreviewTokenCodec::class, static fn (): PreviewTokenCodec => new PreviewTokenCodec());
         $this->container->singleton(SseEmitter::class, static fn (): SseEmitter => new SseEmitter());
         $this->container->singleton(
+            SseBackendInterface::class,
+            fn (Container $container): SseBackendInterface => $this->resolveSseBackend($container)
+        );
+        $this->container->singleton(
+            ChannelRegistry::class,
+            fn (Container $container): ChannelRegistry => new ChannelRegistry(
+                $container->get(SseBackendInterface::class)
+            )
+        );
+        $this->container->singleton(
             RealtimeManager::class,
             fn (Container $container): RealtimeManager => new RealtimeManager(
                 $container->get(SettingsRepository::class),
                 $container->get(SseEmitter::class),
+                $container->get(SseBackendInterface::class),
+                $container->get(ChannelRegistry::class),
             )
         );
         $this->container->singleton(
@@ -819,6 +835,7 @@ final class Bootstrap
                 $container->get(CacheManager::class),
                 $container->get(RealtimeManager::class),
                 $container->get(TokenManager::class),
+                $container->get(ChannelRegistry::class),
             )
         );
         $this->container->singleton(
@@ -999,6 +1016,21 @@ final class Bootstrap
     /**
      * @param array<string, mixed> $context
      */
+    private function resolveSseBackend(Container $container): SseBackendInterface
+    {
+        $backend = (string) $container->get(SettingsRepository::class)->get('realtime_backend', 'transient');
+
+        if ($backend === 'redis') {
+            $redis = new RedisPubSubBackend($container->get(SettingsRepository::class));
+
+            if ($redis->isAvailable()) {
+                return $redis;
+            }
+        }
+
+        return new TransientSseBackend();
+    }
+
     private function dispatchWebhook(string $event, array $context): void
     {
         $this->container->get(WebhookDispatcher::class)->dispatch($event, $context);

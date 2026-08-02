@@ -9,152 +9,102 @@ use TypeBlock\Settings\SettingsRepository;
 /**
  * Manages the real-time event stream session.
  *
- * The RealtimeManager sits between the HTTP controller and the low-level
- * SseEmitter. It handles:
+ * v0.14.0: RealtimeManager is now backend-agnostic. It delegates all
+ * event queueing and draining to an SseBackendInterface implementation:
  *
- *  - Connection setup (sending the initial "connected" event)
- *  - Heartbeat loop with configurable interval
- *  - Publishing pending events stored in the WordPress transient queue
- *  - Stream timeout management to avoid zombie PHP processes
+ *   - TransientSseBackend  (default — works on any PHP host, ≤1 s latency)
+ *   - RedisPubSubBackend   (sub-100 ms latency when Redis is configured)
  *
- * Architecture note
- * -----------------
- * PHP is a request/response language; true persistent WebSocket connections
- * require an external process manager (Ratchet, Swoole, Reverb, etc.).
- * TypeBlock's SSE approach runs a long-polling loop within the WordPress
- * REST request lifecycle:
+ * The active backend is resolved by the DI container in Bootstrap based on
+ * the `realtime_backend` setting ('transient' | 'redis').
  *
- *   1. Client opens GET /wp-json/typeblock/v1/realtime/stream?token=…
- *   2. PHP holds the connection open for up to $maxRuntime seconds
- *   3. Every $heartbeatInterval seconds a heartbeat comment is sent
- *   4. When a draft is saved WordPress stores an event in a short-lived
- *      transient; the next poll cycle picks it up and broadcasts it
- *   5. The client reconnects automatically (SSE spec) when the loop ends
+ * Connection lifecycle
+ * --------------------
+ *   1. Client connects → connect() registers with the backend → returns connectionId
+ *   2. Stream loop polls backend.drain() on each tick
+ *   3. On disconnect / timeout → disconnect() deregisters from backend
  *
- * This model requires no additional infrastructure and works on any shared
- * host that allows long-running PHP processes (most do for ≤ 30 s).
+ * The ChannelRegistry is notified at each step so the /realtime/channels
+ * endpoint has accurate connection counts.
  */
 final class RealtimeManager
 {
-    private const TRANSIENT_PREFIX  = 'typeblock_sse_queue_';
-    private const DEFAULT_TTL       = 30;
-    private const HEARTBEAT_INTERVAL = 8;  // seconds between heartbeats
-    private const POLL_INTERVAL      = 1;  // seconds between queue polls
-    private const MAX_RUNTIME        = 25; // seconds before closing + reconnect
+    private const HEARTBEAT_INTERVAL = 8;   // seconds between heartbeat comments
+    private const POLL_INTERVAL      = 1;   // seconds between drain() calls
+    private const MAX_RUNTIME        = 25;  // seconds before reconnect cycle
 
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly SseEmitter $emitter,
+        private readonly SseBackendInterface $backend,
+        private readonly ChannelRegistry $channelRegistry,
     ) {
     }
 
     /**
-     * Start the SSE stream for a given channel key (post ID or "global").
-     * Blocks execution until max runtime is reached, then exits.
+     * Start the SSE stream for the given channel.
+     * Blocks until max runtime is reached, then exits (client reconnects).
      */
     public function stream(string $channelKey): never
     {
-        // Prevent WordPress from buffering or interfering.
-        if (function_exists('wp_ob_end_flush_all')) {
-            // Do not call the WP flush — we manage output ourselves.
-        }
-
         ignore_user_abort(true);
-        set_time_limit(self::DEFAULT_TTL + 10);
+        set_time_limit(self::MAX_RUNTIME + 10);
 
         $this->emitter->open();
         $this->emitter->retry(3000);
 
-        // Send the initial connected event.
+        $connectionId = $this->channelRegistry->registerConnection($channelKey);
+
         $this->emitter->emit(
             RealtimeEvent::TYPE_CONNECTED,
             [
-                'channel'   => $channelKey,
+                'channel'    => $channelKey,
                 'serverTime' => gmdate('Y-m-d\TH:i:sP'),
                 'maxRuntime' => self::MAX_RUNTIME,
+                'backend'    => $this->backend->name(),
             ]
         );
 
         $startTime     = time();
         $lastHeartbeat = time();
 
-        while (true) {
-            // Check if the client disconnected.
-            if (connection_aborted()) {
-                break;
+        try {
+            while (true) {
+                if (connection_aborted()) {
+                    break;
+                }
+
+                if ((time() - $startTime) >= self::MAX_RUNTIME) {
+                    break;
+                }
+
+                if ((time() - $lastHeartbeat) >= self::HEARTBEAT_INTERVAL) {
+                    $this->emitter->heartbeat();
+                    $lastHeartbeat = time();
+                }
+
+                $this->drainAndEmit($channelKey);
+                sleep(self::POLL_INTERVAL);
             }
-
-            $elapsed = time() - $startTime;
-
-            // Close gracefully before PHP's own timeout.
-            if ($elapsed >= self::MAX_RUNTIME) {
-                break;
-            }
-
-            // Send heartbeat on schedule.
-            if ((time() - $lastHeartbeat) >= self::HEARTBEAT_INTERVAL) {
-                $this->emitter->heartbeat();
-                $lastHeartbeat = time();
-            }
-
-            // Drain the event queue for this channel.
-            $this->drainQueue($channelKey);
-
-            sleep(self::POLL_INTERVAL);
+        } finally {
+            $this->channelRegistry->deregisterConnection($channelKey, $connectionId);
         }
 
         exit;
     }
 
     /**
-     * Enqueue a real-time event for the given channel.
-     * Called from WordPress save hooks — not during the SSE request itself.
+     * Enqueue an event for delivery on the given channel.
+     * Called from WordPress hooks — not during the SSE request.
      */
     public function enqueue(string $channelKey, RealtimeEvent $event): void
     {
-        $transientKey = self::TRANSIENT_PREFIX . md5($channelKey);
-        $queue        = get_transient($transientKey);
-
-        if (! is_array($queue)) {
-            $queue = [];
-        }
-
-        $queue[] = $event->toArray();
-
-        // Keep the queue alive for 60 s — plenty of time for the SSE loop.
-        set_transient($transientKey, $queue, 60);
+        $this->backend->publish($channelKey, $event);
+        $this->channelRegistry->recordEvent($channelKey);
     }
 
     /**
-     * Publish all queued events for a channel and clear the queue.
-     */
-    private function drainQueue(string $channelKey): void
-    {
-        $transientKey = self::TRANSIENT_PREFIX . md5($channelKey);
-        $queue        = get_transient($transientKey);
-
-        if (! is_array($queue) || $queue === []) {
-            return;
-        }
-
-        // Clear before emitting to avoid duplicate delivery on overlap.
-        delete_transient($transientKey);
-
-        foreach ($queue as $eventData) {
-            if (! is_array($eventData)) {
-                continue;
-            }
-
-            $this->emitter->emit(
-                (string) ($eventData['type'] ?? 'unknown'),
-                (array)  ($eventData['payload'] ?? []),
-                (string) ($eventData['id'] ?? '')
-            );
-        }
-    }
-
-    /**
-     * Build the canonical channel key for a given post.
+     * Build the canonical per-post channel key.
      */
     public static function channelForPost(int $postId): string
     {
@@ -167,5 +117,22 @@ final class RealtimeManager
     public static function globalChannel(): string
     {
         return 'global';
+    }
+
+    private function drainAndEmit(string $channelKey): void
+    {
+        $events = $this->backend->drain($channelKey);
+
+        foreach ($events as $eventData) {
+            if (! is_array($eventData)) {
+                continue;
+            }
+
+            $this->emitter->emit(
+                (string) ($eventData['type']    ?? 'unknown'),
+                (array)  ($eventData['payload'] ?? []),
+                (string) ($eventData['id']      ?? '')
+            );
+        }
     }
 }
