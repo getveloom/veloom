@@ -21,6 +21,7 @@ use TypeBlock\API\Controllers\SeoController;
 use TypeBlock\API\Controllers\SiteController;
 use TypeBlock\API\Controllers\SitemapController;
 use TypeBlock\API\Controllers\TaxonomiesController;
+use TypeBlock\API\Controllers\SdkEcosystemController;
 use TypeBlock\API\Controllers\TypeScriptSdkController;
 use TypeBlock\API\Controllers\UsersController;
 use TypeBlock\API\Controllers\RealtimeController;
@@ -52,7 +53,14 @@ use TypeBlock\OpenAPI\Generator;
 use TypeBlock\OpenAPI\SchemaBuilder;
 use TypeBlock\Preview\PreviewManager;
 use TypeBlock\Preview\PreviewTokenCodec;
+use TypeBlock\SDK\AstroIntegrationGenerator;
+use TypeBlock\SDK\BlockPreviewRenderer;
+use TypeBlock\SDK\NextjsIntegrationGenerator;
+use TypeBlock\SDK\NpmSdkPublisher;
+use TypeBlock\SDK\NuxtModuleGenerator;
+use TypeBlock\SDK\ReactHooksGenerator;
 use TypeBlock\SDK\TypeScriptSdkGenerator;
+use TypeBlock\SDK\ZodSchemaGenerator;
 use TypeBlock\SEO\Providers\AioSeoProvider;
 use TypeBlock\SEO\Providers\RankMathSeoProvider;
 use TypeBlock\SEO\Providers\SeoPressSeoProvider;
@@ -466,6 +474,28 @@ final class Bootstrap
             TypeScriptSdkGenerator::class,
             static fn (): TypeScriptSdkGenerator => new TypeScriptSdkGenerator()
         );
+        $this->container->singleton(ZodSchemaGenerator::class, static fn (): ZodSchemaGenerator => new ZodSchemaGenerator());
+        $this->container->singleton(NpmSdkPublisher::class, static fn (): NpmSdkPublisher => new NpmSdkPublisher());
+        $this->container->singleton(ReactHooksGenerator::class, static fn (): ReactHooksGenerator => new ReactHooksGenerator());
+        $this->container->singleton(NextjsIntegrationGenerator::class, static fn (): NextjsIntegrationGenerator => new NextjsIntegrationGenerator());
+        $this->container->singleton(NuxtModuleGenerator::class, static fn (): NuxtModuleGenerator => new NuxtModuleGenerator());
+        $this->container->singleton(AstroIntegrationGenerator::class, static fn (): AstroIntegrationGenerator => new AstroIntegrationGenerator());
+        $this->container->singleton(BlockPreviewRenderer::class, static fn (): BlockPreviewRenderer => new BlockPreviewRenderer());
+        $this->container->singleton(
+            SdkEcosystemController::class,
+            fn (Container $container): SdkEcosystemController => new SdkEcosystemController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(Generator::class),
+                $container->get(ZodSchemaGenerator::class),
+                $container->get(NpmSdkPublisher::class),
+                $container->get(ReactHooksGenerator::class),
+                $container->get(NextjsIntegrationGenerator::class),
+                $container->get(NuxtModuleGenerator::class),
+                $container->get(AstroIntegrationGenerator::class),
+                $container->get(BlockPreviewRenderer::class),
+            )
+        );
         $this->container->singleton(
             RateLimiter::class,
             static fn (): RateLimiter => new RateLimiter()
@@ -738,6 +768,7 @@ final class Bootstrap
                     $container->get(UsersController::class),
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
+                    $container->get(SdkEcosystemController::class),
                     $container->get(WebhookController::class),
                     $container->get(LanguagesController::class),
                     $container->get(RevisionsController::class),

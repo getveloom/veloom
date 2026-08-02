@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `0.9.0` — Production Ready
+> **Current version:** `0.10.0` — Production Ready
 
 ---
 
@@ -68,7 +68,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `SrcsetGenerator`, `VideoMetadataExtractor`, `SvgSanitizer`, `CdnUrlRewriter`
 - `MediaOptimizationController`: 5 REST endpoints — `/transform`, `/srcset`, `/blurhash`, `/video`, `/svg`
 
-### Phase 9 — Rebrand: TypeBlock (`v0.9.0`) ✅ Current
+### Phase 9 — Rebrand: TypeBlock (`v0.9.0`)
 - Project renamed from Blockshift to **TypeBlock** across all PHP namespaces, text domains, hooks, filters, REST namespace, WP-CLI commands, option keys, and documentation
 - New brand identity: TypeBlock logo (dark hex icon + emerald accent block)
 - REST namespace updated to `typeblock/v1`
@@ -92,26 +92,16 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.6.0` | Real-Time SSE | Shipped |
 | `v0.7.0` | Webhook Platform v2 | Shipped |
 | `v0.8.0` | Native Media Optimization API | Shipped |
-| `v0.9.0` | Rebrand: TypeBlock | **Shipped** |
-| `v1.0.0` | SDK Ecosystem & Developer Platform | Planned |
+| `v0.9.0` | Rebrand: TypeBlock | Shipped |
+| `v0.10.0` | SDK Ecosystem & Developer Platform | **Shipped** |
+| `v0.11.0` | Access Control & Multi-Tenant Auth | Planned |
+| `v0.12.0` | Content Modeling & Schema Management | Planned |
+| `v0.13.0` | Performance & Observability Platform | Planned |
 
 ---
 
 ## Upcoming Roadmap
-
-### `v1.0.0` — SDK Ecosystem & Developer Platform
-
-- **Auto-published TypeScript SDK package**: CI pipeline publishes to npm on every schema change
-- **Official React hooks library** (`@typeblock/react`): `usePost()`, `usePosts()`, `useMenu()`, `useSite()` with SWR + SSE-powered live updates
-- **Official Next.js integration** (`@typeblock/next`): `generateStaticParams`, `generateMetadata`, ISR helpers for the App Router
-- **Official Nuxt module** (`@typeblock/nuxt`): Composables and auto-imported helpers for Nuxt 3
-- **Astro integration** (`@typeblock/astro`): Content Collections adapter that sources from TypeBlock at build time
-- **Zod schema generation**: Export a Zod schema alongside the TypeScript SDK for runtime validation
-- **Block preview server**: Renders block JSON back to HTML for SSR environments
-
----
-
-### `v1.1.0` — Access Control & Multi-Tenant Auth
+### `v0.11.0` — Access Control & Multi-Tenant Auth
 
 - **Scoped API tokens**: `read:posts`, `read:drafts`, `admin` — frontend apps get read-only tokens, CI pipelines get export tokens
 - **JWT support**: Optional JWT authentication alongside existing bearer token system
@@ -122,7 +112,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ---
 
-### `v1.2.0` — Content Modeling & Schema Management
+### `v0.12.0` — Content Modeling & Schema Management
 
 - **Schema drift detection**: Alert frontend team when field structures change between deployments
 - **Content relationship graph**: Post-to-post, post-to-term, post-to-media relationships as a traversable graph endpoint
@@ -132,7 +122,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ---
 
-### `v1.3.0` — Performance & Observability Platform
+### `v0.13.0` — Performance & Observability Platform
 
 - **OpenTelemetry tracing**: Spans for cache lookups, block transformation, field provider calls, and webhook dispatch
 - **Prometheus metrics endpoint**: Cache hit rates, API response times, active SSE connections

@@ -16,7 +16,7 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         $sdk = $generator->generate(
             [
                 'info' => [
-                    'version' => '0.9.0',
+                    'version' => '0.10.0',
                 ],
                 'paths' => [
                     '/posts' => [
@@ -360,7 +360,7 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         $sdk = $generator->generate(
             [
                 'info' => [
-                    'version' => '0.9.0',
+                    'version' => '0.10.0',
                 ],
                 'paths' => [],
                 'components' => [
