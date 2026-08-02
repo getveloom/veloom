@@ -95,13 +95,13 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.9.0` | Rebrand: TypeBlock | Shipped |
 | `v0.10.0` | SDK Ecosystem & Developer Platform | **Shipped** |
 | `v0.11.0` | Access Control & Multi-Tenant Auth | **Shipped** |
-| `v0.12.0` | Content Modeling & Schema Management | Planned |
+| `v0.12.0` | Content Modeling & Schema Management | **Shipped** |
 | `v0.13.0` | Performance & Observability Platform | Planned |
 
 ---
 
 ## Upcoming Roadmap
-### `v0.11.0` — Access Control & Multi-Tenant Auth ✅ Current
+### `v0.11.0` — Access Control & Multi-Tenant Auth
 
 - **Scoped API tokens**: `read:posts`, `read:drafts`, `admin` — frontend apps get read-only tokens, CI pipelines get export tokens
 - **JWT support**: Optional JWT authentication alongside existing bearer token system
@@ -112,7 +112,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ---
 
-### `v0.12.0` — Content Modeling & Schema Management
+### `v0.12.0` — Content Modeling & Schema Management ✅ Current
 
 - **Schema drift detection**: Alert frontend team when field structures change between deployments
 - **Content relationship graph**: Post-to-post, post-to-term, post-to-media relationships as a traversable graph endpoint
