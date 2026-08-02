@@ -94,14 +94,14 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.8.0` | Native Media Optimization API | Shipped |
 | `v0.9.0` | Rebrand: TypeBlock | Shipped |
 | `v0.10.0` | SDK Ecosystem & Developer Platform | **Shipped** |
-| `v0.11.0` | Access Control & Multi-Tenant Auth | Planned |
+| `v0.11.0` | Access Control & Multi-Tenant Auth | **Shipped** |
 | `v0.12.0` | Content Modeling & Schema Management | Planned |
 | `v0.13.0` | Performance & Observability Platform | Planned |
 
 ---
 
 ## Upcoming Roadmap
-### `v0.11.0` — Access Control & Multi-Tenant Auth
+### `v0.11.0` — Access Control & Multi-Tenant Auth ✅ Current
 
 - **Scoped API tokens**: `read:posts`, `read:drafts`, `admin` — frontend apps get read-only tokens, CI pipelines get export tokens
 - **JWT support**: Optional JWT authentication alongside existing bearer token system
