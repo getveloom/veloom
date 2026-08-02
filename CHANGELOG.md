@@ -5,6 +5,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.13.0] — 2026-08-02
+
+### Added — Performance & Observability Platform
+- `Tracer`: lightweight OTel-compatible tracer with `TelemetrySpan`; spans for cache lookups, block transforms, field providers, webhooks; forwards via `typeblock/telemetry_span_end`
+- `MetricsCollector`: Prometheus text exposition format at `/metrics`; counters, histogram, gauge; no schema required (transient-backed)
+- `RequestCoalescer`: thundering herd prevention via transient-based distributed lock; `coalesce()` wrapper; works on standard hosting
+- `EdgeWorkerDocGenerator`: generates Cloudflare Workers + Fastly Compute TypeScript snippets for edge caching
+- `ObservabilityController`: 4 REST endpoints — `/metrics`, `/metrics/snapshot`, `/metrics/trace`, `/metrics/edge-patterns`
+- Version bumped to `0.13.0`
+
+---
+
+## [0.12.0] — 2026-08-02
+
+### Added — Content Modeling & Schema Management
+- `SchemaDriftDetector`: OpenAPI schema snapshot + drift detection with email alerts and `typeblock/schema_drift_detected` action
+- `ContentRelationshipGraph`: post→post/term/media/user graph edges; `typeblock/content_relationship_edges` filter
+- `ContentDiffEngine`: deep structured diff between revision data arrays; tracks block-level changes
+- `BlockPatternLibrary`: registered WP block patterns + categories as JSON
+- `PostTypeRegistrar`: API-driven custom post type registration; CRUD via REST API
+- `ContentModelingController`: 8 REST endpoints (`/content/*`)
+- Version bumped to `0.12.0`
+
+---
+
 ## [0.11.0] — 2026-08-02
 
 ### Added — Access Control & Multi-Tenant Auth
