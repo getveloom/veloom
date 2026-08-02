@@ -67,6 +67,8 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - Automatic heartbeat and client reconnect (SSE spec)
 - Works with the browser's native `EventSource` API — no WebSocket server needed
 - Bearer token via `?token=` query param for `EventSource` clients
+- **Redis Pub/Sub backend** (`v0.14.0`): sub-100 ms delivery when Redis is configured; graceful fallback to transient polling when Redis is unavailable
+- Channel management at `/realtime/channels` — active channels + subscriber counts
 
 ### 🖼 Native Media Optimization API
 - On-demand image transformation: resize, WebP/AVIF/JPEG/PNG conversion, quality, crop
@@ -210,6 +212,7 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/preview/token` | `POST` | Mint a signed preview token |
 | `/preview` | `GET` | Fetch draft content via preview token |
 | `/realtime/stream` | `GET` | SSE event stream for live draft notifications |
+| `/realtime/channels` | `GET` | Active SSE channels + subscriber counts |
 | `/sitemap.xml` | `GET` | XML sitemap with multilingual alternates |
 | `/sitemap.json` | `GET` | JSON sitemap |
 | `/webhooks/endpoints` | `GET` | List webhook endpoints |
@@ -331,6 +334,15 @@ add_action('typeblock/telemetry_span_end', function (array $span): void {
 ---
 
 ## Real-Time SSE
+
+### Configure Redis Backend (optional)
+
+```php
+// In wp-config.php or via Settings → TypeBlock → Real-Time
+define('WP_REDIS_URL', 'redis://127.0.0.1:6379');
+// Then set realtime_backend = 'redis' in TypeBlock settings
+// TypeBlock will automatically fall back to transient polling if Redis is unreachable
+```
 
 ```javascript
 const stream = new EventSource(
