@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.13.0] — 2026-08-02
+
+### Added — Performance & Observability Platform
+- `Tracer` + `TelemetrySpan`: OTel-compatible span tracking for cache lookups, block transforms, field providers, webhooks; `typeblock/telemetry_span_end` action; W3C TraceContext compatible
+- `MetricsCollector`: Prometheus text exposition format at `/metrics`; counters for cache hits/misses, API requests, webhook deliveries, block transforms; response time histogram; SSE connection gauge
+- `RequestCoalescer`: thundering herd prevention via transient-based distributed lock; `coalesce()` convenience wrapper; works on standard PHP hosting without Redis
+- `EdgeWorkerDocGenerator`: generates Cloudflare Workers and Fastly Compute TypeScript/JavaScript snippets for edge caching in front of TypeBlock
+- `ObservabilityController`: 4 REST endpoints — `GET /metrics` (Prometheus text), `GET /metrics/snapshot` (JSON), `GET /metrics/trace` (request spans, admin), `GET /metrics/edge-patterns` (edge worker code)
+- Version bumped to `0.13.0`
+
+---
+
 ## [0.12.0] — 2026-08-02
 
 ### Added — Content Modeling & Schema Management

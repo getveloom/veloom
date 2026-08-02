@@ -145,7 +145,7 @@ final class Generator
                         'Health metrics response',
                         [
                             'status' => 'healthy',
-                            'version' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.12.0',
+                            'version' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.13.0',
                         ]
                     ),
                 ],
@@ -681,7 +681,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'TypeBlock API',
-                'version' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.12.0',
+                'version' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.13.0',
                 'description' => 'Structured component-ready APIs for TypeBlock.',
             ],
             'servers' => [
@@ -960,7 +960,7 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'typeblockVersion' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.12.0',
+            'typeblockVersion' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.13.0',
         ];
     }
 

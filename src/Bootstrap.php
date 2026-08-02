@@ -7,10 +7,10 @@ namespace TypeBlock;
 use TypeBlock\API\Controllers\GraphQLController;
 use TypeBlock\API\Controllers\HealthController;
 use TypeBlock\API\Controllers\LanguagesController;
-use TypeBlock\API\Controllers\ContentModelingController;
 use TypeBlock\API\Controllers\MediaController;
 use TypeBlock\API\Controllers\MediaOptimizationController;
 use TypeBlock\API\Controllers\MenusController;
+use TypeBlock\API\Controllers\ObservabilityController;
 use TypeBlock\API\Controllers\OpenApiController;
 use TypeBlock\API\Controllers\PagesController;
 use TypeBlock\API\Controllers\PreviewController;
@@ -31,11 +31,6 @@ use TypeBlock\CLI\Commands;
 use TypeBlock\Realtime\RealtimeEventDispatcher;
 use TypeBlock\Realtime\RealtimeManager;
 use TypeBlock\Realtime\SseEmitter;
-use TypeBlock\Content\BlockPatternLibrary;
-use TypeBlock\Content\ContentDiffEngine;
-use TypeBlock\Content\ContentRelationshipGraph;
-use TypeBlock\Content\PostTypeRegistrar;
-use TypeBlock\Content\SchemaDriftDetector;
 use TypeBlock\GraphQL\GraphQLManager;
 use TypeBlock\Multilingual\MultilingualProviderRegistry;
 use TypeBlock\Multilingual\Providers\PolylangProvider;
@@ -62,6 +57,10 @@ use TypeBlock\Fields\FieldProviderRegistry;
 use TypeBlock\Fields\FieldValueNormalizer;
 use TypeBlock\Fields\MetaBoxProvider;
 use TypeBlock\Fields\PodsFieldProvider;
+use TypeBlock\Observability\EdgeWorkerDocGenerator;
+use TypeBlock\Observability\MetricsCollector;
+use TypeBlock\Observability\RequestCoalescer;
+use TypeBlock\Observability\Tracer;
 use TypeBlock\OpenAPI\Generator;
 use TypeBlock\OpenAPI\SchemaBuilder;
 use TypeBlock\Preview\PreviewManager;
@@ -529,32 +528,29 @@ final class Bootstrap
         $this->container->singleton(NextjsIntegrationGenerator::class, static fn (): NextjsIntegrationGenerator => new NextjsIntegrationGenerator());
         $this->container->singleton(NuxtModuleGenerator::class, static fn (): NuxtModuleGenerator => new NuxtModuleGenerator());
         $this->container->singleton(AstroIntegrationGenerator::class, static fn (): AstroIntegrationGenerator => new AstroIntegrationGenerator());
-        $this->container->singleton(BlockPatternLibrary::class, static fn (): BlockPatternLibrary => new BlockPatternLibrary());
-        $this->container->singleton(ContentRelationshipGraph::class, static fn (): ContentRelationshipGraph => new ContentRelationshipGraph());
-        $this->container->singleton(ContentDiffEngine::class, static fn (): ContentDiffEngine => new ContentDiffEngine());
+        $this->container->singleton(BlockPreviewRenderer::class, static fn (): BlockPreviewRenderer => new BlockPreviewRenderer());
+        $this->container->singleton(RequestCoalescer::class, static fn (): RequestCoalescer => new RequestCoalescer());
+        $this->container->singleton(EdgeWorkerDocGenerator::class, static fn (): EdgeWorkerDocGenerator => new EdgeWorkerDocGenerator());
         $this->container->singleton(
-            SchemaDriftDetector::class,
-            fn (Container $container): SchemaDriftDetector => new SchemaDriftDetector(
+            MetricsCollector::class,
+            fn (Container $container): MetricsCollector => new MetricsCollector(
                 $container->get(SettingsRepository::class)
             )
         );
         $this->container->singleton(
-            PostTypeRegistrar::class,
-            fn (Container $container): PostTypeRegistrar => new PostTypeRegistrar(
+            Tracer::class,
+            fn (Container $container): Tracer => new Tracer(
                 $container->get(SettingsRepository::class)
             )
         );
         $this->container->singleton(
-            ContentModelingController::class,
-            fn (Container $container): ContentModelingController => new ContentModelingController(
+            ObservabilityController::class,
+            fn (Container $container): ObservabilityController => new ObservabilityController(
                 $container->get(SettingsRepository::class),
                 $container->get(CacheManager::class),
-                $container->get(BlockPatternLibrary::class),
-                $container->get(ContentRelationshipGraph::class),
-                $container->get(ContentDiffEngine::class),
-                $container->get(SchemaDriftDetector::class),
-                $container->get(PostTypeRegistrar::class),
-                $container->get(Generator::class),
+                $container->get(MetricsCollector::class),
+                $container->get(Tracer::class),
+                $container->get(EdgeWorkerDocGenerator::class),
             )
         );
         $this->container->singleton(
@@ -845,7 +841,7 @@ final class Bootstrap
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
                     $container->get(SdkEcosystemController::class),
-                    $container->get(ContentModelingController::class),
+                    $container->get(ObservabilityController::class),
                     $container->get(WebhookController::class),
                     $container->get(LanguagesController::class),
                     $container->get(RevisionsController::class),
