@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.14.0] — 2026-08-02
+
+### Added — Persistent Real-Time via Redis Pub/Sub
+- `SseBackendInterface`: contracts for SSE backends — `publish()`, `drain()`, `connect()`, `disconnect()`, `activeConnectionCount()`, `name()`
+- `TransientSseBackend`: default transient-based backend; connection tracking; works on any PHP host without additional infrastructure
+- `RedisPubSubBackend`: Redis `PUBLISH`/`SUBSCRIBE` for sub-100 ms delivery; supports phpredis extension and Predis library; graceful fallback to `TransientSseBackend` when Redis is unavailable or misconfigured; connection count via Redis `INCR/DECR typeblock:connections`; configurable via `realtime_redis_url` setting or `WP_REDIS_URL` constant
+- `ChannelRegistry`: backend-agnostic channel metadata store; tracks active channels + connection counts; drives `/realtime/channels` API; records last-event timestamps per channel
+- `RealtimeManager`: refactored to delegate all queue operations to `SseBackendInterface`; emits active backend name in `connected` event payload; registers/deregisters connections with `ChannelRegistry` in stream lifecycle
+- `RealtimeController`: new `GET /realtime/channels` endpoint — returns active channel list, subscriber counts, and backend name
+- `Bootstrap`: `resolveSseBackend()` selects `RedisPubSubBackend` when `realtime_backend = redis` and Redis is reachable; falls back to `TransientSseBackend` automatically
+- Version bumped to `0.14.0`
+
+---
+
 ## [0.13.0] — 2026-08-02
 
 ### Added — Performance & Observability Platform

@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `0.13.0` — Production Ready
+> **Current version:** `0.14.0` — Production Ready
 
 ---
 
@@ -104,12 +104,21 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `PostTypeRegistrar`: API-driven custom post type registration (CRUD via REST)
 - `ContentModelingController`: 8 REST endpoints — `/content/patterns`, `/content/graph/{id}`, `/content/diff`, `/content/schema-drift`, `/content/post-types`
 
-### Phase 13 — Performance & Observability Platform (`v0.13.0`) ✅ Current
+### Phase 13 — Performance & Observability Platform (`v0.13.0`)
 - `Tracer` + `TelemetrySpan`: OTel-compatible span tracking; `typeblock/telemetry_span_end` action; W3C TraceContext
 - `MetricsCollector`: Prometheus text exposition format; counters, response-time histogram, SSE gauge; transient-backed
 - `RequestCoalescer`: thundering herd prevention via transient-based distributed lock; works on standard hosting
 - `EdgeWorkerDocGenerator`: Cloudflare Workers + Fastly Compute TypeScript/JavaScript edge caching snippets
 - `ObservabilityController`: 4 REST endpoints — `/metrics`, `/metrics/snapshot`, `/metrics/trace`, `/metrics/edge-patterns`
+
+### Phase 14 — Persistent Real-Time via Redis Pub/Sub (`v0.14.0`) ✅ Current
+- `SseBackendInterface`: contract for SSE backends — `publish()`, `drain()`, `connect()`, `disconnect()`, `activeConnectionCount()`, `name()`
+- `TransientSseBackend`: default transient-based implementation; works on any PHP host; connection tracking via transients
+- `RedisPubSubBackend`: Redis `PUBLISH`/`SUBSCRIBE` with sub-100 ms delivery; phpredis and Predis support; graceful fallback to `TransientSseBackend` when Redis is unavailable; connection count via Redis `INCR/DECR`
+- `ChannelRegistry`: tracks active channels + connection counts; drives `/realtime/channels` endpoint; backend-agnostic
+- `RealtimeManager`: refactored to delegate all queueing/draining to `SseBackendInterface`; emits backend name in `connected` event
+- `RealtimeController`: new `GET /realtime/channels` endpoint — lists active channels, subscriber counts, and active backend
+- `Bootstrap`: `resolveSseBackend()` selects Redis when `realtime_backend = redis` and Redis is reachable; falls back automatically
 
 ---
 
@@ -131,7 +140,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.11.0` | Access Control & Multi-Tenant Auth | **Shipped** |
 | `v0.12.0` | Content Modeling & Schema Management | **Shipped** |
 | `v0.13.0` | Performance & Observability Platform | **Shipped** |
-| `v0.14.0` | Persistent Real-Time via Redis Pub/Sub | Planned |
+| `v0.14.0` | Persistent Real-Time via Redis Pub/Sub | **Shipped** |
 | `v0.15.0` | Developer Experience & Settings API | Planned |
 | `v1.0.0` | Stable Release | Planned |
 
