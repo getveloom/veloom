@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\CLI;
+namespace TypeBlock\CLI;
 
-use Blockshift\Auth\TokenManager;
-use Blockshift\Cache\CacheManager;
-use Blockshift\OpenAPI\Generator;
-use Blockshift\SDK\TypeScriptSdkGenerator;
-use Blockshift\Webhooks\WebhookDispatcher;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\OpenAPI\Generator;
+use TypeBlock\SDK\TypeScriptSdkGenerator;
+use TypeBlock\Webhooks\WebhookDispatcher;
 
 final class Commands
 {
@@ -22,7 +22,7 @@ final class Commands
     }
 
     /**
-     * Clear or purge the Blockshift cache.
+     * Clear or purge the TypeBlock cache.
      *
      * ## OPTIONS
      *
@@ -31,8 +31,8 @@ final class Commands
      *
      * ## EXAMPLES
      *
-     *     wp blockshift cache clear
-     *     wp blockshift cache clear posts
+     *     wp typeblock cache clear
+     *     wp typeblock cache clear posts
      *
      * @param array<int, string> $args
      * @param array<string, mixed> $assocArgs
@@ -48,7 +48,7 @@ final class Commands
                 $this->logSuccess("Flushed cache group/tag '{$group}'.");
             } else {
                 $this->cache->flushAll();
-                $this->logSuccess('Flushed all Blockshift caches.');
+                $this->logSuccess('Flushed all TypeBlock caches.');
             }
         } else {
             $this->logError("Unknown cache command '{$action}'. Use 'clear' or 'purge'.");
@@ -56,7 +56,7 @@ final class Commands
     }
 
     /**
-     * Manage Blockshift API bearer tokens.
+     * Manage TypeBlock API bearer tokens.
      *
      * ## OPTIONS
      *
@@ -179,7 +179,7 @@ final class Commands
     }
 
     /**
-     * Reindex or refresh Blockshift API routes.
+     * Reindex or refresh TypeBlock API routes.
      *
      * @param array<int, string> $args
      * @param array<string, mixed> $assocArgs
@@ -187,7 +187,7 @@ final class Commands
     public function routes(array $args, array $assocArgs): void
     {
         $this->cache->invalidateTags(['routes:collection', 'openapi:collection']);
-        $this->logSuccess('Reindexed Blockshift API routes.');
+        $this->logSuccess('Reindexed TypeBlock API routes.');
     }
 
     private function logSuccess(string $message): void

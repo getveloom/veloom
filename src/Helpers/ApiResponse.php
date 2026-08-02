@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Helpers;
+namespace TypeBlock\Helpers;
 
 use WP_Error;
 use WP_REST_Response;

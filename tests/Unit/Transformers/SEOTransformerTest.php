@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Transformers;
+namespace TypeBlock\Tests\Unit\Transformers;
 
-use Blockshift\SEO\Providers\AioSeoProvider;
-use Blockshift\SEO\Providers\RankMathSeoProvider;
-use Blockshift\SEO\Providers\YoastSeoProvider;
-use Blockshift\SEO\SeoProviderRegistry;
-use Blockshift\Stubs\WordPressState;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
-use Blockshift\Transformers\SEOTransformer;
+use TypeBlock\SEO\Providers\AioSeoProvider;
+use TypeBlock\SEO\Providers\RankMathSeoProvider;
+use TypeBlock\SEO\Providers\YoastSeoProvider;
+use TypeBlock\SEO\SeoProviderRegistry;
+use TypeBlock\Stubs\WordPressState;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use TypeBlock\Transformers\SEOTransformer;
 
-final class SEOTransformerTest extends BlockshiftTestCase
+final class SEOTransformerTest extends TypeBlockTestCase
 {
     public function testReturnsNullWhenSeoIsDisabled(): void
     {

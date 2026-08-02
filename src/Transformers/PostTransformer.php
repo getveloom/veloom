@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Transformers;
+namespace TypeBlock\Transformers;
 
-use Blockshift\Fields\FieldProviderRegistry;
-use Blockshift\Multilingual\MultilingualProviderRegistry;
+use TypeBlock\Fields\FieldProviderRegistry;
+use TypeBlock\Multilingual\MultilingualProviderRegistry;
 use WP_Post;
 
 final class PostTransformer
@@ -48,7 +48,7 @@ final class PostTransformer
             $payload['translations'] = $this->multilingual->getPostTranslations((int) $post->ID);
         }
 
-        return apply_filters('blockshift/transform_post', $payload, $post);
+        return apply_filters('typeblock/transform_post', $payload, $post);
     }
 
     private function excerpt(WP_Post $post): string

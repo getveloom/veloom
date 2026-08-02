@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Transformers\PostTransformer;
+use TypeBlock\Transformers\PostTransformer;
 use WP_Post;
 use WP_Query;
 use WP_REST_Request;
 
 final class PostsController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'posts';
 
     public function __construct(
-        \Blockshift\Settings\SettingsRepository $settings,
-        \Blockshift\Cache\CacheManager $cache,
+        \TypeBlock\Settings\SettingsRepository $settings,
+        \TypeBlock\Cache\CacheManager $cache,
         private readonly PostTransformer $transformer
     ) {
         parent::__construct($settings, $cache);
@@ -201,7 +201,7 @@ final class PostsController extends BaseController
             $queryArgs['tax_query'] = $taxQuery;
         }
 
-        return apply_filters('blockshift/posts_query_args', $queryArgs, $request);
+        return apply_filters('typeblock/posts_query_args', $queryArgs, $request);
     }
 
     /**

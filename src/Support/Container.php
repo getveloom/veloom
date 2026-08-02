@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Support;
+namespace TypeBlock\Support;
 
 use Closure;
 use RuntimeException;

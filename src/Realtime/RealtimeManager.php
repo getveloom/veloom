@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Realtime;
+namespace TypeBlock\Realtime;
 
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Settings\SettingsRepository;
 
 /**
  * Manages the real-time event stream session.
@@ -21,10 +21,10 @@ use Blockshift\Settings\SettingsRepository;
  * -----------------
  * PHP is a request/response language; true persistent WebSocket connections
  * require an external process manager (Ratchet, Swoole, Reverb, etc.).
- * Blockshift's SSE approach runs a long-polling loop within the WordPress
+ * TypeBlock's SSE approach runs a long-polling loop within the WordPress
  * REST request lifecycle:
  *
- *   1. Client opens GET /wp-json/blockshift/v1/realtime/stream?token=…
+ *   1. Client opens GET /wp-json/typeblock/v1/realtime/stream?token=…
  *   2. PHP holds the connection open for up to $maxRuntime seconds
  *   3. Every $heartbeatInterval seconds a heartbeat comment is sent
  *   4. When a draft is saved WordPress stores an event in a short-lived
@@ -36,7 +36,7 @@ use Blockshift\Settings\SettingsRepository;
  */
 final class RealtimeManager
 {
-    private const TRANSIENT_PREFIX  = 'blockshift_sse_queue_';
+    private const TRANSIENT_PREFIX  = 'typeblock_sse_queue_';
     private const DEFAULT_TTL       = 30;
     private const HEARTBEAT_INTERVAL = 8;  // seconds between heartbeats
     private const POLL_INTERVAL      = 1;  // seconds between queue polls

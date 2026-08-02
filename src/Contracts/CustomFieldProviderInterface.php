@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Contracts;
+namespace TypeBlock\Contracts;
 
 interface CustomFieldProviderInterface
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Webhooks;
+namespace TypeBlock\Webhooks;
 
 final class WebhookEventRegistry
 {
@@ -24,18 +24,18 @@ final class WebhookEventRegistry
     public function getAvailableEvents(): array
     {
         $coreEvents = [
-            'content_published' => function_exists('__') ? __('Content published', 'blockshift') : 'Content published',
-            'content_updated' => function_exists('__') ? __('Content updated', 'blockshift') : 'Content updated',
-            'content_deleted' => function_exists('__') ? __('Content deleted', 'blockshift') : 'Content deleted',
-            'menu_updated' => function_exists('__') ? __('Menus updated', 'blockshift') : 'Menus updated',
-            'settings_updated' => function_exists('__') ? __('Settings updated', 'blockshift') : 'Settings updated',
-            'seo_updated' => function_exists('__') ? __('SEO updated', 'blockshift') : 'SEO updated',
+            'content_published' => function_exists('__') ? __('Content published', 'typeblock') : 'Content published',
+            'content_updated' => function_exists('__') ? __('Content updated', 'typeblock') : 'Content updated',
+            'content_deleted' => function_exists('__') ? __('Content deleted', 'typeblock') : 'Content deleted',
+            'menu_updated' => function_exists('__') ? __('Menus updated', 'typeblock') : 'Menus updated',
+            'settings_updated' => function_exists('__') ? __('Settings updated', 'typeblock') : 'Settings updated',
+            'seo_updated' => function_exists('__') ? __('SEO updated', 'typeblock') : 'SEO updated',
         ];
 
         $events = array_merge($coreEvents, $this->customEvents);
 
         if (function_exists('apply_filters')) {
-            return apply_filters('blockshift/webhook_events', $events);
+            return apply_filters('typeblock/webhook_events', $events);
         }
 
         return $events;

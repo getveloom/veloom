@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Settings;
+namespace TypeBlock\Settings;
 
 final class SettingsRepository
 {
-    public const OPTION_NAME = 'blockshift_settings';
+    public const OPTION_NAME = 'typeblock_settings';
 
-    public const DELIVERY_LOG_OPTION = 'blockshift_webhook_delivery_log';
+    public const DELIVERY_LOG_OPTION = 'typeblock_webhook_delivery_log';
 
     public const DELIVERY_LOG_CAP = 100;
 
@@ -236,12 +236,12 @@ final class SettingsRepository
     public function availableProtectedEndpoints(): array
     {
         $endpoints = [
-            'openapi' => __('OpenAPI document', 'blockshift'),
-            'preview_tokens' => __('Preview token generation', 'blockshift'),
-            'typescript_sdk' => __('TypeScript SDK generation', 'blockshift'),
+            'openapi' => __('OpenAPI document', 'typeblock'),
+            'preview_tokens' => __('Preview token generation', 'typeblock'),
+            'typescript_sdk' => __('TypeScript SDK generation', 'typeblock'),
         ];
 
-        return apply_filters('blockshift/protected_endpoints', $endpoints);
+        return apply_filters('typeblock/protected_endpoints', $endpoints);
     }
 
     /**
@@ -250,15 +250,15 @@ final class SettingsRepository
     public function availableWebhookEvents(): array
     {
         $events = [
-            'content_published' => __('Content published', 'blockshift'),
-            'content_updated' => __('Content updated', 'blockshift'),
-            'content_deleted' => __('Content deleted', 'blockshift'),
-            'menu_updated' => __('Menus updated', 'blockshift'),
-            'settings_updated' => __('Settings updated', 'blockshift'),
-            'seo_updated' => __('SEO updated', 'blockshift'),
+            'content_published' => __('Content published', 'typeblock'),
+            'content_updated' => __('Content updated', 'typeblock'),
+            'content_deleted' => __('Content deleted', 'typeblock'),
+            'menu_updated' => __('Menus updated', 'typeblock'),
+            'settings_updated' => __('Settings updated', 'typeblock'),
+            'seo_updated' => __('SEO updated', 'typeblock'),
         ];
 
-        return apply_filters('blockshift/webhook_events', $events);
+        return apply_filters('typeblock/webhook_events', $events);
     }
 
     /**
@@ -284,7 +284,7 @@ final class SettingsRepository
                 'url' => $legacy,
                 'secret' => (string) $this->get('webhook_secret', ''),
                 'previous_secret' => (string) $this->get('webhook_previous_secret', ''),
-                'label' => __('Default endpoint', 'blockshift'),
+                'label' => __('Default endpoint', 'typeblock'),
             ];
         }
 

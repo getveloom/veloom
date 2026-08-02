@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Fields;
+namespace TypeBlock\Fields;
 
-use Blockshift\Contracts\CustomFieldProviderInterface;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Contracts\CustomFieldProviderInterface;
+use TypeBlock\Settings\SettingsRepository;
 
 final class MetaBoxProvider implements CustomFieldProviderInterface
 {
@@ -63,6 +63,6 @@ final class MetaBoxProvider implements CustomFieldProviderInterface
      */
     private function reservedKeys(): array
     {
-        return apply_filters('blockshift/metabox_reserved_keys', []);
+        return apply_filters('typeblock/metabox_reserved_keys', []);
     }
 }

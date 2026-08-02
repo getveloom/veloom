@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Transformers;
+namespace TypeBlock\Transformers;
 
 final class CustomBlockMappingRegistry
 {

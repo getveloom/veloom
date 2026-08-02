@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\CDN;
+namespace TypeBlock\CDN;
 
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -53,15 +53,15 @@ final class CdnHeaderMiddleware
         $route = ltrim($request->get_route(), '/');
         $segments = explode('/', $route);
 
-        // e.g. blockshift/v1/posts/42
-        if (count($segments) < 3 || $segments[0] !== 'blockshift') {
-            return ['blockshift'];
+        // e.g. typeblock/v1/posts/42
+        if (count($segments) < 3 || $segments[0] !== 'typeblock') {
+            return ['typeblock'];
         }
 
         $resource = $segments[2];
         $idOrSub = $segments[3] ?? null;
 
-        $tags = ['blockshift', $resource . ':collection'];
+        $tags = ['typeblock', $resource . ':collection'];
 
         if ($idOrSub !== null && $idOrSub !== '' && is_numeric($idOrSub)) {
             $tags[] = $resource . ':item:' . (int) $idOrSub;

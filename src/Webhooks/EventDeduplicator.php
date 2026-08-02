@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Webhooks;
+namespace TypeBlock\Webhooks;
 
 /**
  * Prevents duplicate webhook deliveries within a configurable time window.
@@ -25,7 +25,7 @@ namespace Blockshift\Webhooks;
  */
 final class EventDeduplicator
 {
-    private const TRANSIENT_PREFIX   = 'blockshift_dedup_';
+    private const TRANSIENT_PREFIX   = 'typeblock_dedup_';
     private const DEFAULT_WINDOW_SEC = 5;
 
     public function __construct(

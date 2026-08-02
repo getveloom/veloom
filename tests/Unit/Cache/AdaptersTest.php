@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Cache;
+namespace TypeBlock\Tests\Unit\Cache;
 
-use Blockshift\Cache\Adapters\FallbackCacheAdapter;
-use Blockshift\Cache\Adapters\MemcachedCacheAdapter;
-use Blockshift\Cache\Adapters\ObjectCacheAdapter;
-use Blockshift\Cache\Adapters\RedisCacheAdapter;
-use Blockshift\Cache\Adapters\TransientCacheAdapter;
-use Blockshift\Cache\CacheManager;
-use Blockshift\Stubs\WordPressState;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\Cache\Adapters\FallbackCacheAdapter;
+use TypeBlock\Cache\Adapters\MemcachedCacheAdapter;
+use TypeBlock\Cache\Adapters\ObjectCacheAdapter;
+use TypeBlock\Cache\Adapters\RedisCacheAdapter;
+use TypeBlock\Cache\Adapters\TransientCacheAdapter;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Stubs\WordPressState;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 
-final class AdaptersTest extends BlockshiftTestCase
+final class AdaptersTest extends TypeBlockTestCase
 {
     public function test_transient_cache_adapter_operates_correctly(): void
     {

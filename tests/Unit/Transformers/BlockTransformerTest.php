@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Transformers;
+namespace TypeBlock\Tests\Unit\Transformers;
 
-use Blockshift\Transformers\BlockTransformer;
-use Blockshift\Transformers\CustomBlockMappingRegistry;
+use TypeBlock\Transformers\BlockTransformer;
+use TypeBlock\Transformers\CustomBlockMappingRegistry;
 use PHPUnit\Framework\TestCase;
 
 final class BlockTransformerTest extends TestCase

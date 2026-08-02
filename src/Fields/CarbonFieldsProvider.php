@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Fields;
+namespace TypeBlock\Fields;
 
-use Blockshift\Contracts\CustomFieldProviderInterface;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Contracts\CustomFieldProviderInterface;
+use TypeBlock\Settings\SettingsRepository;
 
 final class CarbonFieldsProvider implements CustomFieldProviderInterface
 {
@@ -60,7 +60,7 @@ final class CarbonFieldsProvider implements CustomFieldProviderInterface
             return true;
         }
 
-        $registered = apply_filters('blockshift/carbon_field_keys', []);
+        $registered = apply_filters('typeblock/carbon_field_keys', []);
 
         if (! is_array($registered)) {
             return false;

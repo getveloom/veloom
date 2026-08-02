@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\API\Middleware\BearerTokenAuthenticator;
-use Blockshift\Cache\CacheManager;
-use Blockshift\Helpers\ApiResponse;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\API\Middleware\BearerTokenAuthenticator;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\Helpers\ApiResponse;
+use TypeBlock\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;

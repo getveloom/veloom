@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Cache\Adapters;
+namespace TypeBlock\Cache\Adapters;
 
 final class TransientCacheAdapter implements CacheAdapterInterface
 {
-    private const INDEX_OPTION = 'blockshift_cache_index';
+    private const INDEX_OPTION = 'typeblock_cache_index';
 
     public function get(string $key): mixed
     {

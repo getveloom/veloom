@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Fields;
+namespace TypeBlock\Fields;
 
 use DateTimeInterface;
 
