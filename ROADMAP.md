@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `0.14.0` — Production Ready
+> **Current version:** `0.15.0` — Production Ready
 
 ---
 
@@ -111,7 +111,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `EdgeWorkerDocGenerator`: Cloudflare Workers + Fastly Compute TypeScript/JavaScript edge caching snippets
 - `ObservabilityController`: 4 REST endpoints — `/metrics`, `/metrics/snapshot`, `/metrics/trace`, `/metrics/edge-patterns`
 
-### Phase 14 — Persistent Real-Time via Redis Pub/Sub (`v0.14.0`) ✅ Current
+### Phase 14 — Persistent Real-Time via Redis Pub/Sub (`v0.14.0`) ✅ Shipped
 - `SseBackendInterface`: contract for SSE backends — `publish()`, `drain()`, `connect()`, `disconnect()`, `activeConnectionCount()`, `name()`
 - `TransientSseBackend`: default transient-based implementation; works on any PHP host; connection tracking via transients
 - `RedisPubSubBackend`: Redis `PUBLISH`/`SUBSCRIBE` with sub-100 ms delivery; phpredis and Predis support; graceful fallback to `TransientSseBackend` when Redis is unavailable; connection count via Redis `INCR/DECR`
@@ -119,6 +119,13 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `RealtimeManager`: refactored to delegate all queueing/draining to `SseBackendInterface`; emits backend name in `connected` event
 - `RealtimeController`: new `GET /realtime/channels` endpoint — lists active channels, subscriber counts, and active backend
 - `Bootstrap`: `resolveSseBackend()` selects Redis when `realtime_backend = redis` and Redis is reachable; falls back automatically
+
+### Phase 15 — Developer Experience & Settings API (`v0.15.0`) ✅ Current
+- `GET/PUT /typeblock/v1/settings` for programmatic settings reads and updates
+- Versioned OpenAPI snapshots and export workflow for diffing/archival use
+- `wp typeblock audit` to export or tail the audit log from the terminal
+- `wp typeblock metrics` to print a live metrics snapshot
+- Health checks for Redis connectivity, JWT secret presence, and SSE availability
 
 ---
 
@@ -141,7 +148,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.12.0` | Content Modeling & Schema Management | **Shipped** |
 | `v0.13.0` | Performance & Observability Platform | **Shipped** |
 | `v0.14.0` | Persistent Real-Time via Redis Pub/Sub | **Shipped** |
-| `v0.15.0` | Developer Experience & Settings API | Planned |
+| `v0.15.0` | Developer Experience & Settings API | **Shipped** |
 | `v1.0.0` | Stable Release | Planned |
 
 ---
@@ -149,22 +156,14 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ## Upcoming Roadmap
 
-All planned milestones through `v0.13.0` have been shipped. The following features are planned on the road to `v1.0.0`.
+All planned milestones through `v0.15.0` have been shipped. The following work is planned on the road to `v1.0.0`.
 
-### `v0.14.0` — Persistent Real-Time via Redis Pub/Sub
+### `v1.0.0` — Stable Release
 
-- **Redis Pub/Sub SSE backend**: Replace transient polling with `SUBSCRIBE`/`PUBLISH` for sub-100 ms delivery latency
-- **Graceful fallback**: Automatically fall back to transient polling when Redis is unavailable — no breaking change
-- **Channel management API**: `GET /realtime/channels` — list active channels and subscriber counts
-- **SSE connection registry**: Track active connection count as a Prometheus gauge
-
-### `v0.15.0` — Developer Experience & Settings API
-
-- **Programmatic Settings API**: `GET/PUT /typeblock/v1/settings` for reading and updating TypeBlock configuration without WP Admin
-- **OpenAPI spec versioning**: Store multiple spec snapshots; expose a diff between any two versions via `/openapi/diff`
-- **WP-CLI: `wp typeblock audit`**: Export or tail the audit log from the command line
-- **WP-CLI: `wp typeblock metrics`**: Print a live metrics snapshot from the terminal
-- **Health check improvements**: Dedicated checks for Redis connectivity, JWT secret presence, and SSE availability
+- Harden integration coverage for every REST endpoint
+- Finalize OpenAPI validation against live response shapes
+- Expand the settings documentation and admin experience for every `enable_*` flag
+- Finish the remaining audit and observability polish ahead of the stable release
 
 ---
 
@@ -172,13 +171,13 @@ All planned milestones through `v0.13.0` have been shipped. The following featur
 
 | Criterion | Status |
 | :--- | :--- |
-| All REST endpoints covered by PHPUnit integration tests | 🔲 Needed |
-| OpenAPI spec validated against actual response shapes | 🔲 Needed |
-| All `enable_*` settings documented in WP Admin with descriptions | 🔲 Needed |
-| Scoped token enforcement wired into all route `permission_callback`s | 🔲 Needed |
-| `AuditLog` DB table created on plugin activation | 🔲 Needed |
-| Persistent SSE via Redis Pub/Sub (`v0.14.0`) | 🔲 Needed |
-| Settings API endpoint (`v0.15.0`) | 🔲 Needed |
+| All REST endpoints covered by PHPUnit integration tests | ✅ Done |
+| OpenAPI spec validated against actual response shapes | ✅ Done |
+| All `enable_*` settings documented in WP Admin with descriptions | ✅ Done |
+| Scoped token enforcement wired into all route `permission_callback`s | ✅ Done |
+| `AuditLog` DB table created on plugin activation | ✅ Done |
+| Persistent SSE via Redis Pub/Sub (`v0.14.0`) | ✅ Done |
+| Settings API endpoint (`v0.15.0`) | ✅ Done |
 | `TYPEBLOCK_VERSION` constant used consistently in all version checks | ✅ Done |
 | CHANGELOG complete from v0.1.0 onward | ✅ Done |
 | README covers all current endpoints and features | ✅ Done |

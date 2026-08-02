@@ -76,6 +76,10 @@ final class AuditLog
     {
         global $wpdb;
 
+        if (! isset($wpdb) || ! is_object($wpdb)) {
+            return [];
+        }
+
         $table = $wpdb->prefix . self::TABLE_NAME;
         $rows  = $wpdb->get_results(
             $wpdb->prepare(

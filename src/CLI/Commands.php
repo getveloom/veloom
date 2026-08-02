@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace TypeBlock\CLI;
 
+use TypeBlock\Auth\AuditLog;
 use TypeBlock\Auth\TokenManager;
 use TypeBlock\Cache\CacheManager;
+use TypeBlock\Observability\MetricsCollector;
 use TypeBlock\OpenAPI\Generator;
 use TypeBlock\SDK\TypeScriptSdkGenerator;
 use TypeBlock\Webhooks\WebhookDispatcher;
@@ -17,7 +19,9 @@ final class Commands
         private readonly TokenManager $tokens,
         private readonly Generator $openApiGenerator,
         private readonly TypeScriptSdkGenerator $sdkGenerator,
-        private readonly WebhookDispatcher $webhookDispatcher
+        private readonly WebhookDispatcher $webhookDispatcher,
+        private readonly AuditLog $auditLog,
+        private readonly MetricsCollector $metrics
     ) {
     }
 
@@ -176,6 +180,59 @@ final class Commands
         $event = (string) ($assocArgs['event'] ?? 'content_published');
         $this->webhookDispatcher->dispatch($event, ['test' => true, 'source' => 'wp-cli']);
         $this->logSuccess("Dispatched test webhook event '{$event}'.");
+    }
+
+    /**
+     * Export or tail the audit log from the command line.
+     *
+     * ## OPTIONS
+     *
+     * [export|tail]
+     * : Action to perform. Default: export.
+     *
+     * [--file=<path>]
+     * : File path to write the exported audit log.
+     *
+     * [--limit=<limit>]
+     * : Number of rows to return for export/tail. Default: 50.
+     *
+     * @param array<int, string> $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function audit(array $args, array $assocArgs): void
+    {
+        $action = $args[0] ?? 'export';
+        $limit = max(1, (int) ($assocArgs['limit'] ?? 50));
+        $entries = $this->auditLog->recent($limit);
+
+        if ($action === 'tail') {
+            foreach ($entries as $entry) {
+                $this->logLine(json_encode($entry, JSON_UNESCAPED_SLASHES));
+            }
+
+            return;
+        }
+
+        $json = json_encode($entries, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $file = $assocArgs['file'] ?? null;
+
+        if (is_string($file) && $file !== '') {
+            file_put_contents($file, $json ?: '[]');
+            $this->logSuccess("Exported audit log to '{$file}'.");
+        } else {
+            $this->logLine($json ?: '[]');
+        }
+    }
+
+    /**
+     * Print a live metrics snapshot from the terminal.
+     *
+     * @param array<int, string> $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function metrics(array $args, array $assocArgs): void
+    {
+        $this->logLine(json_encode($this->metrics->snapshot(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
     /**

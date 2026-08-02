@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace TypeBlock\Tests\Unit\CLI;
 
+use TypeBlock\Auth\AuditLog;
 use TypeBlock\Auth\TokenManager;
 use TypeBlock\Cache\CacheManager;
 use TypeBlock\CLI\Commands;
+use TypeBlock\Observability\MetricsCollector;
 use TypeBlock\OpenAPI\Generator;
 use TypeBlock\OpenAPI\SchemaBuilder;
 use TypeBlock\SDK\TypeScriptSdkGenerator;
@@ -31,8 +33,10 @@ final class CommandsTest extends TypeBlockTestCase
         $sdkGenerator = new TypeScriptSdkGenerator();
         $log = new WebhookDeliveryLog($settings);
         $dispatcher = new WebhookDispatcher($settings, new WebhookPayloadFactory(), $log);
+        $auditLog = new AuditLog($settings);
+        $metrics = new MetricsCollector($settings);
 
-        $this->commands = new Commands($cache, $tokens, $generator, $sdkGenerator, $dispatcher);
+        $this->commands = new Commands($cache, $tokens, $generator, $sdkGenerator, $dispatcher, $auditLog, $metrics);
     }
 
     public function testCacheCommand(): void
@@ -66,5 +70,23 @@ final class CommandsTest extends TypeBlockTestCase
         $output = ob_get_clean();
 
         $this->assertStringContainsString('TypeBlock API', $output);
+    }
+
+    public function testAuditExportCommand(): void
+    {
+        $path = sys_get_temp_dir() . '/typeblock-audit-test.json';
+        $this->commands->audit(['export'], ['file' => $path, 'limit' => 5]);
+
+        $this->assertFileExists($path);
+        $this->assertStringContainsString('[]', file_get_contents($path) ?: '');
+    }
+
+    public function testMetricsCommandPrintsSnapshot(): void
+    {
+        ob_start();
+        $this->commands->metrics([], []);
+        $output = ob_get_clean();
+
+        $this->assertStringContainsString('cacheHits', $output);
     }
 }

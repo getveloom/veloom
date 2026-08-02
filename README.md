@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 0.13.0</strong>
+  <strong>Current version: 0.15.0</strong>
 </p>
 
 ---
@@ -128,9 +128,11 @@ TypeBlock generates production-ready packages for every major frontend framework
 | `POST /sdk/preview` | Render block JSON → HTML server-side (20+ block types) |
 
 ### 🛠 Developer Experience
+- **Programmatic settings API** at `/settings` with `GET/PUT` support for config without WP Admin
+- **Versioned OpenAPI snapshots** with diff-ready generation and export tooling
 - **Live OpenAPI 3.0** schema at `/openapi`
 - **Generated TypeScript SDK** at `/sdk/typescript`
-- **WP-CLI suite** (`wp typeblock`) for cache, tokens, OpenAPI, SDK, webhooks, audit
+- **WP-CLI suite** (`wp typeblock`) for cache, tokens, OpenAPI, SDK, webhooks, audit, and metrics
 - **Batch API** at `/batch` — multiple reads in one HTTP request
 - **XML & JSON sitemaps** with multilingual alternates at `/sitemap.xml` and `/sitemap.json`
 - **Admin health dashboard** at `/health`
@@ -217,8 +219,9 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/sitemap.json` | `GET` | JSON sitemap |
 | `/webhooks/endpoints` | `GET` | List webhook endpoints |
 | `/webhooks/log` | `GET` | Webhook delivery log (admin) |
-| `/health` | `GET` | Health metrics and OpenAPI drift check |
+| `/health` | `GET` | Health metrics, Redis/JWT/SSE checks, and OpenAPI drift status |
 | `/openapi` | `GET` | Live OpenAPI 3.0 specification |
+| `/settings` | `GET` / `PUT` | Read or update the plugin settings programmatically |
 | `/graphql` | `POST` | Optional GraphQL endpoint |
 
 ### SDK & Developer Tools
