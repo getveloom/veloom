@@ -96,7 +96,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.10.0` | SDK Ecosystem & Developer Platform | **Shipped** |
 | `v0.11.0` | Access Control & Multi-Tenant Auth | **Shipped** |
 | `v0.12.0` | Content Modeling & Schema Management | **Shipped** |
-| `v0.13.0` | Performance & Observability Platform | Planned |
+| `v0.13.0` | Performance & Observability Platform | **Shipped** |
 
 ---
 
@@ -112,7 +112,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ---
 
-### `v0.12.0` — Content Modeling & Schema Management ✅ Current
+### `v0.12.0` — Content Modeling & Schema Management
 
 - **Schema drift detection**: Alert frontend team when field structures change between deployments
 - **Content relationship graph**: Post-to-post, post-to-term, post-to-media relationships as a traversable graph endpoint
@@ -122,7 +122,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ---
 
-### `v0.13.0` — Performance & Observability Platform
+### `v0.13.0` — Performance & Observability Platform ✅ Current
 
 - **OpenTelemetry tracing**: Spans for cache lookups, block transformation, field provider calls, and webhook dispatch
 - **Prometheus metrics endpoint**: Cache hit rates, API response times, active SSE connections
