@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace TypeBlock\Tests\Unit\API;
 
 use TypeBlock\API\Controllers\HealthController;
+use TypeBlock\Auth\AuditLog;
 use TypeBlock\Auth\TokenManager;
 use TypeBlock\Cache\CacheManager;
+use TypeBlock\Observability\MetricsCollector;
 use TypeBlock\OpenAPI\Generator;
 use TypeBlock\OpenAPI\SchemaBuilder;
 use TypeBlock\Settings\SettingsRepository;
@@ -28,7 +30,15 @@ final class HealthControllerTest extends TypeBlockTestCase
         $log = new WebhookDeliveryLog($settings);
         $generator = new Generator($settings, new SchemaBuilder());
 
-        $this->controller = new HealthController($settings, $cache, $tokens, $log, $generator);
+        $this->controller = new HealthController(
+            $settings,
+            $cache,
+            $tokens,
+            $log,
+            $generator,
+            new AuditLog($settings),
+            new MetricsCollector($settings)
+        );
     }
 
     public function testGetHealthStatus(): void
@@ -40,8 +50,12 @@ final class HealthControllerTest extends TypeBlockTestCase
         $this->assertEquals(200, $response->get_status());
         $data = $response->get_data();
         $this->assertEquals('healthy', $data['status']);
-        $this->assertEquals('0.14.0', $data['version']);
+        $this->assertEquals('0.15.0', $data['version']);
         $this->assertArrayHasKey('metrics', $data);
         $this->assertEquals('passed', $data['metrics']['openApi']['driftCheck']);
+        $this->assertArrayHasKey('checks', $data);
+        $this->assertArrayHasKey('redis', $data['checks']);
+        $this->assertArrayHasKey('jwt', $data['checks']);
+        $this->assertArrayHasKey('sse', $data['checks']);
     }
 }
