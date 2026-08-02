@@ -96,11 +96,15 @@ namespace TypeBlock\Stubs {
 
 namespace {
     if (! defined('ABSPATH')) {
-        define('ABSPATH', sys_get_temp_dir() . '/');
+        define('ABSPATH', __DIR__ . '/');
     }
 
     if (! defined('MINUTE_IN_SECONDS')) {
         define('MINUTE_IN_SECONDS', 60);
+    }
+
+    if (! defined('ARRAY_A')) {
+        define('ARRAY_A', 'ARRAY_A');
     }
 
     if (! defined('HOUR_IN_SECONDS')) {
@@ -117,6 +121,58 @@ namespace {
 
     if (! class_exists('WP_Error')) {
         class_alias(\TypeBlock\Stubs\WP_Error::class, 'WP_Error');
+    }
+
+    if (! class_exists('wpdb')) {
+        class wpdb
+        {
+            public string $prefix = 'wp_';
+            public array $queries = [];
+
+            public function get_charset_collate(): string
+            {
+                return 'DEFAULT CHARSET=utf8mb4';
+            }
+
+            public function insert(string $table, array $data, array $format = []): int
+            {
+                $this->queries[] = 'insert:' . $table;
+
+                return 1;
+            }
+
+            public function prepare(string $query, mixed ...$args): string
+            {
+                return $query;
+            }
+
+            public function get_results(string $query, string $output = 'ARRAY_A'): array
+            {
+                return [];
+            }
+
+            public function query(string $query): int
+            {
+                $this->queries[] = $query;
+
+                return 1;
+            }
+        }
+    }
+
+    if (! function_exists('dbDelta')) {
+        function dbDelta(string $sql): void
+        {
+            global $wpdb;
+            $wpdb->queries[] = $sql;
+        }
+    }
+
+    if (! function_exists('wp_installing')) {
+        function wp_installing(): bool
+        {
+            return false;
+        }
     }
 
     if (! class_exists('WP_REST_Controller')) {

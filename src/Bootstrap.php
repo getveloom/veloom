@@ -26,6 +26,7 @@ use TypeBlock\API\Controllers\SdkEcosystemController;
 use TypeBlock\API\Controllers\TypeScriptSdkController;
 use TypeBlock\API\Controllers\UsersController;
 use TypeBlock\API\Controllers\RealtimeController;
+use TypeBlock\API\Controllers\SettingsController;
 use TypeBlock\API\Controllers\WebhookController;
 use TypeBlock\CLI\Commands;
 use TypeBlock\Realtime\ChannelRegistry;
@@ -181,7 +182,8 @@ final class Bootstrap
         add_action('delete_attachment', [$this, 'flushMediaCache']);
 
         // Real-time SSE event hooks.
-        if ($this->settings->isEnabled('enable_realtime')) {
+        $settings = $this->container->get(SettingsRepository::class);
+        if ($settings->isEnabled('enable_realtime')) {
             /** @var RealtimeEventDispatcher $dispatcher */
             $dispatcher = $this->container->get(RealtimeEventDispatcher::class);
 
@@ -749,6 +751,13 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
+            SettingsController::class,
+            fn (Container $container): SettingsController => new SettingsController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class)
+            )
+        );
+        $this->container->singleton(
             TypeScriptSdkController::class,
             fn (Container $container): TypeScriptSdkController => new TypeScriptSdkController(
                 $container->get(SettingsRepository::class),
@@ -789,7 +798,9 @@ final class Bootstrap
                 $container->get(TokenManager::class),
                 $container->get(Generator::class),
                 $container->get(TypeScriptSdkGenerator::class),
-                $container->get(WebhookDispatcher::class)
+                $container->get(WebhookDispatcher::class),
+                $container->get(AuditLog::class),
+                $container->get(MetricsCollector::class)
             )
         );
         $this->container->singleton(
@@ -807,7 +818,9 @@ final class Bootstrap
                 $container->get(CacheManager::class),
                 $container->get(TokenManager::class),
                 $container->get(WebhookDeliveryLog::class),
-                $container->get(Generator::class)
+                $container->get(Generator::class),
+                $container->get(AuditLog::class),
+                $container->get(MetricsCollector::class)
             )
         );
         $this->container->singleton(
@@ -856,6 +869,7 @@ final class Bootstrap
                     $container->get(MediaOptimizationController::class),
                     $container->get(UsersController::class),
                     $container->get(OpenApiController::class),
+                    $container->get(SettingsController::class),
                     $container->get(TypeScriptSdkController::class),
                     $container->get(SdkEcosystemController::class),
                     $container->get(ObservabilityController::class),
