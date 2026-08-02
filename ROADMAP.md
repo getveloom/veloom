@@ -78,6 +78,16 @@ The north star is simple: a developer should be able to point any modern fronten
 - `SignedWebhookVerifier` (PHP): HMAC-SHA256 signature verification for custom receivers
 - `blockshift-webhook-verifier.ts`: TypeScript/Edge SDK for Node.js, Next.js, Vercel Edge, Cloudflare Workers with constant-time comparison and zero dependencies
 
+### Phase 8 — Native Media Optimization API (`v0.8.0`) ✅ Current
+- `MediaTransformRequest` value object: width, height, format (WebP/AVIF/JPEG/PNG), quality, crop, blurhash + srcset flags
+- `ImageTransformer`: on-demand resizing/format conversion via `WP_Image_Editor`; deterministic disk cache — repeat requests served without re-processing
+- `BlurhashGenerator`: pure-PHP GD DCT encoder + 32 px JPEG LQIP data URI; no external dependencies
+- `SrcsetGenerator`: all registered WordPress image sizes as `{url, width, height, size}` tuples + `wp_calculate_image_sizes()` string
+- `VideoMetadataExtractor`: duration, dimensions, codec, bitrate, file size, thumbnail URL for video attachments
+- `SvgSanitizer`: DOM-based XSS sanitization — strips `<script>`, `<foreignObject>`, event-handler attributes, `javascript:` and `data:` URIs
+- `CdnUrlRewriter`: transparent URL rewriting to Cloudflare Images, Imgix, and Bunny Optimizer
+- `MediaOptimizationController`: 5 REST endpoints — `/transform`, `/srcset`, `/blurhash`, `/video`, `/svg`; all responses cached with `media:item:{id}` tags
+
 ---
 
 ## Version History Table
@@ -91,27 +101,14 @@ The north star is simple: a developer should be able to point any modern fronten
 | `v0.5.0` – `v0.5.2` | Enterprise Caching, Edge CDN & Webhooks | Shipped |
 | `v0.5.23` | Additional Field Provider Adapters | Shipped |
 | `v0.6.0` | Real-Time SSE | Shipped |
-| `v0.7.0` | Webhook Platform v2 | **Shipped** |
-| `v0.8.0` | Native Media Optimization API | Planned |
+| `v0.7.0` | Webhook Platform v2 | Shipped |
+| `v0.8.0` | Native Media Optimization API | **Shipped** |
 | `v0.9.0` | Access Control & Multi-Tenant Auth | Planned |
 | `v1.0.0` | SDK Ecosystem & Developer Platform | Planned |
 
 ---
 
 ## Upcoming Roadmap
-
-### `v0.8.0` — Native Media Optimization API
-
-WordPress's default media API returns raw attachment URLs with no transformation layer. Blockshift v0.8 introduces a first-class media delivery API.
-
-- **On-demand image transformation**: Width, height, format (WebP/AVIF), quality, and crop parameters via `/media/{id}/transform`
-- **Responsive srcset generation**: Automatic `srcset` and `sizes` metadata in media responses for use in `<img>` and `<picture>` elements
-- **Video metadata extraction**: Duration, dimensions, codec, and thumbnail URL for video attachments
-- **SVG sanitization and delivery**: Safe inline SVG delivery with XSS sanitization
-- **External CDN image URL rewriting**: Rewrite media URLs to Cloudflare Images, Imgix, or Bunny Optimizer endpoints transparently
-- **Blurhash / LQIP generation**: Low-quality image placeholder generation for instant perceived performance
-
----
 
 ### `v0.9.0` — Access Control & Multi-Tenant Auth
 
