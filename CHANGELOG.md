@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.10.0] — 2026-08-02
+
+### Added — SDK Ecosystem & Developer Platform
+- `ZodSchemaGenerator`: generates a Zod schema file from the live OpenAPI spec; exports `z.object()` schemas, inferred TypeScript types, and a `typeblockSchemas` runtime validation map
+- `NpmSdkPublisher`: generates `package.json`, `tsconfig.json`, GitHub Actions publish workflow (`sdk-v*` tag trigger + npm provenance), and README for the `@typeblock/sdk` npm package
+- `ReactHooksGenerator`: generates `@typeblock/react` — `usePost`, `usePosts`, `usePage`, `useMenu`, `useSite` (SWR-powered with deduplicated fetching) + `useLiveSync` (SSE real-time sync hook with automatic reconnect and event filtering)
+- `NextjsIntegrationGenerator`: generates `@typeblock/next` — `generatePostStaticParams`, `generatePageStaticParams`, `generateRouteStaticParams`, `typeblockMetadata()` (converts TypeBlock SEO → Next.js Metadata), `revalidateTypeBlock()` (on-demand ISR), `TypeBlockJsonLd` component
+- `NuxtModuleGenerator`: generates `@typeblock/nuxt` — Nuxt 3 module (`defineNuxtModule`) with `$typeblock` plugin, auto-imported `usePost`, `usePosts`, `usePage`, `useMenu`, `useSite` composables via `useAsyncData`
+- `AstroIntegrationGenerator`: generates `@typeblock/astro` — Astro integration (`defineIntegration` pattern with `vite.define`) + `typeblockLoader()` Content Collections loader that sources entries from TypeBlock at build time
+- `BlockPreviewRenderer`: renders TypeBlock block JSON → HTML server-side; supports 20+ core block types (heading, paragraph, image, list, quote, code, button, cover, video, audio, table, embed, SVG); extensible via `typeblock/block_preview_renderers` filter
+- `SdkEcosystemController`: 7 new REST endpoints — `GET /sdk/zod`, `GET /sdk/react`, `GET /sdk/next`, `GET /sdk/nuxt`, `GET /sdk/astro`, `GET /sdk/npm`, `POST /sdk/preview`; all GET responses cached with `sdk:collection` tag
+- Version bumped to `0.10.0`
+
+---
+
 ## [0.9.0] — 2026-08-02
 
 ### Changed — Project Rebrand

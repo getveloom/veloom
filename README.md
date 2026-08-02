@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The gold-standard headless WordPress connector.</strong><br/>
-  Production-grade JSON APIs, subscription webhooks, real-time previews, native media optimization, enterprise caching, and a generated TypeScript SDK — all in one plugin.
+  Production-grade JSON APIs, subscription webhooks, real-time previews, native media optimization, full SDK ecosystem, enterprise caching — all in one plugin.
 </p>
 
 <p align="center">
@@ -85,6 +85,21 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - Hashed bearer token authentication with per-token rate limiting
 - Signed draft preview tokens — share preview links without publishing
 - Zero-downtime HMAC secret rotation
+
+### 📦 SDK Ecosystem (`v0.10.0`)
+
+TypeBlock generates production-ready SDK packages for every major frontend framework — all served directly from the REST API.
+
+| Endpoint | Output |
+| :--- | :--- |
+| `GET /sdk/typescript` | Full TypeScript client with typed interfaces |
+| `GET /sdk/zod` | Zod schema file for runtime validation |
+| `GET /sdk/react` | `@typeblock/react` hooks (`usePost`, `usePosts`, `useSite`, `useMenu`, `useLiveSync`) |
+| `GET /sdk/next` | `@typeblock/next` — `generateStaticParams`, `typeblockMetadata()`, ISR helpers |
+| `GET /sdk/nuxt` | `@typeblock/nuxt` — Nuxt 3 module + composables |
+| `GET /sdk/astro` | `@typeblock/astro` — Content Collections loader |
+| `GET /sdk/npm` | `package.json` + `tsconfig.json` + GitHub Actions publish workflow |
+| `POST /sdk/preview` | Render block JSON → HTML server-side |
 
 ### 🛠 Developer Experience
 - **Live OpenAPI 3.0** schema at `/openapi`
@@ -165,6 +180,13 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/health` | `GET` | Health metrics and schema drift check |
 | `/openapi` | `GET` | Live OpenAPI 3.0 specification |
 | `/sdk/typescript` | `GET` | Generated TypeScript SDK |
+| `/sdk/zod` | `GET` | Zod schema file for runtime validation |
+| `/sdk/react` | `GET` | `@typeblock/react` hooks source + package.json |
+| `/sdk/next` | `GET` | `@typeblock/next` integration source + package.json |
+| `/sdk/nuxt` | `GET` | `@typeblock/nuxt` module source + package.json |
+| `/sdk/astro` | `GET` | `@typeblock/astro` integration source + package.json |
+| `/sdk/npm` | `GET` | npm package.json + tsconfig + publish workflow |
+| `/sdk/preview` | `POST` | Render block JSON → HTML server-side |
 | `/graphql` | `POST` | Optional GraphQL endpoint |
 
 ---
