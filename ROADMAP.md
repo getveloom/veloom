@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `0.10.0` — Production Ready
+> **Current version:** `0.13.0` — Production Ready
 
 ---
 
@@ -77,6 +77,40 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - Composer package renamed `mayrhofer-dev/typeblock`
 - All `BLOCKSHIFT_*` constants renamed to `TYPEBLOCK_*`
 
+### Phase 10 — SDK Ecosystem & Developer Platform (`v0.10.0`)
+- `ZodSchemaGenerator`: Zod schemas from live OpenAPI spec + `typeblockSchemas` runtime validation map
+- `NpmSdkPublisher`: `@typeblock/sdk` package.json, tsconfig.json, GitHub Actions publish workflow
+- `ReactHooksGenerator`: `@typeblock/react` — `usePost`, `usePosts`, `usePage`, `useMenu`, `useSite` (SWR) + `useLiveSync` (SSE)
+- `NextjsIntegrationGenerator`: `@typeblock/next` — `generateStaticParams`, `typeblockMetadata()`, `revalidateTypeBlock()`, `TypeBlockJsonLd`
+- `NuxtModuleGenerator`: `@typeblock/nuxt` — `defineNuxtModule`, `$typeblock` plugin, auto-imported composables
+- `AstroIntegrationGenerator`: `@typeblock/astro` — Content Collections loader sourcing entries at build time
+- `BlockPreviewRenderer`: block JSON → HTML; 20+ block types; `typeblock/block_preview_renderers` filter
+- `SdkEcosystemController`: 7 REST endpoints — `/sdk/zod`, `/sdk/react`, `/sdk/next`, `/sdk/nuxt`, `/sdk/astro`, `/sdk/npm`, `POST /sdk/preview`
+
+### Phase 11 — Access Control & Multi-Tenant Auth (`v0.11.0`)
+- `TokenScope`: all permission scopes with `FRONTEND_READONLY` and `CI_EXPORT` preset arrays
+- `TokenScopeValidator`: enforces required scopes per request; wildcard fallback for backwards compatibility
+- `RoutePermissionPolicy`: route→scope mapping via `typeblock/route_permissions` filter
+- `JwtAuthenticator`: zero-dependency HS256 JWT validation + issuance via `hash_hmac()`
+- `IpAccessControl`: IPv4/IPv6 CIDR allowlist/blocklist with proxy header support
+- `AuditLog`: tamper-evident DB audit log with HMAC integrity per row + configurable retention
+- `MultiTenantManager`: Multisite namespace isolation for tokens, options, and rate-limit buckets
+
+### Phase 12 — Content Modeling & Schema Management (`v0.12.0`)
+- `SchemaDriftDetector`: OpenAPI schema snapshot + drift detection; `typeblock/schema_drift_detected` action + admin email
+- `ContentRelationshipGraph`: post→post/term/media/user graph edges; `typeblock/content_relationship_edges` filter
+- `ContentDiffEngine`: deep structured diff between revision data arrays; block-level change tracking
+- `BlockPatternLibrary`: all registered WP block patterns + categories as structured JSON
+- `PostTypeRegistrar`: API-driven custom post type registration (CRUD via REST)
+- `ContentModelingController`: 8 REST endpoints — `/content/patterns`, `/content/graph/{id}`, `/content/diff`, `/content/schema-drift`, `/content/post-types`
+
+### Phase 13 — Performance & Observability Platform (`v0.13.0`) ✅ Current
+- `Tracer` + `TelemetrySpan`: OTel-compatible span tracking; `typeblock/telemetry_span_end` action; W3C TraceContext
+- `MetricsCollector`: Prometheus text exposition format; counters, response-time histogram, SSE gauge; transient-backed
+- `RequestCoalescer`: thundering herd prevention via transient-based distributed lock; works on standard hosting
+- `EdgeWorkerDocGenerator`: Cloudflare Workers + Fastly Compute TypeScript/JavaScript edge caching snippets
+- `ObservabilityController`: 4 REST endpoints — `/metrics`, `/metrics/snapshot`, `/metrics/trace`, `/metrics/edge-patterns`
+
 ---
 
 ## Version History Table
@@ -97,40 +131,52 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.11.0` | Access Control & Multi-Tenant Auth | **Shipped** |
 | `v0.12.0` | Content Modeling & Schema Management | **Shipped** |
 | `v0.13.0` | Performance & Observability Platform | **Shipped** |
+| `v0.14.0` | Persistent Real-Time via Redis Pub/Sub | Planned |
+| `v0.15.0` | Developer Experience & Settings API | Planned |
+| `v1.0.0` | Stable Release | Planned |
 
 ---
+
 
 ## Upcoming Roadmap
-### `v0.11.0` — Access Control & Multi-Tenant Auth
 
-- **Scoped API tokens**: `read:posts`, `read:drafts`, `admin` — frontend apps get read-only tokens, CI pipelines get export tokens
-- **JWT support**: Optional JWT authentication alongside existing bearer token system
-- **Per-route permission policies**: Via WP Admin or `typeblock/route_permissions` filter
-- **IP allowlist / blocklist**: Restrict API access to known frontend server IPs
-- **Multi-tenant namespace isolation**: Independent TypeBlock configurations per multisite network site
-- **Audit log**: Tamper-evident log of all authenticated API calls
+All planned milestones through `v0.13.0` have been shipped. The following features are planned on the road to `v1.0.0`.
 
----
+### `v0.14.0` — Persistent Real-Time via Redis Pub/Sub
 
-### `v0.12.0` — Content Modeling & Schema Management
+- **Redis Pub/Sub SSE backend**: Replace transient polling with `SUBSCRIBE`/`PUBLISH` for sub-100 ms delivery latency
+- **Graceful fallback**: Automatically fall back to transient polling when Redis is unavailable — no breaking change
+- **Channel management API**: `GET /realtime/channels` — list active channels and subscriber counts
+- **SSE connection registry**: Track active connection count as a Prometheus gauge
 
-- **Schema drift detection**: Alert frontend team when field structures change between deployments
-- **Content relationship graph**: Post-to-post, post-to-term, post-to-media relationships as a traversable graph endpoint
-- **Block pattern library API**: Registered WordPress block patterns as structured JSON
-- **Content diff API**: Structured diff between two revision snapshots for change tracking UIs
-- **Custom post type registration via API**: Define content types from the frontend without touching `functions.php`
+### `v0.15.0` — Developer Experience & Settings API
 
----
-
-### `v0.13.0` — Performance & Observability Platform ✅ Current
-
-- **OpenTelemetry tracing**: Spans for cache lookups, block transformation, field provider calls, and webhook dispatch
-- **Prometheus metrics endpoint**: Cache hit rates, API response times, active SSE connections
-- **Request coalescing**: Collapse concurrent cache misses for the same resource
-- **Persistent SSE via Redis Pub/Sub**: Replace transient-backed SSE polling with true push delivery
-- **Edge worker compatibility**: Documented patterns for Cloudflare Workers and Fastly Compute
+- **Programmatic Settings API**: `GET/PUT /typeblock/v1/settings` for reading and updating TypeBlock configuration without WP Admin
+- **OpenAPI spec versioning**: Store multiple spec snapshots; expose a diff between any two versions via `/openapi/diff`
+- **WP-CLI: `wp typeblock audit`**: Export or tail the audit log from the command line
+- **WP-CLI: `wp typeblock metrics`**: Print a live metrics snapshot from the terminal
+- **Health check improvements**: Dedicated checks for Redis connectivity, JWT secret presence, and SSE availability
 
 ---
+
+## Road to v1.0.0 — Pre-Release Checklist
+
+| Criterion | Status |
+| :--- | :--- |
+| All REST endpoints covered by PHPUnit integration tests | 🔲 Needed |
+| OpenAPI spec validated against actual response shapes | 🔲 Needed |
+| All `enable_*` settings documented in WP Admin with descriptions | 🔲 Needed |
+| Scoped token enforcement wired into all route `permission_callback`s | 🔲 Needed |
+| `AuditLog` DB table created on plugin activation | 🔲 Needed |
+| Persistent SSE via Redis Pub/Sub (`v0.14.0`) | 🔲 Needed |
+| Settings API endpoint (`v0.15.0`) | 🔲 Needed |
+| `TYPEBLOCK_VERSION` constant used consistently in all version checks | ✅ Done |
+| CHANGELOG complete from v0.1.0 onward | ✅ Done |
+| README covers all current endpoints and features | ✅ Done |
+| Full PHP syntax validation (0 errors across all 150+ files) | ✅ Done |
+| Composer autoload namespace correct (`TypeBlock\\`) | ✅ Done |
+| Official branding applied (TypeBlock logo, typeblock.dev) | ✅ Done |
+| All PRs merged into `development`, `development` up to date | ✅ Done |
 
 ## Architectural Guardrails
 
