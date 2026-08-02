@@ -10,6 +10,7 @@ use TypeBlock\API\Controllers\LanguagesController;
 use TypeBlock\API\Controllers\MediaController;
 use TypeBlock\API\Controllers\MediaOptimizationController;
 use TypeBlock\API\Controllers\MenusController;
+use TypeBlock\API\Controllers\ObservabilityController;
 use TypeBlock\API\Controllers\OpenApiController;
 use TypeBlock\API\Controllers\PagesController;
 use TypeBlock\API\Controllers\PreviewController;
@@ -56,6 +57,10 @@ use TypeBlock\Fields\FieldProviderRegistry;
 use TypeBlock\Fields\FieldValueNormalizer;
 use TypeBlock\Fields\MetaBoxProvider;
 use TypeBlock\Fields\PodsFieldProvider;
+use TypeBlock\Observability\EdgeWorkerDocGenerator;
+use TypeBlock\Observability\MetricsCollector;
+use TypeBlock\Observability\RequestCoalescer;
+use TypeBlock\Observability\Tracer;
 use TypeBlock\OpenAPI\Generator;
 use TypeBlock\OpenAPI\SchemaBuilder;
 use TypeBlock\Preview\PreviewManager;
@@ -524,6 +529,30 @@ final class Bootstrap
         $this->container->singleton(NuxtModuleGenerator::class, static fn (): NuxtModuleGenerator => new NuxtModuleGenerator());
         $this->container->singleton(AstroIntegrationGenerator::class, static fn (): AstroIntegrationGenerator => new AstroIntegrationGenerator());
         $this->container->singleton(BlockPreviewRenderer::class, static fn (): BlockPreviewRenderer => new BlockPreviewRenderer());
+        $this->container->singleton(RequestCoalescer::class, static fn (): RequestCoalescer => new RequestCoalescer());
+        $this->container->singleton(EdgeWorkerDocGenerator::class, static fn (): EdgeWorkerDocGenerator => new EdgeWorkerDocGenerator());
+        $this->container->singleton(
+            MetricsCollector::class,
+            fn (Container $container): MetricsCollector => new MetricsCollector(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            Tracer::class,
+            fn (Container $container): Tracer => new Tracer(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            ObservabilityController::class,
+            fn (Container $container): ObservabilityController => new ObservabilityController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(MetricsCollector::class),
+                $container->get(Tracer::class),
+                $container->get(EdgeWorkerDocGenerator::class),
+            )
+        );
         $this->container->singleton(
             SdkEcosystemController::class,
             fn (Container $container): SdkEcosystemController => new SdkEcosystemController(
@@ -812,6 +841,7 @@ final class Bootstrap
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
                     $container->get(SdkEcosystemController::class),
+                    $container->get(ObservabilityController::class),
                     $container->get(WebhookController::class),
                     $container->get(LanguagesController::class),
                     $container->get(RevisionsController::class),

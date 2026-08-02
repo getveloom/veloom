@@ -40,7 +40,7 @@ final class HealthControllerTest extends TypeBlockTestCase
         $this->assertEquals(200, $response->get_status());
         $data = $response->get_data();
         $this->assertEquals('healthy', $data['status']);
-        $this->assertEquals('0.11.0', $data['version']);
+        $this->assertEquals('0.13.0', $data['version']);
         $this->assertArrayHasKey('metrics', $data);
         $this->assertEquals('passed', $data['metrics']['openApi']['driftCheck']);
     }
