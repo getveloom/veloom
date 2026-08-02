@@ -7,6 +7,7 @@ namespace TypeBlock\API\Controllers;
 use TypeBlock\Auth\TokenManager;
 use TypeBlock\Cache\CacheManager;
 use TypeBlock\Helpers\ApiResponse;
+use TypeBlock\Realtime\ChannelRegistry;
 use TypeBlock\Realtime\RealtimeManager;
 use TypeBlock\Settings\SettingsRepository;
 use WP_Error;
@@ -14,22 +15,10 @@ use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * REST controller for the Server-Sent Events stream endpoint.
+ * REST controller for the Server-Sent Events stream and channel management.
  *
- * Endpoint: GET /wp-json/typeblock/v1/realtime/stream
- *
- * Query parameters:
- *   - post_id  (optional int)    Subscribe to a single post channel.
- *                                When omitted the client subscribes to the
- *                                global channel.
- *   - token    (required string) A valid TypeBlock bearer token. Because
- *              the browser's native EventSource API cannot send custom
- *              request headers, the token is accepted as a query parameter
- *              for SSE connections only and validated server-side before
- *              the stream opens.
- *
- * Security note: the token travels in the URL for SSE clients. It is
- * validated before any output is sent and never echoed back. Use HTTPS.
+ * GET /typeblock/v1/realtime/stream    — SSE event stream
+ * GET /typeblock/v1/realtime/channels  — active channels + connection counts
  */
 final class RealtimeController extends BaseController
 {
@@ -38,6 +27,7 @@ final class RealtimeController extends BaseController
         CacheManager $cache,
         private readonly RealtimeManager $realtimeManager,
         private readonly TokenManager $tokenManager,
+        private readonly ChannelRegistry $channelRegistry,
     ) {
         parent::__construct($settings, $cache);
     }
@@ -47,48 +37,47 @@ final class RealtimeController extends BaseController
         register_rest_route(
             'typeblock/v1',
             '/realtime/stream',
-            [
-                [
-                    'methods'             => 'GET',
-                    'callback'            => [$this, 'stream'],
-                    'permission_callback' => [$this, 'authorize'],
-                    'args'                => [
-                        'post_id' => [
-                            'type'              => 'integer',
-                            'required'          => false,
-                            'sanitize_callback' => 'absint',
-                            'description'       => 'Subscribe to a specific post channel. Omit for the global channel.',
-                        ],
-                        'token' => [
-                            'type'              => 'string',
-                            'required'          => false,
-                            'sanitize_callback' => 'sanitize_text_field',
-                            'description'       => 'Bearer token (required; passed as query param because EventSource cannot set headers).',
-                        ],
+            [[
+                'methods'             => 'GET',
+                'callback'            => [$this, 'stream'],
+                'permission_callback' => [$this, 'authorize'],
+                'args'                => [
+                    'post_id' => [
+                        'type'              => 'integer',
+                        'required'          => false,
+                        'sanitize_callback' => 'absint',
+                        'description'       => 'Subscribe to a specific post channel. Omit for the global channel.',
+                    ],
+                    'token' => [
+                        'type'              => 'string',
+                        'required'          => false,
+                        'sanitize_callback' => 'sanitize_text_field',
+                        'description'       => 'Bearer token (EventSource cannot set headers — pass via query param).',
                     ],
                 ],
-            ]
+            ]]
+        );
+
+        register_rest_route(
+            'typeblock/v1',
+            '/realtime/channels',
+            [[
+                'methods'             => 'GET',
+                'callback'            => [$this, 'channels'],
+                'permission_callback' => $this->authenticator?->maybeRequire('realtime-channels') ?? '__return_true',
+            ]]
         );
     }
 
     /**
-     * Validate the bearer token for SSE clients.
-     *
-     * Accepts the token from either:
-     *   a) The Authorization: Bearer … header (standard clients / tests)
-     *   b) The ?token= query parameter       (browser EventSource)
+     * Validate bearer token for SSE clients.
      */
-    public function authorize(WP_REST_Request $request): bool|WP_Error
+    public function authorize(WP_REST_Request $request): bool|\WP_Error
     {
         if (! $this->settings->isEnabled('enable_realtime')) {
-            return ApiResponse::error(
-                'typeblock_realtime_disabled',
-                'Real-time streaming is disabled.',
-                403
-            );
+            return ApiResponse::error('typeblock_realtime_disabled', 'Real-time streaming is disabled.', 403);
         }
 
-        // Try the Authorization header first.
         $authHeader = (string) $request->get_header('authorization');
         $rawToken   = '';
 
@@ -96,38 +85,25 @@ final class RealtimeController extends BaseController
             $rawToken = trim((string) $matches[1]);
         }
 
-        // Fall back to query-string token for native EventSource clients.
         if ($rawToken === '') {
             $rawToken = (string) $request->get_param('token');
         }
 
         if ($rawToken === '') {
-            return ApiResponse::error(
-                'typeblock_missing_token',
-                'A bearer token is required to access the real-time stream.',
-                401
-            );
+            return ApiResponse::error('typeblock_missing_token', 'A bearer token is required.', 401);
         }
 
         $token = $this->tokenManager->validateToken($rawToken);
 
         if ($token === null) {
-            return ApiResponse::error(
-                'typeblock_invalid_token',
-                'The provided bearer token is invalid or has been revoked.',
-                401
-            );
+            return ApiResponse::error('typeblock_invalid_token', 'The provided bearer token is invalid.', 401);
         }
 
         return true;
     }
 
     /**
-     * Open the SSE stream.
-     *
-     * This callback hands over execution to RealtimeManager::stream() which
-     * holds the connection open and exits when the loop finishes. It never
-     * returns a WP_REST_Response under normal circumstances.
+     * Open the SSE stream — never returns normally.
      */
     public function stream(WP_REST_Request $request): never
     {
@@ -137,7 +113,18 @@ final class RealtimeController extends BaseController
             ? RealtimeManager::channelForPost($postId)
             : RealtimeManager::globalChannel();
 
-        // Never returns — exits when the SSE loop ends.
         $this->realtimeManager->stream($channelKey);
+    }
+
+    /**
+     * Return active channel metadata and connection counts.
+     */
+    public function channels(WP_REST_Request $request): WP_REST_Response
+    {
+        return $this->respond([
+            'channels'         => $this->channelRegistry->list(),
+            'totalConnections' => $this->channelRegistry->totalConnections(),
+            'backend'          => $this->settings->get('realtime_backend', 'transient'),
+        ]);
     }
 }
