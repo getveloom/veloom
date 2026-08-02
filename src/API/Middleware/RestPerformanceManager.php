@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Middleware;
+namespace TypeBlock\API\Middleware;
 
-use Blockshift\CDN\CdnHeaderMiddleware;
-use Blockshift\Helpers\ApiResponse;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\CDN\CdnHeaderMiddleware;
+use TypeBlock\Helpers\ApiResponse;
+use TypeBlock\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 
 final class RestPerformanceManager
 {
-    private const RATE_LIMIT_ATTRIBUTE = 'blockshift_rate_limit_headers';
+    private const RATE_LIMIT_ATTRIBUTE = 'typeblock_rate_limit_headers';
 
     private readonly CdnHeaderMiddleware $cdnHeaderMiddleware;
 
@@ -27,7 +27,7 @@ final class RestPerformanceManager
 
     public function maybeInterceptRequest(mixed $result, mixed $server, WP_REST_Request $request): mixed
     {
-        if ($result !== null || ! $this->isBlockshiftRequest($request)) {
+        if ($result !== null || ! $this->isTypeBlockRequest($request)) {
             return $result;
         }
 
@@ -67,7 +67,7 @@ final class RestPerformanceManager
 
     public function filterResponse(mixed $response, mixed $handler, WP_REST_Request $request): mixed
     {
-        if (! $response instanceof WP_REST_Response || ! $this->isBlockshiftRequest($request)) {
+        if (! $response instanceof WP_REST_Response || ! $this->isTypeBlockRequest($request)) {
             return $response;
         }
 
@@ -199,9 +199,9 @@ final class RestPerformanceManager
         return 'unknown';
     }
 
-    private function isBlockshiftRequest(WP_REST_Request $request): bool
+    private function isTypeBlockRequest(WP_REST_Request $request): bool
     {
-        return str_starts_with($request->get_route(), '/blockshift/v1/');
+        return str_starts_with($request->get_route(), '/typeblock/v1/');
     }
 
     private function responseBody(mixed $data): string

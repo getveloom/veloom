@@ -1,6 +1,6 @@
 {
-    "name": "mayrhofer-dev/blockshift",
-    "description": "Developer-first headless WordPress plugin with structured REST APIs.",
+    "name": "mayrhofer-dev/typeblock",
+    "description": "The gold-standard headless WordPress connector — structured JSON APIs, real-time previews, enterprise caching, media optimization, and a generated TypeScript SDK.",
     "type": "wordpress-plugin",
     "license": "proprietary",
     "require": {
@@ -11,12 +11,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Blockshift\\": "src/"
+            "TypeBlock\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Blockshift\\Tests\\": "tests/"
+            "TypeBlock\\Tests\\": "tests/"
         }
     },
     "scripts": {

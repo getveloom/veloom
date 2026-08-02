@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\OpenAPI;
+namespace TypeBlock\Tests\Unit\OpenAPI;
 
-use Blockshift\OpenAPI\SchemaBuilder;
+use TypeBlock\OpenAPI\SchemaBuilder;
 use PHPUnit\Framework\TestCase;
 
 final class SchemaBuilderTest extends TestCase

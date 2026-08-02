@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Webhooks;
+namespace TypeBlock\Webhooks;
 
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Webhooks\Subscriptions\SubscriptionFilter;
-use Blockshift\Webhooks\Subscriptions\WebhookSubscription;
-use Blockshift\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Webhooks\Subscriptions\SubscriptionFilter;
+use TypeBlock\Webhooks\Subscriptions\WebhookSubscription;
+use TypeBlock\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
 
 /**
  * Webhook Dispatcher v2 — subscription-aware, conditional, deduplicated.
@@ -63,7 +63,7 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
         foreach ($candidates as $subscription) {
             // Skip unhealthy endpoints during back-off.
             if ($this->healthMonitor->isUnhealthy($subscription->endpointUrl)) {
-                do_action('blockshift/webhook_delivery_skipped_unhealthy', $subscription->endpointUrl, $event);
+                do_action('typeblock/webhook_delivery_skipped_unhealthy', $subscription->endpointUrl, $event);
                 continue;
             }
 
@@ -74,7 +74,7 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
 
             // Deduplicate — suppress if same event+endpoint+resource fired recently.
             if ($this->deduplicator->isDuplicate($event, $subscription->endpointUrl, $context)) {
-                do_action('blockshift/webhook_delivery_deduplicated', $subscription->endpointUrl, $event);
+                do_action('typeblock/webhook_delivery_deduplicated', $subscription->endpointUrl, $event);
                 continue;
             }
 
@@ -137,18 +137,18 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
         }
 
         // Allow suppression via filter.
-        $shouldNotify = (bool) apply_filters('blockshift/webhook_notify_admin_unhealthy', true, $url);
+        $shouldNotify = (bool) apply_filters('typeblock/webhook_notify_admin_unhealthy', true, $url);
 
         if (! $shouldNotify) {
             return;
         }
 
-        $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'Blockshift';
+        $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'TypeBlock';
         $subject  = "[{$siteName}] Webhook endpoint marked unhealthy";
         $message  = "The following webhook endpoint has been automatically suspended after repeated failures:\n\n"
                   . $url . "\n\n"
                   . "Deliveries to this endpoint will resume automatically after the back-off window expires.\n"
-                  . "You can also reset its health status from the Blockshift Webhook dashboard.";
+                  . "You can also reset its health status from the TypeBlock Webhook dashboard.";
 
         wp_mail($adminEmail, $subject, $message);
     }

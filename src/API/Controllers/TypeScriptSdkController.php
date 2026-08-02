@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\OpenAPI\Generator;
-use Blockshift\SDK\TypeScriptSdkGenerator;
+use TypeBlock\OpenAPI\Generator;
+use TypeBlock\SDK\TypeScriptSdkGenerator;
 use WP_REST_Request;
 use WP_REST_Response;
 
 final class TypeScriptSdkController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'sdk/typescript';
 
     public function __construct(
-        \Blockshift\Settings\SettingsRepository $settings,
-        \Blockshift\Cache\CacheManager $cache,
+        \TypeBlock\Settings\SettingsRepository $settings,
+        \TypeBlock\Cache\CacheManager $cache,
         private readonly Generator $openApiGenerator,
         private readonly TypeScriptSdkGenerator $sdkGenerator
     ) {

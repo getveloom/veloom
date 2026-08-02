@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\API\Controllers;
+namespace TypeBlock\API\Controllers;
 
-use Blockshift\Cache\CacheManager;
-use Blockshift\GraphQL\GraphQLManager;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\GraphQL\GraphQLManager;
+use TypeBlock\Settings\SettingsRepository;
 use WP_REST_Request;
 
 final class GraphQLController extends BaseController
 {
-    protected $namespace = 'blockshift/v1';
+    protected $namespace = 'typeblock/v1';
 
     protected $rest_base = 'graphql';
 
@@ -41,7 +41,7 @@ final class GraphQLController extends BaseController
     public function handleQuery(WP_REST_Request $request)
     {
         if (! $this->settings->isEnabled('enable_graphql')) {
-            return $this->error('graphql_disabled', __('GraphQL support is currently disabled.', 'blockshift'), 403);
+            return $this->error('graphql_disabled', __('GraphQL support is currently disabled.', 'typeblock'), 403);
         }
 
         $jsonParams = $request->get_json_params();

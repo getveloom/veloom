@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Transformers;
+namespace TypeBlock\Transformers;
 
-use Blockshift\Fields\FieldProviderRegistry;
-use Blockshift\Multilingual\MultilingualProviderRegistry;
+use TypeBlock\Fields\FieldProviderRegistry;
+use TypeBlock\Multilingual\MultilingualProviderRegistry;
 use WP_Post;
 
 final class PageTransformer
@@ -49,6 +49,6 @@ final class PageTransformer
             $payload['translations'] = $this->multilingual->getPostTranslations((int) $page->ID);
         }
 
-        return apply_filters('blockshift/transform_page', $payload, $page);
+        return apply_filters('typeblock/transform_page', $payload, $page);
     }
 }

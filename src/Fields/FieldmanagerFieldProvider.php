@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Fields;
+namespace TypeBlock\Fields;
 
-use Blockshift\Contracts\CustomFieldProviderInterface;
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Contracts\CustomFieldProviderInterface;
+use TypeBlock\Settings\SettingsRepository;
 
 /**
  * Field provider adapter for the Fieldmanager plugin.
  *
  * Fieldmanager stores all its values as standard WordPress post meta. Fields
- * are identified via the `blockshift/fieldmanager_field_keys` filter, which
+ * are identified via the `typeblock/fieldmanager_field_keys` filter, which
  * must list the meta key names registered with Fieldmanager in the project.
  *
  * Because Fieldmanager does not ship a public discovery API for registered
@@ -94,22 +94,22 @@ final class FieldmanagerFieldProvider implements CustomFieldProviderInterface
     /**
      * Resolve the list of Fieldmanager field keys for the given post.
      *
-     * Projects register their field keys via the `blockshift/fieldmanager_field_keys`
-     * filter. A post-ID-specific filter `blockshift/fieldmanager_field_keys_{$postId}`
+     * Projects register their field keys via the `typeblock/fieldmanager_field_keys`
+     * filter. A post-ID-specific filter `typeblock/fieldmanager_field_keys_{$postId}`
      * allows per-post overrides when needed.
      *
      * @return array<int, string>
      */
     private function resolveRegisteredKeys(int $postId): array
     {
-        $keys = apply_filters('blockshift/fieldmanager_field_keys', [], $postId);
+        $keys = apply_filters('typeblock/fieldmanager_field_keys', [], $postId);
 
         if (! is_array($keys)) {
             $keys = [];
         }
 
         // Allow per-post overrides.
-        $keys = apply_filters("blockshift/fieldmanager_field_keys_{$postId}", $keys, $postId);
+        $keys = apply_filters("typeblock/fieldmanager_field_keys_{$postId}", $keys, $postId);
 
         if (! is_array($keys)) {
             $keys = [];

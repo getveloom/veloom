@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Webhooks;
+namespace TypeBlock\Webhooks;
 
 /**
- * Verifies the HMAC signature on an incoming Blockshift webhook request.
+ * Verifies the HMAC signature on an incoming TypeBlock webhook request.
  *
- * Blockshift signs outgoing webhook requests with a SHA-256 HMAC digest of
+ * TypeBlock signs outgoing webhook requests with a SHA-256 HMAC digest of
  * the raw request body, using the endpoint's configured secret. The digest
- * is sent in the `X-Blockshift-Signature` header as `sha256=<hex>`.
+ * is sent in the `X-TypeBlock-Signature` header as `sha256=<hex>`.
  *
- * During secret rotation, a second header `X-Blockshift-Signature-Previous`
+ * During secret rotation, a second header `X-TypeBlock-Signature-Previous`
  * carries the digest computed with the previous (transition) secret. This
  * allows zero-downtime rotation: a receiver that accepts either header as
  * valid will keep working throughout the rotation window.
@@ -29,8 +29,8 @@ namespace Blockshift\Webhooks;
  */
 final class SignedWebhookVerifier
 {
-    public const HEADER_SIGNATURE          = 'X-Blockshift-Signature';
-    public const HEADER_SIGNATURE_PREVIOUS = 'X-Blockshift-Signature-Previous';
+    public const HEADER_SIGNATURE          = 'X-TypeBlock-Signature';
+    public const HEADER_SIGNATURE_PREVIOUS = 'X-TypeBlock-Signature-Previous';
 
     /**
      * Verify a raw webhook body against the configured secret.
@@ -92,13 +92,13 @@ final class SignedWebhookVerifier
 
     /**
      * Extract a header value from a $_SERVER-like array.
-     * Handles both `HTTP_X_BLOCKSHIFT_SIGNATURE` and plain header-name formats.
+     * Handles both `HTTP_X_TYPEBLOCK_SIGNATURE` and plain header-name formats.
      *
      * @param array<string, mixed> $serverVars
      */
     private function extractHeader(array $serverVars, string $headerName): ?string
     {
-        // Normalise: "X-Blockshift-Signature" → "HTTP_X_BLOCKSHIFT_SIGNATURE"
+        // Normalise: "X-TypeBlock-Signature" → "HTTP_X_TYPEBLOCK_SIGNATURE"
         $serverKey = 'HTTP_' . strtoupper(str_replace('-', '_', $headerName));
 
         if (isset($serverVars[$serverKey])) {

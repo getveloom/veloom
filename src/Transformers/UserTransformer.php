@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Transformers;
+namespace TypeBlock\Transformers;
 
 use WP_User;
 
@@ -22,7 +22,7 @@ final class UserTransformer
         }
 
         return \apply_filters(
-            'blockshift/transform_user',
+            'typeblock/transform_user',
             [
                 'id' => (int) $userObject->ID,
                 'slug' => (string) $userObject->user_nicename,

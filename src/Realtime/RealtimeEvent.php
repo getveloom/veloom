@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Realtime;
+namespace TypeBlock\Realtime;
 
 /**
  * Value object representing a single real-time event to be broadcast.

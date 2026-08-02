@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Fields;
+namespace TypeBlock\Tests\Unit\Fields;
 
-use Blockshift\Fields\FieldValueNormalizer;
+use TypeBlock\Fields\FieldValueNormalizer;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 

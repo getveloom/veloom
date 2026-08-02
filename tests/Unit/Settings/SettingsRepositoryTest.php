@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\Settings;
+namespace TypeBlock\Tests\Unit\Settings;
 
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 
-final class SettingsRepositoryTest extends BlockshiftTestCase
+final class SettingsRepositoryTest extends TypeBlockTestCase
 {
     public function test_defaults_include_performance_settings(): void
     {

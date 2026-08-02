@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Webhooks;
+namespace TypeBlock\Webhooks;
 
-use Blockshift\Webhooks\Subscriptions\WebhookSubscription;
+use TypeBlock\Webhooks\Subscriptions\WebhookSubscription;
 
 /**
  * Evaluates arbitrary delivery conditions on a WebhookSubscription.
@@ -15,11 +15,11 @@ use Blockshift\Webhooks\Subscriptions\WebhookSubscription;
  *     'category'  => 'news',        // resource.terms must include slug 'news'
  *     'author_id' => 5,             // resource.author_id must equal 5
  *     'status'    => 'publish',     // resource.status must equal 'publish'
- *     '_custom'   => 'some_value',  // blockshift/webhook_condition_custom filter
+ *     '_custom'   => 'some_value',  // typeblock/webhook_condition_custom filter
  *   ]
  *
  * Built-in condition keys map directly to resource payload fields. Unknown
- * keys are passed to the `blockshift/webhook_condition_{$key}` filter so
+ * keys are passed to the `typeblock/webhook_condition_{$key}` filter so
  * third-party code can implement custom conditions without forking the class.
  *
  * All conditions in the array must pass (logical AND). An empty conditions
@@ -80,7 +80,7 @@ final class ConditionalDeliveryEvaluator
 
         // Delegate unknown conditions to filter hooks.
         $result = apply_filters(
-            "blockshift/webhook_condition_{$key}",
+            "typeblock/webhook_condition_{$key}",
             null,
             $expected,
             $resource,
@@ -90,7 +90,7 @@ final class ConditionalDeliveryEvaluator
         // If no filter handled it, fail-open (pass the condition) to avoid
         // silently blocking legitimate deliveries on misconfigured conditions.
         if ($result === null) {
-            return (bool) apply_filters('blockshift/webhook_condition_unknown_pass', true, $key, $expected);
+            return (bool) apply_filters('typeblock/webhook_condition_unknown_pass', true, $key, $expected);
         }
 
         return (bool) $result;

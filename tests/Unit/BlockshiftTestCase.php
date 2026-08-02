@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit;
+namespace TypeBlock\Tests\Unit;
 
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Stubs\WordPressState;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Stubs\WordPressState;
 use PHPUnit\Framework\TestCase as PhpunitTestCase;
 
-abstract class BlockshiftTestCase extends PhpunitTestCase
+abstract class TypeBlockTestCase extends PhpunitTestCase
 {
     protected function setUp(): void
     {

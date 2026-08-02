@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\SDK;
+namespace TypeBlock\Tests\Unit\SDK;
 
-use Blockshift\SDK\TypeScriptSdkGenerator;
+use TypeBlock\SDK\TypeScriptSdkGenerator;
 use PHPUnit\Framework\TestCase;
 
 final class TypeScriptSdkGeneratorTest extends TestCase
@@ -16,7 +16,7 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         $sdk = $generator->generate(
             [
                 'info' => [
-                    'version' => '0.8.0',
+                    'version' => '0.9.0',
                 ],
                 'paths' => [
                     '/posts' => [
@@ -327,29 +327,29 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         self::assertStringContainsString('export interface ContentItem {', $sdk);
         self::assertStringContainsString('export interface ListPostsParams {', $sdk);
         self::assertStringContainsString('per_page?: number;', $sdk);
-        self::assertStringContainsString('async listPosts(params: ListPostsParams = {}, options: BlockshiftRequestOptions = {}): Promise<ContentCollectionResponse> {', $sdk);
+        self::assertStringContainsString('async listPosts(params: ListPostsParams = {}, options: TypeBlockRequestOptions = {}): Promise<ContentCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<ContentCollectionResponse>(\'/posts\', \'GET\', options, query);', $sdk);
-        self::assertStringContainsString('async getSite(options: BlockshiftRequestOptions = {}): Promise<SiteResponse> {', $sdk);
+        self::assertStringContainsString('async getSite(options: TypeBlockRequestOptions = {}): Promise<SiteResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<SiteResponse>(\'/site\', \'GET\', options);', $sdk);
-        self::assertStringContainsString('async listUsers(options: BlockshiftRequestOptions = {}): Promise<UsersCollectionResponse> {', $sdk);
+        self::assertStringContainsString('async listUsers(options: TypeBlockRequestOptions = {}): Promise<UsersCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<UsersCollectionResponse>(\'/users\', \'GET\', options);', $sdk);
-        self::assertStringContainsString('async getUser(params: GetUserParams, options: BlockshiftRequestOptions = {}): Promise<UserSingleResponse> {', $sdk);
+        self::assertStringContainsString('async getUser(params: GetUserParams, options: TypeBlockRequestOptions = {}): Promise<UserSingleResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<UserSingleResponse>(`/users/${encodeURIComponent(String(params.id))}`, \'GET\', options);', $sdk);
-        self::assertStringContainsString('async listTaxonomies(options: BlockshiftRequestOptions = {}): Promise<TaxonomiesResponse> {', $sdk);
+        self::assertStringContainsString('async listTaxonomies(options: TypeBlockRequestOptions = {}): Promise<TaxonomiesResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<TaxonomiesResponse>(\'/taxonomies\', \'GET\', options);', $sdk);
-        self::assertStringContainsString('async listTerms(params: ListTermsParams, options: BlockshiftRequestOptions = {}): Promise<TermsCollectionResponse> {', $sdk);
+        self::assertStringContainsString('async listTerms(params: ListTermsParams, options: TypeBlockRequestOptions = {}): Promise<TermsCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<TermsCollectionResponse>(`/taxonomies/${encodeURIComponent(String(params.taxonomy))}`, \'GET\', options, query);', $sdk);
         self::assertStringContainsString('export interface ListTermsParams {', $sdk);
         self::assertStringContainsString('taxonomy: string;', $sdk);
         self::assertStringContainsString('page?: number;', $sdk);
-        self::assertStringContainsString('async getTerm(params: GetTermParams, options: BlockshiftRequestOptions = {}): Promise<TermSingleResponse> {', $sdk);
+        self::assertStringContainsString('async getTerm(params: GetTermParams, options: TypeBlockRequestOptions = {}): Promise<TermSingleResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<TermSingleResponse>(`/taxonomies/${encodeURIComponent(String(params.taxonomy))}/${encodeURIComponent(String(params.id))}`, \'GET\', options);', $sdk);
-        self::assertStringContainsString('async listMedia(params: ListMediaParams = {}, options: BlockshiftRequestOptions = {}): Promise<MediaCollectionResponse> {', $sdk);
+        self::assertStringContainsString('async listMedia(params: ListMediaParams = {}, options: TypeBlockRequestOptions = {}): Promise<MediaCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<MediaCollectionResponse>(\'/media\', \'GET\', options, query);', $sdk);
         self::assertStringContainsString('mime_type?: string;', $sdk);
-        self::assertStringContainsString('async getMedia(params: GetMediaParams, options: BlockshiftRequestOptions = {}): Promise<MediaSingleResponse> {', $sdk);
+        self::assertStringContainsString('async getMedia(params: GetMediaParams, options: TypeBlockRequestOptions = {}): Promise<MediaSingleResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<MediaSingleResponse>(`/media/${encodeURIComponent(String(params.id))}`, \'GET\', options);', $sdk);
-        self::assertStringContainsString('async getTypeScriptSdk(options: BlockshiftRequestOptions = {}): Promise<string> {', $sdk);
+        self::assertStringContainsString('async getTypeScriptSdk(options: TypeBlockRequestOptions = {}): Promise<string> {', $sdk);
         self::assertStringContainsString('return this.requestText(\'/sdk/typescript\', \'GET\', options);', $sdk);
     }
 
@@ -360,7 +360,7 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         $sdk = $generator->generate(
             [
                 'info' => [
-                    'version' => '0.8.0',
+                    'version' => '0.9.0',
                 ],
                 'paths' => [],
                 'components' => [

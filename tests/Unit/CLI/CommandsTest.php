@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\CLI;
+namespace TypeBlock\Tests\Unit\CLI;
 
-use Blockshift\Auth\TokenManager;
-use Blockshift\Cache\CacheManager;
-use Blockshift\CLI\Commands;
-use Blockshift\OpenAPI\Generator;
-use Blockshift\OpenAPI\SchemaBuilder;
-use Blockshift\SDK\TypeScriptSdkGenerator;
-use Blockshift\Settings\SettingsRepository;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
-use Blockshift\Webhooks\WebhookDeliveryLog;
-use Blockshift\Webhooks\WebhookDispatcher;
-use Blockshift\Webhooks\WebhookPayloadFactory;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\CLI\Commands;
+use TypeBlock\OpenAPI\Generator;
+use TypeBlock\OpenAPI\SchemaBuilder;
+use TypeBlock\SDK\TypeScriptSdkGenerator;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Webhooks\WebhookDispatcher;
+use TypeBlock\Webhooks\WebhookPayloadFactory;
 
-final class CommandsTest extends BlockshiftTestCase
+final class CommandsTest extends TypeBlockTestCase
 {
     private Commands $commands;
 
@@ -41,7 +41,7 @@ final class CommandsTest extends BlockshiftTestCase
         $this->commands->cache(['clear'], []);
         $output = ob_get_clean();
 
-        $this->assertStringContainsString('SUCCESS: Flushed all Blockshift caches.', $output);
+        $this->assertStringContainsString('SUCCESS: Flushed all TypeBlock caches.', $output);
     }
 
     public function testTokenCreateAndList(): void
@@ -65,6 +65,6 @@ final class CommandsTest extends BlockshiftTestCase
         $this->commands->openapi([], []);
         $output = ob_get_clean();
 
-        $this->assertStringContainsString('Blockshift API', $output);
+        $this->assertStringContainsString('TypeBlock API', $output);
     }
 }

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Webhooks;
+namespace TypeBlock\Webhooks;
 
-use Blockshift\Settings\SettingsRepository;
+use TypeBlock\Settings\SettingsRepository;
 
 final class WebhookDispatcher
 {
-    public const HOOK_DELIVER = 'blockshift/webhook_deliver';
+    public const HOOK_DELIVER = 'typeblock/webhook_deliver';
 
-    public const HOOK_RETRY = 'blockshift/webhook_retry';
+    public const HOOK_RETRY = 'typeblock/webhook_retry';
 
-    public const HOOK_SCHEDULED = 'blockshift/webhook_scheduled';
+    public const HOOK_SCHEDULED = 'typeblock/webhook_scheduled';
 
-    public const HOOK_DELIVERED = 'blockshift/webhook_delivered';
+    public const HOOK_DELIVERED = 'typeblock/webhook_delivered';
 
-    public const HOOK_FAILED = 'blockshift/webhook_failed';
+    public const HOOK_FAILED = 'typeblock/webhook_failed';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -80,16 +80,16 @@ final class WebhookDispatcher
         $body = (string) wp_json_encode($payload);
         $headers = [
             'Content-Type' => 'application/json',
-            'X-Blockshift-Event' => $event,
-            'X-Blockshift-Attempt' => (string) max(1, $attempt),
+            'X-TypeBlock-Event' => $event,
+            'X-TypeBlock-Attempt' => (string) max(1, $attempt),
         ];
 
         if ($secret !== '') {
-            $headers['X-Blockshift-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
+            $headers['X-TypeBlock-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
         }
 
         if ($previousSecret !== '') {
-            $headers['X-Blockshift-Signature-Previous'] = 'sha256=' . hash_hmac('sha256', $body, $previousSecret);
+            $headers['X-TypeBlock-Signature-Previous'] = 'sha256=' . hash_hmac('sha256', $body, $previousSecret);
         }
 
         $args = [
@@ -232,7 +232,7 @@ final class WebhookDispatcher
             $timestamp = $timestamp ?? time();
 
             try {
-                as_schedule_single_action($timestamp, $hook, $args, 'blockshift');
+                as_schedule_single_action($timestamp, $hook, $args, 'typeblock');
 
                 return;
             } catch (\Throwable) {
@@ -275,7 +275,7 @@ final class WebhookDispatcher
             return false;
         }
 
-        return (bool) apply_filters('blockshift/webhook_async_enabled', true, $this);
+        return (bool) apply_filters('typeblock/webhook_async_enabled', true, $this);
     }
 
     private function shouldRetry(int $attempt): bool

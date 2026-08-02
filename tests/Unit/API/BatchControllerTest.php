@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Tests\Unit\API;
+namespace TypeBlock\Tests\Unit\API;
 
-use Blockshift\API\Controllers\BatchController;
-use Blockshift\Tests\Unit\BlockshiftTestCase;
+use TypeBlock\API\Controllers\BatchController;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
 use WP_REST_Request;
 
-final class BatchControllerTest extends BlockshiftTestCase
+final class BatchControllerTest extends TypeBlockTestCase
 {
     public function test_rejects_invalid_payloads_and_enforces_request_limits(): void
     {
-        $controller = new BatchController($this->settings(), new \Blockshift\Cache\CacheManager());
+        $controller = new BatchController($this->settings(), new \TypeBlock\Cache\CacheManager());
 
         $invalidRequest = new WP_REST_Request('POST');
         $invalidRequest->set_body('{"requests":"nope"}');
@@ -33,7 +33,7 @@ final class BatchControllerTest extends BlockshiftTestCase
 
     public function test_accepts_a_batch_payload_and_returns_normalized_items(): void
     {
-        $controller = new BatchController($this->settings(), new \Blockshift\Cache\CacheManager());
+        $controller = new BatchController($this->settings(), new \TypeBlock\Cache\CacheManager());
 
         $request = new WP_REST_Request('POST');
         $request->set_body(json_encode([

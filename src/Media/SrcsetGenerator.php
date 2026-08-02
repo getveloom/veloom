@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Blockshift\Media;
+namespace TypeBlock\Media;
 
 /**
  * Generates responsive srcset and sizes metadata for WordPress attachments.
