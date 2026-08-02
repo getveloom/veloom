@@ -8,6 +8,7 @@ use Blockshift\API\Controllers\GraphQLController;
 use Blockshift\API\Controllers\HealthController;
 use Blockshift\API\Controllers\LanguagesController;
 use Blockshift\API\Controllers\MediaController;
+use Blockshift\API\Controllers\MediaOptimizationController;
 use Blockshift\API\Controllers\MenusController;
 use Blockshift\API\Controllers\OpenApiController;
 use Blockshift\API\Controllers\PagesController;
@@ -62,6 +63,12 @@ use Blockshift\Settings\SettingsRepository;
 use Blockshift\Support\Container;
 use Blockshift\Transformers\BlockTransformer;
 use Blockshift\Transformers\CustomBlockMappingRegistry;
+use Blockshift\Media\BlurhashGenerator;
+use Blockshift\Media\CdnUrlRewriter;
+use Blockshift\Media\ImageTransformer;
+use Blockshift\Media\SrcsetGenerator;
+use Blockshift\Media\SvgSanitizer;
+use Blockshift\Media\VideoMetadataExtractor;
 use Blockshift\Transformers\MediaTransformer;
 use Blockshift\Transformers\MenuTransformer;
 use Blockshift\Transformers\PageTransformer;
@@ -583,6 +590,30 @@ final class Bootstrap
                 $container->get(MediaTransformer::class)
             )
         );
+        $this->container->singleton(ImageTransformer::class, static fn (): ImageTransformer => new ImageTransformer());
+        $this->container->singleton(BlurhashGenerator::class, static fn (): BlurhashGenerator => new BlurhashGenerator());
+        $this->container->singleton(SrcsetGenerator::class, static fn (): SrcsetGenerator => new SrcsetGenerator());
+        $this->container->singleton(VideoMetadataExtractor::class, static fn (): VideoMetadataExtractor => new VideoMetadataExtractor());
+        $this->container->singleton(SvgSanitizer::class, static fn (): SvgSanitizer => new SvgSanitizer());
+        $this->container->singleton(
+            CdnUrlRewriter::class,
+            fn (Container $container): CdnUrlRewriter => new CdnUrlRewriter(
+                $container->get(SettingsRepository::class)
+            )
+        );
+        $this->container->singleton(
+            MediaOptimizationController::class,
+            fn (Container $container): MediaOptimizationController => new MediaOptimizationController(
+                $container->get(SettingsRepository::class),
+                $container->get(CacheManager::class),
+                $container->get(ImageTransformer::class),
+                $container->get(BlurhashGenerator::class),
+                $container->get(SrcsetGenerator::class),
+                $container->get(VideoMetadataExtractor::class),
+                $container->get(SvgSanitizer::class),
+                $container->get(CdnUrlRewriter::class),
+            )
+        );
         $this->container->singleton(
             UsersController::class,
             fn (Container $container): UsersController => new UsersController(
@@ -703,6 +734,7 @@ final class Bootstrap
                     $container->get(SiteController::class),
                     $container->get(TaxonomiesController::class),
                     $container->get(MediaController::class),
+                    $container->get(MediaOptimizationController::class),
                     $container->get(UsersController::class),
                     $container->get(OpenApiController::class),
                     $container->get(TypeScriptSdkController::class),
