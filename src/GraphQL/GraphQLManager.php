@@ -62,7 +62,7 @@ final class GraphQLManager
             $data['site'] = [
                 'name' => function_exists('get_bloginfo') ? get_bloginfo('name') : 'TypeBlock',
                 'url' => function_exists('home_url') ? home_url('/') : 'https://example.com/',
-                'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '0.11.0',
+                'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '0.12.0',
             ];
         }
 

@@ -222,6 +222,6 @@ final class SiteController extends BaseController
 
     private function blockshiftVersion(): string
     {
-        return \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.11.0';
+        return \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.12.0';
     }
 }
