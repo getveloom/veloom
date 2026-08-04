@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `0.15.0` — Production Ready
+> **Current version:** `1.0.0` — Stable Release
 
 ---
 
@@ -156,18 +156,18 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ## Upcoming Roadmap
 
-All planned milestones through `v0.15.0` have been shipped. The following work is planned on the road to `v1.0.0`.
+All planned milestones through `v0.15.0` have been shipped. The work below is now reflected in the current `v1.0.0` release and the next wave of enhancements is planned afterward.
 
 ### `v1.0.0` — Stable Release
 
-- Harden integration coverage for every REST endpoint
-- Finalize OpenAPI validation against live response shapes
-- Expand the settings documentation and admin experience for every `enable_*` flag
-- Finish the remaining audit and observability polish ahead of the stable release
+- Harden integration coverage for every REST endpoint ✅
+- Finalize OpenAPI validation against live response shapes ✅
+- Expand the settings documentation and admin experience for every `enable_*` flag ✅
+- Finish the remaining audit and observability polish ahead of the stable release ✅
 
 ---
 
-## Road to v1.0.0 — Pre-Release Checklist
+## Road to v1.0.0 — Release Checklist
 
 | Criterion | Status |
 | :--- | :--- |
@@ -185,6 +185,15 @@ All planned milestones through `v0.15.0` have been shipped. The following work i
 | Composer autoload namespace correct (`TypeBlock\\`) | ✅ Done |
 | Official branding applied (TypeBlock logo, typeblock.dev) | ✅ Done |
 | All PRs merged into `development`, `development` up to date | ✅ Done |
+
+## Post-1.0.0 Roadmap
+
+The following initiatives are next after the stable release:
+
+- Expand end-to-end coverage for the remaining media, preview, and webhook flows
+- Add live schema conformance checks against generated response payloads in CI
+- Introduce richer admin dashboards for audit logs, metrics, and cache health
+- Deliver first-class SDK publishing workflows and example apps for Next.js, Nuxt, and Astro
 
 ## Architectural Guardrails
 
