@@ -145,7 +145,7 @@ final class Generator
                         'Health metrics response',
                         [
                             'status' => 'healthy',
-                            'version' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.15.0',
+                            'version' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.0.0',
                         ]
                     ),
                 ],
@@ -681,7 +681,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'TypeBlock API',
-                'version' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.15.0',
+                'version' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.0.0',
                 'description' => 'Structured component-ready APIs for TypeBlock.',
             ],
             'servers' => [
@@ -712,6 +712,67 @@ final class Generator
         }
 
         return $document;
+    }
+
+    /**
+     * @param array<string, mixed> $document
+     * @return array{valid: bool, errors: array<int, string>, pathCount: int, schemaCount: int}
+     */
+    public function validateDocument(array $document): array
+    {
+        $errors = [];
+        $paths = is_array($document['paths'] ?? null) ? $document['paths'] : [];
+        $schemas = is_array($document['components']['schemas'] ?? null) ? $document['components']['schemas'] : [];
+
+        if (($document['openapi'] ?? '') === '') {
+            $errors[] = 'OpenAPI version is missing.';
+        }
+
+        if (($document['info']['title'] ?? '') === '') {
+            $errors[] = 'OpenAPI info.title is missing.';
+        }
+
+        if (($document['info']['version'] ?? '') === '') {
+            $errors[] = 'OpenAPI info.version is missing.';
+        }
+
+        if ($paths === []) {
+            $errors[] = 'No API paths were generated.';
+        }
+
+        if ($schemas === []) {
+            $errors[] = 'No component schemas were generated.';
+        }
+
+        foreach ($paths as $path => $methods) {
+            if (! is_string($path) || $path === '') {
+                $errors[] = 'Invalid path entry.';
+                continue;
+            }
+
+            if (! is_array($methods)) {
+                $errors[] = sprintf('Path %s must be an object of operations.', $path);
+                continue;
+            }
+
+            foreach ($methods as $method => $operation) {
+                if (! is_string($method) || $method === '') {
+                    $errors[] = sprintf('Invalid operation name for path %s.', $path);
+                    continue;
+                }
+
+                if (! is_array($operation)) {
+                    $errors[] = sprintf('Operation %s %s must be an object.', $method, $path);
+                }
+            }
+        }
+
+        return [
+            'valid' => $errors === [],
+            'errors' => $errors,
+            'pathCount' => count($paths),
+            'schemaCount' => count($schemas),
+        ];
     }
 
     /**
@@ -960,7 +1021,7 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'typeblockVersion' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '0.15.0',
+            'typeblockVersion' => \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.0.0',
         ];
     }
 

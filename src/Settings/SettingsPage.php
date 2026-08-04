@@ -53,35 +53,35 @@ final class SettingsPage
         );
 
         $checkboxFields = [
-            'enable_posts' => __('Enable Posts', 'typeblock'),
-            'enable_pages' => __('Enable Pages', 'typeblock'),
-            'enable_custom_post_types' => __('Enable Custom Post Types', 'typeblock'),
-            'enable_taxonomies' => __('Enable Taxonomies', 'typeblock'),
-            'enable_menus' => __('Enable Menus', 'typeblock'),
-            'enable_seo' => __('Enable SEO', 'typeblock'),
-            'enable_acf' => __('Enable ACF Integration', 'typeblock'),
-            'enable_metabox' => __('Enable Meta Box Integration', 'typeblock'),
-            'enable_cmb2' => __('Enable CMB2 Integration', 'typeblock'),
-            'enable_carbon_fields' => __('Enable Carbon Fields Integration', 'typeblock'),
-            'enable_preview' => __('Enable Preview Mode', 'typeblock'),
-            'enable_webhooks' => __('Enable Webhooks', 'typeblock'),
-            'enable_webhook_log' => __('Enable Webhook Delivery Log', 'typeblock'),
-            'enable_openapi' => __('Enable OpenAPI', 'typeblock'),
-            'enable_typescript_sdk' => __('Enable TypeScript SDK', 'typeblock'),
-            'enable_authentication' => __('Enable Authentication', 'typeblock'),
-            'enable_cors' => __('Enable CORS Policy', 'typeblock'),
-            'cors_allow_credentials' => __('Allow CORS Credentials', 'typeblock'),
-            'enable_anonymous_rate_limit' => __('Enable Anonymous Rate Limiting', 'typeblock'),
+            'enable_posts' => $this->settings->flagDefinitions()['enable_posts'] ?? ['label' => __('Enable Posts', 'typeblock'), 'description' => ''],
+            'enable_pages' => $this->settings->flagDefinitions()['enable_pages'] ?? ['label' => __('Enable Pages', 'typeblock'), 'description' => ''],
+            'enable_custom_post_types' => $this->settings->flagDefinitions()['enable_custom_post_types'] ?? ['label' => __('Enable Custom Post Types', 'typeblock'), 'description' => ''],
+            'enable_taxonomies' => $this->settings->flagDefinitions()['enable_taxonomies'] ?? ['label' => __('Enable Taxonomies', 'typeblock'), 'description' => ''],
+            'enable_menus' => $this->settings->flagDefinitions()['enable_menus'] ?? ['label' => __('Enable Menus', 'typeblock'), 'description' => ''],
+            'enable_seo' => $this->settings->flagDefinitions()['enable_seo'] ?? ['label' => __('Enable SEO', 'typeblock'), 'description' => ''],
+            'enable_acf' => $this->settings->flagDefinitions()['enable_acf'] ?? ['label' => __('Enable ACF Integration', 'typeblock'), 'description' => ''],
+            'enable_metabox' => $this->settings->flagDefinitions()['enable_metabox'] ?? ['label' => __('Enable Meta Box Integration', 'typeblock'), 'description' => ''],
+            'enable_cmb2' => $this->settings->flagDefinitions()['enable_cmb2'] ?? ['label' => __('Enable CMB2 Integration', 'typeblock'), 'description' => ''],
+            'enable_carbon_fields' => $this->settings->flagDefinitions()['enable_carbon_fields'] ?? ['label' => __('Enable Carbon Fields Integration', 'typeblock'), 'description' => ''],
+            'enable_preview' => $this->settings->flagDefinitions()['enable_preview'] ?? ['label' => __('Enable Preview Mode', 'typeblock'), 'description' => ''],
+            'enable_webhooks' => $this->settings->flagDefinitions()['enable_webhooks'] ?? ['label' => __('Enable Webhooks', 'typeblock'), 'description' => ''],
+            'enable_webhook_log' => $this->settings->flagDefinitions()['enable_webhook_log'] ?? ['label' => __('Enable Webhook Delivery Log', 'typeblock'), 'description' => ''],
+            'enable_openapi' => $this->settings->flagDefinitions()['enable_openapi'] ?? ['label' => __('Enable OpenAPI', 'typeblock'), 'description' => ''],
+            'enable_typescript_sdk' => $this->settings->flagDefinitions()['enable_typescript_sdk'] ?? ['label' => __('Enable TypeScript SDK', 'typeblock'), 'description' => ''],
+            'enable_authentication' => $this->settings->flagDefinitions()['enable_authentication'] ?? ['label' => __('Enable Authentication', 'typeblock'), 'description' => ''],
+            'enable_cors' => $this->settings->flagDefinitions()['enable_cors'] ?? ['label' => __('Enable CORS Policy', 'typeblock'), 'description' => ''],
+            'cors_allow_credentials' => ['label' => __('Allow CORS Credentials', 'typeblock'), 'description' => __('Allow credentialed browser requests for authenticated cross-origin access.', 'typeblock')],
+            'enable_anonymous_rate_limit' => $this->settings->flagDefinitions()['enable_anonymous_rate_limit'] ?? ['label' => __('Enable Anonymous Rate Limiting', 'typeblock'), 'description' => ''],
         ];
 
-        foreach ($checkboxFields as $key => $label) {
+        foreach ($checkboxFields as $key => $definition) {
             add_settings_field(
                 $key,
-                $label,
+                $definition['label'],
                 [$this, 'renderCheckboxField'],
                 'typeblock',
                 'typeblock_general',
-                ['key' => $key]
+                ['key' => $key, 'description' => $definition['description'] ?? '']
             );
         }
 
@@ -743,6 +743,7 @@ final class SettingsPage
     public function renderCheckboxField(array $args): void
     {
         $checked = (bool) $this->settings->get($args['key'], false);
+        $description = (string) ($args['description'] ?? '');
 
         printf(
             '<label><input type="checkbox" name="%1$s[%2$s]" value="1" %3$s /> %4$s</label>',
@@ -751,6 +752,10 @@ final class SettingsPage
             checked($checked, true, false),
             esc_html__('Enabled', 'typeblock')
         );
+
+        if ($description !== '') {
+            echo '<p class="description">' . esc_html($description) . '</p>';
+        }
     }
 
     /**
