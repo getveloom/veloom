@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 0.15.0</strong>
+  <strong>Current version: 1.0.0</strong>
 </p>
 
 ---
@@ -130,7 +130,8 @@ TypeBlock generates production-ready packages for every major frontend framework
 ### 🛠 Developer Experience
 - **Programmatic settings API** at `/settings` with `GET/PUT` support for config without WP Admin
 - **Versioned OpenAPI snapshots** with diff-ready generation and export tooling
-- **Live OpenAPI 3.0** schema at `/openapi`
+- **Validated OpenAPI generation** with built-in schema and path checks before export or consumption
+- **Live OpenAPI 3.1** schema at `/openapi`
 - **Generated TypeScript SDK** at `/sdk/typescript`
 - **WP-CLI suite** (`wp typeblock`) for cache, tokens, OpenAPI, SDK, webhooks, audit, and metrics
 - **Batch API** at `/batch` — multiple reads in one HTTP request

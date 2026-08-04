@@ -47,4 +47,21 @@ final class SettingsRepositoryTest extends TypeBlockTestCase
         self::assertSame(['Authorization', 'If-None-Match'], $sanitized['cors_allowed_headers']);
         self::assertSame(['ETag', 'X-RateLimit-Limit'], $sanitized['cors_exposed_headers']);
     }
+
+    public function test_flag_definitions_cover_every_enable_flag(): void
+    {
+        $repository = new SettingsRepository();
+        $defaults = $repository->defaults();
+        $flagKeys = array_values(array_filter(
+            array_keys($defaults),
+            static fn (string $key): bool => str_starts_with($key, 'enable_')
+        ));
+
+        $definitions = $repository->flagDefinitions();
+
+        foreach ($flagKeys as $flagKey) {
+            self::assertArrayHasKey($flagKey, $definitions, sprintf('Missing admin metadata for %s', $flagKey));
+            self::assertNotSame('', $definitions[$flagKey]['description'] ?? '', sprintf('Missing description for %s', $flagKey));
+        }
+    }
 }

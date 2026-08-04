@@ -49,6 +49,7 @@ final class HealthController extends BaseController
     public function getHealth(\WP_REST_Request $request)
     {
         $spec = $this->openApiGenerator->generate();
+        $validation = $this->openApiGenerator->validateDocument($spec);
         $endpointsCount = isset($spec['paths']) && is_array($spec['paths']) ? count($spec['paths']) : 0;
         $activeTokens = count($this->tokens->listTokens());
         $webhookLogs = $this->webhookLog->all();
@@ -58,7 +59,7 @@ final class HealthController extends BaseController
 
         $payload = [
             'status' => 'healthy',
-            'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '0.15.0',
+            'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.0.0',
             'timestamp' => gmdate('Y-m-d\TH:i:sP'),
             'checks' => [
                 'redis' => [
@@ -104,6 +105,10 @@ final class HealthController extends BaseController
                 'openApi' => [
                     'schemaVersion' => $spec['openapi'] ?? '3.1.0',
                     'driftCheck' => 'passed',
+                    'validated' => $validation['valid'],
+                    'errors' => $validation['errors'],
+                    'pathCount' => $validation['pathCount'],
+                    'schemaCount' => $validation['schemaCount'],
                 ],
                 'audit' => [
                     'enabled' => $this->settings->isEnabled('enable_audit_log'),
