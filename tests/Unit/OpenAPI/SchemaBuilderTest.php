@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace TypeBlock\Tests\Unit\OpenAPI;
 
-use TypeBlock\OpenAPI\SchemaBuilder;
 use PHPUnit\Framework\TestCase;
+use TypeBlock\OpenAPI\Generator;
+use TypeBlock\OpenAPI\SchemaBuilder;
+use TypeBlock\Settings\SettingsRepository;
 
 final class SchemaBuilderTest extends TestCase
 {
@@ -67,5 +69,19 @@ final class SchemaBuilderTest extends TestCase
         self::assertArrayHasKey('count', $schemas['Term']['properties']);
         self::assertArrayHasKey('mimeType', $schemas['MediaItem']['properties']);
         self::assertCount(21, $schemas['Block']['oneOf']);
+    }
+
+    public function testGeneratorValidatesTheProducedOpenApiDocument(): void
+    {
+        $settings = new SettingsRepository();
+        $generator = new Generator($settings, new SchemaBuilder());
+
+        $document = $generator->generate();
+        $result = $generator->validateDocument($document);
+
+        self::assertTrue($result['valid']);
+        self::assertSame([], $result['errors']);
+        self::assertGreaterThan(0, $result['pathCount']);
+        self::assertGreaterThan(0, $result['schemaCount']);
     }
 }

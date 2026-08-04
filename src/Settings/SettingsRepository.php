@@ -245,6 +245,137 @@ final class SettingsRepository
     }
 
     /**
+     * @return array<string, array{label: string, description: string}>
+     */
+    public function flagDefinitions(): array
+    {
+        $definitions = [
+            'enable_posts' => [
+                'label' => __('Enable Posts', 'typeblock'),
+                'description' => __('Expose transformed post collections and single post endpoints.', 'typeblock'),
+            ],
+            'enable_pages' => [
+                'label' => __('Enable Pages', 'typeblock'),
+                'description' => __('Expose transformed page collections and single page endpoints.', 'typeblock'),
+            ],
+            'enable_custom_post_types' => [
+                'label' => __('Enable Custom Post Types', 'typeblock'),
+                'description' => __('Allow custom post type collections and content routes to be exposed.', 'typeblock'),
+            ],
+            'enable_taxonomies' => [
+                'label' => __('Enable Taxonomies', 'typeblock'),
+                'description' => __('Expose taxonomy and term endpoints for content navigation.', 'typeblock'),
+            ],
+            'enable_menus' => [
+                'label' => __('Enable Menus', 'typeblock'),
+                'description' => __('Expose navigation menu endpoints and menu location data.', 'typeblock'),
+            ],
+            'enable_seo' => [
+                'label' => __('Enable SEO', 'typeblock'),
+                'description' => __('Attach normalized SEO metadata to content responses.', 'typeblock'),
+            ],
+            'enable_acf' => [
+                'label' => __('Enable ACF Integration', 'typeblock'),
+                'description' => __('Normalize Advanced Custom Fields values in API responses.', 'typeblock'),
+            ],
+            'enable_metabox' => [
+                'label' => __('Enable Meta Box Integration', 'typeblock'),
+                'description' => __('Normalize Meta Box values in API responses.', 'typeblock'),
+            ],
+            'enable_cmb2' => [
+                'label' => __('Enable CMB2 Integration', 'typeblock'),
+                'description' => __('Normalize CMB2 values in API responses.', 'typeblock'),
+            ],
+            'enable_carbon_fields' => [
+                'label' => __('Enable Carbon Fields Integration', 'typeblock'),
+                'description' => __('Normalize Carbon Fields values in API responses.', 'typeblock'),
+            ],
+            'enable_preview' => [
+                'label' => __('Enable Preview Mode', 'typeblock'),
+                'description' => __('Allow signed preview tokens and draft preview flows.', 'typeblock'),
+            ],
+            'enable_webhooks' => [
+                'label' => __('Enable Webhooks', 'typeblock'),
+                'description' => __('Dispatch signed webhook events for content and settings updates.', 'typeblock'),
+            ],
+            'enable_webhook_log' => [
+                'label' => __('Enable Webhook Delivery Log', 'typeblock'),
+                'description' => __('Store recent webhook delivery attempts for auditing and debugging.', 'typeblock'),
+            ],
+            'enable_openapi' => [
+                'label' => __('Enable OpenAPI', 'typeblock'),
+                'description' => __('Expose a live OpenAPI document and schema export endpoints.', 'typeblock'),
+            ],
+            'enable_typescript_sdk' => [
+                'label' => __('Enable TypeScript SDK', 'typeblock'),
+                'description' => __('Expose SDK generation endpoints for TypeScript and tooling workflows.', 'typeblock'),
+            ],
+            'enable_graphql' => [
+                'label' => __('Enable GraphQL', 'typeblock'),
+                'description' => __('Expose the optional GraphQL endpoint for query-based access.', 'typeblock'),
+            ],
+            'enable_authentication' => [
+                'label' => __('Enable Authentication', 'typeblock'),
+                'description' => __('Require bearer tokens or JWTs for protected API routes.', 'typeblock'),
+            ],
+            'enable_cors' => [
+                'label' => __('Enable CORS Policy', 'typeblock'),
+                'description' => __('Allow browser-based access from approved frontend origins.', 'typeblock'),
+            ],
+            'enable_anonymous_rate_limit' => [
+                'label' => __('Enable Anonymous Rate Limiting', 'typeblock'),
+                'description' => __('Throttle unauthenticated requests to protect public endpoints.', 'typeblock'),
+            ],
+            'enable_cache_fallback' => [
+                'label' => __('Enable Cache Fallback', 'typeblock'),
+                'description' => __('Fall back to secondary cache storage when the primary backend is unavailable.', 'typeblock'),
+            ],
+            'enable_cdn_purge' => [
+                'label' => __('Enable Edge CDN Purge Integration', 'typeblock'),
+                'description' => __('Trigger CDN cache invalidation after content and settings changes.', 'typeblock'),
+            ],
+            'enable_cdn_headers' => [
+                'label' => __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'typeblock'),
+                'description' => __('Propagate CDN cache tags alongside REST responses for edge invalidation.', 'typeblock'),
+            ],
+            'enable_jwt_auth' => [
+                'label' => __('Enable JWT Authentication', 'typeblock'),
+                'description' => __('Allow JWT bearer tokens for protected API routes.', 'typeblock'),
+            ],
+            'enable_realtime' => [
+                'label' => __('Enable Realtime SSE', 'typeblock'),
+                'description' => __('Expose the live Server-Sent Events stream for preview and draft updates.', 'typeblock'),
+            ],
+            'enable_telemetry' => [
+                'label' => __('Enable Telemetry', 'typeblock'),
+                'description' => __('Capture trace spans and observability data for API requests.', 'typeblock'),
+            ],
+            'enable_prometheus_metrics' => [
+                'label' => __('Enable Prometheus Metrics', 'typeblock'),
+                'description' => __('Expose Prometheus-compatible metrics and snapshot endpoints.', 'typeblock'),
+            ],
+            'enable_audit_log' => [
+                'label' => __('Enable Audit Log', 'typeblock'),
+                'description' => __('Record authenticated API requests in a tamper-evident audit log.', 'typeblock'),
+            ],
+            'enable_ip_access_control' => [
+                'label' => __('Enable IP Access Control', 'typeblock'),
+                'description' => __('Enforce IP allowlist and blocklist rules for API access.', 'typeblock'),
+            ],
+            'enable_scoped_tokens' => [
+                'label' => __('Enable Scoped Tokens', 'typeblock'),
+                'description' => __('Require scope-based token permissions for protected routes.', 'typeblock'),
+            ],
+            'enable_multisite_isolation' => [
+                'label' => __('Enable Multisite Isolation', 'typeblock'),
+                'description' => __('Isolate tokens, options, and rate-limit buckets per multisite environment.', 'typeblock'),
+            ],
+        ];
+
+        return apply_filters('typeblock/flag_definitions', $definitions);
+    }
+
+    /**
      * @return array<string, string>
      */
     public function availableWebhookEvents(): array

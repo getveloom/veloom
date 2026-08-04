@@ -50,9 +50,11 @@ final class HealthControllerTest extends TypeBlockTestCase
         $this->assertEquals(200, $response->get_status());
         $data = $response->get_data();
         $this->assertEquals('healthy', $data['status']);
-        $this->assertEquals('0.15.0', $data['version']);
+        $this->assertEquals('1.0.0', $data['version']);
         $this->assertArrayHasKey('metrics', $data);
         $this->assertEquals('passed', $data['metrics']['openApi']['driftCheck']);
+        $this->assertTrue($data['metrics']['openApi']['validated']);
+        $this->assertSame([], $data['metrics']['openApi']['errors']);
         $this->assertArrayHasKey('checks', $data);
         $this->assertArrayHasKey('redis', $data['checks']);
         $this->assertArrayHasKey('jwt', $data['checks']);
