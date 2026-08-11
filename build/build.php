@@ -1,0 +1,327 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * TypeBlock build pipeline — PHP CLI script.
+ *
+ * Usage:
+ *   php build/build.php free    [--out=builds/typeblock]
+ *   php build/build.php premium [--out=builds/typeblock-premium]
+ *
+ * What it does for the FREE build:
+ *   1. Copies all plugin source files to the output directory.
+ *   2. Strips Premium-only source directories entirely.
+ *   3. Removes the premium entry-point and replaces it with the free one.
+ *   4. Runs `composer install --no-dev --optimize-autoloader` in the output dir.
+ *   5. Removes dev artifacts (.git, tests/, phpunit.xml.dist, etc.).
+ *   6. Writes a sanitized composer.json (no proprietary fields).
+ *
+ * What it does for the PREMIUM build:
+ *   1. Copies all plugin source files to the output directory.
+ *   2. Includes ALL source directories.
+ *   3. Runs `composer install --no-dev --optimize-autoloader`.
+ *   4. Removes dev artifacts.
+ *
+ * Premium-only directories stripped from the FREE build:
+ *   src/CDN/
+ *   src/GraphQL/
+ *   src/License/
+ *   src/Observability/
+ *   src/Content/          (ContentRelationshipGraph, ContentDiffEngine,
+ *                          SchemaDriftDetector, PostTypeRegistrar,
+ *                          BlockPatternLibrary — kept as stubs NOT stripped,
+ *                          except the full classes above)
+ *   src/Realtime/RedisPubSubBackend.php
+ *   src/Media/ImageTransformer.php
+ *   src/Media/BlurhashGenerator.php
+ *   src/Media/SrcsetGenerator.php
+ *   src/Media/VideoMetadataExtractor.php
+ *   src/Media/SvgSanitizer.php
+ *   src/Media/CdnUrlRewriter.php
+ *   src/SDK/ZodSchemaGenerator.php
+ *   src/SDK/ReactHooksGenerator.php
+ *   src/SDK/NextjsIntegrationGenerator.php
+ *   src/SDK/NuxtModuleGenerator.php
+ *   src/SDK/AstroIntegrationGenerator.php
+ *   src/SDK/NpmSdkPublisher.php
+ *   src/SDK/BlockPreviewRenderer.php
+ *   src/Auth/AuditLog.php
+ *   src/Auth/IpAccessControl.php
+ *   src/Auth/JwtAuthenticator.php
+ *   src/Auth/MultiTenantManager.php
+ *   src/Auth/TokenScopeValidator.php
+ *   src/Cache/Adapters/RedisCacheAdapter.php
+ *   src/Cache/Adapters/MemcachedCacheAdapter.php
+ *   src/Fields/MetaBoxProvider.php
+ *   src/Fields/Cmb2Provider.php
+ *   src/Fields/CarbonFieldsProvider.php
+ *   src/Fields/PodsFieldProvider.php
+ *   src/Fields/FieldmanagerFieldProvider.php
+ *   src/SEO/Providers/RankMathSeoProvider.php
+ *   src/SEO/Providers/AioSeoProvider.php
+ *   src/SEO/Providers/SeoPressSeoProvider.php
+ *   src/Multilingual/
+ *   src/BootstrapPremium.php
+ *   typeblock-premium.php
+ *   build/
+ */
+
+// ---------------------------------------------------------------------------
+// Bootstrap
+// ---------------------------------------------------------------------------
+
+$edition = $argv[1] ?? null;
+
+if (! in_array($edition, ['free', 'premium'], true)) {
+    fwrite(STDERR, "Usage: php build/build.php <free|premium> [--out=<dir>]\n");
+    exit(1);
+}
+
+$outDir = null;
+foreach (array_slice($argv, 2) as $arg) {
+    if (str_starts_with($arg, '--out=')) {
+        $outDir = trim(substr($arg, 6));
+    }
+}
+
+$root    = dirname(__DIR__);
+$outDir  = $outDir ?? ($root . '/builds/typeblock' . ($edition === 'premium' ? '-premium' : ''));
+$outDir  = rtrim($outDir, '/');
+
+echo "[TypeBlock build] Edition  : {$edition}\n";
+echo "[TypeBlock build] Source   : {$root}\n";
+echo "[TypeBlock build] Output   : {$outDir}\n\n";
+
+// ---------------------------------------------------------------------------
+// Premium-only paths to strip when building Free
+// ---------------------------------------------------------------------------
+
+const PREMIUM_PATHS = [
+    // Full directories
+    'src/CDN',
+    'src/GraphQL',
+    'src/License',
+    'src/Observability',
+    'src/Multilingual',
+    // Premium-only files
+    'src/BootstrapPremium.php',
+    'typeblock-premium.php',
+    // Auth — premium additions
+    'src/Auth/AuditLog.php',
+    'src/Auth/IpAccessControl.php',
+    'src/Auth/JwtAuthenticator.php',
+    'src/Auth/MultiTenantManager.php',
+    'src/Auth/TokenScopeValidator.php',
+    // Cache — advanced adapters
+    'src/Cache/Adapters/RedisCacheAdapter.php',
+    'src/Cache/Adapters/MemcachedCacheAdapter.php',
+    // Fields — premium providers
+    'src/Fields/MetaBoxProvider.php',
+    'src/Fields/Cmb2Provider.php',
+    'src/Fields/CarbonFieldsProvider.php',
+    'src/Fields/PodsFieldProvider.php',
+    'src/Fields/FieldmanagerFieldProvider.php',
+    // SEO — premium providers
+    'src/SEO/Providers/RankMathSeoProvider.php',
+    'src/SEO/Providers/AioSeoProvider.php',
+    'src/SEO/Providers/SeoPressSeoProvider.php',
+    // Media — optimization API
+    'src/Media/ImageTransformer.php',
+    'src/Media/BlurhashGenerator.php',
+    'src/Media/SrcsetGenerator.php',
+    'src/Media/VideoMetadataExtractor.php',
+    'src/Media/SvgSanitizer.php',
+    'src/Media/CdnUrlRewriter.php',
+    'src/Media/MediaTransformRequest.php',
+    // Realtime — Redis backend
+    'src/Realtime/RedisPubSubBackend.php',
+    // SDK — premium generators
+    'src/SDK/ZodSchemaGenerator.php',
+    'src/SDK/ReactHooksGenerator.php',
+    'src/SDK/NextjsIntegrationGenerator.php',
+    'src/SDK/NuxtModuleGenerator.php',
+    'src/SDK/AstroIntegrationGenerator.php',
+    'src/SDK/NpmSdkPublisher.php',
+    'src/SDK/BlockPreviewRenderer.php',
+    // Content modeling — premium features
+    'src/Content/ContentRelationshipGraph.php',
+    'src/Content/ContentDiffEngine.php',
+    'src/Content/SchemaDriftDetector.php',
+    'src/Content/PostTypeRegistrar.php',
+    'src/Content/BlockPatternLibrary.php',
+    // Premium controllers
+    'src/API/Controllers/ContentModelingController.php',
+    'src/API/Controllers/GraphQLController.php',
+    'src/API/Controllers/MediaOptimizationController.php',
+    'src/API/Controllers/ObservabilityController.php',
+    'src/API/Controllers/RealtimeController.php',
+    'src/API/Controllers/SdkEcosystemController.php',
+];
+
+// Always excluded from all builds.
+const ALWAYS_EXCLUDE = [
+    '.git',
+    '.github',
+    'tests',
+    'builds',
+    'build',
+    '.DS_Store',
+    'phpunit.xml.dist',
+    '.phpunit.result.cache',
+    'ROADMAP.md',
+    'composer.lock',
+    '.gitignore',
+];
+
+// ---------------------------------------------------------------------------
+// Helper functions
+// ---------------------------------------------------------------------------
+
+function rrmdir(string $dir): void
+{
+    if (! is_dir($dir)) {
+        return;
+    }
+    $items = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($items as $item) {
+        $item->isDir() ? rmdir($item->getRealPath()) : unlink($item->getRealPath());
+    }
+    rmdir($dir);
+}
+
+function rcopy(string $src, string $dst, array $excludeRel = []): void
+{
+    if (! is_dir($dst)) {
+        mkdir($dst, 0755, true);
+    }
+
+    $iter = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::SELF_FIRST
+    );
+
+    foreach ($iter as $item) {
+        $rel = str_replace($src . DIRECTORY_SEPARATOR, '', $item->getRealPath());
+        $rel = str_replace(DIRECTORY_SEPARATOR, '/', $rel);
+
+        // Check exclusions.
+        $skip = false;
+        foreach ($excludeRel as $excl) {
+            $excl = trim($excl, '/');
+            if ($rel === $excl || str_starts_with($rel, $excl . '/') || basename($rel) === $excl) {
+                $skip = true;
+                break;
+            }
+        }
+        if ($skip) {
+            continue;
+        }
+
+        $target = $dst . DIRECTORY_SEPARATOR . $rel;
+        if ($item->isDir()) {
+            if (! is_dir($target)) {
+                mkdir($target, 0755, true);
+            }
+        } else {
+            copy($item->getRealPath(), $target);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+// 1. Clean output directory.
+if (is_dir($outDir)) {
+    echo "[TypeBlock build] Cleaning existing output directory...\n";
+    rrmdir($outDir);
+}
+mkdir($outDir, 0755, true);
+
+// 2. Determine exclusions.
+$excludes = ALWAYS_EXCLUDE;
+
+if ($edition === 'free') {
+    $excludes = array_merge($excludes, PREMIUM_PATHS);
+    // Also exclude the original Bootstrap.php (we use BootstrapFree/Premium instead).
+    $excludes[] = 'src/Bootstrap.php';
+}
+
+// 3. Copy source tree.
+echo "[TypeBlock build] Copying source files...\n";
+rcopy($root, $outDir, $excludes);
+
+// 4. For Free: rename entry point to typeblock.php (WP.org slug).
+if ($edition === 'free') {
+    $freeEntry    = $outDir . '/typeblock-free.php';
+    $canonicalEntry = $outDir . '/typeblock.php';
+    if (file_exists($freeEntry)) {
+        rename($freeEntry, $canonicalEntry);
+        echo "[TypeBlock build] Renamed typeblock-free.php -> typeblock.php\n";
+    }
+} else {
+    // For Premium: rename premium entry point to typeblock.php.
+    $premiumEntry   = $outDir . '/typeblock-premium.php';
+    $canonicalEntry = $outDir . '/typeblock.php';
+    if (file_exists($premiumEntry)) {
+        rename($premiumEntry, $canonicalEntry);
+        // Remove free entry from premium build.
+        @unlink($outDir . '/typeblock-free.php');
+        echo "[TypeBlock build] Renamed typeblock-premium.php -> typeblock.php\n";
+    }
+}
+
+// 5. Write edition-specific composer.json.
+echo "[TypeBlock build] Writing composer.json...\n";
+writeComposerJson($outDir, $edition);
+
+// 6. Run composer install.
+echo "[TypeBlock build] Running composer install...\n";
+$composerCmd = 'composer install --no-dev --optimize-autoloader --no-interaction 2>&1';
+$composerOut = shell_exec('cd ' . escapeshellarg($outDir) . ' && ' . $composerCmd);
+echo $composerOut . "\n";
+
+// 7. Remove leftover composer artifacts.
+@unlink($outDir . '/composer.lock');
+
+echo "[TypeBlock build] Done! Output: {$outDir}\n";
+
+// ---------------------------------------------------------------------------
+// Writer helpers
+// ---------------------------------------------------------------------------
+
+function writeComposerJson(string $outDir, string $edition): void
+{
+    if ($edition === 'free') {
+        $data = [
+            'name'        => 'typeblock/typeblock',
+            'description' => 'The headless WordPress connector — structured JSON APIs, block transformer, OpenAPI, and TypeScript SDK.',
+            'type'        => 'wordpress-plugin',
+            'license'     => 'GPL-2.0-or-later',
+            'require'     => ['php' => '^8.2'],
+            'autoload'    => ['psr-4' => ['TypeBlock\\' => 'src/']],
+            'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
+        ];
+    } else {
+        $data = [
+            'name'        => 'typeblock/typeblock-premium',
+            'description' => 'TypeBlock Premium — enterprise headless WordPress connector.',
+            'type'        => 'wordpress-plugin',
+            'license'     => 'proprietary',
+            'require'     => ['php' => '^8.2'],
+            'autoload'    => ['psr-4' => ['TypeBlock\\' => 'src/']],
+            'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
+        ];
+    }
+
+    file_put_contents(
+        $outDir . '/composer.json',
+        json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n"
+    );
+}
