@@ -44,6 +44,27 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 
 ## Feature Overview
 
+## Free vs Premium
+
+| Area | Free | Premium |
+| :--- | :--- | :--- |
+| Core content API | ✅ Posts, pages, taxonomies, menus, routes, users, media, revisions | ✅ Included in Free + Premium adds deeper enterprise features |
+| Gutenberg block transformation | ✅ Core block conversion and typed JSON output | ✅ Included |
+| OpenAPI + TypeScript SDK | ✅ Live schema and generated TypeScript client | ✅ Included |
+| Preview tokens & basic SSE | ✅ Draft previews and basic real-time SSE stream | ✅ Premium includes Redis Pub/Sub low-latency delivery |
+| Webhooks | ✅ Single endpoint with signatures and retry logging | ✅ Premium adds Webhook Platform v2 with subscriptions, conditions, deduplication, and circuit breaking |
+| Authentication | ✅ Bearer tokens, basic rate limiting, CORS | ✅ Premium adds JWT auth, scoped tokens, route policies, IP allowlists |
+| Caching | ✅ Transient/object cache, ETag/Last-Modified | ✅ Premium adds Redis/Memcached adapters + request coalescing |
+| Media optimization | ⚠️ Basic media metadata only | ✅ Full resize, WebP/AVIF, srcset, Blurhash, video metadata, SVG sanitization |
+| CDN & edge integrations | ❌ Not included | ✅ Cloudflare, Fastly, Bunny, Vercel purge integrations |
+| Observability | ❌ Not included | ✅ Prometheus metrics, OpenTelemetry tracing, edge worker examples |
+| Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, schema drift, API post-type registration |
+| Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
+| Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
+| GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
+
+> TypeBlock Free is released under GPLv2 or later for WordPress.org distribution. TypeBlock Premium is distributed under a proprietary commercial license.
+
 ### 🧩 Component-Ready Gutenberg Engine
 Converts Gutenberg's raw block HTML into clean, typed component objects. Every block becomes a `{ type, component, attrs, children }` JSON node — ready to `switch` on in your renderer.
 
@@ -545,4 +566,6 @@ composer test
 
 ## License
 
-Proprietary. See [LICENSE](./LICENSE) for details.
+TypeBlock Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
+
+TypeBlock Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition and [LICENSE-PREMIUM](./LICENSE-PREMIUM) for the Premium commercial license terms.
