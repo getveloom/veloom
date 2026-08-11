@@ -6,7 +6,7 @@
 
 /node_modules/
 /dist/
-/build/
+/builds/
 
 /phpunit.xml
 /.phpunit.result.cache
