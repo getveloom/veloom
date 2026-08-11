@@ -5,6 +5,38 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.0.0] — 2026-08-11
+
+### Added — Freemium Architecture
+
+**Free / Premium split**
+- Introduced dual-edition plugin architecture: `TypeBlock` (Free, GPL-2.0-or-later) and `TypeBlock Premium` (Proprietary)
+- `BootstrapFree`: dedicated bootstrap registering only Free-tier services — ACF, Yoast SEO, Transient + ObjectCache, basic single-endpoint webhooks, Transient SSE backend, core content API, OpenAPI, TypeScript SDK
+- `BootstrapPremium`: extends `BootstrapFree` and overlays all Premium services — all field providers, all SEO providers, WPML/Polylang, Redis/Memcached cache, CDN purge, full media optimization, JWT auth, scoped tokens, IP ACL, audit log, multisite isolation, Redis SSE, Webhook Platform v2, full SDK ecosystem, Observability, Content Modeling, GraphQL
+- Conflict guard prevents Free and Premium running simultaneously; admin notice guides deactivation
+- `typeblock-free.php`: GPL-licensed entry point, boots `BootstrapFree`
+- `typeblock-premium.php`: Proprietary entry point, boots `BootstrapPremium`, includes update checker against `typeblock.io/api/updates`
+
+**License Manager**
+- `LicenseManager`: handles license key activation, deactivation, silent daily re-validation via WP-Cron, and status caching (24 h TTL with stale-while-revalidate)
+- Lightweight key obfuscation (XOR + base64) in the WordPress options table
+- `PremiumFeature` interface: marker for Premium-only service classes
+- `RequiresPremiumTrait`: reusable trait for REST controllers and services — returns `WP_Error 402` with upgrade URL when Premium is not active
+
+**Build pipeline**
+- `build/build.php`: PHP CLI build script — copies source tree, strips Premium-only directories and files for the Free build, renames entry points, writes edition-specific `composer.json`, runs `composer install --no-dev --optimize-autoloader`
+- `build/build-free.sh`: shell wrapper for Free edition build → `builds/typeblock/` (WP.org SVN-ready)
+- `build/build-premium.sh`: shell wrapper for Premium edition build → `builds/typeblock-premium/` + distributable ZIP
+- `package.json`: `pnpm` + Node 24 with `build:free`, `build:premium`, `build:all`, `clean` scripts
+
+**WordPress.org**
+- `readme.txt`: full WP.org directory readme — all Free features documented, Premium upgrade section (WP.org-compliant, no aggressive upselling), complete FAQ and Changelog sections
+
+**Settings UI**
+- License tab added to the TypeBlock settings page (Premium edition only): activate / deactivate license key, display license status (plan, expiry, activation count), upgrade call-to-action for Free edition
+
+---
+
 ## [0.14.0] — 2026-08-02
 
 ### Added — Persistent Real-Time via Redis Pub/Sub

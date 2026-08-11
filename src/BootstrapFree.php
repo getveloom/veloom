@@ -1,0 +1,496 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TypeBlock;
+
+use TypeBlock\API\Controllers\BatchController;
+use TypeBlock\API\Controllers\HealthController;
+use TypeBlock\API\Controllers\LanguagesController;
+use TypeBlock\API\Controllers\MediaController;
+use TypeBlock\API\Controllers\MenusController;
+use TypeBlock\API\Controllers\OpenApiController;
+use TypeBlock\API\Controllers\PagesController;
+use TypeBlock\API\Controllers\PostsController;
+use TypeBlock\API\Controllers\PreviewController;
+use TypeBlock\API\Controllers\PreviewTokensController;
+use TypeBlock\API\Controllers\RevisionsController;
+use TypeBlock\API\Controllers\RoutesController;
+use TypeBlock\API\Controllers\SeoController;
+use TypeBlock\API\Controllers\SettingsController;
+use TypeBlock\API\Controllers\SiteController;
+use TypeBlock\API\Controllers\SitemapController;
+use TypeBlock\API\Controllers\TaxonomiesController;
+use TypeBlock\API\Controllers\TypeScriptSdkController;
+use TypeBlock\API\Controllers\UsersController;
+use TypeBlock\API\Controllers\WebhookController;
+use TypeBlock\API\Middleware\BearerTokenAuthenticator;
+use TypeBlock\API\Middleware\CorsPolicy;
+use TypeBlock\API\Middleware\RateLimiter;
+use TypeBlock\API\Middleware\RestPerformanceManager;
+use TypeBlock\API\Routes;
+use TypeBlock\Auth\TokenManager;
+use TypeBlock\Auth\RoutePermissionPolicy;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\CLI\Commands;
+use TypeBlock\Fields\AcfFieldProvider;
+use TypeBlock\Fields\FieldProviderRegistry;
+use TypeBlock\Fields\FieldValueNormalizer;
+use TypeBlock\Multilingual\MultilingualProviderRegistry;
+use TypeBlock\Multilingual\Providers\PolylangProvider;
+use TypeBlock\Multilingual\Providers\WpmlProvider;
+use TypeBlock\OpenAPI\Generator;
+use TypeBlock\OpenAPI\SchemaBuilder;
+use TypeBlock\Preview\PreviewManager;
+use TypeBlock\Preview\PreviewTokenCodec;
+use TypeBlock\Realtime\ChannelRegistry;
+use TypeBlock\Realtime\RealtimeEventDispatcher;
+use TypeBlock\Realtime\RealtimeManager;
+use TypeBlock\Realtime\SseBackendInterface;
+use TypeBlock\Realtime\SseEmitter;
+use TypeBlock\Realtime\TransientSseBackend;
+use TypeBlock\SDK\TypeScriptSdkGenerator;
+use TypeBlock\SEO\Providers\YoastSeoProvider;
+use TypeBlock\SEO\SeoProviderRegistry;
+use TypeBlock\Settings\SettingsPage;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Support\Container;
+use TypeBlock\Transformers\BlockTransformer;
+use TypeBlock\Transformers\CustomBlockMappingRegistry;
+use TypeBlock\Transformers\MediaTransformer;
+use TypeBlock\Transformers\MenuTransformer;
+use TypeBlock\Transformers\PageTransformer;
+use TypeBlock\Transformers\PostTransformer;
+use TypeBlock\Transformers\SEOTransformer;
+use TypeBlock\Transformers\TermTransformer;
+use TypeBlock\Transformers\UserTransformer;
+use TypeBlock\Webhooks\WebhookDeliveryLog;
+use TypeBlock\Webhooks\WebhookDispatcher;
+use TypeBlock\Webhooks\WebhookDispatcherV2;
+use TypeBlock\Webhooks\WebhookEndpointHealthMonitor;
+use TypeBlock\Webhooks\WebhookPayloadFactory;
+use TypeBlock\Webhooks\ConditionalDeliveryEvaluator;
+use TypeBlock\Webhooks\EventDeduplicator;
+use TypeBlock\Webhooks\Subscriptions\SubscriptionFilter;
+use TypeBlock\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
+use WP_Post;
+
+/**
+ * Free edition bootstrap.
+ *
+ * Registers only Free-tier services and hooks. BootstrapPremium extends
+ * this class and adds Premium services on top without touching this file.
+ *
+ * Free features:
+ *   - Core content API (Posts, Pages, CPTs, Taxonomies, Menus, Routes, Users, Site, Media, Revisions)
+ *   - Gutenberg block transformer (all 40+ core blocks)
+ *   - ACF + Yoast SEO integrations
+ *   - Basic bearer token authentication (no scopes)
+ *   - CORS policy
+ *   - Anonymous rate limiting
+ *   - Transient + Object cache (no Redis/Memcached)
+ *   - ETag / Last-Modified conditional caching
+ *   - Basic webhook (single endpoint, no subscriptions/conditions)
+ *   - Transient SSE backend (basic realtime)
+ *   - Live OpenAPI 3.1 spec
+ *   - TypeScript SDK generator
+ *   - XML/JSON sitemaps
+ *   - Preview tokens + draft preview
+ *   - Batch API
+ *   - Settings API + Health endpoint
+ *   - WP-CLI core commands
+ */
+class BootstrapFree
+{
+    protected Container $container;
+
+    public function __construct(protected readonly string $pluginFile)
+    {
+        $this->container = new Container();
+    }
+
+    public function boot(): void
+    {
+        $this->registerServices();
+        $this->loadTextDomain();
+        $this->registerAsyncWebhookHooks();
+
+        /** @var SettingsPage $settingsPage */
+        $settingsPage = $this->container->get(SettingsPage::class);
+        /** @var Routes $routes */
+        $routes = $this->container->get(Routes::class);
+        /** @var RestPerformanceManager $restPerformance */
+        $restPerformance = $this->container->get(RestPerformanceManager::class);
+
+        add_action('admin_menu',  [$settingsPage, 'registerMenu']);
+        add_action('admin_init',  [$settingsPage, 'registerSettings']);
+        add_action('admin_post_typeblock_create_token',            [$settingsPage, 'handleCreateToken']);
+        add_action('admin_post_typeblock_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
+        add_action('admin_post_typeblock_revoke_token',            [$settingsPage, 'handleRevokeToken']);
+        add_action('admin_post_typeblock_send_test_webhook',       [$settingsPage, 'handleSendTestWebhook']);
+        add_action('admin_post_typeblock_clear_webhook_log',       [$settingsPage, 'handleClearWebhookLog']);
+        add_action('rest_api_init', [$routes, 'register']);
+        add_filter('rest_pre_dispatch',  [$restPerformance, 'maybeInterceptRequest'], 10, 3);
+        add_filter('rest_post_dispatch', [$restPerformance, 'filterResponse'],        10, 3);
+
+        add_action('transition_post_status', [$this, 'handleStatusTransition'], 10, 3);
+        add_action('save_post',              [$this, 'handleContentUpdate'],    10, 3);
+        add_action('before_delete_post',     [$this, 'handleContentDeletion'],  10, 2);
+        add_action('save_post',      [$this, 'flushContentCache']);
+        add_action('deleted_post',   [$this, 'flushContentCache']);
+        add_action('trashed_post',   [$this, 'flushContentCache']);
+        add_action('untrashed_post', [$this, 'flushContentCache']);
+        add_action('clean_post_cache', [$this, 'flushContentCache']);
+        add_action('updated_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
+        add_action('added_post_meta',   [$this, 'handleSeoMetaUpdate'], 10, 4);
+        add_action('deleted_post_meta', [$this, 'handleSeoMetaDelete'], 10, 4);
+        add_action('created_term', [$this, 'flushContentCache']);
+        add_action('edited_terms', [$this, 'flushContentCache']);
+        add_action('delete_term',  [$this, 'flushContentCache']);
+        add_action('created_term', [$this, 'flushTaxonomyCache']);
+        add_action('edited_terms', [$this, 'flushTaxonomyCache']);
+        add_action('delete_term',  [$this, 'flushTaxonomyCache']);
+        add_action('wp_update_nav_menu', [$this, 'handleMenuUpdate']);
+        add_action('wp_delete_nav_menu', [$this, 'handleMenuDelete']);
+        add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
+        add_action('wp_delete_nav_menu', [$this, 'flushMenuCache']);
+        add_action('switch_theme',               [$this, 'flushAllCache']);
+        add_action('update_option_typeblock_settings', [$this, 'handleSettingsUpdate'], 10, 2);
+        add_action('update_option_typeblock_settings', [$this, 'flushAllCache']);
+        add_action('update_option_blogname',        [$this, 'flushSiteCache']);
+        add_action('update_option_blogdescription', [$this, 'flushSiteCache']);
+        add_action('update_option_site_icon',       [$this, 'flushSiteCache']);
+        add_action('profile_update',  [$this, 'flushUserCache']);
+        add_action('user_register',   [$this, 'flushUserCache']);
+        add_action('deleted_user',    [$this, 'flushUserCache']);
+        add_action('set_user_role',   [$this, 'flushUserCache']);
+        add_action('add_attachment',  [$this, 'flushMediaCache']);
+        add_action('edit_attachment', [$this, 'flushMediaCache']);
+        add_action('delete_attachment', [$this, 'flushMediaCache']);
+
+        // Basic realtime SSE (transient backend — Free tier).
+        $settings = $this->container->get(SettingsRepository::class);
+        if ($settings->isEnabled('enable_realtime')) {
+            /** @var RealtimeEventDispatcher $dispatcher */
+            $dispatcher = $this->container->get(RealtimeEventDispatcher::class);
+            add_action('save_post',              [$dispatcher, 'onSavePost'],         20, 3);
+            add_action('before_delete_post',     [$dispatcher, 'onDeletePost'],       20, 2);
+            add_action('transition_post_status', [$dispatcher, 'onTransitionStatus'], 20, 3);
+        }
+
+        if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
+            \WP_CLI::add_command('typeblock', $this->container->get(Commands::class));
+        }
+    }
+
+    public function loadTextDomain(): void
+    {
+        load_plugin_textdomain(
+            'typeblock',
+            false,
+            dirname(plugin_basename($this->pluginFile)) . '/languages'
+        );
+    }
+
+    private function registerAsyncWebhookHooks(): void
+    {
+        $dispatcher = $this->container->get(WebhookDispatcher::class);
+        add_action(WebhookDispatcher::HOOK_DELIVER, static fn (...$a) => $dispatcher->runScheduled(WebhookDispatcher::HOOK_DELIVER, $a), 10, 4);
+        add_action(WebhookDispatcher::HOOK_RETRY,   static fn (...$a) => $dispatcher->runScheduled(WebhookDispatcher::HOOK_RETRY,   $a), 10, 4);
+    }
+
+    // ------------------------------------------------------------------
+    // Cache flush helpers (identical to original Bootstrap)
+    // ------------------------------------------------------------------
+
+    public function flushContentCache(int|WP_Post|null $postIdOrPost = null): void
+    {
+        $cache = $this->container->get(CacheManager::class);
+        $tags  = ['posts:collection', 'pages:collection', 'routes:collection', 'seo:collection', 'openapi:collection'];
+        $postId = null;
+        if ($postIdOrPost instanceof WP_Post) { $postId = (int) $postIdOrPost->ID; }
+        elseif (is_int($postIdOrPost)) { $postId = $postIdOrPost; }
+        elseif (is_string($postIdOrPost) && is_numeric($postIdOrPost)) { $postId = (int) $postIdOrPost; }
+        if ($postId !== null && $postId > 0) { $tags[] = 'posts:item:' . $postId; $tags[] = 'pages:item:' . $postId; }
+        $cache->invalidateTags($tags);
+    }
+
+    public function flushMenuCache(): void      { $this->container->get(CacheManager::class)->invalidateTags(['menus:collection', 'routes:collection', 'openapi:collection']); }
+    public function flushAllCache(): void       { $this->container->get(CacheManager::class)->flushAll(); }
+    public function flushSiteCache(): void      { $this->container->get(CacheManager::class)->invalidateTags(['site:collection', 'openapi:collection', 'sdk:collection']); }
+    public function flushUserCache(): void      { $this->container->get(CacheManager::class)->invalidateTags(['users:collection', 'posts:collection', 'pages:collection']); }
+    public function flushTaxonomyCache(): void  { $this->container->get(CacheManager::class)->invalidateTags(['taxonomies:collection', 'site:collection', 'routes:collection', 'openapi:collection']); }
+    public function flushMediaCache(): void     { $this->container->get(CacheManager::class)->invalidateTags(['media:collection', 'posts:collection', 'pages:collection', 'openapi:collection']); }
+
+    // ------------------------------------------------------------------
+    // Webhook event dispatchers (identical to original Bootstrap)
+    // ------------------------------------------------------------------
+
+    public function handleStatusTransition(string $newStatus, string $oldStatus, WP_Post $post): void
+    {
+        if ($this->isSkippablePost((int) $post->ID)) return;
+        if ($newStatus === 'publish' && $oldStatus !== 'publish' && $this->shouldDispatchForPost($post)) {
+            $this->dispatchWebhook('content_published', ['resource' => $this->postResource($post), 'meta' => ['oldStatus' => $oldStatus, 'newStatus' => $newStatus]]);
+        }
+    }
+
+    public function handleContentUpdate(int $postId, WP_Post $post, bool $update): void
+    {
+        if (! $update || $this->isSkippablePost($postId) || ! $this->shouldDispatchForPost($post)) return;
+        $this->dispatchWebhook('content_updated', ['resource' => $this->postResource($post), 'meta' => ['postId' => $postId]]);
+    }
+
+    public function handleContentDeletion(int $postId, WP_Post $post): void
+    {
+        if ($this->isSkippablePost($postId) || ! $this->shouldDispatchForPost($post)) return;
+        $this->dispatchWebhook('content_deleted', ['resource' => $this->postResource($post), 'meta' => ['postId' => $postId]]);
+    }
+
+    public function handleMenuUpdate(int $menuId): void  { $this->dispatchWebhook('menu_updated',    ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'updated']]); }
+    public function handleMenuDelete(int $menuId): void  { $this->dispatchWebhook('menu_updated',    ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'deleted']]); }
+
+    public function handleSettingsUpdate(array $oldValue, array $value): void
+    {
+        $this->dispatchWebhook('settings_updated', ['resource' => ['type' => 'settings', 'id' => SettingsRepository::OPTION_NAME], 'meta' => ['changedKeys' => array_values(array_keys(array_diff_assoc($value, $oldValue)))]]);
+    }
+
+    public function handleSeoMetaUpdate(int $metaId, int $postId, string $metaKey, mixed $metaValue): void
+    {
+        unset($metaId, $metaValue);
+        if (! $this->isSeoMetaKey($metaKey)) return;
+        $post = get_post($postId);
+        if (! $post instanceof WP_Post || ! $this->shouldDispatchForPost($post)) return;
+        $this->dispatchWebhook('seo_updated', ['resource' => $this->postResource($post), 'meta' => ['metaKey' => $metaKey, 'action' => 'updated']]);
+    }
+
+    public function handleSeoMetaDelete(array $metaIds, int $postId, string $metaKey, mixed $metaValue): void
+    {
+        unset($metaIds, $metaValue);
+        if (! $this->isSeoMetaKey($metaKey)) return;
+        $post = get_post($postId);
+        if (! $post instanceof WP_Post || ! $this->shouldDispatchForPost($post)) return;
+        $this->dispatchWebhook('seo_updated', ['resource' => $this->postResource($post), 'meta' => ['metaKey' => $metaKey, 'action' => 'deleted']]);
+    }
+
+    // ------------------------------------------------------------------
+    // Service registration — Free tier only
+    // ------------------------------------------------------------------
+
+    protected function registerServices(): void
+    {
+        $c = $this->container;
+
+        $c->singleton(SettingsRepository::class, static fn () => new SettingsRepository());
+        $c->singleton(CacheManager::class, fn ($c) => new CacheManager(null, $c->get(SettingsRepository::class)));
+        $c->singleton(TokenManager::class, static fn () => new TokenManager());
+        $c->singleton(RoutePermissionPolicy::class, fn ($c) => new RoutePermissionPolicy($c->get(SettingsRepository::class)));
+
+        // Webhook (basic — single endpoint, no subscriptions/conditions).
+        $c->singleton(WebhookPayloadFactory::class, static fn () => new WebhookPayloadFactory());
+        $c->singleton(WebhookDeliveryLog::class, fn ($c) => new WebhookDeliveryLog($c->get(SettingsRepository::class)));
+        $c->singleton(WebhookSubscriptionRegistry::class, fn ($c) => new WebhookSubscriptionRegistry($c->get(SettingsRepository::class)));
+        $c->singleton(SubscriptionFilter::class, static fn () => new SubscriptionFilter());
+        $c->singleton(ConditionalDeliveryEvaluator::class, static fn () => new ConditionalDeliveryEvaluator());
+        $c->singleton(EventDeduplicator::class, static fn () => new EventDeduplicator());
+        $c->singleton(WebhookEndpointHealthMonitor::class, static fn () => new WebhookEndpointHealthMonitor());
+        $c->singleton(WebhookDispatcher::class, fn ($c) => new WebhookDispatcherV2(
+            $c->get(SettingsRepository::class), $c->get(WebhookPayloadFactory::class),
+            $c->get(WebhookDeliveryLog::class), $c->get(WebhookSubscriptionRegistry::class),
+            $c->get(SubscriptionFilter::class), $c->get(ConditionalDeliveryEvaluator::class),
+            $c->get(EventDeduplicator::class),  $c->get(WebhookEndpointHealthMonitor::class),
+        ));
+
+        // Preview.
+        $c->singleton(PreviewTokenCodec::class, static fn () => new PreviewTokenCodec());
+        $c->singleton(PreviewManager::class, fn ($c) => new PreviewManager($c->get(SettingsRepository::class), $c->get(PreviewTokenCodec::class)));
+
+        // Realtime SSE — transient backend only in Free.
+        $c->singleton(SseEmitter::class, static fn () => new SseEmitter());
+        $c->singleton(SseBackendInterface::class, static fn () => new TransientSseBackend());
+        $c->singleton(ChannelRegistry::class, fn ($c) => new ChannelRegistry($c->get(SseBackendInterface::class)));
+        $c->singleton(RealtimeManager::class, fn ($c) => new RealtimeManager(
+            $c->get(SettingsRepository::class), $c->get(SseEmitter::class),
+            $c->get(SseBackendInterface::class), $c->get(ChannelRegistry::class),
+        ));
+        $c->singleton(RealtimeEventDispatcher::class, fn ($c) => new RealtimeEventDispatcher(
+            $c->get(RealtimeManager::class), $c->get(SettingsRepository::class),
+        ));
+
+        // Block transformer.
+        $c->singleton(CustomBlockMappingRegistry::class, static function () {
+            $registry = new CustomBlockMappingRegistry();
+            if (function_exists('apply_filters')) {
+                $mappings = apply_filters('typeblock/custom_block_mappings', []);
+                if (is_array($mappings)) $registry->registerMany($mappings);
+            }
+            return $registry;
+        });
+        $c->singleton(BlockTransformer::class, fn ($c) => new BlockTransformer($c->get(CustomBlockMappingRegistry::class)));
+
+        // Field providers — Free: ACF only.
+        $c->singleton(FieldValueNormalizer::class, static fn () => new FieldValueNormalizer());
+        $c->singleton(AcfFieldProvider::class, fn ($c) => new AcfFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(FieldProviderRegistry::class, fn ($c) => new FieldProviderRegistry([$c->get(AcfFieldProvider::class)]));
+
+        // SEO providers — Free: Yoast only.
+        $c->singleton(SeoProviderRegistry::class, static fn () => new SeoProviderRegistry([new YoastSeoProvider()]));
+        $c->singleton(SEOTransformer::class, fn ($c) => new SEOTransformer($c->get(SettingsRepository::class), $c->get(SeoProviderRegistry::class)));
+
+        // Multilingual — disabled in Free (stubs registered).
+        $c->singleton(MultilingualProviderRegistry::class, static fn () => new MultilingualProviderRegistry([]));
+
+        // Transformers.
+        $c->singleton(UserTransformer::class,  static fn () => new UserTransformer());
+        $c->singleton(TermTransformer::class,  static fn () => new TermTransformer());
+        $c->singleton(MediaTransformer::class, static fn () => new MediaTransformer());
+        $c->singleton(MenuTransformer::class,  static fn () => new MenuTransformer());
+        $c->singleton(PostTransformer::class, fn ($c) => new PostTransformer(
+            $c->get(BlockTransformer::class), $c->get(SEOTransformer::class),
+            $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
+            $c->get(MultilingualProviderRegistry::class),
+        ));
+        $c->singleton(PageTransformer::class, fn ($c) => new PageTransformer(
+            $c->get(BlockTransformer::class), $c->get(SEOTransformer::class),
+            $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
+            $c->get(MultilingualProviderRegistry::class),
+        ));
+
+        // OpenAPI.
+        $c->singleton(SchemaBuilder::class, static fn () => new SchemaBuilder());
+        $c->singleton(Generator::class, fn ($c) => new Generator($c->get(SettingsRepository::class), $c->get(SchemaBuilder::class)));
+
+        // TypeScript SDK.
+        $c->singleton(TypeScriptSdkGenerator::class, static fn () => new TypeScriptSdkGenerator());
+
+        // Middleware.
+        $c->singleton(RateLimiter::class,  static fn () => new RateLimiter());
+        $c->singleton(CorsPolicy::class,   fn ($c) => new CorsPolicy($c->get(SettingsRepository::class)));
+        $c->singleton(RestPerformanceManager::class, fn ($c) => new RestPerformanceManager(
+            $c->get(SettingsRepository::class), $c->get(RateLimiter::class), $c->get(CorsPolicy::class),
+        ));
+        $c->singleton(BearerTokenAuthenticator::class, fn ($c) => new BearerTokenAuthenticator(
+            $c->get(TokenManager::class), $c->get(SettingsRepository::class),
+            $c->get(RateLimiter::class),  $c->get(RestPerformanceManager::class),
+        ));
+
+        // Settings page.
+        $c->singleton(SettingsPage::class, fn ($c) => new SettingsPage(
+            $c->get(SettingsRepository::class), $c->get(TokenManager::class),
+            $c->get(PreviewManager::class), $c->get(WebhookDispatcher::class),
+            $c->get(WebhookDeliveryLog::class),
+        ));
+
+        // Controllers — Free set.
+        $c->singleton(BatchController::class,          fn ($c) => new BatchController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(PostsController::class,          fn ($c) => new PostsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
+        $c->singleton(PagesController::class,          fn ($c) => new PagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PageTransformer::class)));
+        $c->singleton(PreviewController::class,        fn ($c) => new PreviewController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class), $c->get(PostTransformer::class), $c->get(PageTransformer::class)));
+        $c->singleton(PreviewTokensController::class,  fn ($c) => new PreviewTokensController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class)));
+        $c->singleton(MenusController::class,          fn ($c) => new MenusController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MenuTransformer::class)));
+        $c->singleton(RoutesController::class,         fn ($c) => new RoutesController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(SeoController::class,            fn ($c) => new SeoController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(SEOTransformer::class)));
+        $c->singleton(SiteController::class,           fn ($c) => new SiteController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(TaxonomiesController::class,     fn ($c) => new TaxonomiesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TermTransformer::class)));
+        $c->singleton(MediaController::class,          fn ($c) => new MediaController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MediaTransformer::class)));
+        $c->singleton(UsersController::class,          fn ($c) => new UsersController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(UserTransformer::class)));
+        $c->singleton(OpenApiController::class,        fn ($c) => new OpenApiController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class)));
+        $c->singleton(SettingsController::class,       fn ($c) => new SettingsController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(TypeScriptSdkController::class,  fn ($c) => new TypeScriptSdkController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class), $c->get(TypeScriptSdkGenerator::class)));
+        $c->singleton(WebhookController::class,        fn ($c) => new WebhookController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(WebhookDeliveryLog::class), $c->get(WebhookDispatcher::class)));
+        $c->singleton(LanguagesController::class,      fn ($c) => new LanguagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
+        $c->singleton(RevisionsController::class,      fn ($c) => new RevisionsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
+        $c->singleton(SitemapController::class,        fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
+        $c->singleton(HealthController::class,         fn ($c) => new HealthController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TokenManager::class), $c->get(WebhookDeliveryLog::class), $c->get(Generator::class), null, null));
+
+        // WP-CLI.
+        $c->singleton(Commands::class, fn ($c) => new Commands(
+            $c->get(CacheManager::class), $c->get(TokenManager::class),
+            $c->get(Generator::class),    $c->get(TypeScriptSdkGenerator::class),
+            $c->get(WebhookDispatcher::class), null, null,
+        ));
+
+        // Routes — Free controller set.
+        $c->singleton(Routes::class, fn ($c) => new Routes(
+            $this->freeControllers($c),
+            $c->get(BearerTokenAuthenticator::class),
+        ));
+    }
+
+    /**
+     * Returns the ordered list of Free-tier controllers.
+     * Overridden in BootstrapPremium to append premium controllers.
+     *
+     * @return array<int, object>
+     */
+    protected function freeControllers(Container $c): array
+    {
+        return [
+            $c->get(BatchController::class),
+            $c->get(PostsController::class),
+            $c->get(PagesController::class),
+            $c->get(PreviewController::class),
+            $c->get(PreviewTokensController::class),
+            $c->get(MenusController::class),
+            $c->get(RoutesController::class),
+            $c->get(SeoController::class),
+            $c->get(SiteController::class),
+            $c->get(TaxonomiesController::class),
+            $c->get(MediaController::class),
+            $c->get(UsersController::class),
+            $c->get(OpenApiController::class),
+            $c->get(SettingsController::class),
+            $c->get(TypeScriptSdkController::class),
+            $c->get(WebhookController::class),
+            $c->get(LanguagesController::class),
+            $c->get(RevisionsController::class),
+            $c->get(SitemapController::class),
+            $c->get(HealthController::class),
+        ];
+    }
+
+    // ------------------------------------------------------------------
+    // Private helpers (shared with BootstrapPremium via inheritance)
+    // ------------------------------------------------------------------
+
+    private function dispatchWebhook(string $event, array $context): void
+    {
+        $this->container->get(WebhookDispatcher::class)->dispatch($event, $context);
+    }
+
+    private function isSkippablePost(int $postId): bool
+    {
+        return wp_is_post_revision($postId) !== false || wp_is_post_autosave($postId) !== false;
+    }
+
+    private function shouldDispatchForPost(WP_Post $post): bool
+    {
+        if (in_array($post->post_type, ['attachment', 'revision', 'nav_menu_item'], true)) return false;
+        if ($post->post_type === 'page') return $this->container->get(SettingsRepository::class)->isEnabled('enable_pages');
+        $settings     = $this->container->get(SettingsRepository::class);
+        $allowedTypes = $settings->get('exposed_post_types', ['post']);
+        $allowedTypes = is_array($allowedTypes) ? $allowedTypes : ['post'];
+        if (! $settings->isEnabled('enable_custom_post_types')) $allowedTypes = ['post'];
+        return in_array($post->post_type, $allowedTypes, true);
+    }
+
+    private function postResource(WP_Post $post): array
+    {
+        return [
+            'type'   => (string) $post->post_type,
+            'id'     => (int) $post->ID,
+            'slug'   => (string) $post->post_name,
+            'status' => (string) $post->post_status,
+            'url'    => function_exists('get_permalink') ? (string) get_permalink($post) : '',
+        ];
+    }
+
+    private function isSeoMetaKey(string $metaKey): bool
+    {
+        $prefixes = apply_filters('typeblock/seo_meta_prefixes', ['_yoast_wpseo_', 'rank_math_', '_rank_math_', '_aioseo_', '_seopress_']);
+        if (! is_array($prefixes)) return false;
+        foreach ($prefixes as $prefix) {
+            if ((string) $prefix !== '' && str_starts_with($metaKey, (string) $prefix)) return true;
+        }
+        return false;
+    }
+}

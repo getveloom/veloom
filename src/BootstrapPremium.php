@@ -1,0 +1,338 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TypeBlock;
+
+use TypeBlock\API\Controllers\ContentModelingController;
+use TypeBlock\API\Controllers\GraphQLController;
+use TypeBlock\API\Controllers\MediaOptimizationController;
+use TypeBlock\API\Controllers\ObservabilityController;
+use TypeBlock\API\Controllers\RealtimeController;
+use TypeBlock\API\Controllers\SdkEcosystemController;
+use TypeBlock\Auth\AuditLog;
+use TypeBlock\Auth\IpAccessControl;
+use TypeBlock\Auth\JwtAuthenticator;
+use TypeBlock\Auth\MultiTenantManager;
+use TypeBlock\Auth\TokenScopeValidator;
+use TypeBlock\Cache\Adapters\MemcachedCacheAdapter;
+use TypeBlock\Cache\Adapters\RedisCacheAdapter;
+use TypeBlock\Cache\CacheManager;
+use TypeBlock\CDN\CdnPurgeManager;
+use TypeBlock\CLI\Commands;
+use TypeBlock\Content\BlockPatternLibrary;
+use TypeBlock\Content\ContentDiffEngine;
+use TypeBlock\Content\ContentRelationshipGraph;
+use TypeBlock\Content\PostTypeRegistrar;
+use TypeBlock\Content\SchemaDriftDetector;
+use TypeBlock\Fields\AcfFieldProvider;
+use TypeBlock\Fields\CarbonFieldsProvider;
+use TypeBlock\Fields\Cmb2Provider;
+use TypeBlock\Fields\FieldmanagerFieldProvider;
+use TypeBlock\Fields\FieldProviderRegistry;
+use TypeBlock\Fields\FieldValueNormalizer;
+use TypeBlock\Fields\MetaBoxProvider;
+use TypeBlock\Fields\PodsFieldProvider;
+use TypeBlock\GraphQL\GraphQLManager;
+use TypeBlock\License\LicenseManager;
+use TypeBlock\Media\BlurhashGenerator;
+use TypeBlock\Media\CdnUrlRewriter;
+use TypeBlock\Media\ImageTransformer;
+use TypeBlock\Media\SrcsetGenerator;
+use TypeBlock\Media\SvgSanitizer;
+use TypeBlock\Media\VideoMetadataExtractor;
+use TypeBlock\Multilingual\MultilingualProviderRegistry;
+use TypeBlock\Multilingual\Providers\PolylangProvider;
+use TypeBlock\Multilingual\Providers\WpmlProvider;
+use TypeBlock\Observability\EdgeWorkerDocGenerator;
+use TypeBlock\Observability\MetricsCollector;
+use TypeBlock\Observability\RequestCoalescer;
+use TypeBlock\Observability\Tracer;
+use TypeBlock\Realtime\RedisPubSubBackend;
+use TypeBlock\Realtime\SseBackendInterface;
+use TypeBlock\Realtime\TransientSseBackend;
+use TypeBlock\SDK\AstroIntegrationGenerator;
+use TypeBlock\SDK\BlockPreviewRenderer;
+use TypeBlock\SDK\NextjsIntegrationGenerator;
+use TypeBlock\SDK\NpmSdkPublisher;
+use TypeBlock\SDK\NuxtModuleGenerator;
+use TypeBlock\SDK\ReactHooksGenerator;
+use TypeBlock\SDK\ZodSchemaGenerator;
+use TypeBlock\SEO\Providers\AioSeoProvider;
+use TypeBlock\SEO\Providers\RankMathSeoProvider;
+use TypeBlock\SEO\Providers\SeoPressSeoProvider;
+use TypeBlock\SEO\Providers\YoastSeoProvider;
+use TypeBlock\SEO\SeoProviderRegistry;
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Support\Container;
+use TypeBlock\Transformers\MediaTransformer;
+use TypeBlock\Transformers\MenuTransformer;
+use TypeBlock\Transformers\PageTransformer;
+use TypeBlock\Transformers\PostTransformer;
+use TypeBlock\Transformers\SEOTransformer;
+use TypeBlock\Transformers\TermTransformer;
+use TypeBlock\Transformers\UserTransformer;
+
+/**
+ * Premium edition bootstrap.
+ *
+ * Extends BootstrapFree and overlays all premium services:
+ *
+ *  - All custom field providers (Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager)
+ *  - All SEO providers (Rank Math, All-in-One SEO, SEOPress + Yoast)
+ *  - Multilingual providers (WPML, Polylang)
+ *  - Redis / Memcached cache adapters + request coalescing
+ *  - CDN integration (Cloudflare, Fastly, Bunny, Vercel) + CDN URL rewriting
+ *  - Full media optimization API (transform, srcset, blurhash, video, SVG)
+ *  - JWT auth + scoped tokens + IP access control + audit log + multisite isolation
+ *  - Redis Pub/Sub realtime backend
+ *  - Webhook Platform v2 (subscriptions, conditions, circuit-breaking)
+ *  - Full SDK ecosystem (Zod, React, Next.js, Nuxt, Astro, NPM publisher)
+ *  - Observability (Prometheus, OTel, edge patterns)
+ *  - Content modeling (patterns, graph, diff, schema drift, API CPT registration)
+ *  - GraphQL layer
+ *  - License Manager
+ */
+final class BootstrapPremium extends BootstrapFree
+{
+    protected function registerServices(): void
+    {
+        // Register all Free services first.
+        parent::registerServices();
+
+        $c = $this->container;
+
+        // ---------------------------------------------------------------
+        // License Manager
+        // ---------------------------------------------------------------
+        $c->singleton(LicenseManager::class, static fn () => new LicenseManager());
+
+        // Register daily license re-validation cron.
+        add_action(LicenseManager::CRON_HOOK, fn () => $c->get(LicenseManager::class)->revalidate());
+
+        // Wire the License tab into the shared SettingsPage.
+        add_action('admin_init', function () use ($c): void {
+            $licenseTab = new \TypeBlock\Settings\LicenseSettingsPage($c->get(LicenseManager::class));
+            $licenseTab->registerActions();
+            $c->get(\TypeBlock\Settings\SettingsPage::class)->setLicenseTab($licenseTab);
+        });
+
+        // ---------------------------------------------------------------
+        // Upgraded cache: Redis / Memcached adapters + coalescing
+        // ---------------------------------------------------------------
+        $c->singleton(RequestCoalescer::class, static fn () => new RequestCoalescer());
+
+        // Override CacheManager to include CDN purge manager.
+        $c->singleton(CacheManager::class, fn ($c) => new CacheManager(
+            null,
+            $c->get(SettingsRepository::class),
+            new CdnPurgeManager(null, $c->get(SettingsRepository::class)),
+        ));
+
+        // ---------------------------------------------------------------
+        // CDN URL rewriter for media
+        // ---------------------------------------------------------------
+        $c->singleton(CdnUrlRewriter::class, fn ($c) => new CdnUrlRewriter($c->get(SettingsRepository::class)));
+
+        // ---------------------------------------------------------------
+        // Auth — Premium additions
+        // ---------------------------------------------------------------
+        $c->singleton(JwtAuthenticator::class,   fn ($c) => new JwtAuthenticator($c->get(SettingsRepository::class)));
+        $c->singleton(TokenScopeValidator::class, fn ($c) => new TokenScopeValidator($c->get(SettingsRepository::class)));
+        $c->singleton(IpAccessControl::class,     fn ($c) => new IpAccessControl($c->get(SettingsRepository::class)));
+        $c->singleton(AuditLog::class,            fn ($c) => new AuditLog($c->get(SettingsRepository::class)));
+        $c->singleton(MultiTenantManager::class,  fn ($c) => new MultiTenantManager($c->get(SettingsRepository::class)));
+
+        // ---------------------------------------------------------------
+        // Field providers — all six (override free's ACF-only registry)
+        // ---------------------------------------------------------------
+        $c->singleton(FieldValueNormalizer::class, static fn () => new FieldValueNormalizer());
+        $c->singleton(AcfFieldProvider::class,         fn ($c) => new AcfFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(MetaBoxProvider::class,          fn ($c) => new MetaBoxProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(Cmb2Provider::class,             fn ($c) => new Cmb2Provider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(CarbonFieldsProvider::class,     fn ($c) => new CarbonFieldsProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(PodsFieldProvider::class,        fn ($c) => new PodsFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(FieldmanagerFieldProvider::class, fn ($c) => new FieldmanagerFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(FieldProviderRegistry::class, fn ($c) => new FieldProviderRegistry([
+            $c->get(AcfFieldProvider::class),
+            $c->get(MetaBoxProvider::class),
+            $c->get(Cmb2Provider::class),
+            $c->get(CarbonFieldsProvider::class),
+            $c->get(PodsFieldProvider::class),
+            $c->get(FieldmanagerFieldProvider::class),
+        ]));
+
+        // ---------------------------------------------------------------
+        // SEO providers — all four
+        // ---------------------------------------------------------------
+        $c->singleton(SeoProviderRegistry::class, static fn () => new SeoProviderRegistry([
+            new YoastSeoProvider(), new RankMathSeoProvider(), new AioSeoProvider(), new SeoPressSeoProvider(),
+        ]));
+        $c->singleton(SEOTransformer::class, fn ($c) => new SEOTransformer($c->get(SettingsRepository::class), $c->get(SeoProviderRegistry::class)));
+
+        // ---------------------------------------------------------------
+        // Multilingual — WPML + Polylang
+        // ---------------------------------------------------------------
+        $c->singleton(MultilingualProviderRegistry::class, static fn () => new MultilingualProviderRegistry([
+            new WpmlProvider(), new PolylangProvider(),
+        ]));
+
+        // Rebuild transformers that depend on the upgraded registries.
+        $c->singleton(PostTransformer::class, fn ($c) => new PostTransformer(
+            $c->get(\TypeBlock\Transformers\BlockTransformer::class), $c->get(SEOTransformer::class),
+            $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
+            $c->get(MultilingualProviderRegistry::class),
+        ));
+        $c->singleton(PageTransformer::class, fn ($c) => new PageTransformer(
+            $c->get(\TypeBlock\Transformers\BlockTransformer::class), $c->get(SEOTransformer::class),
+            $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
+            $c->get(MultilingualProviderRegistry::class),
+        ));
+
+        // ---------------------------------------------------------------
+        // Realtime — upgrade to Redis Pub/Sub backend when available
+        // ---------------------------------------------------------------
+        $c->singleton(SseBackendInterface::class, fn ($c) => $this->resolveSseBackend($c));
+
+        // ---------------------------------------------------------------
+        // Media optimization API
+        // ---------------------------------------------------------------
+        $c->singleton(ImageTransformer::class,        static fn () => new ImageTransformer());
+        $c->singleton(BlurhashGenerator::class,       static fn () => new BlurhashGenerator());
+        $c->singleton(SrcsetGenerator::class,         static fn () => new SrcsetGenerator());
+        $c->singleton(VideoMetadataExtractor::class,  static fn () => new VideoMetadataExtractor());
+        $c->singleton(SvgSanitizer::class,            static fn () => new SvgSanitizer());
+        $c->singleton(MediaOptimizationController::class, fn ($c) => new MediaOptimizationController(
+            $c->get(SettingsRepository::class), $c->get(CacheManager::class),
+            $c->get(ImageTransformer::class),   $c->get(BlurhashGenerator::class),
+            $c->get(SrcsetGenerator::class),    $c->get(VideoMetadataExtractor::class),
+            $c->get(SvgSanitizer::class),       $c->get(CdnUrlRewriter::class),
+        ));
+
+        // ---------------------------------------------------------------
+        // SDK ecosystem
+        // ---------------------------------------------------------------
+        $c->singleton(ZodSchemaGenerator::class,           static fn () => new ZodSchemaGenerator());
+        $c->singleton(NpmSdkPublisher::class,              static fn () => new NpmSdkPublisher());
+        $c->singleton(ReactHooksGenerator::class,          static fn () => new ReactHooksGenerator());
+        $c->singleton(NextjsIntegrationGenerator::class,   static fn () => new NextjsIntegrationGenerator());
+        $c->singleton(NuxtModuleGenerator::class,          static fn () => new NuxtModuleGenerator());
+        $c->singleton(AstroIntegrationGenerator::class,    static fn () => new AstroIntegrationGenerator());
+        $c->singleton(BlockPreviewRenderer::class,         static fn () => new BlockPreviewRenderer());
+        $c->singleton(SdkEcosystemController::class, fn ($c) => new SdkEcosystemController(
+            $c->get(SettingsRepository::class),     $c->get(CacheManager::class),
+            $c->get(\TypeBlock\OpenAPI\Generator::class), $c->get(ZodSchemaGenerator::class),
+            $c->get(NpmSdkPublisher::class),        $c->get(ReactHooksGenerator::class),
+            $c->get(NextjsIntegrationGenerator::class), $c->get(NuxtModuleGenerator::class),
+            $c->get(AstroIntegrationGenerator::class),  $c->get(BlockPreviewRenderer::class),
+        ));
+
+        // ---------------------------------------------------------------
+        // Observability
+        // ---------------------------------------------------------------
+        $c->singleton(MetricsCollector::class,    fn ($c) => new MetricsCollector($c->get(SettingsRepository::class)));
+        $c->singleton(Tracer::class,              fn ($c) => new Tracer($c->get(SettingsRepository::class)));
+        $c->singleton(EdgeWorkerDocGenerator::class, static fn () => new EdgeWorkerDocGenerator());
+        $c->singleton(ObservabilityController::class, fn ($c) => new ObservabilityController(
+            $c->get(SettingsRepository::class), $c->get(CacheManager::class),
+            $c->get(MetricsCollector::class),   $c->get(Tracer::class),
+            $c->get(EdgeWorkerDocGenerator::class),
+        ));
+
+        // ---------------------------------------------------------------
+        // Content modeling
+        // ---------------------------------------------------------------
+        $c->singleton(BlockPatternLibrary::class,      static fn () => new BlockPatternLibrary());
+        $c->singleton(ContentRelationshipGraph::class, static fn () => new ContentRelationshipGraph());
+        $c->singleton(ContentDiffEngine::class,        static fn () => new ContentDiffEngine());
+        $c->singleton(SchemaDriftDetector::class,      fn ($c) => new SchemaDriftDetector($c->get(SettingsRepository::class)));
+        $c->singleton(PostTypeRegistrar::class,        fn ($c) => new PostTypeRegistrar($c->get(SettingsRepository::class)));
+        $c->singleton(ContentModelingController::class, fn ($c) => new ContentModelingController(
+            $c->get(SettingsRepository::class),    $c->get(CacheManager::class),
+            $c->get(BlockPatternLibrary::class),   $c->get(ContentRelationshipGraph::class),
+            $c->get(ContentDiffEngine::class),     $c->get(SchemaDriftDetector::class),
+            $c->get(PostTypeRegistrar::class),     $c->get(\TypeBlock\OpenAPI\Generator::class),
+        ));
+
+        // ---------------------------------------------------------------
+        // GraphQL layer
+        // ---------------------------------------------------------------
+        $c->singleton(GraphQLManager::class, fn ($c) => new GraphQLManager(
+            $c->get(PostTransformer::class),  $c->get(PageTransformer::class),
+            $c->get(MenuTransformer::class),  $c->get(TermTransformer::class),
+            $c->get(MediaTransformer::class),
+        ));
+        $c->singleton(GraphQLController::class, fn ($c) => new GraphQLController(
+            $c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(GraphQLManager::class),
+        ));
+
+        // ---------------------------------------------------------------
+        // Realtime controller (premium — has Redis backend)
+        // ---------------------------------------------------------------
+        $c->singleton(RealtimeController::class, fn ($c) => new RealtimeController(
+            $c->get(SettingsRepository::class), $c->get(CacheManager::class),
+            $c->get(\TypeBlock\Realtime\RealtimeManager::class),
+            $c->get(\TypeBlock\Auth\TokenManager::class),
+            $c->get(\TypeBlock\Realtime\ChannelRegistry::class),
+        ));
+
+        // Upgraded Health controller (with audit log + metrics).
+        $c->singleton(\TypeBlock\API\Controllers\HealthController::class, fn ($c) => new \TypeBlock\API\Controllers\HealthController(
+            $c->get(SettingsRepository::class),  $c->get(CacheManager::class),
+            $c->get(\TypeBlock\Auth\TokenManager::class), $c->get(\TypeBlock\Webhooks\WebhookDeliveryLog::class),
+            $c->get(\TypeBlock\OpenAPI\Generator::class), $c->get(AuditLog::class),
+            $c->get(MetricsCollector::class),
+        ));
+
+        // Upgraded WP-CLI (with audit + metrics).
+        $c->singleton(Commands::class, fn ($c) => new Commands(
+            $c->get(CacheManager::class), $c->get(\TypeBlock\Auth\TokenManager::class),
+            $c->get(\TypeBlock\OpenAPI\Generator::class), $c->get(\TypeBlock\SDK\TypeScriptSdkGenerator::class),
+            $c->get(\TypeBlock\Webhooks\WebhookDispatcher::class), $c->get(AuditLog::class),
+            $c->get(MetricsCollector::class),
+        ));
+
+        // Override Routes to include premium controllers.
+        $c->singleton(\TypeBlock\API\Routes::class, fn ($c) => new \TypeBlock\API\Routes(
+            $this->premiumControllers($c),
+            $c->get(\TypeBlock\API\Middleware\BearerTokenAuthenticator::class),
+        ));
+    }
+
+    /**
+     * Full premium controller list = Free controllers + Premium controllers.
+     *
+     * @return array<int, object>
+     */
+    protected function premiumControllers(Container $c): array
+    {
+        return array_merge(
+            $this->freeControllers($c),
+            [
+                $c->get(MediaOptimizationController::class),
+                $c->get(SdkEcosystemController::class),
+                $c->get(ObservabilityController::class),
+                $c->get(ContentModelingController::class),
+                $c->get(GraphQLController::class),
+                $c->get(RealtimeController::class),
+            ]
+        );
+    }
+
+    /**
+     * Resolve the SSE backend: Redis when available, transient as fallback.
+     */
+    private function resolveSseBackend(Container $c): SseBackendInterface
+    {
+        $backend = (string) $c->get(SettingsRepository::class)->get('realtime_backend', 'transient');
+
+        if ($backend === 'redis') {
+            $redis = new RedisPubSubBackend($c->get(SettingsRepository::class));
+            if ($redis->isAvailable()) {
+                return $redis;
+            }
+        }
+
+        return new TransientSseBackend();
+    }
+}
