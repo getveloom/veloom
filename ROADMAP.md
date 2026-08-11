@@ -215,9 +215,43 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ## Post-1.0.0 Roadmap
 
-- Deliver first-class SDK publishing workflows and example apps for Next.js, Nuxt, and Astro
-- Expand live schema conformance checks to cover all REST endpoint response shapes
-- Add visual trend charts to the Metrics admin dashboard (cache hit rate over time)
+All three post-1.0.0 initiatives have shipped:
+
+### Phase 17 — SDK Publishing Workflows & Example Apps ✅ Shipped
+
+**`SdkPublishingWorkflow`** (`src/SDK/SdkPublishingWorkflow.php`)
+- First-class GitHub Actions CI/CD pipelines for publishing `@typeblock/next`, `@typeblock/nuxt`, and `@typeblock/astro` to npm with provenance
+- Complete, deployable example app scaffolds for all three frameworks — generated on-demand from the live OpenAPI document:
+  - **Next.js App Router** — `app/layout.tsx`, `app/page.tsx`, `app/posts/[slug]/page.tsx`, `app/api/revalidate/route.ts`, `vercel.json`, env template, README
+  - **Nuxt 3** — `nuxt.config.ts`, `pages/index.vue`, `pages/posts/[slug].vue`, env template, README
+  - **Astro** — `astro.config.mjs`, `src/content/config.ts`, `src/pages/index.astro`, `src/pages/posts/[slug].astro`, env template, README
+- Three new REST endpoints:
+  - `GET /sdk/workflows/next` — Next.js CI workflow YAML + full example app file map
+  - `GET /sdk/workflows/nuxt` — Nuxt 3 CI workflow YAML + full example app file map
+  - `GET /sdk/workflows/astro` — Astro CI workflow YAML + full example app file map
+- All endpoints cached with `sdk:collection` tag; responses include per-framework `README.md` with env variable table and WP-CLI re-generation instructions
+
+### Phase 18 — Full REST Endpoint Response Conformance ✅ Shipped
+
+**`EndpointConformanceTest`** (`tests/Unit/OpenAPI/EndpointConformanceTest.php`)
+- Extends existing `SchemaConformanceCheckerTest` (22 tests) with 38 new tests covering every REST endpoint response shape
+- Schemas covered: `SiteResponse`, `SiteMeta`, `SiteFeatures`, `MenusResponse`, `MenuItem` (including nested children), `RoutesResponse`, `Route`, `TaxonomiesResponse`, `TaxonomySummary`, `TermsCollectionResponse`, `TermSingleResponse`, `Term`, `UsersCollectionResponse`, `UserSingleResponse`, `User`, `MediaSingleResponse`, `MediaSize`, `ContentSingleResponse`, `FeaturedImage`, `Seo`, `OpenGraph`, `Twitter`, `PreviewResponse`, `PreviewInfo`, `WebhookDeliveryLogResponse`, `WebhookDelivery`, `WebhookDeliverySummary`, `WebhookEndpointsResponse`, `Error` (across all HTTP status codes)
+- Every schema has at least one valid-payload test and one missing-required-field failure test
+- CI now catches any breaking response-shape change before it reaches SDK consumers
+
+### Phase 19 — Visual Trend Charts in Metrics Dashboard ✅ Shipped
+
+**`MetricsCollector::recordHitRateTick()`** — Records cache hit-rate datapoints (one per minute, last 60 minutes) as a lightweight time series in a WordPress transient; called automatically on every `incrementCacheHit()` and `incrementCacheMiss()` invocation
+
+**`MetricsCollector::hitRateSeries()`** — Returns the time series as `[{t: unixTimestamp, v: hitRatePct}]` for rendering
+
+**`DashboardPage::renderHitRateChart()`** — Pure inline SVG chart (no external JS, no charting library, CSP-safe):
+- Polyline with a shaded fill area below the line
+- Dashed 80 % target threshold line in green
+- Y-axis labels at 0 / 25 / 50 / 75 / 100 %, grid lines
+- First and last timestamp labels on X axis
+- Highlighted dot on the most recent datapoint
+- Graceful "not enough data yet" placeholder when fewer than 2 datapoints exist
 
 ## Architectural Guardrails
 

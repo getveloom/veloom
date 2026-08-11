@@ -7,6 +7,43 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.0] — 2026-08-11
 
+### Added — SDK Publishing Workflows & Example Apps
+
+**`SdkPublishingWorkflow`** (`src/SDK/SdkPublishingWorkflow.php`)
+- First-class GitHub Actions CI/CD pipelines for `@typeblock/next`, `@typeblock/nuxt`, and `@typeblock/astro` with npm provenance publishing
+- Complete example app scaffolds generated from the live OpenAPI document:
+  - **Next.js App Router** — layout, home page, `[slug]` post page, ISR revalidation webhook handler, `vercel.json`, `.env.local.example`, README
+  - **Nuxt 3** — `nuxt.config.ts`, index and post pages as SFC components, `.env.example`, README
+  - **Astro** — `astro.config.mjs`, Content Collections `config.ts`, index and post pages, `.env.example`, README
+- Three new REST endpoints (cached with `sdk:collection` tag):
+  - `GET /sdk/workflows/next`
+  - `GET /sdk/workflows/nuxt`
+  - `GET /sdk/workflows/astro`
+
+### Added — Full REST Endpoint Response Conformance
+
+**`EndpointConformanceTest`** (`tests/Unit/OpenAPI/EndpointConformanceTest.php`)
+- 38 new PHPUnit tests covering every REST endpoint response shape not previously tested
+- Schemas: `SiteResponse`, `SiteMeta`, `MenusResponse`, `MenuItem` (nested), `RoutesResponse`, `Route`, `TaxonomiesResponse`, `TaxonomySummary`, `TermsCollectionResponse`, `TermSingleResponse`, `MediaSingleResponse`, `MediaSize`, `ContentSingleResponse`, `FeaturedImage`, `Seo`, `PreviewResponse`, `PreviewInfo`, `WebhookDeliveryLogResponse`, `WebhookDelivery`, `WebhookDeliverySummary`, `WebhookEndpointsResponse`, `Error` (all HTTP status codes)
+- Total schema conformance tests: 22 (existing) + 38 (new) = **60 tests**
+
+### Added — Visual Trend Charts in Metrics Dashboard
+
+**`MetricsCollector::recordHitRateTick()`**
+- Records one cache hit-rate datapoint per minute (last 60 minutes) in a transient-backed time series
+- Called automatically on every `incrementCacheHit()` / `incrementCacheMiss()`
+
+**`MetricsCollector::hitRateSeries()`**
+- Returns `[{t: unixTimestamp, v: hitRatePct}]` for chart rendering
+
+**`DashboardPage::renderHitRateChart()`**
+- Pure inline SVG chart — no external JS, no charting library, works with strict CSP
+- Polyline + shaded fill area, dashed 80 % target threshold line, Y-axis grid, X-axis time labels
+- Dot highlight on the most recent datapoint
+- Empty-state placeholder when fewer than 2 datapoints exist
+
+---
+
 ### Added — Freemium Architecture
 
 **Free / Premium split**

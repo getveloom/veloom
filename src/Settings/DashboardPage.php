@@ -140,6 +140,7 @@ final class DashboardPage
     private function renderMetricsTab(): void
     {
         $snapshot = $this->metrics->snapshot();
+        $series   = $this->metrics->hitRateSeries();
 
         echo '<h2>' . esc_html__('API Metrics', 'typeblock') . '</h2>';
         echo '<p>';
@@ -173,6 +174,9 @@ final class DashboardPage
         $this->renderStatCard(__('Hit Rate', 'typeblock'), $ratio . ' %', $ratio >= 80 ? '#15803d' : ($ratio >= 50 ? '#92400e' : '#b91c1c'));
         echo '</div>';
 
+        // Hit-rate trend chart
+        $this->renderHitRateChart($series);
+
         // API stats
         echo '<h3>' . esc_html__('API', 'typeblock') . '</h3>';
         echo '<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:16px;">';
@@ -196,6 +200,144 @@ final class DashboardPage
         echo esc_html($this->metrics->renderPrometheusText());
         echo '</pre>';
         echo '</details>';
+    }
+
+    /**
+     * Render a pure-CSS/SVG inline trend chart for cache hit rate over time.
+     *
+     * Uses an inline SVG polyline — no external JS or charting library required.
+     * Works in every WP Admin browser context, including those with CSP restrictions.
+     *
+     * @param array<int, array{t: int, v: float|null}> $series
+     */
+    private function renderHitRateChart(array $series): void
+    {
+        echo '<h3 style="margin-top:8px;">' . esc_html__('Cache Hit Rate — Last 60 Minutes', 'typeblock') . '</h3>';
+
+        if (count($series) < 2) {
+            echo '<p style="color:#6b7280;font-size:13px;margin-bottom:24px;">';
+            echo esc_html__('Not enough data yet. Hit-rate datapoints are recorded every minute once traffic starts flowing.', 'typeblock');
+            echo '</p>';
+            return;
+        }
+
+        // Chart dimensions
+        $w = 640;
+        $h = 160;
+        $padL = 36;
+        $padR = 12;
+        $padT = 12;
+        $padB = 28;
+        $plotW = $w - $padL - $padR;
+        $plotH = $h - $padT - $padB;
+
+        $count = count($series);
+        $xStep = $count > 1 ? $plotW / ($count - 1) : $plotW;
+
+        // Build polyline points (null values break the line into segments)
+        $segments   = [];
+        $currentSeg = [];
+
+        foreach ($series as $i => $point) {
+            $v = $point['v'];
+            if ($v === null) {
+                if ($currentSeg !== []) {
+                    $segments[]  = $currentSeg;
+                    $currentSeg  = [];
+                }
+                continue;
+            }
+
+            $x = $padL + $i * $xStep;
+            $y = $padT + $plotH - ($v / 100) * $plotH;
+            $currentSeg[] = [round($x, 1), round($y, 1)];
+        }
+
+        if ($currentSeg !== []) {
+            $segments[] = $currentSeg;
+        }
+
+        // Area fill: build a closed polygon for the last segment (shaded region under line)
+        $fillPoints = '';
+        if (! empty($segments)) {
+            $lastSeg = end($segments);
+            if (count($lastSeg) >= 2) {
+                $pts = array_map(static fn ($p) => $p[0] . ',' . $p[1], $lastSeg);
+                // Close the polygon along the bottom
+                $firstX = $lastSeg[0][0];
+                $lastX  = $lastSeg[count($lastSeg) - 1][0];
+                $bottom = $padT + $plotH;
+                $fillPoints = implode(' ', $pts) . ' ' . $lastX . ',' . $bottom . ' ' . $firstX . ',' . $bottom;
+            }
+        }
+
+        // Y-axis labels
+        $yLabels = [100, 75, 50, 25, 0];
+
+        // Time labels: first and last timestamp
+        $firstLabel = count($series) > 0 ? gmdate('H:i', $series[0]['t']) : '';
+        $lastLabel  = count($series) > 0 ? gmdate('H:i', $series[count($series) - 1]['t']) : '';
+
+        echo '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:12px 16px;display:inline-block;max-width:100%;margin-bottom:24px;">';
+        echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $w . ' ' . $h . '" '
+            . 'style="width:100%;max-width:' . $w . 'px;height:auto;display:block;" '
+            . 'role="img" aria-label="' . esc_attr__('Cache hit rate trend chart', 'typeblock') . '">';
+
+        // Grid lines + Y labels
+        foreach ($yLabels as $pct) {
+            $y = $padT + $plotH - ($pct / 100) * $plotH;
+            echo '<line x1="' . $padL . '" y1="' . $y . '" x2="' . ($padL + $plotW) . '" y2="' . $y . '" '
+                . 'stroke="#f3f4f6" stroke-width="1" />';
+            echo '<text x="' . ($padL - 4) . '" y="' . ($y + 4) . '" text-anchor="end" '
+                . 'font-size="10" fill="#9ca3af">' . esc_html($pct . '%') . '</text>';
+        }
+
+        // Shaded fill area
+        if ($fillPoints !== '') {
+            echo '<polygon points="' . esc_attr($fillPoints) . '" fill="#1d4ed8" fill-opacity="0.07" />';
+        }
+
+        // 80 % threshold line (good performance marker)
+        $thresholdY = $padT + $plotH - 0.8 * $plotH;
+        echo '<line x1="' . $padL . '" y1="' . $thresholdY . '" x2="' . ($padL + $plotW) . '" y2="' . $thresholdY . '" '
+            . 'stroke="#15803d" stroke-width="1" stroke-dasharray="4,3" opacity="0.5" />';
+
+        // Polyline segments
+        foreach ($segments as $seg) {
+            if (count($seg) < 2) {
+                continue;
+            }
+            $pts = implode(' ', array_map(static fn ($p) => $p[0] . ',' . $p[1], $seg));
+            echo '<polyline points="' . esc_attr($pts) . '" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
+        }
+
+        // Data point dots for latest value
+        if (! empty($segments)) {
+            $lastSeg   = end($segments);
+            $lastPoint = end($lastSeg);
+            if ($lastPoint) {
+                echo '<circle cx="' . $lastPoint[0] . '" cy="' . $lastPoint[1] . '" r="3.5" fill="#1d4ed8" />';
+            }
+        }
+
+        // X-axis time labels
+        if ($firstLabel !== '') {
+            echo '<text x="' . $padL . '" y="' . ($padT + $plotH + 18) . '" text-anchor="start" font-size="10" fill="#9ca3af">'
+                . esc_html($firstLabel) . '</text>';
+        }
+        if ($lastLabel !== '') {
+            echo '<text x="' . ($padL + $plotW) . '" y="' . ($padT + $plotH + 18) . '" text-anchor="end" font-size="10" fill="#9ca3af">'
+                . esc_html($lastLabel) . '</text>';
+        }
+
+        // 80 % threshold label
+        echo '<text x="' . ($padL + $plotW + 2) . '" y="' . ($thresholdY + 4) . '" font-size="10" fill="#15803d">80%</text>';
+
+        echo '</svg>';
+        echo '<p style="font-size:11px;color:#9ca3af;margin:6px 0 0;">'
+            . esc_html__('Dashed green line = 80 % hit-rate target. One datapoint per minute.', 'typeblock')
+            . '</p>';
+        echo '</div>';
     }
 
     // ------------------------------------------------------------------
