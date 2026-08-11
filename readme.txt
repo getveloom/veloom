@@ -181,8 +181,11 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 * Transient and object cache with tag-based invalidation and ETag/Last-Modified support.
 * Settings API, health endpoint, and WP-CLI suite.
 * End-to-end test coverage for media, preview, and webhook flows.
-* Live schema conformance checks against OpenAPI component schemas (CI gate).
+* Live schema conformance checks against OpenAPI component schemas (60 tests total, CI gate).
 * Richer admin dashboards: Audit Log, Metrics, and Cache Health tabs in WP Admin.
+* SDK publishing workflows + complete example apps for Next.js, Nuxt 3, and Astro (GET /sdk/workflows/*).
+* Full REST endpoint response conformance checks covering all 25+ OpenAPI schemas.
+* Visual cache hit-rate trend chart in the Metrics admin dashboard (inline SVG, no external JS).
 * Performance: SettingsRepository in-memory cache, TokenManager early-exit, TransientCacheAdapter single index read, lazy CdnPurgeManager, deduplicated term hooks, WP_Query meta/term cache skips, cached health endpoint OpenAPI build.
 * Security: AuditLog HMAC payload uses json_encode instead of serialize.
 

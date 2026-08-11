@@ -147,6 +147,9 @@ TypeBlock generates production-ready packages for every major frontend framework
 | `GET /sdk/astro` | `@typeblock/astro` — Content Collections loader |
 | `GET /sdk/npm` | `package.json` + `tsconfig.json` + GitHub Actions publish workflow |
 | `POST /sdk/preview` | Render block JSON → HTML server-side (20+ block types) |
+| `GET /sdk/workflows/next` | Next.js App Router example app scaffold + CI publish workflow |
+| `GET /sdk/workflows/nuxt` | Nuxt 3 example app scaffold + CI publish workflow |
+| `GET /sdk/workflows/astro` | Astro example app scaffold + CI publish workflow |
 
 ### 🛠 Developer Experience
 - **Programmatic settings API** at `/settings` with `GET/PUT` support for config without WP Admin
@@ -159,6 +162,18 @@ TypeBlock generates production-ready packages for every major frontend framework
 - **XML & JSON sitemaps** with multilingual alternates at `/sitemap.xml` and `/sitemap.json`
 - **Admin health dashboard** at `/health`
 - **Optional GraphQL layer** at `/graphql`
+- **Full schema conformance test suite** — 60 PHPUnit tests verify every REST endpoint response shape against its declared OpenAPI schema
+
+### 📱 SDK Publishing Workflows & Example Apps
+TypeBlock generates complete, deployable CI/CD pipelines and example apps for all major frontend frameworks — served directly from the REST API and pre-configured for Vercel.
+
+| Endpoint | Output |
+| :--- | :--- |
+| `GET /sdk/workflows/next` | GitHub Actions publish workflow + full Next.js App Router example app |
+| `GET /sdk/workflows/nuxt` | GitHub Actions publish workflow + full Nuxt 3 example app |
+| `GET /sdk/workflows/astro` | GitHub Actions publish workflow + full Astro Content Collections example app |
+
+Each workflow artifact includes: CI YAML with npm provenance, env template, framework config, pages/routes, ISR revalidation handler, and a setup README.
 
 ### ⚙️ Request-Cycle Performance
 Internal optimisations that take effect without any configuration:
@@ -171,6 +186,7 @@ Internal optimisations that take effect without any configuration:
 - **Sitemap and routes queries skip unused pre-loads** — `WP_Query` sets `no_found_rows: true`, `update_post_meta_cache: false`, and `update_post_term_cache: false` where only IDs, slugs, and permalinks are needed
 - **Health endpoint cached OpenAPI build** — `GET /health` serves the OpenAPI document from `CacheManager::remember()` instead of re-generating it on every call
 - **AuditLog HMAC uses json_encode** — `computeIntegrity()` produces a portable, injection-safe payload instead of `serialize()`
+- **Visual cache hit-rate trend chart** — Metrics admin dashboard displays an inline SVG chart of hit rate over the last 60 minutes; no external JS, CSP-safe
 
 ---
 
