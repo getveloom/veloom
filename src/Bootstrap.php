@@ -129,6 +129,7 @@ final class Bootstrap
 
         /** @var SettingsPage $settingsPage */
         $settingsPage = $this->container->get(SettingsPage::class);
+        $settingsPage->setDashboardPage($this->container->get(\TypeBlock\Settings\DashboardPage::class));
 
         /** @var Routes $routes */
         $routes = $this->container->get(Routes::class);
@@ -143,6 +144,7 @@ final class Bootstrap
         add_action('admin_post_typeblock_revoke_token', [$settingsPage, 'handleRevokeToken']);
         add_action('admin_post_typeblock_send_test_webhook', [$settingsPage, 'handleSendTestWebhook']);
         add_action('admin_post_typeblock_clear_webhook_log', [$settingsPage, 'handleClearWebhookLog']);
+        add_action('admin_post_typeblock_flush_cache', [$this, 'handleFlushCache']);
         add_action('rest_api_init', [$routes, 'register']);
         add_filter('rest_pre_dispatch', [$restPerformance, 'maybeInterceptRequest'], 10, 3);
         add_filter('rest_post_dispatch', [$restPerformance, 'filterResponse'], 10, 3);
@@ -157,12 +159,9 @@ final class Bootstrap
         add_action('updated_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('added_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('deleted_post_meta', [$this, 'handleSeoMetaDelete'], 10, 4);
-        add_action('created_term', [$this, 'flushContentCache']);
-        add_action('edited_terms', [$this, 'flushContentCache']);
-        add_action('delete_term', [$this, 'flushContentCache']);
-        add_action('created_term', [$this, 'flushTaxonomyCache']);
-        add_action('edited_terms', [$this, 'flushTaxonomyCache']);
-        add_action('delete_term', [$this, 'flushTaxonomyCache']);
+        add_action('created_term', [$this, 'flushTermCaches']);
+        add_action('edited_terms', [$this, 'flushTermCaches']);
+        add_action('delete_term', [$this, 'flushTermCaches']);
         add_action('wp_update_nav_menu', [$this, 'handleMenuUpdate']);
         add_action('wp_delete_nav_menu', [$this, 'handleMenuDelete']);
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
@@ -277,9 +276,36 @@ final class Bootstrap
         $this->container->get(CacheManager::class)->invalidateTags(['taxonomies:collection', 'site:collection', 'routes:collection', 'openapi:collection']);
     }
 
+    public function flushTermCaches(): void
+    {
+        $cache = $this->container->get(CacheManager::class);
+        $cache->invalidateTags([
+            'posts:collection',
+            'pages:collection',
+            'routes:collection',
+            'seo:collection',
+            'openapi:collection',
+            'taxonomies:collection',
+            'site:collection',
+        ]);
+    }
+
     public function flushMediaCache(): void
     {
         $this->container->get(CacheManager::class)->invalidateTags(['media:collection', 'posts:collection', 'pages:collection', 'openapi:collection']);
+    }
+
+    public function handleFlushCache(): void
+    {
+        if (! function_exists('current_user_can') || ! current_user_can('manage_options')) {
+            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+        }
+
+        check_admin_referer('typeblock_flush_cache');
+        $this->container->get(CacheManager::class)->flushAll();
+
+        wp_safe_redirect(admin_url('options-general.php?page=typeblock&tab=cache&flushed=1'));
+        exit;
     }
 
     private function registerServices(): void
@@ -621,6 +647,15 @@ final class Bootstrap
                 $container->get(PreviewManager::class),
                 $container->get(WebhookDispatcher::class),
                 $container->get(WebhookDeliveryLog::class)
+            )
+        );
+        $this->container->singleton(
+            \TypeBlock\Settings\DashboardPage::class,
+            fn (Container $container): \TypeBlock\Settings\DashboardPage => new \TypeBlock\Settings\DashboardPage(
+                $container->get(AuditLog::class),
+                $container->get(\TypeBlock\Observability\MetricsCollector::class),
+                $container->get(CacheManager::class),
+                $container->get(SettingsRepository::class),
             )
         );
         $this->container->singleton(
@@ -1061,11 +1096,12 @@ final class Bootstrap
             return false;
         }
 
+        $settings = $this->container->get(SettingsRepository::class);
+
         if ($post->post_type === 'page') {
-            return $this->container->get(SettingsRepository::class)->isEnabled('enable_pages');
+            return $settings->isEnabled('enable_pages');
         }
 
-        $settings = $this->container->get(SettingsRepository::class);
         $allowedTypes = $settings->get('exposed_post_types', ['post']);
         $allowedTypes = is_array($allowedTypes) ? $allowedTypes : ['post'];
 

@@ -44,6 +44,27 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 
 ## Feature Overview
 
+## Free vs Premium
+
+| Area | Free | Premium |
+| :--- | :--- | :--- |
+| Core content API | ✅ Posts, pages, taxonomies, menus, routes, users, media, revisions | ✅ Included in Free + Premium adds deeper enterprise features |
+| Gutenberg block transformation | ✅ Core block conversion and typed JSON output | ✅ Included |
+| OpenAPI + TypeScript SDK | ✅ Live schema and generated TypeScript client | ✅ Included |
+| Preview tokens & basic SSE | ✅ Draft previews and basic real-time SSE stream | ✅ Premium includes Redis Pub/Sub low-latency delivery |
+| Webhooks | ✅ Single endpoint with signatures and retry logging | ✅ Premium adds Webhook Platform v2 with subscriptions, conditions, deduplication, and circuit breaking |
+| Authentication | ✅ Bearer tokens, basic rate limiting, CORS | ✅ Premium adds JWT auth, scoped tokens, route policies, IP allowlists |
+| Caching | ✅ Transient/object cache, ETag/Last-Modified | ✅ Premium adds Redis/Memcached adapters + request coalescing |
+| Media optimization | ⚠️ Basic media metadata only | ✅ Full resize, WebP/AVIF, srcset, Blurhash, video metadata, SVG sanitization |
+| CDN & edge integrations | ❌ Not included | ✅ Cloudflare, Fastly, Bunny, Vercel purge integrations |
+| Observability | ❌ Not included | ✅ Prometheus metrics, OpenTelemetry tracing, edge worker examples |
+| Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, schema drift, API post-type registration |
+| Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
+| Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
+| GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
+
+> TypeBlock Free is released under GPLv2 or later for WordPress.org distribution. TypeBlock Premium is distributed under a proprietary commercial license.
+
 ### 🧩 Component-Ready Gutenberg Engine
 Converts Gutenberg's raw block HTML into clean, typed component objects. Every block becomes a `{ type, component, attrs, children }` JSON node — ready to `switch` on in your renderer.
 
@@ -126,6 +147,9 @@ TypeBlock generates production-ready packages for every major frontend framework
 | `GET /sdk/astro` | `@typeblock/astro` — Content Collections loader |
 | `GET /sdk/npm` | `package.json` + `tsconfig.json` + GitHub Actions publish workflow |
 | `POST /sdk/preview` | Render block JSON → HTML server-side (20+ block types) |
+| `GET /sdk/workflows/next` | Next.js App Router example app scaffold + CI publish workflow |
+| `GET /sdk/workflows/nuxt` | Nuxt 3 example app scaffold + CI publish workflow |
+| `GET /sdk/workflows/astro` | Astro example app scaffold + CI publish workflow |
 
 ### 🛠 Developer Experience
 - **Programmatic settings API** at `/settings` with `GET/PUT` support for config without WP Admin
@@ -138,6 +162,31 @@ TypeBlock generates production-ready packages for every major frontend framework
 - **XML & JSON sitemaps** with multilingual alternates at `/sitemap.xml` and `/sitemap.json`
 - **Admin health dashboard** at `/health`
 - **Optional GraphQL layer** at `/graphql`
+- **Full schema conformance test suite** — 60 PHPUnit tests verify every REST endpoint response shape against its declared OpenAPI schema
+
+### 📱 SDK Publishing Workflows & Example Apps
+TypeBlock generates complete, deployable CI/CD pipelines and example apps for all major frontend frameworks — served directly from the REST API and pre-configured for Vercel.
+
+| Endpoint | Output |
+| :--- | :--- |
+| `GET /sdk/workflows/next` | GitHub Actions publish workflow + full Next.js App Router example app |
+| `GET /sdk/workflows/nuxt` | GitHub Actions publish workflow + full Nuxt 3 example app |
+| `GET /sdk/workflows/astro` | GitHub Actions publish workflow + full Astro Content Collections example app |
+
+Each workflow artifact includes: CI YAML with npm provenance, env template, framework config, pages/routes, ISR revalidation handler, and a setup README.
+
+### ⚙️ Request-Cycle Performance
+Internal optimisations that take effect without any configuration:
+
+- **SettingsRepository in-memory cache** — `get_option()` is called at most once per request; all subsequent `settings->get()` calls in the same request are served from a PHP-level array, eliminating redundant database reads
+- **Token validation early-exit** — tokens that do not match the expected `bs_` prefix are rejected immediately, before any bcrypt comparison is attempted
+- **TransientCacheAdapter single-read index** — each cache write reads the option index exactly once instead of twice
+- **Lazy CDN provider initialisation** — `CdnPurgeManager` and its HTTP client are only constructed when a CDN purge is actually triggered, saving object overhead on every request that never fires a purge
+- **Deduplicated term-change hooks** — `created_term`, `edited_terms`, and `delete_term` each fire a single combined `flushTermCaches()` call instead of two separate ones
+- **Sitemap and routes queries skip unused pre-loads** — `WP_Query` sets `no_found_rows: true`, `update_post_meta_cache: false`, and `update_post_term_cache: false` where only IDs, slugs, and permalinks are needed
+- **Health endpoint cached OpenAPI build** — `GET /health` serves the OpenAPI document from `CacheManager::remember()` instead of re-generating it on every call
+- **AuditLog HMAC uses json_encode** — `computeIntegrity()` produces a portable, injection-safe payload instead of `serialize()`
+- **Visual cache hit-rate trend chart** — Metrics admin dashboard displays an inline SVG chart of hit rate over the last 60 minutes; no external JS, CSP-safe
 
 ---
 
@@ -545,4 +594,6 @@ composer test
 
 ## License
 
-Proprietary. See [LICENSE](./LICENSE) for details.
+TypeBlock Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
+
+TypeBlock Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition and [LICENSE-PREMIUM](./LICENSE-PREMIUM) for the Premium commercial license terms.

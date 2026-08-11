@@ -17,15 +17,40 @@ final class CacheManager
 {
     private CacheAdapterInterface $adapter;
 
+    /**
+     * Lazily resolved — only instantiated if a CDN-purge operation is actually
+     * triggered. Avoids wiring up provider HTTP clients on every request.
+     */
     private ?CdnPurgeManager $cdnPurgeManager;
+
+    /** Stored for deferred construction of CdnPurgeManager. */
+    private ?SettingsRepository $settings;
 
     public function __construct(
         ?CacheAdapterInterface $adapter = null,
         ?SettingsRepository $settings = null,
         ?CdnPurgeManager $cdnPurgeManager = null
     ) {
-        $this->adapter = $adapter ?? $this->resolveAdapter($settings);
-        $this->cdnPurgeManager = $cdnPurgeManager ?? new CdnPurgeManager(null, $settings);
+        $this->settings        = $settings;
+        $this->adapter         = $adapter ?? $this->resolveAdapter($settings);
+        // Accept an explicit instance (e.g. from BootstrapPremium) but don't
+        // create one eagerly when none was provided — see cdnPurgeManager().
+        $this->cdnPurgeManager = $cdnPurgeManager;
+    }
+
+    /**
+     * Returns the CDN purge manager, constructing it lazily on first use.
+     */
+    private function cdnPurgeManager(): ?CdnPurgeManager
+    {
+        if ($this->cdnPurgeManager === null && $this->settings !== null) {
+            // Only spin up the manager when CDN purge is actually enabled.
+            if ($this->settings->isEnabled('enable_cdn_purge')) {
+                $this->cdnPurgeManager = new CdnPurgeManager(null, $this->settings);
+            }
+        }
+
+        return $this->cdnPurgeManager;
     }
 
     public function get(string $group, array|string $parts): mixed
@@ -71,19 +96,19 @@ final class CacheManager
     public function invalidateTags(array $tags): void
     {
         $this->adapter->invalidateTags($tags);
-        $this->cdnPurgeManager?->purgeTags($tags);
+        $this->cdnPurgeManager()?->purgeTags($tags);
     }
 
     public function flushGroup(string $group): void
     {
         $this->adapter->flushGroup($group);
-        $this->cdnPurgeManager?->purgeTags([$group . ':collection']);
+        $this->cdnPurgeManager()?->purgeTags([$group . ':collection']);
     }
 
     public function flushAll(): void
     {
         $this->adapter->flushAll();
-        $this->cdnPurgeManager?->purgeAll();
+        $this->cdnPurgeManager()?->purgeAll();
     }
 
     public function buildKey(string $group, array|string $parts): string

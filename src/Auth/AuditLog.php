@@ -162,7 +162,20 @@ final class AuditLog
     {
         $secret = (string) $this->settings->get('audit_log_secret', wp_salt('auth'));
         ksort($data);
-        return hash_hmac('sha256', serialize($data), $secret);
+
+        // json_encode is safer than serialize() here:
+        // - no PHP object-injection vector
+        // - portable/deterministic across environments
+        $payload = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($payload === false) {
+            // Fallback: stringify individually to avoid false-positive tamper hits
+            $payload = implode('|', array_map(
+                static fn ($v): string => (string) $v,
+                $data
+            ));
+        }
+
+        return hash_hmac('sha256', $payload, $secret);
     }
 
     private function clientIp(): string
