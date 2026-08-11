@@ -12,6 +12,7 @@ use TypeBlock\SDK\NextjsIntegrationGenerator;
 use TypeBlock\SDK\NpmSdkPublisher;
 use TypeBlock\SDK\NuxtModuleGenerator;
 use TypeBlock\SDK\ReactHooksGenerator;
+use TypeBlock\SDK\SdkPublishingWorkflow;
 use TypeBlock\SDK\ZodSchemaGenerator;
 use TypeBlock\Settings\SettingsRepository;
 use WP_Error;
@@ -29,6 +30,9 @@ use WP_REST_Response;
  *   GET /typeblock/v1/sdk/astro     — @typeblock/astro integration source + package.json
  *   GET /typeblock/v1/sdk/npm       — @typeblock/sdk package.json + tsconfig + publish workflow
  *   POST /typeblock/v1/sdk/preview  — render block JSON → HTML
+ *   GET /typeblock/v1/sdk/workflows/next  — Next.js publish workflow + example app
+ *   GET /typeblock/v1/sdk/workflows/nuxt  — Nuxt 3 publish workflow + example app
+ *   GET /typeblock/v1/sdk/workflows/astro — Astro publish workflow + example app
  */
 final class SdkEcosystemController extends BaseController
 {
@@ -43,6 +47,7 @@ final class SdkEcosystemController extends BaseController
         private readonly NuxtModuleGenerator $nuxtGenerator,
         private readonly AstroIntegrationGenerator $astroGenerator,
         private readonly BlockPreviewRenderer $previewRenderer,
+        private readonly SdkPublishingWorkflow $publishingWorkflow = new SdkPublishingWorkflow(),
     ) {
         parent::__construct($settings, $cache);
     }
@@ -98,6 +103,25 @@ final class SdkEcosystemController extends BaseController
                     'description' => 'Array of TypeBlock block objects to render to HTML.',
                 ],
             ],
+        ]]);
+
+        // Publishing workflows + example apps
+        register_rest_route($base, '/sdk/workflows/next', [[
+            'methods'             => 'GET',
+            'callback'            => [$this, 'nextWorkflow'],
+            'permission_callback' => '__return_true',
+        ]]);
+
+        register_rest_route($base, '/sdk/workflows/nuxt', [[
+            'methods'             => 'GET',
+            'callback'            => [$this, 'nuxtWorkflow'],
+            'permission_callback' => '__return_true',
+        ]]);
+
+        register_rest_route($base, '/sdk/workflows/astro', [[
+            'methods'             => 'GET',
+            'callback'            => [$this, 'astroWorkflow'],
+            'permission_callback' => '__return_true',
         ]]);
     }
 
@@ -233,6 +257,66 @@ final class SdkEcosystemController extends BaseController
         $html = $this->previewRenderer->render($blocks);
 
         return $this->respond(['html' => $html]);
+    }
+
+    public function nextWorkflow(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $cacheKey = 'sdk:workflow:next';
+        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+
+        if (is_array($cached)) {
+            return $this->respond($cached);
+        }
+
+        $doc  = $this->openApiGenerator->generate();
+        $data = [
+            'ciWorkflow'  => $this->publishingWorkflow->generateNextjsPublishWorkflow($doc),
+            'exampleApp'  => $this->publishingWorkflow->generateNextjsExampleApp($doc),
+        ];
+
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+
+        return $this->respond($data);
+    }
+
+    public function nuxtWorkflow(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $cacheKey = 'sdk:workflow:nuxt';
+        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+
+        if (is_array($cached)) {
+            return $this->respond($cached);
+        }
+
+        $doc  = $this->openApiGenerator->generate();
+        $data = [
+            'ciWorkflow'  => $this->publishingWorkflow->generateNuxtPublishWorkflow($doc),
+            'exampleApp'  => $this->publishingWorkflow->generateNuxtExampleApp($doc),
+        ];
+
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+
+        return $this->respond($data);
+    }
+
+    public function astroWorkflow(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $cacheKey = 'sdk:workflow:astro';
+        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+
+        if (is_array($cached)) {
+            return $this->respond($cached);
+        }
+
+        $doc  = $this->openApiGenerator->generate();
+        $data = [
+            'ciWorkflow'  => $this->publishingWorkflow->generateAstroPublishWorkflow($doc),
+            'exampleApp'  => $this->publishingWorkflow->generateAstroExampleApp($doc),
+        ];
+
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+
+        return $this->respond($data);
     }
 
     private function textResponse(string $content, string $contentType = 'text/plain'): WP_REST_Response

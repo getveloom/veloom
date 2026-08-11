@@ -35,11 +35,13 @@ final class MetricsCollector
     public function incrementCacheHit(): void
     {
         $this->increment('cache_hits_total');
+        $this->recordHitRateTick();
     }
 
     public function incrementCacheMiss(): void
     {
         $this->increment('cache_misses_total');
+        $this->recordHitRateTick();
     }
 
     public function incrementApiRequest(string $route, string $method, int $statusCode): void
@@ -122,6 +124,57 @@ final class MetricsCollector
             'blockTransformsTotal'   => $this->get('block_transforms_total'),
             'apiResponseTimeSamples' => count($this->getHistogram('api_response_time_ms')),
         ];
+    }
+
+    /**
+     * Record a cache hit-rate datapoint for trend chart rendering.
+     * Called automatically by incrementCacheHit() / incrementCacheMiss().
+     * Retains one datapoint per minute for the last 60 minutes.
+     */
+    public function recordHitRateTick(): void
+    {
+        $hits   = $this->get('cache_hits_total');
+        $misses = $this->get('cache_misses_total');
+        $total  = $hits + $misses;
+        $rate   = $total > 0 ? round(($hits / $total) * 100, 1) : null;
+
+        $transientKey = self::TRANSIENT_PREFIX . 'hit_rate_series';
+        $series = get_transient($transientKey);
+        $series = is_array($series) ? $series : [];
+
+        $now    = time();
+        $bucket = (int) floor($now / 60) * 60; // round down to minute boundary
+
+        // Update or append the current-minute bucket
+        if (! empty($series) && $series[count($series) - 1]['t'] === $bucket) {
+            $series[count($series) - 1]['v'] = $rate;
+        } else {
+            $series[] = ['t' => $bucket, 'v' => $rate];
+        }
+
+        // Keep last 60 datapoints (= 1 hour at 1 sample/minute)
+        if (count($series) > 60) {
+            $series = array_slice($series, -60);
+        }
+
+        set_transient($transientKey, $series, self::TTL + 3600);
+    }
+
+    /**
+     * Return the cache hit-rate time series for trend chart rendering.
+     *
+     * @return array<int, array{t: int, v: float|null}>  Unix-timestamp + hit-rate percentage pairs.
+     */
+    public function hitRateSeries(): array
+    {
+        $raw = get_transient(self::TRANSIENT_PREFIX . 'hit_rate_series');
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_filter($raw, static fn (mixed $p): bool =>
+            is_array($p) && isset($p['t'], $p['v'])
+        ));
     }
 
     private function increment(string $key): void

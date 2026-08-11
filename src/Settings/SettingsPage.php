@@ -11,6 +11,19 @@ use TypeBlock\Webhooks\WebhookDispatcher;
 
 final class SettingsPage
 {
+    /**
+     * Injected by BootstrapPremium only. Null in the Free edition so that
+     * no License class is ever instantiated or referenced in Free builds.
+     */
+    private ?LicenseSettingsPage $licenseTab = null;
+
+    /**
+     * Richer admin dashboards (Audit Log, Metrics, Cache health).
+     * Null when the required services are not wired (e.g. Free edition
+     * without Observability / AuditLog enabled).
+     */
+    private ?DashboardPage $dashboardPage = null;
+
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly TokenManager $tokenManager,
@@ -18,6 +31,23 @@ final class SettingsPage
         private readonly WebhookDispatcher $webhookDispatcher,
         private readonly WebhookDeliveryLog $deliveryLog
     ) {
+    }
+
+    /**
+     * Attach the License tab. Called by BootstrapPremium after construction.
+     */
+    public function setLicenseTab(LicenseSettingsPage $licenseTab): void
+    {
+        $this->licenseTab = $licenseTab;
+    }
+
+    /**
+     * Attach the dashboard page (Audit, Metrics, Cache tabs).
+     * Called by Bootstrap after construction once all services are available.
+     */
+    public function setDashboardPage(DashboardPage $dashboardPage): void
+    {
+        $this->dashboardPage = $dashboardPage;
     }
 
     public function registerMenu(): void
@@ -436,6 +466,31 @@ final class SettingsPage
             return;
         }
 
+        $activeTab = sanitize_key((string) ($_GET['tab'] ?? 'settings'));
+
+        // Delegate license tab entirely to LicenseSettingsPage.
+        if ($activeTab === 'license' && $this->licenseTab !== null) {
+            echo '<div class="wrap">';
+            echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
+            $this->renderTabNav($activeTab);
+            $this->licenseTab->renderTab();
+            echo '</div>';
+            return;
+        }
+
+        // Delegate dashboard tabs to DashboardPage.
+        if (in_array($activeTab, ['audit', 'metrics', 'cache'], true) && $this->dashboardPage !== null) {
+            echo '<div class="wrap">';
+            echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
+            $this->renderTabNav($activeTab);
+            $this->dashboardPage->renderTab($activeTab);
+            echo '</div>';
+            return;
+        }
+
+        // Default: settings tab.
+        $activeTab = 'settings';
+
         $createdToken = $this->consumeCreatedToken();
         $tokens = $this->tokenManager->listTokens();
         $testResult = $this->consumeTestResult();
@@ -446,6 +501,7 @@ final class SettingsPage
 
         echo '<div class="wrap">';
         echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
+        $this->renderTabNav($activeTab);
 
         if ($createdToken !== null) {
             echo '<div class="notice notice-success"><p>';
@@ -1002,5 +1058,42 @@ final class SettingsPage
         delete_transient($key);
 
         return true;
+    }
+
+    /**
+     * Render the top-level tab navigation bar.
+     * Only shows the License tab when the Premium edition is active.
+     * Only shows the dashboard tabs when DashboardPage is wired.
+     */
+    private function renderTabNav(string $activeTab): void
+    {
+        $tabs = [
+            'settings' => __('Settings', 'typeblock'),
+        ];
+
+        if ($this->dashboardPage !== null) {
+            $tabs['audit']   = __('Audit Log', 'typeblock');
+            $tabs['metrics'] = __('Metrics', 'typeblock');
+            $tabs['cache']   = __('Cache Health', 'typeblock');
+        }
+
+        if ($this->licenseTab !== null) {
+            $tabs['license'] = __('License', 'typeblock');
+        }
+
+        if (count($tabs) < 2) {
+            // No tab bar needed if there's only one tab.
+            return;
+        }
+
+        echo '<nav class="nav-tab-wrapper" style="margin-bottom:20px;">';
+        foreach ($tabs as $slug => $label) {
+            $url    = admin_url('options-general.php?page=typeblock&tab=' . $slug);
+            $active = $activeTab === $slug ? ' nav-tab-active' : '';
+            echo '<a href="' . esc_url($url) . '" class="nav-tab' . esc_attr($active) . '">';
+            echo esc_html($label);
+            echo '</a>';
+        }
+        echo '</nav>';
     }
 }
