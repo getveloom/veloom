@@ -75,18 +75,36 @@ final class TokenManager
 
         $tokens = $this->getStoredTokens();
 
+        // Tokens are prefixed with "bs_" – reject immediately without touching
+        // bcrypt if the format is wrong, saving N expensive hash checks.
+        if (! str_starts_with($plainText, 'bs_')) {
+            return null;
+        }
+
+        $matched = null;
+        $matchedId = null;
+
         foreach ($tokens as $id => $token) {
-            if (! isset($token['hash']) || ! wp_check_password($plainText, (string) $token['hash'])) {
+            if (! isset($token['hash'])) {
                 continue;
             }
 
-            $tokens[$id]['last_used'] = current_time('mysql');
-            update_option(self::OPTION_NAME, $tokens, false);
-
-            return $tokens[$id];
+            if (wp_check_password($plainText, (string) $token['hash'])) {
+                $matched   = $token;
+                $matchedId = (string) $id;
+                break; // stop after the first valid match
+            }
         }
 
-        return null;
+        if ($matched === null || $matchedId === null) {
+            return null;
+        }
+
+        // Update last_used timestamp.
+        $tokens[$matchedId]['last_used'] = current_time('mysql');
+        update_option(self::OPTION_NAME, $tokens, false);
+
+        return $tokens[$matchedId];
     }
 
     /**

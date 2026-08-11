@@ -62,11 +62,15 @@ final class RoutesController extends BaseController
                 foreach (array_values(array_unique($postTypes)) as $postType) {
                     $query = new \WP_Query(
                         [
-                            'post_type' => $postType,
-                            'post_status' => 'publish',
-                            'posts_per_page' => -1,
-                            'fields' => 'all',
-                            'no_found_rows' => true,
+                            'post_type'              => $postType,
+                            'post_status'            => 'publish',
+                            'posts_per_page'         => -1,
+                            'fields'                 => 'all',
+                            'no_found_rows'          => true,
+                            // Routes only need ID, slug and permalink — skip
+                            // expensive meta/term cache pre-loading.
+                            'update_post_meta_cache' => false,
+                            'update_post_term_cache' => false,
                         ]
                     );
 

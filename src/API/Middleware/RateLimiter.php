@@ -11,12 +11,17 @@ final class RateLimiter
      */
     public function consume(string $scope, string $identity, string $route, int $limit, int $window): array
     {
-        $limit = max(1, $limit);
+        $limit  = max(1, $limit);
         $window = max(1, $window);
-        $bucketKey = $this->bucketKey($scope, $identity, $route);
-        $bucket = get_transient($bucketKey);
-        $bucket = is_array($bucket) ? $bucket : [
-            'count' => 0,
+
+        // Authenticated token buckets are keyed by token identity only —
+        // rate-limiting is per-token, not per-route.  Anonymous buckets
+        // still include the route so different endpoints can have distinct
+        // quotas when needed.
+        $bucketKey = $this->bucketKey($scope, $identity, $scope === 'token' ? '' : $route);
+        $bucket    = get_transient($bucketKey);
+        $bucket    = is_array($bucket) ? $bucket : [
+            'count'      => 0,
             'started_at' => time(),
         ];
 

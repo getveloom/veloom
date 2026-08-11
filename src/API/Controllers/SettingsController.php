@@ -46,6 +46,9 @@ final class SettingsController extends BaseController
         $updated = $this->settings->sanitize($payload);
 
         update_option(SettingsRepository::OPTION_NAME, $updated, false);
+        // Flush in-memory cache so the next settings->all() / settings->get()
+        // call within this request returns the freshly written data.
+        $this->settings->invalidate();
         $this->cache->invalidateTags(['openapi:collection', 'sdk:collection', 'routes:collection']);
 
         return $this->respond($this->settings->all());

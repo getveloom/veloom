@@ -13,16 +13,30 @@ final class SettingsRepository
     public const DELIVERY_LOG_CAP = 100;
 
     /**
+     * In-memory cache — avoids repeated get_option() round-trips within a
+     * single request lifecycle. Invalidated via invalidate() after saves.
+     *
+     * @var array<string, mixed>|null
+     */
+    private ?array $cache = null;
+
+    /**
      * @return array<string, mixed>
      */
     public function all(): array
     {
+        if ($this->cache !== null) {
+            return $this->cache;
+        }
+
         $settings = get_option(self::OPTION_NAME, []);
 
-        return wp_parse_args(
+        $this->cache = wp_parse_args(
             is_array($settings) ? $settings : [],
             $this->defaults()
         );
+
+        return $this->cache;
     }
 
     public function get(string $key, mixed $default = null): mixed
@@ -30,6 +44,15 @@ final class SettingsRepository
         $settings = $this->all();
 
         return $settings[$key] ?? $default;
+    }
+
+    /**
+     * Invalidate the in-memory cache so the next call to all() re-reads from
+     * the database. Call this after update_option( self::OPTION_NAME, … ).
+     */
+    public function invalidate(): void
+    {
+        $this->cache = null;
     }
 
     /**
@@ -470,6 +493,7 @@ final class SettingsRepository
         if ($updated) {
             $settings['webhook_endpoints'] = $endpoints;
             update_option(self::OPTION_NAME, $settings, false);
+            $this->invalidate();
 
             return true;
         }
@@ -478,6 +502,7 @@ final class SettingsRepository
             $settings['webhook_previous_secret'] = (string) ($settings['webhook_secret'] ?? '');
             $settings['webhook_secret'] = sanitize_text_field($newSecret);
             update_option(self::OPTION_NAME, $settings, false);
+            $this->invalidate();
 
             return true;
         }

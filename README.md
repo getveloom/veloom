@@ -160,6 +160,18 @@ TypeBlock generates production-ready packages for every major frontend framework
 - **Admin health dashboard** at `/health`
 - **Optional GraphQL layer** at `/graphql`
 
+### ⚙️ Request-Cycle Performance
+Internal optimisations that take effect without any configuration:
+
+- **SettingsRepository in-memory cache** — `get_option()` is called at most once per request; all subsequent `settings->get()` calls in the same request are served from a PHP-level array, eliminating redundant database reads
+- **Token validation early-exit** — tokens that do not match the expected `bs_` prefix are rejected immediately, before any bcrypt comparison is attempted
+- **TransientCacheAdapter single-read index** — each cache write reads the option index exactly once instead of twice
+- **Lazy CDN provider initialisation** — `CdnPurgeManager` and its HTTP client are only constructed when a CDN purge is actually triggered, saving object overhead on every request that never fires a purge
+- **Deduplicated term-change hooks** — `created_term`, `edited_terms`, and `delete_term` each fire a single combined `flushTermCaches()` call instead of two separate ones
+- **Sitemap and routes queries skip unused pre-loads** — `WP_Query` sets `no_found_rows: true`, `update_post_meta_cache: false`, and `update_post_term_cache: false` where only IDs, slugs, and permalinks are needed
+- **Health endpoint cached OpenAPI build** — `GET /health` serves the OpenAPI document from `CacheManager::remember()` instead of re-generating it on every call
+- **AuditLog HMAC uses json_encode** — `computeIntegrity()` produces a portable, injection-safe payload instead of `serialize()`
+
 ---
 
 ## Requirements

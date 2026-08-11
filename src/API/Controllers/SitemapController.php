@@ -134,19 +134,23 @@ final class SitemapController extends BaseController
         // Fetch posts and pages
         if (function_exists('get_posts')) {
             $postTypes = ['post', 'page'];
-            $posts = get_posts([
-                'post_type' => $postTypes,
-                'post_status' => 'publish',
-                'numberposts' => 500,
+
+            $query = new \WP_Query([
+                'post_type'              => $postTypes,
+                'post_status'            => 'publish',
+                'posts_per_page'         => 500,
+                'no_found_rows'          => true,   // skip COUNT(*) — we don't paginate here
+                'update_post_meta_cache' => false,   // sitemap only needs dates & permalinks
+                'update_post_term_cache' => false,
             ]);
 
-            foreach ($posts as $p) {
+            foreach ($query->posts as $p) {
                 if ($p instanceof \WP_Post) {
                     $entry = [
-                        'loc' => (string) get_permalink($p),
+                        'loc'     => (string) get_permalink($p),
                         'lastmod' => (string) $p->post_date_gmt,
-                        'type' => (string) $p->post_type,
-                        'id' => (int) $p->ID,
+                        'type'    => (string) $p->post_type,
+                        'id'      => (int) $p->ID,
                     ];
 
                     if ($this->multilingual->hasActiveProvider()) {

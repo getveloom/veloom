@@ -48,8 +48,16 @@ final class HealthController extends BaseController
 
     public function getHealth(\WP_REST_Request $request)
     {
-        $spec = $this->openApiGenerator->generate();
-        $validation = $this->openApiGenerator->validateDocument($spec);
+        // Cache the expensive OpenAPI generation for the duration of the cache TTL.
+        $spec = $this->cache->remember(
+            'health',
+            'openapi_spec',
+            $this->ttl(),
+            fn () => $this->openApiGenerator->generate(),
+            ['openapi:collection']
+        );
+
+        $validation     = $this->openApiGenerator->validateDocument($spec);
         $endpointsCount = isset($spec['paths']) && is_array($spec['paths']) ? count($spec['paths']) : 0;
         $activeTokens = count($this->tokens->listTokens());
         $webhookLogs = $this->webhookLog->all();
