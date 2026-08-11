@@ -9,6 +9,13 @@
     "build:premium": "bash build/build-premium.sh",
     "build:all": "bash build/build-free.sh && bash build/build-premium.sh",
     "build:free:out": "bash build/build-free.sh --out=builds/typeblock",
+    "package:premium": "bash build/package-premium.sh",
+    "package:premium:version": "bash build/package-premium.sh --version=${npm_config_version}",
+    "deploy:free": "bash build/deploy-free-svn.sh",
+    "deploy:free:dry": "bash build/deploy-free-svn.sh --dry-run",
+    "release:free": "bash build/build-free.sh && bash build/deploy-free-svn.sh",
+    "release:premium": "bash build/package-premium.sh",
+    "release:all": "bash build/build-free.sh && bash build/package-premium.sh && bash build/deploy-free-svn.sh",
     "clean": "rm -rf builds/"
   },
   "engines": {
