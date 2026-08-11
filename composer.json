@@ -1,8 +1,8 @@
 {
-    "name": "mayrhofer-dev/typeblock",
-    "description": "The gold-standard headless WordPress connector — structured JSON APIs, real-time previews, enterprise caching, media optimization, and a generated TypeScript SDK.",
+    "name": "typeblock/typeblock",
+    "description": "The headless WordPress connector — structured JSON APIs, Gutenberg block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more.",
     "type": "wordpress-plugin",
-    "license": "proprietary",
+    "license": "GPL-2.0-or-later",
     "require": {
         "php": "^8.2"
     },
@@ -20,9 +20,31 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "build:free": "php build/build.php free",
+        "build:premium": "php build/build.php premium"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "optimize-autoloader": true
+    },
+    "extra": {
+        "typeblock": {
+            "editions": {
+                "free": {
+                    "entry": "typeblock-free.php",
+                    "slug": "typeblock",
+                    "license": "GPL-2.0-or-later",
+                    "wporg": true
+                },
+                "premium": {
+                    "entry": "typeblock-premium.php",
+                    "slug": "typeblock-premium",
+                    "license": "proprietary",
+                    "wporg": false,
+                    "update_uri": "https://typeblock.io/api/updates"
+                }
+            }
+        }
     }
 }

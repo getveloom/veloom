@@ -1,0 +1,18 @@
+{
+  "name": "typeblock",
+  "version": "1.0.0",
+  "description": "TypeBlock — headless WordPress connector. Build scripts for Free and Premium editions.",
+  "private": true,
+  "packageManager": "pnpm@9",
+  "scripts": {
+    "build:free": "bash build/build-free.sh",
+    "build:premium": "bash build/build-premium.sh",
+    "build:all": "bash build/build-free.sh && bash build/build-premium.sh",
+    "build:free:out": "bash build/build-free.sh --out=builds/typeblock",
+    "clean": "rm -rf builds/"
+  },
+  "engines": {
+    "node": "^24",
+    "pnpm": ">=9"
+  }
+}
