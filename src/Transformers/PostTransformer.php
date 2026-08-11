@@ -71,10 +71,18 @@ final class PostTransformer
             return null;
         }
 
+        $thumbnailId = (int) $thumbnailId;
+
+        // wp_get_attachment_image_src returns [url, width, height, is_intermediate].
+        // Using it here avoids a separate wp_get_attachment_url() call and keeps
+        // the data retrieval in a single function.
+        $src = wp_get_attachment_image_src($thumbnailId, 'full');
+        $url = is_array($src) ? (string) $src[0] : '';
+
         return [
-            'id' => (int) $thumbnailId,
-            'url' => (string) wp_get_attachment_image_url((int) $thumbnailId, 'full'),
-            'alt' => (string) get_post_meta((int) $thumbnailId, '_wp_attachment_image_alt', true),
+            'id'  => $thumbnailId,
+            'url' => $url,
+            'alt' => (string) get_post_meta($thumbnailId, '_wp_attachment_image_alt', true),
         ];
     }
 }

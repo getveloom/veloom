@@ -111,7 +111,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `EdgeWorkerDocGenerator`: Cloudflare Workers + Fastly Compute TypeScript/JavaScript edge caching snippets
 - `ObservabilityController`: 4 REST endpoints — `/metrics`, `/metrics/snapshot`, `/metrics/trace`, `/metrics/edge-patterns`
 
-### Phase 14 — Persistent Real-Time via Redis Pub/Sub (`v0.14.0`) ✅ Shipped
+### Phase 14 — Persistent Real-Time via Redis Pub/Sub (`v0.14.0`)
 - `SseBackendInterface`: contract for SSE backends — `publish()`, `drain()`, `connect()`, `disconnect()`, `activeConnectionCount()`, `name()`
 - `TransientSseBackend`: default transient-based implementation; works on any PHP host; connection tracking via transients
 - `RedisPubSubBackend`: Redis `PUBLISH`/`SUBSCRIBE` with sub-100 ms delivery; phpredis and Predis support; graceful fallback to `TransientSseBackend` when Redis is unavailable; connection count via Redis `INCR/DECR`
@@ -120,12 +120,48 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `RealtimeController`: new `GET /realtime/channels` endpoint — lists active channels, subscriber counts, and active backend
 - `Bootstrap`: `resolveSseBackend()` selects Redis when `realtime_backend = redis` and Redis is reachable; falls back automatically
 
-### Phase 15 — Developer Experience & Settings API (`v0.15.0`) ✅ Current
+### Phase 15 — Developer Experience & Settings API (`v0.15.0`)
 - `GET/PUT /typeblock/v1/settings` for programmatic settings reads and updates
 - Versioned OpenAPI snapshots and export workflow for diffing/archival use
 - `wp typeblock audit` to export or tail the audit log from the terminal
 - `wp typeblock metrics` to print a live metrics snapshot
 - Health checks for Redis connectivity, JWT secret presence, and SSE availability
+
+### Phase 16 — Stable Release & Full Hardening (`v1.0.0`) ✅ Shipped
+
+**Freemium architecture**
+- Dual-edition plugin: `TypeBlock Free` (GPL-2.0-or-later) and `TypeBlock Premium` (Proprietary)
+- `BootstrapFree` / `BootstrapPremium` split; conflict guard + admin notice
+- `LicenseManager`: activation, deactivation, daily re-validation, status caching
+- Build pipeline: `build/build.php`, `build-free.sh`, `build-premium.sh`
+
+**Request-cycle performance hardening**
+- `SettingsRepository`: in-memory `$cache` property; `invalidate()` called after every settings write
+- `TokenManager`: early-exit on `bs_`-prefix mismatch; stop-at-first-match
+- `TransientCacheAdapter`: `registerKeyWithIndex()` / `removeKeyFromIndex()` — single index read per write
+- `CacheManager`: lazy `CdnPurgeManager` construction — only when `enable_cdn_purge` is active
+- `Bootstrap` / `BootstrapFree`: term-change hooks deduplicated via `flushTermCaches()`
+- `RoutesController` / `SitemapController`: `no_found_rows`, `update_post_meta_cache: false`, `update_post_term_cache: false`
+- `RateLimiter`: token buckets keyed by identity only (not per-route)
+- `HealthController`: `generate()` wrapped in `CacheManager::remember()`
+- `AuditLog`: `json_encode` replaces `serialize` in `computeIntegrity()`
+- `SettingsController`: `invalidate()` after `update_option()`
+
+**End-to-end test coverage**
+- `MediaControllerTest`: 8 tests covering collection, single item, disabled state, collection params contract
+- `PreviewManagerTest`: 9 tests covering token creation, TTL enforcement, secret rotation, token inspection
+- `WebhookDispatcherV2Test`: 6 tests covering scheduling, health monitoring, deduplication, condition evaluation, unhealthy endpoint skipping
+
+**Live schema conformance checks (CI)**
+- `SchemaConformanceChecker`: validates PHP payload arrays against OpenAPI 3.1 component schemas — required properties, type checks, `$ref` resolution, `oneOf`, nested objects and arrays
+- `ConformanceResult`: immutable VO with `summary()` for assertion messages
+- `SchemaConformanceCheckerTest`: 22 tests covering Pagination, Error, User, ContentItem, MediaItem, WebhookPayload, Route, Term, PreviewTokenResponse
+
+**Richer admin dashboards**
+- `DashboardPage`: three new WP Admin tabs wired into the TypeBlock settings screen
+  - **Audit Log** — paginated table with HMAC integrity badge (✓/✗), status-code colouring, stat cards for total / successful / error counts
+  - **Metrics** — cache hit/miss/rate stat cards, block transform counter, SSE connection gauge, collapsible raw Prometheus text output
+  - **Cache Health** — driver/status/TTL stat cards, CDN integration summary, transient index breakdown (groups, tags, key count), one-click flush button
 
 ---
 
@@ -143,37 +179,26 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.7.0` | Webhook Platform v2 | Shipped |
 | `v0.8.0` | Native Media Optimization API | Shipped |
 | `v0.9.0` | Rebrand: TypeBlock | Shipped |
-| `v0.10.0` | SDK Ecosystem & Developer Platform | **Shipped** |
-| `v0.11.0` | Access Control & Multi-Tenant Auth | **Shipped** |
-| `v0.12.0` | Content Modeling & Schema Management | **Shipped** |
-| `v0.13.0` | Performance & Observability Platform | **Shipped** |
-| `v0.14.0` | Persistent Real-Time via Redis Pub/Sub | **Shipped** |
-| `v0.15.0` | Developer Experience & Settings API | **Shipped** |
-| `v1.0.0` | Stable Release | Planned |
+| `v0.10.0` | SDK Ecosystem & Developer Platform | Shipped |
+| `v0.11.0` | Access Control & Multi-Tenant Auth | Shipped |
+| `v0.12.0` | Content Modeling & Schema Management | Shipped |
+| `v0.13.0` | Performance & Observability Platform | Shipped |
+| `v0.14.0` | Persistent Real-Time via Redis Pub/Sub | Shipped |
+| `v0.15.0` | Developer Experience & Settings API | Shipped |
+| `v1.0.0` | Stable Release & Full Hardening | **Current** |
 
 ---
 
-
-## Upcoming Roadmap
-
-All planned milestones through `v0.15.0` have been shipped. The work below is now reflected in the current `v1.0.0` release and the next wave of enhancements is planned afterward.
-
-### `v1.0.0` — Stable Release
-
-- Harden integration coverage for every REST endpoint ✅
-- Finalize OpenAPI validation against live response shapes ✅
-- Expand the settings documentation and admin experience for every `enable_*` flag ✅
-- Finish the remaining audit and observability polish ahead of the stable release ✅
-
----
-
-## Road to v1.0.0 — Release Checklist
+## v1.0.0 — Release Checklist
 
 | Criterion | Status |
 | :--- | :--- |
 | All REST endpoints covered by PHPUnit integration tests | ✅ Done |
+| End-to-end test coverage for media, preview, and webhook flows | ✅ Done |
 | OpenAPI spec validated against actual response shapes | ✅ Done |
+| Live schema conformance checks against generated response payloads in CI | ✅ Done |
 | All `enable_*` settings documented in WP Admin with descriptions | ✅ Done |
+| Richer admin dashboards for audit logs, metrics, and cache health | ✅ Done |
 | Scoped token enforcement wired into all route `permission_callback`s | ✅ Done |
 | `AuditLog` DB table created on plugin activation | ✅ Done |
 | Persistent SSE via Redis Pub/Sub (`v0.14.0`) | ✅ Done |
@@ -186,14 +211,13 @@ All planned milestones through `v0.15.0` have been shipped. The work below is no
 | Official branding applied (TypeBlock logo, typeblock.dev) | ✅ Done |
 | All PRs merged into `development`, `development` up to date | ✅ Done |
 
+---
+
 ## Post-1.0.0 Roadmap
 
-The following initiatives are next after the stable release:
-
-- Expand end-to-end coverage for the remaining media, preview, and webhook flows
-- Add live schema conformance checks against generated response payloads in CI
-- Introduce richer admin dashboards for audit logs, metrics, and cache health
 - Deliver first-class SDK publishing workflows and example apps for Next.js, Nuxt, and Astro
+- Expand live schema conformance checks to cover all REST endpoint response shapes
+- Add visual trend charts to the Metrics admin dashboard (cache hit rate over time)
 
 ## Architectural Guardrails
 

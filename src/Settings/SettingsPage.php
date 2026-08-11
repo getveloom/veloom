@@ -17,6 +17,13 @@ final class SettingsPage
      */
     private ?LicenseSettingsPage $licenseTab = null;
 
+    /**
+     * Richer admin dashboards (Audit Log, Metrics, Cache health).
+     * Null when the required services are not wired (e.g. Free edition
+     * without Observability / AuditLog enabled).
+     */
+    private ?DashboardPage $dashboardPage = null;
+
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly TokenManager $tokenManager,
@@ -32,6 +39,15 @@ final class SettingsPage
     public function setLicenseTab(LicenseSettingsPage $licenseTab): void
     {
         $this->licenseTab = $licenseTab;
+    }
+
+    /**
+     * Attach the dashboard page (Audit, Metrics, Cache tabs).
+     * Called by Bootstrap after construction once all services are available.
+     */
+    public function setDashboardPage(DashboardPage $dashboardPage): void
+    {
+        $this->dashboardPage = $dashboardPage;
     }
 
     public function registerMenu(): void
@@ -458,6 +474,16 @@ final class SettingsPage
             echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
             $this->renderTabNav($activeTab);
             $this->licenseTab->renderTab();
+            echo '</div>';
+            return;
+        }
+
+        // Delegate dashboard tabs to DashboardPage.
+        if (in_array($activeTab, ['audit', 'metrics', 'cache'], true) && $this->dashboardPage !== null) {
+            echo '<div class="wrap">';
+            echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
+            $this->renderTabNav($activeTab);
+            $this->dashboardPage->renderTab($activeTab);
             echo '</div>';
             return;
         }
@@ -1037,12 +1063,19 @@ final class SettingsPage
     /**
      * Render the top-level tab navigation bar.
      * Only shows the License tab when the Premium edition is active.
+     * Only shows the dashboard tabs when DashboardPage is wired.
      */
     private function renderTabNav(string $activeTab): void
     {
         $tabs = [
             'settings' => __('Settings', 'typeblock'),
         ];
+
+        if ($this->dashboardPage !== null) {
+            $tabs['audit']   = __('Audit Log', 'typeblock');
+            $tabs['metrics'] = __('Metrics', 'typeblock');
+            $tabs['cache']   = __('Cache Health', 'typeblock');
+        }
 
         if ($this->licenseTab !== null) {
             $tabs['license'] = __('License', 'typeblock');

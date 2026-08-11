@@ -10,9 +10,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added — Freemium Architecture
 
 **Free / Premium split**
-- Introduced dual-edition plugin architecture: `TypeBlock` (Free, GPL-2.0-or-later) and `TypeBlock Premium` (Proprietary)
-- `BootstrapFree`: dedicated bootstrap registering only Free-tier services — ACF, Yoast SEO, Transient + ObjectCache, basic single-endpoint webhooks, Transient SSE backend, core content API, OpenAPI, TypeScript SDK
-- `BootstrapPremium`: extends `BootstrapFree` and overlays all Premium services — all field providers, all SEO providers, WPML/Polylang, Redis/Memcached cache, CDN purge, full media optimization, JWT auth, scoped tokens, IP ACL, audit log, multisite isolation, Redis SSE, Webhook Platform v2, full SDK ecosystem, Observability, Content Modeling, GraphQL
+- Dual-edition plugin architecture: `TypeBlock Free` (GPL-2.0-or-later) and `TypeBlock Premium` (Proprietary)
+- `BootstrapFree`: registers only Free-tier services — ACF, Yoast SEO, Transient + ObjectCache, basic single-endpoint webhooks, Transient SSE backend, core content API, OpenAPI, TypeScript SDK
+- `BootstrapPremium`: extends `BootstrapFree` with all Premium services — all field providers, all SEO providers, WPML/Polylang, Redis/Memcached cache, CDN purge, full media optimization, JWT auth, scoped tokens, IP ACL, audit log, multisite isolation, Redis SSE, Webhook Platform v2, full SDK ecosystem, Observability, Content Modeling, GraphQL
 - Conflict guard prevents Free and Premium running simultaneously; admin notice guides deactivation
 - `typeblock-free.php`: GPL-licensed entry point, boots `BootstrapFree`
 - `typeblock-premium.php`: Proprietary entry point, boots `BootstrapPremium`, includes update checker against `typeblock.io/api/updates`
@@ -21,19 +21,130 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `LicenseManager`: handles license key activation, deactivation, silent daily re-validation via WP-Cron, and status caching (24 h TTL with stale-while-revalidate)
 - Lightweight key obfuscation (XOR + base64) in the WordPress options table
 - `PremiumFeature` interface: marker for Premium-only service classes
-- `RequiresPremiumTrait`: reusable trait for REST controllers and services — returns `WP_Error 402` with upgrade URL when Premium is not active
+- `RequiresPremiumTrait`: returns `WP_Error 402` with upgrade URL when Premium is not active
 
 **Build pipeline**
-- `build/build.php`: PHP CLI build script — copies source tree, strips Premium-only directories and files for the Free build, renames entry points, writes edition-specific `composer.json`, runs `composer install --no-dev --optimize-autoloader`
-- `build/build-free.sh`: shell wrapper for Free edition build → `builds/typeblock/` (WP.org SVN-ready)
-- `build/build-premium.sh`: shell wrapper for Premium edition build → `builds/typeblock-premium/` + distributable ZIP
+- `build/build.php`: PHP CLI script — copies source tree, strips Premium-only files for the Free build, writes edition-specific `composer.json`, runs `composer install --no-dev --optimize-autoloader`
+- `build/build-free.sh` → `builds/typeblock/` (WP.org SVN-ready)
+- `build/build-premium.sh` → `builds/typeblock-premium/` + distributable ZIP
 - `package.json`: `pnpm` + Node 24 with `build:free`, `build:premium`, `build:all`, `clean` scripts
 
-**WordPress.org**
-- `readme.txt`: full WP.org directory readme — all Free features documented, Premium upgrade section (WP.org-compliant, no aggressive upselling), complete FAQ and Changelog sections
-
 **Settings UI**
-- License tab added to the TypeBlock settings page (Premium edition only): activate / deactivate license key, display license status (plan, expiry, activation count), upgrade call-to-action for Free edition
+- License tab added to the TypeBlock settings page (Premium only): activate / deactivate license key, display license status (plan, expiry, activation count), upgrade CTA for Free edition
+
+---
+
+### Added — End-to-End Test Coverage
+
+**MediaControllerTest** (8 tests)
+- Collection endpoint: 200 envelope, empty items, per-page clamp, 404 when disabled
+- Single item: 404 for non-existent attachment, 404 for non-attachment post type
+- Collection params contract: all six params declared
+
+**PreviewManagerTest** (9 tests)
+- Token creation returns token + ISO 8601 expiry string
+- Created token valid for correct post ID, invalid for different post ID
+- TTL setting respected; clamped to minimum 60 s
+- `hasSecret()` returns false before first use, true after token creation
+- `regenerateSecret()` invalidates old tokens
+- `inspectToken()` returns null for garbage input, payload with `post_id` for valid token
+
+**WebhookDispatcherV2Test** (6 tests)
+- `dispatch()` schedules delivery for matching subscription
+- No-op when webhooks disabled
+- Successful `deliver()` records success with health monitor
+- Failed `deliver()` records failure with health monitor
+- Duplicate events are not scheduled twice (deduplication window)
+- Unhealthy endpoints are skipped during dispatch
+
+---
+
+### Added — Live Schema Conformance Checks (CI)
+
+**`SchemaConformanceChecker`** (`src/OpenAPI/SchemaConformanceChecker.php`)
+- Validates PHP payload arrays against OpenAPI 3.1 component schemas in-process
+- Checks: required properties present, type matching (string/integer/boolean/array/object/null), `$ref` resolution, `oneOf` (at least one sub-schema must pass), nested object and array item validation
+- Intentionally lightweight: no format, enum, or numeric bound enforcement to avoid false negatives
+
+**`ConformanceResult`** (`src/OpenAPI/ConformanceResult.php`)
+- Immutable value object with `$valid`, `$violations[]`, `$schemaName`
+- `summary()` returns a formatted string suitable for PHPUnit assertion messages
+
+**`SchemaConformanceCheckerTest`** (22 tests)
+- Covers: Pagination, Error, User, ContentItem (with null author/featuredImage), ContentCollectionResponse, MediaItem, MediaCollectionResponse, WebhookPayload, Route, Term, PreviewTokenResponse
+- Each schema has at least one valid-payload test and one missing-required-field failure test
+
+---
+
+### Added — Richer Admin Dashboards
+
+**`DashboardPage`** (`src/Settings/DashboardPage.php`)
+- Three new tabs in the TypeBlock WP Admin settings screen, wired via `SettingsPage::setDashboardPage()`
+
+**Audit Log tab**
+- Stat cards: total requests, successful (2xx/3xx), errors (4xx/5xx) with colour coding
+- Full paginated table: time (UTC), request ID (truncated), token ID (SHA-256, truncated), scopes, method, route, status code, client IP, HMAC integrity badge (✓ OK / ✗ FAIL)
+- Disabled-state notice when `enable_audit_log` is off
+- Footer note with WP-CLI export hint
+
+**Metrics tab**
+- Cache section: hit counter, miss counter, computed hit-rate percentage with traffic-light colouring
+- API section: response-time sample count, block transform counter
+- Real-Time section: active SSE connections gauge
+- Collapsible raw Prometheus text output block
+- Info notice when `enable_prometheus_metrics` is off
+
+**Cache Health tab**
+- Stat cards: backend driver, availability status, default TTL
+- Details table: driver, available, TTL, fallback, Redis/Memcached host+port (when applicable)
+- CDN integration section: provider, purge enabled, surrogate-key headers
+- Transient index summary (only for transient driver): group count, tag count, total key count, per-group key breakdown table
+- One-click "Flush All Cache" button with confirmation dialog; handled by `handleFlushCache()` in both `Bootstrap` and `BootstrapFree`
+
+---
+
+### Changed — Performance Optimisations
+
+**SettingsRepository — in-memory cache**
+- `all()` stores the merged settings array in `$cache` and returns it directly on subsequent calls within the same request, eliminating repeated `get_option()` round-trips
+- New `invalidate()` method clears the cache; called after every internal `update_option()` write and from `SettingsController::updateSettings()`
+
+**TokenManager — early-exit token validation**
+- `validateToken()` rejects tokens that do not start with `bs_` before entering the bcrypt comparison loop
+- Loop stops at the first valid match rather than iterating all tokens
+
+**TransientCacheAdapter — single index read per write**
+- `set()` and `delete()` read the option index once and pass it by reference to `registerKeyWithIndex()` / `removeKeyFromIndex()`, removing the extra `get_option()` round-trip per cache write
+
+**CacheManager — lazy CdnPurgeManager initialisation**
+- `CdnPurgeManager` is constructed lazily on the first CDN-purge call only when `enable_cdn_purge` is active; saves one provider object construction per request that never triggers a purge
+
+**Bootstrap / BootstrapFree — deduplicated term hooks**
+- Six separate `add_action` calls for `created_term`, `edited_terms`, `delete_term` collapsed to three, dispatching new `flushTermCaches()` that invalidates all affected tag sets in one `CacheManager::invalidateTags()` call
+
+**Bootstrap — single SettingsRepository lookup in `shouldDispatchForPost()`**
+- Resolves `SettingsRepository` once from the container and reuses it for both `enable_pages` and `enable_custom_post_types` checks
+
+**RoutesController — skip unused cache pre-loads**
+- `WP_Query` sets `update_post_meta_cache: false` and `update_post_term_cache: false` — routes only need IDs, slugs, and permalinks
+
+**SitemapController — optimised post fetch**
+- `get_posts()` replaced with `WP_Query` using `no_found_rows: true`, `update_post_meta_cache: false`, `update_post_term_cache: false`
+
+**PostTransformer — consolidated featured-image lookup**
+- `featuredImage()` calls `wp_get_attachment_image_src()` instead of the separate `wp_get_attachment_image_url()`
+
+**RateLimiter — token bucket keyed by identity only**
+- Authenticated token buckets are no longer split by route; the bucket key uses token identity alone
+
+**HealthController — cached OpenAPI generation**
+- `getHealth()` wraps `openApiGenerator->generate()` in `CacheManager::remember()` so repeated health-check calls are served from cache
+
+**AuditLog — json_encode instead of serialize for HMAC payload**
+- `computeIntegrity()` uses `json_encode()` (deterministic, portable, no PHP object-injection vector); existing stored integrity tags will not match — re-compute after upgrading if tamper-verification of historical rows is required
+
+**SettingsController**
+- `updateSettings()` calls `settings->invalidate()` after `update_option()` so in-request reads see the freshly written data
 
 ---
 
@@ -47,7 +158,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `RealtimeManager`: refactored to delegate all queue operations to `SseBackendInterface`; emits active backend name in `connected` event payload; registers/deregisters connections with `ChannelRegistry` in stream lifecycle
 - `RealtimeController`: new `GET /realtime/channels` endpoint — returns active channel list, subscriber counts, and backend name
 - `Bootstrap`: `resolveSseBackend()` selects `RedisPubSubBackend` when `realtime_backend = redis` and Redis is reachable; falls back to `TransientSseBackend` automatically
-- Version bumped to `0.14.0`
 
 ---
 
@@ -59,7 +169,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `RequestCoalescer`: thundering herd prevention via transient-based distributed lock; `coalesce()` convenience wrapper; works on standard PHP hosting without Redis
 - `EdgeWorkerDocGenerator`: generates Cloudflare Workers and Fastly Compute TypeScript/JavaScript snippets for edge caching in front of TypeBlock
 - `ObservabilityController`: 4 REST endpoints — `GET /metrics` (Prometheus text), `GET /metrics/snapshot` (JSON), `GET /metrics/trace` (request spans, admin), `GET /metrics/edge-patterns` (edge worker code)
-- Version bumped to `0.13.0`
 
 ---
 
@@ -72,7 +181,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `BlockPatternLibrary`: exposes all registered WordPress block patterns and categories as structured JSON; filterable by category slug
 - `PostTypeRegistrar`: stores post type definitions in a WP option; registers them on `init`; supports create/update/delete via the REST API; enabled when `enable_api_post_type_registration` is active
 - `ContentModelingController`: 8 REST endpoints — `GET /content/patterns`, `/content/patterns/categories`, `/content/graph/{id}`, `/content/diff/{id}/{revA}/{revB}`, `/content/schema-drift`, `GET/POST /content/post-types`, `DELETE /content/post-types/{slug}`
-- Version bumped to `0.12.0`
 
 ---
 
@@ -86,7 +194,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `IpAccessControl`: IPv4/IPv6 CIDR allowlist and blocklist; proxy header support (`X-Forwarded-For`, `CF-Connecting-IP`); `typeblock/ip_allowlist` and `typeblock/ip_blocklist` filters for runtime injection
 - `AuditLog`: tamper-evident audit log in `{prefix}typeblock_audit_log` DB table; HMAC-SHA256 integrity tag per row; `prune()` with configurable retention; `verifyIntegrity()` for post-hoc validation
 - `MultiTenantManager`: per-site namespace isolation on WordPress Multisite; namespaces option keys, rate-limit buckets, and token validation by site ID; `restNamespace()` for per-site REST routing
-- Version bumped to `0.11.0`
 
 ---
 
@@ -101,7 +208,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `AstroIntegrationGenerator`: generates `@typeblock/astro` — Astro integration (`defineIntegration` pattern with `vite.define`) + `typeblockLoader()` Content Collections loader that sources entries from TypeBlock at build time
 - `BlockPreviewRenderer`: renders TypeBlock block JSON → HTML server-side; supports 20+ core block types (heading, paragraph, image, list, quote, code, button, cover, video, audio, table, embed, SVG); extensible via `typeblock/block_preview_renderers` filter
 - `SdkEcosystemController`: 7 new REST endpoints — `GET /sdk/zod`, `GET /sdk/react`, `GET /sdk/next`, `GET /sdk/nuxt`, `GET /sdk/astro`, `GET /sdk/npm`, `POST /sdk/preview`; all GET responses cached with `sdk:collection` tag
-- Version bumped to `0.10.0`
 
 ---
 
@@ -128,12 +234,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `VideoMetadataExtractor`: duration, dimensions, codec, bitrate, file size, and thumbnail URL for video attachments
 - `SvgSanitizer`: DOM-based XSS sanitizer — strips `<script>`, `<foreignObject>`, event-handler attributes, and `javascript:`/`data:` URIs
 - `CdnUrlRewriter`: transparent URL rewriting to Cloudflare Images (`/cdn-cgi/image/`), Imgix, and Bunny Optimizer
-- `MediaOptimizationController`: 5 new REST endpoints
-  - `GET /media/{id}/transform`
-  - `GET /media/{id}/srcset`
-  - `GET /media/{id}/blurhash`
-  - `GET /media/{id}/video`
-  - `GET /media/{id}/svg`
+- `MediaOptimizationController`: 5 new REST endpoints — `/transform`, `/srcset`, `/blurhash`, `/video`, `/svg`
 - All media optimization responses cached with `media:item:{id}` tags for tag-based invalidation
 
 ---
@@ -142,14 +243,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added — Webhook Platform v2
 - `WebhookSubscription` value object: per-content-type, per-author, per-taxonomy-term filtering, arbitrary condition map, `fromArray()` / `toArray()` serialization
-- `WebhookSubscriptionRegistry`: CRUD persistence in WordPress options, `blockshift/webhook_subscriptions` filter hook, legacy flat-endpoint fallback for pre-v0.7 installs
+- `WebhookSubscriptionRegistry`: CRUD persistence in WordPress options, filter hook injection, legacy flat-endpoint fallback for pre-v0.7 installs
 - `SubscriptionFilter`: structural pre-filter (post type, author, taxonomy terms) before condition evaluation
-- `ConditionalDeliveryEvaluator`: arbitrary key/value delivery conditions; extensible via `blockshift/webhook_condition_{key}` filter
+- `ConditionalDeliveryEvaluator`: arbitrary key/value delivery conditions; extensible via `typeblock/webhook_condition_{key}` filter
 - `EventDeduplicator`: 5 s transient window absorbs WordPress multi-hook bursts and prevents duplicate deliveries
-- `WebhookEndpointHealthMonitor`: automatic circuit-breaking with configurable failure threshold (`blockshift/webhook_health_failure_threshold`), auto back-off, and admin email notification on endpoint suspension
+- `WebhookEndpointHealthMonitor`: automatic circuit-breaking with configurable failure threshold, auto back-off, and admin email notification on endpoint suspension
 - `WebhookDispatcherV2`: extends `WebhookDispatcher`, wires all v2 capabilities, fully backwards-compatible with pre-v0.7 installs
 - `SignedWebhookVerifier` (PHP): HMAC-SHA256 signature verification for custom receiver endpoints
-- `blockshift-webhook-verifier.ts`: TypeScript/Edge SDK for Node.js, Next.js App Router, Vercel Edge Functions, Cloudflare Workers; constant-time comparison via Web Crypto API; zero npm dependencies
+- `typeblock-webhook-verifier.ts`: TypeScript/Edge SDK for Node.js, Next.js App Router, Vercel Edge Functions, Cloudflare Workers; constant-time comparison via Web Crypto API; zero npm dependencies
 
 ---
 
@@ -168,8 +269,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [0.5.23] — 2026-08-01
 
 ### Added — Additional Field Provider Adapters
-- `PodsFieldProvider`: auto-discovers all fields via `pods_get_fields()`, reads values through the Pods object API, supports `blockshift/pods_excluded_fields` filter
-- `FieldmanagerFieldProvider`: reads project-registered meta keys via `blockshift/fieldmanager_field_keys` filter (with per-post override via `blockshift/fieldmanager_field_keys_{$postId}`); unpacks serialized repeatable fields automatically
+- `PodsFieldProvider`: auto-discovers all fields via `pods_get_fields()`, reads values through the Pods object API, supports `typeblock/pods_excluded_fields` filter
+- `FieldmanagerFieldProvider`: reads project-registered meta keys via `typeblock/fieldmanager_field_keys` filter (with per-post override via `typeblock/fieldmanager_field_keys_{$postId}`); unpacks serialized repeatable fields automatically
 - `FieldProviderRegistry` now wires six providers: ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
 
 ---
@@ -188,7 +289,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [0.4.0] – [0.4.1] — Platform & DX Polish
 - Multilingual provider registry — WPML and Polylang with locale routing and `hreflang` alternates
 - Revisions API (`/posts/{id}/revisions`, `/pages/{id}/revisions`)
-- WP-CLI suite (`wp blockshift`)
+- WP-CLI suite (`wp typeblock`)
 - XML and JSON sitemaps with multilingual support
 - Admin health metrics dashboard (`/health`)
 - Optional GraphQL layer (`/graphql`) sharing core transformers
@@ -206,6 +307,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.1.0] – [0.2.0] — Core Foundation
 - Strict DI container and centralized `Bootstrap`
-- REST API namespace `/wp-json/blockshift/v1/` with all core endpoints
+- REST API namespace `/wp-json/typeblock/v1/` with all core endpoints
 - Structured Gutenberg block transformation engine
 - Hashed bearer token authentication and WP Admin settings panel
