@@ -446,7 +446,7 @@ class BootstrapFree
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class), $c->get(TokenManager::class),
             $c->get(Generator::class),    $c->get(TypeScriptSdkGenerator::class),
-            $c->get(WebhookDispatcher::class), null, null, null, null, null,
+            $c->get(WebhookDispatcher::class), null, null, null, null, null, null,
         ));
 
         // Routes — Free controller set.

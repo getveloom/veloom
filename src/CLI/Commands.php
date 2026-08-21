@@ -8,6 +8,7 @@ use TypeBlock\AI\ContentEmbeddingManager;
 use TypeBlock\Auth\AuditLog;
 use TypeBlock\Auth\TokenManager;
 use TypeBlock\Cache\CacheManager;
+use TypeBlock\Deployment\DeploymentManager;
 use TypeBlock\Editorial\ContentApprovalWorkflow;
 use TypeBlock\Editorial\ScheduledContentManager;
 use TypeBlock\Observability\MetricsCollector;
@@ -28,6 +29,7 @@ final class Commands
         private readonly ?ContentEmbeddingManager $embeddingManager = null,
         private readonly ?ScheduledContentManager $scheduledManager = null,
         private readonly ?ContentApprovalWorkflow $approvalWorkflow = null,
+        private readonly ?DeploymentManager $deploymentManager = null,
     ) {
     }
 
@@ -465,6 +467,100 @@ final class Commands
         }
 
         $this->logError("Unknown editorial action '{$action}'. Use: status, approve, reject.");
+    }
+
+    /**
+     * Manage deployments to configured hosting providers.
+     *
+     * ## OPTIONS
+     *
+     * <action>
+     * : Action to perform: trigger, status, targets.
+     *
+     * [--target=<provider>]
+     * : Provider name (vercel, netlify, cloudflare-pages, generic-webhook) or "all". Default: all.
+     *
+     * [--deploy-id=<id>]
+     * : Deploy ID for status polling (optional).
+     *
+     * [--force]
+     * : Bypass debounce and condition checks.
+     *
+     * ## EXAMPLES
+     *
+     *     wp typeblock deploy targets
+     *     wp typeblock deploy trigger --target=vercel
+     *     wp typeblock deploy trigger --target=all --force
+     *     wp typeblock deploy status --target=vercel
+     *     wp typeblock deploy status --target=vercel --deploy-id=dpl_xxx
+     *
+     * @param array<int, string>   $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function deploy(array $args, array $assocArgs): void
+    {
+        if ($this->deploymentManager === null) {
+            $this->logError('Deployment commands require TypeBlock Premium.');
+            return;
+        }
+
+        $action   = $args[0] ?? 'trigger';
+        $target   = (string) ($assocArgs['target'] ?? 'all');
+        $force    = isset($assocArgs['force']);
+        $deployId = (string) ($assocArgs['deploy-id'] ?? '');
+
+        if ($action === 'targets') {
+            $targets = $this->deploymentManager->targets();
+
+            if (empty($targets)) {
+                $this->logLine('No deployment targets registered.');
+                return;
+            }
+
+            foreach ($targets as $t) {
+                $configured = $t['configured'] ? '✓ configured' : '✗ not configured';
+                $this->logLine("[{$t['name']}] {$t['label']} — {$configured}");
+            }
+
+            return;
+        }
+
+        if ($action === 'trigger') {
+            $this->logLine("Triggering deployment on target: {$target}…");
+            $result = $this->deploymentManager->trigger($target, ['force' => $force]);
+
+            if (! $result['triggered']) {
+                $this->logLine("Deploy skipped — reason: {$result['reason']}");
+                return;
+            }
+
+            foreach ($result['results'] as $providerName => $r) {
+                $status = $r['triggered'] ? '✓' : '✗';
+                $this->logLine("  {$status} {$providerName}: {$r['message']}");
+            }
+
+            $this->logSuccess("Deployment triggered successfully.");
+            return;
+        }
+
+        if ($action === 'status') {
+            $status = $this->deploymentManager->status($target, $deployId !== '' ? $deployId : null);
+
+            if (isset($status['error'])) {
+                $this->logError($status['error']);
+                return;
+            }
+
+            $this->logLine("Provider:    {$target}");
+            $this->logLine("State:       {$status['state']}");
+            $this->logLine("URL:         " . ($status['url'] ?? '—'));
+            $this->logLine("Created at:  " . ($status['created_at'] ?? '—'));
+            $this->logLine("Duration:    " . ($status['duration_ms'] !== null ? $status['duration_ms'] . ' ms' : '—'));
+            $this->logLine("Deploy ID:   " . ($status['deploy_id'] ?? '—'));
+            return;
+        }
+
+        $this->logError("Unknown deploy action '{$action}'. Use: targets, trigger, status.");
     }
 
     private function logSuccess(string $message): void
