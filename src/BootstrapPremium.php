@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace TypeBlock;
 
+use TypeBlock\AI\ContentEmbeddingManager;
+use TypeBlock\AI\Providers\WordPressSearchProvider;
+use TypeBlock\API\Controllers\AiContentController;
 use TypeBlock\API\Controllers\ContentModelingController;
 use TypeBlock\API\Controllers\GraphQLController;
 use TypeBlock\API\Controllers\MediaOptimizationController;
 use TypeBlock\API\Controllers\ObservabilityController;
 use TypeBlock\API\Controllers\RealtimeController;
 use TypeBlock\API\Controllers\SdkEcosystemController;
+use TypeBlock\API\Controllers\SemanticSearchController;
 use TypeBlock\Auth\AuditLog;
 use TypeBlock\Auth\IpAccessControl;
 use TypeBlock\Auth\JwtAuthenticator;
@@ -255,6 +259,61 @@ final class BootstrapPremium extends BootstrapFree
         ));
 
         // ---------------------------------------------------------------
+        // AI-Native Content API (Phase 20)
+        // ---------------------------------------------------------------
+        $c->singleton(WordPressSearchProvider::class, fn ($c) => new WordPressSearchProvider(
+            $c->get(SettingsRepository::class),
+        ));
+
+        // Allow the active provider to be swapped via filter:
+        // add_filter('typeblock/semantic_search_provider', fn () => new MyVectorProvider());
+        $c->singleton(\TypeBlock\AI\Providers\SemanticSearchProviderInterface::class, function ($c) {
+            $provider = apply_filters(
+                'typeblock/semantic_search_provider',
+                $c->get(WordPressSearchProvider::class)
+            );
+            return $provider instanceof \TypeBlock\AI\Providers\SemanticSearchProviderInterface
+                ? $provider
+                : $c->get(WordPressSearchProvider::class);
+        });
+
+        $c->singleton(ContentEmbeddingManager::class, fn ($c) => new ContentEmbeddingManager(
+            $c->get(SettingsRepository::class),
+            $c->get(\TypeBlock\AI\Providers\SemanticSearchProviderInterface::class),
+            $c->get(FieldProviderRegistry::class),
+        ));
+
+        $c->singleton(SemanticSearchController::class, fn ($c) => new SemanticSearchController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(\TypeBlock\AI\Providers\SemanticSearchProviderInterface::class),
+        ));
+
+        $c->singleton(AiContentController::class, fn ($c) => new AiContentController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(ContentEmbeddingManager::class),
+            $c->get(\TypeBlock\AI\Providers\SemanticSearchProviderInterface::class),
+        ));
+
+        // Register the async embedding cron handler.
+        add_action(ContentEmbeddingManager::HOOK_EMBED_POST, fn (int $postId) => $c->get(ContentEmbeddingManager::class)->embedPost($postId));
+
+        // Schedule incremental re-embedding on post save.
+        add_action('save_post', function (int $postId) use ($c): void {
+            $c->get(ContentEmbeddingManager::class)->scheduleEmbedding($postId);
+        });
+
+        // Clean up embedding on deletion.
+        add_action('before_delete_post', function (int $postId) use ($c): void {
+            $c->get(ContentEmbeddingManager::class)->deleteEmbedding($postId);
+        });
+
+        // Invalidate AI caches when content changes.
+        add_action('save_post',        fn () => $c->get(CacheManager::class)->invalidateTags(['ai:collection']));
+        add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['ai:collection']));
+
+        // ---------------------------------------------------------------
         // GraphQL layer
         // ---------------------------------------------------------------
         $c->singleton(GraphQLManager::class, fn ($c) => new GraphQLManager(
@@ -284,12 +343,12 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(MetricsCollector::class),
         ));
 
-        // Upgraded WP-CLI (with audit + metrics).
+        // Upgraded WP-CLI (with audit + metrics + embeddings).
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class), $c->get(\TypeBlock\Auth\TokenManager::class),
             $c->get(\TypeBlock\OpenAPI\Generator::class), $c->get(\TypeBlock\SDK\TypeScriptSdkGenerator::class),
             $c->get(\TypeBlock\Webhooks\WebhookDispatcher::class), $c->get(AuditLog::class),
-            $c->get(MetricsCollector::class),
+            $c->get(MetricsCollector::class), $c->get(ContentEmbeddingManager::class),
         ));
 
         // Override Routes to include premium controllers.
@@ -309,6 +368,8 @@ final class BootstrapPremium extends BootstrapFree
         return array_merge(
             $this->freeControllers($c),
             [
+                $c->get(SemanticSearchController::class),
+                $c->get(AiContentController::class),
                 $c->get(MediaOptimizationController::class),
                 $c->get(SdkEcosystemController::class),
                 $c->get(ObservabilityController::class),
