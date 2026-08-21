@@ -12,7 +12,7 @@
  *
  * Usage — Node.js / Next.js API route (Pages Router):
  * ----------------------------------------------------
- * import { verifyTypeBlockWebhook } from './blockshift-webhook-verifier';
+ * import { verifyTypeBlockWebhook } from './typeblock-webhook-verifier';
  *
  * export default async function handler(req, res) {
  *   const rawBody = await getRawBody(req);

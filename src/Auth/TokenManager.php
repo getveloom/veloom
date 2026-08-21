@@ -11,30 +11,37 @@ final class TokenManager
     /**
      * @return array{id: string, plain_text: string}
      */
-    public function createToken(string $name): array
+    public function createToken(string $name, array $scopes = [], ?int $expiresInDays = null): array
     {
-        $tokens = $this->getStoredTokens();
-        $id = wp_generate_uuid4();
+        $tokens    = $this->getStoredTokens();
+        $id        = wp_generate_uuid4();
         $plainText = 'bs_' . wp_generate_password(40, false, false);
+        $expiresAt = null;
+
+        if ($expiresInDays !== null && $expiresInDays > 0) {
+            $expiresAt = date('Y-m-d H:i:s', strtotime("+{$expiresInDays} days"));
+        }
 
         $tokens[$id] = [
-            'id' => $id,
-            'name' => $name,
-            'hash' => wp_hash_password($plainText),
+            'id'         => $id,
+            'name'       => $name,
+            'hash'       => wp_hash_password($plainText),
+            'scopes'     => $scopes,
             'created_at' => current_time('mysql'),
-            'last_used' => null,
+            'last_used'  => null,
+            'expires_at' => $expiresAt,
         ];
 
         update_option(self::OPTION_NAME, $tokens, false);
 
         return [
-            'id' => $id,
+            'id'         => $id,
             'plain_text' => $plainText,
         ];
     }
 
     /**
-     * @return array<int, array{id: string, name: string, created_at: string, last_used: string|null}>
+     * @return array<int, array{id: string, name: string, created_at: string, last_used: string|null, expires_at: string|null, scopes: array<int,string>}>
      */
     public function listTokens(): array
     {
@@ -42,10 +49,12 @@ final class TokenManager
 
         foreach ($this->getStoredTokens() as $token) {
             $tokens[] = [
-                'id' => (string) $token['id'],
-                'name' => (string) $token['name'],
+                'id'         => (string) $token['id'],
+                'name'       => (string) $token['name'],
                 'created_at' => (string) $token['created_at'],
-                'last_used' => is_string($token['last_used']) ? $token['last_used'] : null,
+                'last_used'  => is_string($token['last_used']) ? $token['last_used'] : null,
+                'expires_at' => is_string($token['expires_at'] ?? null) ? $token['expires_at'] : null,
+                'scopes'     => (array) ($token['scopes'] ?? []),
             ];
         }
 

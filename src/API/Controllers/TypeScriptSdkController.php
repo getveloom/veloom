@@ -57,7 +57,7 @@ final class TypeScriptSdkController extends BaseController
             200,
             [
                 'Content-Type' => 'application/typescript; charset=utf-8',
-                'Content-Disposition' => 'inline; filename="blockshift-sdk.ts"',
+                'Content-Disposition' => 'inline; filename="typeblock-sdk.ts"',
             ]
         );
     }

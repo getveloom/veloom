@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TypeBlock\Tests\Unit\Auth;
+
+use TypeBlock\Auth\JwtAuthenticator;
+use TypeBlock\Tests\Unit\TypeBlockTestCase;
+
+/**
+ * @covers \TypeBlock\Auth\JwtAuthenticator
+ */
+final class JwtAuthenticatorTest extends TypeBlockTestCase
+{
+    private const SECRET = 'test-jwt-secret-key-minimum-32-chars';
+
+    private function authenticator(array $settingsOverrides = []): JwtAuthenticator
+    {
+        $settings = $this->settings(array_merge([
+            'enable_jwt_auth' => 1,
+            'jwt_secret'      => self::SECRET,
+        ], $settingsOverrides));
+
+        return new JwtAuthenticator($settings);
+    }
+
+    // ------------------------------------------------------------------
+    // Issue + validate round-trip
+    // ------------------------------------------------------------------
+
+    public function testIssueAndValidateRoundTrip(): void
+    {
+        $auth = $this->authenticator();
+        $jwt  = $auth->issue('token-id-1', ['read:posts', 'read:pages'], 3600);
+
+        $payload = $auth->validate($jwt);
+
+        self::assertIsArray($payload);
+        self::assertSame('token-id-1', $payload['sub']);
+        self::assertSame(['read:posts', 'read:pages'], $payload['scopes']);
+        self::assertArrayHasKey('iat', $payload);
+        self::assertArrayHasKey('exp', $payload);
+    }
+
+    public function testValidateReturnsNullWhenJwtAuthDisabled(): void
+    {
+        $auth = $this->authenticator(['enable_jwt_auth' => 0]);
+        $jwt  = $auth->issue('x', [], 3600);
+
+        // Even a valid JWT is rejected when JWT auth is disabled.
+        self::assertNull($auth->validate($jwt));
+    }
+
+    public function testValidateReturnsNullWhenSecretEmpty(): void
+    {
+        $auth = $this->authenticator(['jwt_secret' => '']);
+
+        self::assertNull($auth->validate('any.token.here'));
+    }
+
+    // ------------------------------------------------------------------
+    // Signature validation
+    // ------------------------------------------------------------------
+
+    public function testValidateRejectsWrongSignature(): void
+    {
+        $auth   = $this->authenticator();
+        $jwt    = $auth->issue('id', ['*'], 3600);
+        $parts  = explode('.', $jwt);
+
+        // Tamper with payload.
+        $parts[1] = base64_encode(json_encode(['sub' => 'attacker', 'scopes' => ['admin'], 'iat' => time(), 'exp' => time() + 3600, 'iss' => '']));
+
+        self::assertNull($auth->validate(implode('.', $parts)));
+    }
+
+    public function testValidateRejectsMalformedToken(): void
+    {
+        $auth = $this->authenticator();
+        self::assertNull($auth->validate('not.a.valid'));
+        self::assertNull($auth->validate('onlytwoparts.here'));
+        self::assertNull($auth->validate(''));
+    }
+
+    // ------------------------------------------------------------------
+    // Expiry and not-before
+    // ------------------------------------------------------------------
+
+    public function testValidateRejectsExpiredToken(): void
+    {
+        $auth   = $this->authenticator();
+        // Issue with -1 second TTL (already expired).
+        $jwt    = $auth->issue('id', [], -1);
+
+        self::assertNull($auth->validate($jwt));
+    }
+
+    public function testValidateAcceptsTokenWithFutureExp(): void
+    {
+        $auth    = $this->authenticator();
+        $jwt     = $auth->issue('future-id', ['read:posts'], 3600);
+        $payload = $auth->validate($jwt);
+
+        self::assertIsArray($payload);
+        self::assertGreaterThan(time(), $payload['exp']);
+    }
+
+    // ------------------------------------------------------------------
+    // Issue — missing secret throws
+    // ------------------------------------------------------------------
+
+    public function testIssueThrowsWhenSecretEmpty(): void
+    {
+        $auth = $this->authenticator(['jwt_secret' => '']);
+        $this->expectException(\RuntimeException::class);
+        $auth->issue('id', [], 3600);
+    }
+}

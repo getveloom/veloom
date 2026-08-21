@@ -447,7 +447,7 @@ final class EndpointConformanceTest extends TypeBlockTestCase
                 'canonical'      => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/og.jpg',
             ],
-            'blockshiftVersion' => '1.0.0',
+            'typeblockVersion' => '1.0.0',
         ];
     }
 
