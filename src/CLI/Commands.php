@@ -85,6 +85,12 @@ final class Commands
      * [--id=<id>]
      * : Token ID to revoke.
      *
+     * [--scopes=<scopes>]
+     * : Comma-separated list of scopes for token creation (e.g. read:posts,read:pages).
+     *
+     * [--expires-in-days=<days>]
+     * : Number of days until the token expires. Omit for no expiry.
+     *
      * @param array<int, string> $args
      * @param array<string, mixed> $assocArgs
      */
@@ -100,11 +106,17 @@ final class Commands
             }
 
             foreach ($tokens as $t) {
-                $this->logLine("ID: {$t['id']} | Name: {$t['name']} | Created: {$t['created_at']}");
+                $expires = isset($t['expires_at']) && $t['expires_at'] !== null ? " | Expires: {$t['expires_at']}" : '';
+                $scopes  = ! empty($t['scopes']) ? ' | Scopes: ' . implode(', ', $t['scopes']) : '';
+                $this->logLine("ID: {$t['id']} | Name: {$t['name']} | Created: {$t['created_at']}{$expires}{$scopes}");
             }
         } elseif ($action === 'create') {
-            $name = (string) ($assocArgs['name'] ?? 'CLI Generated Token');
-            $created = $this->tokens->createToken($name);
+            $name          = (string) ($assocArgs['name'] ?? 'CLI Generated Token');
+            $rawScopes     = (string) ($assocArgs['scopes'] ?? '');
+            $scopes        = $rawScopes !== '' ? array_filter(array_map('trim', explode(',', $rawScopes))) : [];
+            $expiresInDays = isset($assocArgs['expires-in-days']) ? (int) $assocArgs['expires-in-days'] : null;
+
+            $created  = $this->tokens->createToken($name, array_values($scopes), $expiresInDays);
             $rawToken = $created['plain_text'] ?? '';
             $this->logSuccess("Token created successfully. Raw token: {$rawToken}");
         } elseif ($action === 'revoke') {

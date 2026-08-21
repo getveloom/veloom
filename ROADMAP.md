@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `1.6.0` — Stable Release
+> **Current version:** `1.6.1` — Stable Release
 
 ---
 
@@ -228,7 +228,8 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v1.3.0` | Universal Deployment Adapters | Shipped |
 | `v1.4.0` | Content Syndication & Federation | Shipped |
 | `v1.5.0` | Developer Portal & API Explorer | Shipped |
-| `v1.6.0` | Native Plugin Marketplace & Extension Registry | **Current** |
+| `v1.6.0` | Native Plugin Marketplace & Extension Registry | Shipped |
+| `v1.6.1` | Production Hardening & Audit Fixes | **Current** |
 
 ---
 
@@ -387,6 +388,20 @@ TypeBlock's extensibility is already strong — this phase makes the ecosystem *
 - Formal plugin integration spec: `typeblock-extension.json` manifest (capabilities, min version, settings schema)
 - WP Admin notice when an installed extension is incompatible with the current TypeBlock version
 - `wp typeblock extensions list` CLI command
+
+### v1.6.1 — Production Hardening & Audit Fixes ✅ Shipped
+
+Based on a full technical audit of all 25 implemented phases, this patch release closes 9 systematic gaps identified before public launch:
+
+- **JWT wired into BearerTokenAuthenticator** — JWTs (`eyJ.` prefix) are now detected and validated; previously the JWT implementation was correct but never called from the middleware
+- **IP ACL + Token Scopes auto-enforced** — `maybeRequire($endpoint, $scope)` now automatically checks IP allowlist/blocklist and scope requirements; Premium controllers no longer need to wire these manually
+- **`blockshift:` → `typeblock:` cache key prefixes** — Redis and Memcached key prefixes, admin page slug, SDK filename, OpenAPI field (`blockshiftVersion` → `typeblockVersion`), HTML element IDs, and test base class all updated
+- **Premium test coverage** — `ContentApprovalWorkflow` (8 tests), `JwtAuthenticator` (7 tests), `TokenScopeValidator` (7 tests), `DeploymentManager` (9 tests)
+- **SettingsRepository sanitization** — 30+ premium configuration keys (JWT, IP ACL, deployment adapter URLs, syndication sources) now validated through `sanitize()`
+- **Bootstrap.php removed from entry point** — `typeblock.php` boots `BootstrapFree` directly; legacy monolith retained as deprecated stub
+- **Syndication completeness** — `ContentMirrorScheduler` now maps authors (login → email → filter fallback), syncs taxonomy terms (create on-demand), and respects per-source `interval_minutes` via 5-minute cron
+- **Token expiry + scopes** — `createToken()` accepts `scopes[]` and `expiresInDays`; expired tokens rejected at request time; WP-CLI updated with `--scopes` and `--expires-in-days` flags
+- **Redis/Memcached error visibility** — `Throwable` catches now call `error_log()` under `WP_DEBUG`
 
 ---
 
