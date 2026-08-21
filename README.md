@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.3.0</strong>
+  <strong>Current version: 1.4.0</strong>
 </p>
 
 ---
@@ -62,6 +62,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | AI-native content API | ❌ Not included | ✅ LLM context export, semantic search, embedding manager, sitemap embeddings |
 | Editorial workflow & collaboration | ❌ Not included | ✅ Editorial queue, edit locks, status transitions, comment threads, approval chains, scheduled content |
 | Universal deployment adapters | ❌ Not included | ✅ Vercel, Netlify, Cloudflare Pages, generic webhook — deploy control plane with condition gating |
+| Content syndication & federation | ❌ Not included | ✅ Cross-instance push/pull, conflict detection, mirror scheduler, delivery log |
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
@@ -156,6 +157,19 @@ TypeBlock becomes the deployment control plane — one plugin drives the full co
 - `DeploymentConditionEvaluator` — skip draft-only changes, enforce post-type allowlists, configurable debounce (default 30 s), maintenance window support
 - `DeploymentManager` — orchestrates all providers; `typeblock/deployment_providers` filter; fires `typeblock/deployment_triggered` action
 - Auto-trigger on publish: enable `deploy_auto_trigger` in settings, set `deploy_auto_target` to provider name
+
+### 🔗 Content Syndication & Federation
+TypeBlock becomes the content distribution hub for multi-site, multi-brand, and multi-language setups. Enterprise publishers managing multiple WordPress instances currently build this manually — TypeBlock ships it out of the box.
+
+- `GET /syndication/feed` — paginated structured JSON feed of all published content; `typeblock/syndication_include` filter for field-level control; designed for partner sites, CDNs, and aggregators
+- `POST /syndication/push/{id}` — push a post to one or all configured downstream TypeBlock instances via signed HTTP (HMAC-SHA256); supports full or partial payloads
+- `GET /syndication/log` — delivery log for all push attempts with status code, duration, and retry count
+- `GET /content/{id}/federation` — federation metadata for a syndicated post: `canonical_url`, `source_instance`, `last_synced`, `source_id`
+- `POST /syndication/receive` — inbound push receiver; conflict strategy (`overwrite` / `skip` / `fork`) configurable via `typeblock/syndication_conflict_strategy` filter
+- `FederationManager` — slug conflict detection with configurable strategy; fork slug generation; sync metadata stored in post meta (no extra DB table)
+- `SyndicationPusher` — signed HTTP push to downstream instances; `typeblock/syndication_transform` filter for per-instance payload mutation
+- `ContentMirrorScheduler` — hourly `wp_cron` background pull sync from configured remote TypeBlock instances; manual sync via WP-CLI
+- `SyndicationLog` — lightweight ring-buffer delivery log (last 200 entries) in a WP option
 
 ### 🗂 Collaborative Workflow & Editorial API
 TypeBlock surfaces the full WordPress editorial lifecycle as a typed REST API — frontend preview UIs, external dashboards, and CI pipelines can drive content workflow without touching wp-admin.
@@ -324,6 +338,16 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/deploy/status` | `GET` | Poll the latest (or a specific) deploy status |
 | `/deploy/preview` | `POST` | Trigger a branch/preview deployment |
 
+### Syndication & Federation
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/syndication/feed` | `GET` | Paginated JSON feed of all published content for downstream consumers |
+| `/syndication/push/{id}` | `POST` | Push a post to configured downstream TypeBlock instances |
+| `/syndication/log` | `GET` | Delivery log for all syndication push attempts |
+| `/syndication/receive` | `POST` | Inbound push receiver from a remote instance |
+| `/content/{id}/federation` | `GET` | Federation metadata for a syndicated post |
+
 ### Content Modeling
 
 | Endpoint | Method | Description |
@@ -465,6 +489,36 @@ add_filter('typeblock/ai_context_transform', function (string $plaintext, WP_Pos
     // Strip internal review notes from AI context.
     $plaintext = preg_replace('/\[INTERNAL:.*?\]/s', '', $plaintext) ?? $plaintext;
     return $plaintext;
+}, 10, 2);
+```
+
+### Syndication Feed Field Filter
+
+```php
+// Control which fields appear in the syndication feed.
+add_filter('typeblock/syndication_include', function (array $item, WP_Post $post): array {
+    $item['author'] = get_the_author_meta('display_name', $post->post_author);
+    unset($item['excerpt']); // Remove excerpt from feed.
+    return $item;
+}, 10, 2);
+```
+
+### Syndication Payload Transform
+
+```php
+// Mutate the payload before it is pushed to a downstream instance.
+add_filter('typeblock/syndication_transform', function (array $payload, WP_Post $post): array {
+    $payload['brand'] = 'my-brand'; // Append brand metadata.
+    return $payload;
+}, 10, 2);
+```
+
+### Conflict Resolution Strategy
+
+```php
+// Change the default conflict resolution strategy globally.
+add_filter('typeblock/syndication_conflict_strategy', function (string $strategy, string $slug): string {
+    return 'fork'; // Always fork instead of skipping conflicts.
 }, 10, 2);
 ```
 
@@ -758,6 +812,12 @@ wp typeblock deploy trigger --target=vercel
 wp typeblock deploy trigger --target=all --force
 wp typeblock deploy status --target=vercel
 wp typeblock deploy status --target=netlify --deploy-id=abc123
+wp typeblock syndication sync --source=https://cms.example.com --token=abc
+wp typeblock syndication sync --post-type=post,product
+wp typeblock syndication push --post-id=42
+wp typeblock syndication push --post-id=42 --target=https://partner.example.com
+wp typeblock syndication log
+wp typeblock syndication log --limit=50
 ```
 
 ---
