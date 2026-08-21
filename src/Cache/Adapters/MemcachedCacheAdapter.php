@@ -88,7 +88,8 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
             }
 
             return $meta['val'];
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logError('get', $e);
             return false;
         }
     }
@@ -127,7 +128,8 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
             ];
 
             $this->client->set($this->prefixKey($key) . ':meta', $meta, $ttl);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logError('set', $e);
         }
     }
 
@@ -198,11 +200,22 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
 
     private function prefixKey(string $key): string
     {
-        return 'blockshift:m:' . $key;
+        return 'typeblock:m:' . $key;
     }
 
     private function prefixTagVer(string $tag): string
     {
-        return 'blockshift:m:tagver:' . $tag;
+        return 'typeblock:m:tagver:' . $tag;
+    }
+
+    private function logError(string $operation, \Throwable $e): void
+    {
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log(sprintf(
+                '[TypeBlock Memcached] %s failed: %s',
+                $operation,
+                $e->getMessage()
+            ));
+        }
     }
 }

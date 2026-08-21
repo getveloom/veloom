@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.6.0</strong>
+  <strong>Current version: 1.6.1</strong>
 </p>
 
 ---
@@ -270,6 +270,26 @@ Internal optimisations that take effect without any configuration:
 - **Health endpoint cached OpenAPI build** — `GET /health` serves the OpenAPI document from `CacheManager::remember()` instead of re-generating it on every call
 - **AuditLog HMAC uses json_encode** — `computeIntegrity()` produces a portable, injection-safe payload instead of `serialize()`
 - **Visual cache hit-rate trend chart** — Metrics admin dashboard displays an inline SVG chart of hit rate over the last 60 minutes; no external JS, CSP-safe
+
+---
+
+## v1.6.1 — Production Hardening
+
+The full TypeBlock audit identified and fixed 9 systematic gaps. This release addresses all of them:
+
+| # | Fix | Impact |
+| :--- | :--- | :--- |
+| 1 | **JWT auth is now actually enforced** — BearerTokenAuthenticator detects `eyJ.` tokens and routes them through JwtAuthenticator | JWTs were registered but never called |
+| 2 | **IP ACL + scope validation auto-applied** — `maybeRequire($endpoint, $scope)` now wires IP access control and scope enforcement automatically | Premium auth features were opt-in per controller |
+| 3 | **`blockshift:` → `typeblock:` Redis/Memcached prefixes** — all cache key prefixes and admin slugs updated | Cache isolation and brand consistency |
+| 4 | **Premium test coverage** — PHPUnit tests for `ContentApprovalWorkflow`, `JwtAuthenticator`, `TokenScopeValidator`, `DeploymentManager` | No tests existed for any premium feature |
+| 5 | **SettingsRepository covers all premium keys** — 30+ previously unsanitized settings keys now go through `sanitize()` | Settings passed through forms bypassed validation |
+| 6 | **Bootstrap.php removed from entry point** — `typeblock.php` now boots `BootstrapFree` directly | Legacy monolith was loading all premium features regardless of license |
+| 7 | **Syndication: author + taxonomy mapping** — imported posts now resolve local author by login/email; taxonomy terms synced and created on-demand; per-source sync intervals respected | Syndicated posts had no author and lost all taxonomy context |
+| 8 | **Token expiry + scopes** — `createToken()` accepts `scopes[]` and `expiresInDays`; expired tokens rejected at request time; WP-CLI: `--scopes` and `--expires-in-days` flags | Tokens lived forever with no scope enforcement |
+| 9 | **Redis/Memcached error logging** — `Throwable` catches now call `error_log()` under `WP_DEBUG` | Cache failures were completely invisible |
+
+> **Cache note:** The Redis/Memcached key prefix change from `blockshift:` to `typeblock:` means your cache will be cold after upgrading to `v1.6.1`. There is no data loss — just a one-time cache miss spike while the new keys warm up.
 
 ---
 
@@ -901,6 +921,7 @@ wp typeblock sdk export --output=src/lib/typeblock.ts
 wp typeblock sdk export --format=zod --output=src/lib/typeblock-schemas.ts
 wp typeblock tokens list
 wp typeblock tokens create --scopes=read:posts,read:pages --label="Frontend App"
+wp typeblock tokens create --scopes=read:posts --expires-in-days=30 --name="Short-lived token"
 wp typeblock webhook test --endpoint=https://frontend.example.com/revalidate
 wp typeblock embeddings sync
 wp typeblock embeddings sync --post-type=post,product

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace TypeBlock\API\Middleware;
 
+use TypeBlock\Auth\IpAccessControl;
+use TypeBlock\Auth\JwtAuthenticator;
 use TypeBlock\Auth\TokenManager;
+use TypeBlock\Auth\TokenScopeValidator;
 use TypeBlock\Helpers\ApiResponse;
 use TypeBlock\Settings\SettingsRepository;
 use WP_Error;
@@ -16,24 +19,70 @@ final class BearerTokenAuthenticator
         private readonly TokenManager $tokenManager,
         private readonly SettingsRepository $settings,
         private readonly RateLimiter $rateLimiter,
-        private readonly RestPerformanceManager $performanceManager
+        private readonly RestPerformanceManager $performanceManager,
+        // Premium auth services — nullable so Free tier works without them.
+        private readonly ?JwtAuthenticator $jwtAuthenticator = null,
+        private readonly ?IpAccessControl $ipAccessControl = null,
+        private readonly ?TokenScopeValidator $scopeValidator = null,
     ) {
     }
 
-    public function maybeRequire(string $endpoint): callable
+    /**
+     * Returns a permission_callback closure for a given endpoint.
+     *
+     * When authentication is enabled and the endpoint is in the
+     * protected_endpoints list, the callback:
+     *   1. Checks the IP allowlist / blocklist (Premium)
+     *   2. Validates the Bearer token (JWT or hashed bearer)
+     *   3. Stores granted scopes on the request for downstream validators
+     *
+     * @param string $requiredScope  Optional scope to enforce on this route.
+     */
+    public function maybeRequire(string $endpoint, string $requiredScope = ''): callable
     {
-        return function (WP_REST_Request $request) use ($endpoint): bool|WP_Error {
+        return function (WP_REST_Request $request) use ($endpoint, $requiredScope): bool|WP_Error {
+            // --- IP Access Control (Premium) ---------------------------------
+            if ($this->ipAccessControl !== null) {
+                $ipCheck = $this->ipAccessControl->check($request);
+                if ($ipCheck instanceof WP_Error) {
+                    return $ipCheck;
+                }
+            }
+
+            // --- Authentication gate -----------------------------------------
             $protected = $this->settings->get('protected_endpoints', []);
             $protected = is_array($protected) ? $protected : [];
 
-            if (! $this->settings->isEnabled('enable_authentication') || ! in_array($endpoint, $protected, true)) {
-                return true;
+            $authRequired = $this->settings->isEnabled('enable_authentication')
+                && in_array($endpoint, $protected, true);
+
+            if ($authRequired) {
+                $authResult = $this->authenticate($request);
+
+                if ($authResult instanceof WP_Error) {
+                    return $authResult;
+                }
             }
 
-            return $this->authenticate($request);
+            // --- Scope enforcement (Premium) ----------------------------------
+            if ($requiredScope !== '' && $this->scopeValidator !== null) {
+                $scopeCheck = $this->scopeValidator->require($request, $requiredScope);
+                if ($scopeCheck instanceof WP_Error) {
+                    return $scopeCheck;
+                }
+            }
+
+            return true;
         };
     }
 
+    /**
+     * Authenticate the current request.
+     *
+     * Tries JWT first (eyJ… prefix), then falls back to hashed bearer tokens.
+     * On success, writes the granted scopes into the request attributes so
+     * TokenScopeValidator can read them later in the same request.
+     */
     public function authenticate(WP_REST_Request $request): bool|WP_Error
     {
         $header = $this->authorizationHeader($request);
@@ -42,11 +91,46 @@ final class BearerTokenAuthenticator
             return ApiResponse::error('missing_bearer_token', 'A valid bearer token is required.', 401);
         }
 
-        $token = $this->tokenManager->validateToken(trim((string) $matches[1]));
+        $rawToken = trim((string) $matches[1]);
+
+        // --- JWT path (Premium) ----------------------------------------------
+        // JWTs are Base64url-encoded and always contain exactly two dots.
+        // A hashed bearer token starts with "bs_", so these paths are mutually exclusive.
+        if ($this->jwtAuthenticator !== null && str_contains($rawToken, '.')) {
+            $payload = $this->jwtAuthenticator->validate($rawToken);
+
+            if ($payload === null) {
+                return ApiResponse::error('invalid_jwt_token', 'The provided JWT is invalid or expired.', 401);
+            }
+
+            // Store granted scopes from JWT payload on the request.
+            $scopes = (array) ($payload['scopes'] ?? []);
+            $this->writeScopes($request, $scopes);
+
+            // JWT tokens are not rate-limited against the token bucket by ID,
+            // but we still apply anonymous rate limiting per IP.
+            $this->applyAnonymousRateLimit($request);
+
+            return true;
+        }
+
+        // --- Hashed bearer token path ----------------------------------------
+        $token = $this->tokenManager->validateToken($rawToken);
 
         if ($token === null) {
             return ApiResponse::error('invalid_bearer_token', 'The provided bearer token is invalid.', 401);
         }
+
+        // Check token expiry if a TTL was set at creation time.
+        if (isset($token['expires_at']) && $token['expires_at'] !== null) {
+            if (strtotime((string) $token['expires_at']) < time()) {
+                return ApiResponse::error('token_expired', 'This bearer token has expired.', 401);
+            }
+        }
+
+        // Store granted scopes from token on the request.
+        $scopes = (array) ($token['scopes'] ?? []);
+        $this->writeScopes($request, $scopes);
 
         $rateLimitResult = $this->applyRateLimit($request, $token);
 
@@ -57,6 +141,10 @@ final class BearerTokenAuthenticator
         return true;
     }
 
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+
     private function authorizationHeader(WP_REST_Request $request): string
     {
         $header = (string) $request->get_header('authorization');
@@ -66,6 +154,19 @@ final class BearerTokenAuthenticator
         }
 
         return $header;
+    }
+
+    /**
+     * Write the granted scopes into the request attributes for downstream
+     * TokenScopeValidator calls in the same request.
+     *
+     * @param array<int, string> $scopes
+     */
+    private function writeScopes(WP_REST_Request $request, array $scopes): void
+    {
+        $attributes = $request->get_attributes();
+        $attributes[TokenScopeValidator::REQUEST_ATTR_SCOPES] = $scopes;
+        $request->set_attributes($attributes);
     }
 
     /**
@@ -91,12 +192,28 @@ final class BearerTokenAuthenticator
                 'rate_limit_exceeded',
                 'Rate limit exceeded for this token.',
                 429,
-                [
-                    'retry_after' => $rateLimit['retryAfter'],
-                ]
+                ['retry_after' => $rateLimit['retryAfter']]
             );
         }
 
         return true;
+    }
+
+    private function applyAnonymousRateLimit(WP_REST_Request $request): void
+    {
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+
+        $rateLimit = $this->rateLimiter->consume(
+            'jwt',
+            $ip,
+            $request->get_route(),
+            max(1, (int) $this->settings->get('rate_limit_max_requests', 60)),
+            max(1, (int) $this->settings->get('rate_limit_window', 60))
+        );
+
+        $this->performanceManager->storeRateLimitHeaders(
+            $request,
+            $this->rateLimiter->headers($rateLimit, ! $rateLimit['allowed'])
+        );
     }
 }
