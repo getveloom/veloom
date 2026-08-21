@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.1.0</strong>
+  <strong>Current version: 1.2.0</strong>
 </p>
 
 ---
@@ -60,6 +60,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Observability | ❌ Not included | ✅ Prometheus metrics, OpenTelemetry tracing, edge worker examples |
 | Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, schema drift, API post-type registration |
 | AI-native content API | ❌ Not included | ✅ LLM context export, semantic search, embedding manager, sitemap embeddings |
+| Editorial workflow & collaboration | ❌ Not included | ✅ Editorial queue, edit locks, status transitions, comment threads, approval chains, scheduled content |
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
@@ -140,7 +141,23 @@ TypeBlock becomes the only WordPress plugin that serves clean, embedding-ready c
 - `SemanticSearchProviderInterface` — swap in pgvector, Pinecone, Weaviate, or any other vector store via `typeblock/semantic_search_provider` filter
 - `wp typeblock embeddings sync --post-type=post,page` — WP-CLI bulk backfill command
 
-### 📐 Content Modeling & Schema Management
+### � Collaborative Workflow & Editorial API
+TypeBlock surfaces the full WordPress editorial lifecycle as a typed REST API — frontend preview UIs, external dashboards, and CI pipelines can drive content workflow without touching wp-admin.
+
+- `GET /editorial/queue` — all posts in `draft`, `pending`, or `future` status with assignee, last-edited-by user, and scheduled publish time; filterable by post type and status
+- `GET /editorial/locks/{id}` — active WordPress heartbeat edit lock: lock owner, `expires`, and `expires_in` seconds; prevents frontend preview UIs from showing stale drafts being actively edited
+- `POST /editorial/transition/{id}` — API-driven status transition (`draft → pending → publish → future`); fires `typeblock/editorial_transition` action and writes a tamper-evident audit log entry
+- `GET /editorial/comments/{id}` — internal editorial notes stored in post meta (not public `wp_comments`); supports thread structure, `resolved`/`unresolved` filter, and author attribution
+- `POST /editorial/comments/{id}` — add a comment entry; triggers `editorial.comment` SSE event on the existing real-time stream so preview UIs receive instant notifications
+- `POST /editorial/comments/{id}/{comment_id}/resolve` — mark a comment thread as resolved
+- `GET /content/scheduled` — upcoming scheduled posts with `publish_at`, `seconds_until` countdown, and ISR revalidation hints (`revalidate_at`, `revalidate_paths`)
+- `GET /editorial/approval/{id}` — current multi-step approval workflow state
+- `POST /editorial/approve/{id}` — approve the current step; auto-publishes when the final step is reached and fires `typeblock/approval_completed`
+- `POST /editorial/reject/{id}` — reject and reset to draft; fires `typeblock/approval_rejected` action
+- `ContentApprovalWorkflow` — configurable multi-step approval chain per post type via `typeblock/approval_chain` filter; state stored in post meta; all actions audit-logged
+- `ScheduledContentManager` — emits `post.scheduled` SSE event when a post enters `future` status; ISR path hints customizable via `typeblock/scheduled_revalidate_paths` filter
+
+### �📐 Content Modeling & Schema Management
 - **Schema drift detection** — compares current OpenAPI spec against stored snapshot; fires `typeblock/schema_drift_detected` action + optional admin email
 - **Content relationship graph** — post-to-post, post-to-term, post-to-media, post-to-author edges as structured JSON
 - **Block pattern library** — all registered WordPress block patterns and categories as structured JSON
@@ -265,6 +282,21 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/ai/prompt-context` | `POST` | Top-N relevant posts for a natural language query |
 | `/content/search` | `GET` | Full-text / vector search across all published content |
 | `/content/related/{id}` | `GET` | Semantically related posts for a given post |
+
+### Editorial & Workflow
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/editorial/queue` | `GET` | All draft/pending/future posts with assignee and last-edited-by |
+| `/editorial/locks/{id}` | `GET` | Active heartbeat edit lock — owner, expiry, seconds_until |
+| `/editorial/transition/{id}` | `POST` | Trigger a post status transition |
+| `/editorial/comments/{id}` | `GET` | Internal editorial comment threads for a post |
+| `/editorial/comments/{id}` | `POST` | Add an editorial comment; fires SSE event |
+| `/editorial/comments/{id}/{comment_id}/resolve` | `POST` | Resolve a comment thread |
+| `/editorial/approval/{id}` | `GET` | Current approval workflow state |
+| `/editorial/approve/{id}` | `POST` | Approve the current workflow step |
+| `/editorial/reject/{id}` | `POST` | Reject and reset to draft |
+| `/content/scheduled` | `GET` | Upcoming scheduled posts with ISR revalidation hints |
 
 ### Content Modeling
 
@@ -408,6 +440,45 @@ add_filter('typeblock/ai_context_transform', function (string $plaintext, WP_Pos
     $plaintext = preg_replace('/\[INTERNAL:.*?\]/s', '', $plaintext) ?? $plaintext;
     return $plaintext;
 }, 10, 2);
+```
+
+### Approval Chain Configuration
+
+```php
+// Define a two-step approval chain for posts, with auto-publish at the end.
+add_filter('typeblock/approval_chain', function (array $chains): array {
+    $chains['post'] = [
+        'steps' => [
+            ['role' => 'editor',        'label' => 'Editor Review'],
+            ['role' => 'administrator', 'label' => 'Final Approval'],
+        ],
+        'final_status' => 'publish',
+    ];
+    return $chains;
+});
+```
+
+### ISR Revalidation Path Hints
+
+```php
+// Add custom paths to ISR revalidation hints for scheduled posts.
+add_filter('typeblock/scheduled_revalidate_paths', function (array $paths, WP_Post $post): array {
+    $paths[] = '/news';          // news archive
+    $paths[] = '/sitemap.xml';   // static sitemap
+    return $paths;
+}, 10, 2);
+```
+
+### Editorial Transition Hook
+
+```php
+// React to API-driven status transitions — e.g. notify Slack.
+add_action('typeblock/editorial_transition', function (int $postId, string $from, string $to): void {
+    if ($to === 'pending') {
+        // Notify editors that a post is awaiting review.
+        wp_mail('editors@example.com', 'Post pending review', get_the_title($postId));
+    }
+}, 10, 3);
 ```
 
 ### Swap the Semantic Search Provider
@@ -630,6 +701,11 @@ wp typeblock tokens create --scopes=read:posts,read:pages --label="Frontend App"
 wp typeblock webhook test --endpoint=https://frontend.example.com/revalidate
 wp typeblock embeddings sync
 wp typeblock embeddings sync --post-type=post,product
+wp typeblock scheduled list
+wp typeblock scheduled list --post-type=post --limit=20
+wp typeblock editorial status --post-id=42
+wp typeblock editorial approve --post-id=42
+wp typeblock editorial reject --post-id=42 --reason="Needs more detail."
 ```
 
 ---
