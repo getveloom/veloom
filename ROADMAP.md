@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `1.2.0` — Stable Release
+> **Current version:** `1.3.0` — Stable Release
 
 ---
 
@@ -224,8 +224,8 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v1.0.0` | Stable Release & Full Hardening | Shipped |
 | `v1.0.x` | SDK Workflows, Endpoint Conformance, Metrics Charts | Shipped |
 | `v1.1.0` | AI-Native Content API | Shipped |
-| `v1.2.0` | Collaborative Workflow & Editorial API | **Current** |
-| `v1.3.0` | Universal Deployment Adapters | Planned |
+| `v1.2.0` | Collaborative Workflow & Editorial API | Shipped |
+| `v1.3.0` | Universal Deployment Adapters | **Current** |
 | `v1.4.0` | Content Syndication & Federation | Planned |
 | `v1.5.0` | Developer Portal & API Explorer | Planned |
 | `v1.6.0` | Native Plugin Marketplace & Extension Registry | Planned |
@@ -305,7 +305,7 @@ Headless teams still use WordPress as their editorial tool — but the editorial
 
 ---
 
-### Phase 22 — Universal Deployment Adapters (`v1.3.0`) — Planned
+### Phase 22 — Universal Deployment Adapters (`v1.3.0`) ✅ Shipped
 
 TypeBlock already generates SDKs and example apps. This phase makes it the **deployment control plane** — one plugin, any cloud.
 
