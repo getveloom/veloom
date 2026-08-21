@@ -13,8 +13,13 @@ use TypeBlock\API\Controllers\ContentApprovalController;
 use TypeBlock\API\Controllers\ContentModelingController;
 use TypeBlock\API\Controllers\EditorialStateController;
 use TypeBlock\API\Controllers\ScheduledContentController;
+use TypeBlock\API\Controllers\SyndicationController;
 use TypeBlock\Deployment\DeploymentConditionEvaluator;
 use TypeBlock\Deployment\DeploymentManager;
+use TypeBlock\Syndication\ContentMirrorScheduler;
+use TypeBlock\Syndication\FederationManager;
+use TypeBlock\Syndication\SyndicationLog;
+use TypeBlock\Syndication\SyndicationPusher;
 use TypeBlock\Deployment\Providers\CloudflarePagesDeploymentProvider;
 use TypeBlock\Deployment\Providers\GenericWebhookDeploymentProvider;
 use TypeBlock\Deployment\Providers\NetlifyDeploymentProvider;
@@ -416,6 +421,36 @@ final class BootstrapPremium extends BootstrapFree
         add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['editorial:collection']));
 
         // ---------------------------------------------------------------
+        // Content Syndication & Federation (Phase 23)
+        // ---------------------------------------------------------------
+        $c->singleton(SyndicationLog::class,    fn ($c) => new SyndicationLog($c->get(SettingsRepository::class)));
+        $c->singleton(FederationManager::class, fn ($c) => new FederationManager($c->get(SettingsRepository::class)));
+        $c->singleton(SyndicationPusher::class, fn ($c) => new SyndicationPusher(
+            $c->get(SettingsRepository::class),
+            $c->get(SyndicationLog::class),
+        ));
+        $c->singleton(ContentMirrorScheduler::class, fn ($c) => new ContentMirrorScheduler(
+            $c->get(SettingsRepository::class),
+            $c->get(FederationManager::class),
+            $c->get(SyndicationLog::class),
+            $c->get(CacheManager::class),
+        ));
+        $c->singleton(SyndicationController::class, fn ($c) => new SyndicationController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(SyndicationPusher::class),
+            $c->get(FederationManager::class),
+            $c->get(SyndicationLog::class),
+        ));
+
+        // Register cron hook for mirror scheduler.
+        $c->get(ContentMirrorScheduler::class)->registerCron();
+
+        // Invalidate syndication caches on post save/delete.
+        add_action('save_post',          fn () => $c->get(CacheManager::class)->invalidateTags(['syndication:collection']));
+        add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['syndication:collection']));
+
+        // ---------------------------------------------------------------
         // GraphQL layer
         // ---------------------------------------------------------------
         $c->singleton(GraphQLManager::class, fn ($c) => new GraphQLManager(
@@ -445,14 +480,15 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(MetricsCollector::class),
         ));
 
-        // Upgraded WP-CLI (with audit + metrics + embeddings + editorial + deploy).
+        // Upgraded WP-CLI (with audit + metrics + embeddings + editorial + deploy + syndication).
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class), $c->get(\TypeBlock\Auth\TokenManager::class),
             $c->get(\TypeBlock\OpenAPI\Generator::class), $c->get(\TypeBlock\SDK\TypeScriptSdkGenerator::class),
             $c->get(\TypeBlock\Webhooks\WebhookDispatcher::class), $c->get(AuditLog::class),
             $c->get(MetricsCollector::class), $c->get(ContentEmbeddingManager::class),
             $c->get(ScheduledContentManager::class), $c->get(ContentApprovalWorkflow::class),
-            $c->get(DeploymentManager::class),
+            $c->get(DeploymentManager::class), $c->get(ContentMirrorScheduler::class),
+            $c->get(SyndicationPusher::class),
         ));
 
         // Override Routes to include premium controllers.
@@ -475,6 +511,7 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(SemanticSearchController::class),
                 $c->get(AiContentController::class),
                 $c->get(DeploymentController::class),
+                $c->get(SyndicationController::class),
                 $c->get(EditorialStateController::class),
                 $c->get(CollaborativeCommentController::class),
                 $c->get(ScheduledContentController::class),
