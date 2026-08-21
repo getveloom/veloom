@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.2.0</strong>
+  <strong>Current version: 1.3.0</strong>
 </p>
 
 ---
@@ -61,6 +61,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, schema drift, API post-type registration |
 | AI-native content API | ❌ Not included | ✅ LLM context export, semantic search, embedding manager, sitemap embeddings |
 | Editorial workflow & collaboration | ❌ Not included | ✅ Editorial queue, edit locks, status transitions, comment threads, approval chains, scheduled content |
+| Universal deployment adapters | ❌ Not included | ✅ Vercel, Netlify, Cloudflare Pages, generic webhook — deploy control plane with condition gating |
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
@@ -141,7 +142,22 @@ TypeBlock becomes the only WordPress plugin that serves clean, embedding-ready c
 - `SemanticSearchProviderInterface` — swap in pgvector, Pinecone, Weaviate, or any other vector store via `typeblock/semantic_search_provider` filter
 - `wp typeblock embeddings sync --post-type=post,page` — WP-CLI bulk backfill command
 
-### � Collaborative Workflow & Editorial API
+### 🚀 Universal Deployment Adapters
+TypeBlock becomes the deployment control plane — one plugin drives the full content → deploy pipeline across any hosting provider.
+
+- `GET /deploy/targets` — all configured deployment targets with configuration status
+- `POST /deploy/trigger` — fire a production deployment on one or all providers; respects debounce windows, maintenance windows, and post-type allowlists
+- `GET /deploy/status` — poll the last (or a specific) deploy: `{state, url, created_at, duration_ms, deploy_id}`
+- `POST /deploy/preview` — trigger a branch/preview deploy; returns preview URL when the provider supports it; pairs with the existing preview token system
+- `VercelDeploymentProvider` — Deploy Hooks + Vercel REST API status polling
+- `NetlifyDeploymentProvider` — Build Hooks + Netlify API status polling
+- `CloudflarePagesDeploymentProvider` — Cloudflare Pages API deployments and status
+- `GenericWebhookDeploymentProvider` — HTTP POST/GET to any URL with HMAC-SHA256 signature; compatible with GitHub Actions, CircleCI, Jenkins, Render, AWS Amplify
+- `DeploymentConditionEvaluator` — skip draft-only changes, enforce post-type allowlists, configurable debounce (default 30 s), maintenance window support
+- `DeploymentManager` — orchestrates all providers; `typeblock/deployment_providers` filter; fires `typeblock/deployment_triggered` action
+- Auto-trigger on publish: enable `deploy_auto_trigger` in settings, set `deploy_auto_target` to provider name
+
+### 🗂 Collaborative Workflow & Editorial API
 TypeBlock surfaces the full WordPress editorial lifecycle as a typed REST API — frontend preview UIs, external dashboards, and CI pipelines can drive content workflow without touching wp-admin.
 
 - `GET /editorial/queue` — all posts in `draft`, `pending`, or `future` status with assignee, last-edited-by user, and scheduled publish time; filterable by post type and status
@@ -298,6 +314,16 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/editorial/reject/{id}` | `POST` | Reject and reset to draft |
 | `/content/scheduled` | `GET` | Upcoming scheduled posts with ISR revalidation hints |
 
+
+### Deployment
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/deploy/targets` | `GET` | All configured deployment targets and their status |
+| `/deploy/trigger` | `POST` | Trigger a production deployment on one or all providers |
+| `/deploy/status` | `GET` | Poll the latest (or a specific) deploy status |
+| `/deploy/preview` | `POST` | Trigger a branch/preview deployment |
+
 ### Content Modeling
 
 | Endpoint | Method | Description |
@@ -440,6 +466,27 @@ add_filter('typeblock/ai_context_transform', function (string $plaintext, WP_Pos
     $plaintext = preg_replace('/\[INTERNAL:.*?\]/s', '', $plaintext) ?? $plaintext;
     return $plaintext;
 }, 10, 2);
+```
+
+### Register a Custom Deployment Provider
+
+```php
+// Register a custom deployment provider (e.g. Render, AWS Amplify).
+add_filter('typeblock/deployment_providers', function (array $providers): array {
+    $providers[] = new MyRenderDeploymentProvider(
+        hookUrl: defined('RENDER_DEPLOY_HOOK') ? RENDER_DEPLOY_HOOK : '',
+    );
+    return $providers;
+});
+```
+
+### React to Deployment Events
+
+```php
+// Log or notify after every successful deployment trigger.
+add_action('typeblock/deployment_triggered', function (string $provider, array $result, ?WP_Post $post): void {
+    error_log("TypeBlock deployed via {$provider}: " . json_encode($result));
+}, 10, 3);
 ```
 
 ### Approval Chain Configuration
@@ -706,6 +753,11 @@ wp typeblock scheduled list --post-type=post --limit=20
 wp typeblock editorial status --post-id=42
 wp typeblock editorial approve --post-id=42
 wp typeblock editorial reject --post-id=42 --reason="Needs more detail."
+wp typeblock deploy targets
+wp typeblock deploy trigger --target=vercel
+wp typeblock deploy trigger --target=all --force
+wp typeblock deploy status --target=vercel
+wp typeblock deploy status --target=netlify --deploy-id=abc123
 ```
 
 ---
