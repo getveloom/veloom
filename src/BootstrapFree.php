@@ -453,6 +453,7 @@ class BootstrapFree
         $c->singleton(Routes::class, fn ($c) => new Routes(
             $this->freeControllers($c),
             $c->get(BearerTokenAuthenticator::class),
+            null, // No license manager in Free edition.
         ));
     }
 

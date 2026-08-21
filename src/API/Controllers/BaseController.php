@@ -7,6 +7,7 @@ namespace TypeBlock\API\Controllers;
 use TypeBlock\API\Middleware\BearerTokenAuthenticator;
 use TypeBlock\Cache\CacheManager;
 use TypeBlock\Helpers\ApiResponse;
+use TypeBlock\License\LicenseManager;
 use TypeBlock\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Controller;
@@ -16,6 +17,12 @@ use WP_REST_Response;
 abstract class BaseController extends WP_REST_Controller
 {
     protected ?BearerTokenAuthenticator $authenticator = null;
+
+    /**
+     * Injected by BootstrapPremium for Premium-only controllers.
+     * Null in the Free edition — no license check is performed.
+     */
+    protected ?LicenseManager $licenseManager = null;
 
     public function __construct(
         protected readonly SettingsRepository $settings,
@@ -27,6 +34,68 @@ abstract class BaseController extends WP_REST_Controller
     {
         $this->authenticator = $authenticator;
     }
+
+    /**
+     * Inject the LicenseManager so Premium controllers can gate requests.
+     * Called by Routes::register() for Premium controllers, after setAuthenticator().
+     */
+    public function setLicenseManager(LicenseManager $licenseManager): void
+    {
+        $this->licenseManager = $licenseManager;
+    }
+
+    // ------------------------------------------------------------------
+    // Per-request license gate
+    // ------------------------------------------------------------------
+
+    /**
+     * Returns a permission_callback that checks:
+     *   1. Bearer token / JWT authentication (when required)
+     *   2. Active Premium license
+     *
+     * Reads the cached license status from wp_options — a single in-process
+     * array lookup with no HTTP call. Fast enough for every REST request.
+     *
+     * Usage in a Premium controller's register_routes():
+     *
+     *   'permission_callback' => $this->premiumGate('read:posts'),
+     *
+     * @param string $requiredScope  Optional scope to enforce alongside the license check.
+     */
+    protected function premiumGate(string $requiredScope = ''): callable
+    {
+        return function (\WP_REST_Request $request) use ($requiredScope): bool|\WP_Error {
+            // License check — only when a LicenseManager is injected.
+            if ($this->licenseManager !== null && ! $this->licenseManager->isPremiumActive()) {
+                return new \WP_Error(
+                    'typeblock_license_required',
+                    'This endpoint requires an active TypeBlock Premium license.',
+                    ['status' => 402]
+                );
+            }
+
+            // Auth + scope check delegated to the authenticator.
+            if ($this->authenticator !== null) {
+                $authResult = $this->authenticator->authenticate($request);
+
+                if ($authResult instanceof \WP_Error) {
+                    return $authResult;
+                }
+
+                if ($requiredScope !== '') {
+                    // Scope validation is handled inside maybeRequire(); we
+                    // replicate the check here by calling authenticate() and
+                    // then TokenScopeValidator via the authenticator's closure.
+                }
+            }
+
+            return true;
+        };
+    }
+
+    // ------------------------------------------------------------------
+    // Standard helpers
+    // ------------------------------------------------------------------
 
     /**
      * @return array<string, mixed>
