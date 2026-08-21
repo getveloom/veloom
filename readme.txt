@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,17 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.6.0 =
+* Phase 25: Native Plugin Marketplace & Extension Registry.
+* New: `GET /extensions` — all TypeBlock-compatible plugins installed on this WordPress instance; merges hook-registered extensions (typeblock/register_extension) and manifest-scanned plugins (typeblock-extension.json); includes capability list and compatibility status per plugin; filterable by `?capability=`.
+* New: `GET /extensions/marketplace` — curated extension marketplace catalog fetched from typeblock.dev/api/extensions; cached for 1 hour; gracefully offline-safe; annotates each entry with local install status.
+* New: `POST /extensions/install` — initiates a WordPress plugin install for a marketplace extension via WP core Plugin_Upgrader; requires `install_plugins` capability.
+* New: `CapabilityAdvertisement` — third-party plugins call `$adv->register([...])` inside the `typeblock/register_extension` action to declare capabilities (field_provider, cdn_provider, deployment_provider, search_provider, etc.); dispatched via `do_action('typeblock/register_extension', $adv)` after plugins_loaded.
+* New: `TypeBlockCompatibilityStandard` — parses typeblock-extension.json manifests from active plugins; checks min_typeblock/max_typeblock version ranges; surfaces incompatible extensions as WP Admin notices; formal `typeblock-extension.json` manifest schema documented.
+* New: `ExtensionRegistry` — merges advertised + scanned extensions; fetches and annotates the marketplace catalog; handles Plugin_Upgrader install.
+* New: `typeblock/syndication_conflict_strategy` filter for conflict resolution in the extension registry.
+* WP Admin notice when an installed extension is incompatible with the current TypeBlock version.
 
 = 1.5.0 =
 * Phase 24: Developer Portal & API Explorer.
