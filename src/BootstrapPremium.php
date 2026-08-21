@@ -585,6 +585,7 @@ final class BootstrapPremium extends BootstrapFree
         $c->singleton(\TypeBlock\API\Routes::class, fn ($c) => new \TypeBlock\API\Routes(
             $this->premiumControllers($c),
             $c->get(\TypeBlock\API\Middleware\BearerTokenAuthenticator::class),
+            $c->get(LicenseManager::class),
         ));
     }
 
