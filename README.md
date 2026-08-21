@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.5.0</strong>
+  <strong>Current version: 1.6.0</strong>
 </p>
 
 ---
@@ -64,6 +64,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Universal deployment adapters | ❌ Not included | ✅ Vercel, Netlify, Cloudflare Pages, generic webhook — deploy control plane with condition gating |
 | Content syndication & federation | ❌ Not included | ✅ Cross-instance push/pull, conflict detection, mirror scheduler, delivery log |
 | Developer portal & API explorer | ❌ Not included | ✅ Self-hosted portal, interactive explorer, changelog API, SDK compatibility checker, webhook simulator |
+| Extension registry & marketplace | ❌ Not included | ✅ Installed extension discovery, marketplace catalog, typeblock-extension.json standard, capability advertisement |
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
@@ -158,6 +159,16 @@ TypeBlock becomes the deployment control plane — one plugin drives the full co
 - `DeploymentConditionEvaluator` — skip draft-only changes, enforce post-type allowlists, configurable debounce (default 30 s), maintenance window support
 - `DeploymentManager` — orchestrates all providers; `typeblock/deployment_providers` filter; fires `typeblock/deployment_triggered` action
 - Auto-trigger on publish: enable `deploy_auto_trigger` in settings, set `deploy_auto_target` to provider name
+
+### 🧩 Extension Registry & Marketplace
+WooCommerce won its market through extensions. TypeBlock ships the same platform flywheel — more extensions → more adoption → more extensions. No other headless WordPress plugin has this.
+
+- `GET /extensions` — all TypeBlock-compatible plugins installed on this WordPress instance; merges hook-registered extensions (`typeblock/register_extension`) and manifest-scanned plugins (`typeblock-extension.json`); includes capability list, compatibility status, and source; filterable by `?capability=field_provider`
+- `GET /extensions/marketplace` — curated marketplace catalog from `typeblock.dev/api/extensions`; cached 1 hour; gracefully offline-safe; annotates each entry with local install status
+- `POST /extensions/install` — initiates a WordPress plugin install via `Plugin_Upgrader`; requires `install_plugins` capability
+- `CapabilityAdvertisement` — third-party plugins call `$adv->register([...])` inside `typeblock/register_extension` to declare capabilities (`field_provider`, `cdn_provider`, `deployment_provider`, `search_provider`, `cache_adapter`, `block_transformer`, `webhook_handler`)
+- `TypeBlockCompatibilityStandard` — parses `typeblock-extension.json` manifests from active plugins; enforces `min_typeblock` / `max_typeblock` version ranges; surfaces incompatible extensions as WP Admin notices
+- `ExtensionRegistry` — merges advertised + scanned extensions; annotates marketplace catalog with local install status; handles `Plugin_Upgrader` install flow
 
 ### 🛠 Developer Portal & API Explorer
 Sanity, Contentful, and Storyblok all have polished developer portals. TypeBlock ships one self-hosted — zero external dependencies, white-labelable, always in sync with the live API.
@@ -350,6 +361,14 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/deploy/status` | `GET` | Poll the latest (or a specific) deploy status |
 | `/deploy/preview` | `POST` | Trigger a branch/preview deployment |
 
+### Extension Registry
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/extensions` | `GET` | All installed TypeBlock-compatible extensions with capabilities and compat status |
+| `/extensions/marketplace` | `GET` | Curated marketplace catalog from typeblock.dev |
+| `/extensions/install` | `POST` | Install a marketplace extension via WP Plugin_Upgrader |
+
 ### Developer Portal
 
 | Endpoint | Method | Description |
@@ -512,6 +531,39 @@ add_filter('typeblock/ai_context_transform', function (string $plaintext, WP_Pos
     $plaintext = preg_replace('/\[INTERNAL:.*?\]/s', '', $plaintext) ?? $plaintext;
     return $plaintext;
 }, 10, 2);
+```
+
+### Advertise Extension Capabilities
+
+```php
+// In your plugin's main file — declare TypeBlock integration capabilities.
+add_action('typeblock/register_extension', function (\TypeBlock\Extensions\CapabilityAdvertisement $adv): void {
+    $adv->register([
+        'plugin_slug'   => 'my-typeblock-acf-integration',
+        'name'          => 'My ACF Integration',
+        'version'       => MY_PLUGIN_VERSION,
+        'capabilities'  => ['field_provider'],
+        'min_typeblock' => '1.5.0',
+        'author'        => 'My Name',
+        'url'           => 'https://example.com/my-plugin',
+    ]);
+});
+```
+
+### typeblock-extension.json Manifest
+
+Place this file in your plugin's root directory to enable automatic discovery:
+
+```json
+{
+  "plugin_slug":   "my-typeblock-cdn-integration",
+  "name":          "My CDN Integration",
+  "version":       "1.0.0",
+  "capabilities":  ["cdn_provider"],
+  "min_typeblock": "1.6.0",
+  "author":        "My Name",
+  "url":           "https://example.com"
+}
 ```
 
 ### Developer Portal Branding
