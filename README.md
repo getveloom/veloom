@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.0.0</strong>
+  <strong>Current version: 1.1.0</strong>
 </p>
 
 ---
@@ -59,6 +59,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | CDN & edge integrations | ❌ Not included | ✅ Cloudflare, Fastly, Bunny, Vercel purge integrations |
 | Observability | ❌ Not included | ✅ Prometheus metrics, OpenTelemetry tracing, edge worker examples |
 | Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, schema drift, API post-type registration |
+| AI-native content API | ❌ Not included | ✅ LLM context export, semantic search, embedding manager, sitemap embeddings |
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
@@ -126,6 +127,18 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - **Prometheus metrics** at `/metrics` — cache hit/miss counters, API request counters, response time histogram, active SSE connections gauge
 - **OpenTelemetry-compatible tracing** — spans for cache lookups, block transforms, field providers, webhook dispatch; forwards via `typeblock/telemetry_span_end` action
 - **Edge worker patterns** — ready-to-use Cloudflare Workers and Fastly Compute code snippets at `/metrics/edge-patterns`
+
+### 🤖 AI-Native Content API
+TypeBlock becomes the only WordPress plugin that serves clean, embedding-ready content without custom scrapers.
+
+- `GET /ai/context/{id}` — LLM-optimised plaintext for any post: Gutenberg blocks flattened to readable prose, images replaced by alt text, ACF/meta fields appended as key-value lines. Drop directly into a RAG pipeline or AI prompt context window
+- `GET /ai/sitemap-embeddings` — paginated bulk export of all published content as `{id, slug, title, type, plaintext, tokens_approx}` — feed each page to your embedding model of choice
+- `POST /ai/prompt-context` — accepts a natural language query, returns the top-N most relevant posts as structured LLM context blocks with `score` and `tokens_approx`
+- `GET /content/search` — full-text / vector search via the active `SemanticSearchProvider`; built-in `WordPressSearchProvider` uses standard `WP_Query` and requires zero extra infrastructure
+- `GET /content/related/{id}` — semantically related posts: shared taxonomy term overlap with built-in provider; cosine similarity with a vector backend
+- `ContentEmbeddingManager` — incremental async re-embedding on post save via `wp_cron`; `typeblock/ai_context_transform` filter for per-site plaintext enrichment or redaction
+- `SemanticSearchProviderInterface` — swap in pgvector, Pinecone, Weaviate, or any other vector store via `typeblock/semantic_search_provider` filter
+- `wp typeblock embeddings sync --post-type=post,page` — WP-CLI bulk backfill command
 
 ### 📐 Content Modeling & Schema Management
 - **Schema drift detection** — compares current OpenAPI spec against stored snapshot; fires `typeblock/schema_drift_detected` action + optional admin email
@@ -242,6 +255,16 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/media/{id}/svg` | `GET` | XSS-sanitized inline SVG |
 | `/users` | `GET` | Public author profiles |
 | `/languages` | `GET` | Language list and active locale |
+
+### AI Content
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/ai/context/{id}` | `GET` | LLM-optimised plaintext export for a post |
+| `/ai/sitemap-embeddings` | `GET` | Paginated bulk export of all content as embedding-ready records |
+| `/ai/prompt-context` | `POST` | Top-N relevant posts for a natural language query |
+| `/content/search` | `GET` | Full-text / vector search across all published content |
+| `/content/related/{id}` | `GET` | Semantically related posts for a given post |
 
 ### Content Modeling
 
@@ -371,6 +394,31 @@ add_action('typeblock/schema_drift_detected', function (array $drift): void {
     // $drift = ['added' => [...], 'removed' => [...], 'changed' => [...]]
     // Send to Slack, trigger CI alert, etc.
     error_log('TypeBlock schema drift: ' . json_encode($drift));
+});
+```
+
+### AI Context Transform
+
+```php
+// Enrich or redact the LLM plaintext before it leaves the API.
+// Runs for /ai/context/{id}, /ai/sitemap-embeddings, /ai/prompt-context,
+// and before every embedding upsert.
+add_filter('typeblock/ai_context_transform', function (string $plaintext, WP_Post $post): string {
+    // Strip internal review notes from AI context.
+    $plaintext = preg_replace('/\[INTERNAL:.*?\]/s', '', $plaintext) ?? $plaintext;
+    return $plaintext;
+}, 10, 2);
+```
+
+### Swap the Semantic Search Provider
+
+```php
+// Register a vector backend (Pinecone, Weaviate, pgvector, etc.)
+add_filter('typeblock/semantic_search_provider', function (): \TypeBlock\AI\Providers\SemanticSearchProviderInterface {
+    return new MyVectorSearchProvider(
+        apiKey: defined('PINECONE_API_KEY') ? PINECONE_API_KEY : '',
+        index: 'typeblock-content',
+    );
 });
 ```
 
@@ -580,6 +628,8 @@ wp typeblock sdk export --format=zod --output=src/lib/typeblock-schemas.ts
 wp typeblock tokens list
 wp typeblock tokens create --scopes=read:posts,read:pages --label="Frontend App"
 wp typeblock webhook test --endpoint=https://frontend.example.com/revalidate
+wp typeblock embeddings sync
+wp typeblock embeddings sync --post-type=post,product
 ```
 
 ---
