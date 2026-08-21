@@ -263,9 +263,9 @@ final class TypeScriptSdkGeneratorTest extends TestCase
                         'SiteResponse' => [
                             'type' => 'object',
                             'properties' => [
-                                'blockshiftVersion' => ['type' => 'string'],
+                                'typeblockVersion' => ['type' => 'string'],
                             ],
-                            'required' => ['blockshiftVersion'],
+                            'required' => ['typeblockVersion'],
                         ],
                         'UsersCollectionResponse' => [
                             'type' => 'object',

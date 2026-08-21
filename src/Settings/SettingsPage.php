@@ -623,8 +623,8 @@ final class SettingsPage
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('typeblock_create_token');
         echo '<input type="hidden" name="action" value="typeblock_create_token" />';
-        echo '<label for="blockshift-token-name" class="screen-reader-text">' . esc_html__('Token name', 'typeblock') . '</label>';
-        echo '<input id="blockshift-token-name" name="token_name" type="text" class="regular-text" placeholder="' . esc_attr__('Production frontend', 'typeblock') . '" required />';
+        echo '<label for="typeblock-token-name" class="screen-reader-text">' . esc_html__('Token name', 'typeblock') . '</label>';
+        echo '<input id="typeblock-token-name" name="token_name" type="text" class="regular-text" placeholder="' . esc_attr__('Production frontend', 'typeblock') . '" required />';
         submit_button(__('Generate Token', 'typeblock'), 'secondary', 'submit', false);
         echo '</form>';
 
@@ -680,7 +680,7 @@ final class SettingsPage
             set_transient($this->createdTokenTransientKey(), $token['plain_text'], MINUTE_IN_SECONDS * 10);
         }
 
-        wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
+        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
         exit;
     }
 
@@ -693,7 +693,7 @@ final class SettingsPage
         check_admin_referer('typeblock_regenerate_preview_secret');
         $this->previewManager->regenerateSecret();
 
-        wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
+        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
         exit;
     }
 
@@ -711,7 +711,7 @@ final class SettingsPage
             $this->tokenManager->revokeToken($tokenId);
         }
 
-        wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
+        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
         exit;
     }
 
@@ -741,7 +741,7 @@ final class SettingsPage
 
         set_transient($this->testResultTransientKey(), $result, MINUTE_IN_SECONDS * 5);
 
-        wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
+        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
         exit;
     }
 
@@ -755,7 +755,7 @@ final class SettingsPage
         $this->deliveryLog->clear();
         set_transient($this->clearedFlagTransientKey(), 1, MINUTE_IN_SECONDS);
 
-        wp_safe_redirect(admin_url('options-general.php?page=blockshift'));
+        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
         exit;
     }
 
@@ -878,7 +878,7 @@ final class SettingsPage
         $endpoints = $this->settings->get('webhook_endpoints', []);
         $endpoints = is_array($endpoints) ? $endpoints : [];
 
-        echo '<div id="blockshift-endpoints" data-blockshift-endpoints>';
+        echo '<div id="typeblock-endpoints" data-typeblock-endpoints>';
         if ($endpoints === []) {
             $this->renderEndpointRow(0, ['url' => '', 'secret' => '', 'label' => '']);
         } else {
@@ -909,9 +909,9 @@ final class SettingsPage
     {
         $name = SettingsRepository::OPTION_NAME . '[webhook_endpoints]';
         $nameIndex = $name . '[' . $index . ']';
-        $idPrefix = 'blockshift-endpoint-' . $index;
+        $idPrefix = 'typeblock-endpoint-' . $index;
 
-        echo '<div class="blockshift-endpoint-row" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">';
+        echo '<div class="typeblock-endpoint-row" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">';
         printf(
             '<input id="%1$s-label" type="text" name="%2$s[label]" value="%3$s" placeholder="%4$s" class="regular-text" />',
             esc_attr($idPrefix),
@@ -924,7 +924,7 @@ final class SettingsPage
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['url'] ?? '')),
-            esc_attr__('https://frontend.example.com/hooks/blockshift', 'typeblock')
+            esc_attr__('https://frontend.example.com/hooks/typeblock', 'typeblock')
         );
         printf(
             '<input id="%1$s-secret" type="text" name="%2$s[secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
@@ -980,7 +980,7 @@ final class SettingsPage
         $currentValue = (string) $this->settings->get($key, '');
 
         printf(
-            '<select id="blockshift-%1$s" name="%2$s[%1$s]">',
+            '<select id="typeblock-%1$s" name="%2$s[%1$s]">',
             esc_attr($key),
             esc_attr(SettingsRepository::OPTION_NAME)
         );
