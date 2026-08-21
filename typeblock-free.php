@@ -4,7 +4,7 @@
  * Plugin Name:       TypeBlock
  * Plugin URI:        https://typeblock.io
  * Description:       The headless WordPress connector for modern frontends. Structured JSON APIs, Gutenberg block transformer, ACF + Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more — all in one plugin.
- * Version:           1.4.0
+ * Version:           1.5.0
  * Requires at least: 6.8
  * Requires PHP:      8.2
  * Author:            TypeBlock
@@ -27,7 +27,7 @@ if (! defined('ABSPATH')) {
 // -------------------------------------------------------------------------
 // Constants
 // -------------------------------------------------------------------------
-define('TYPEBLOCK_VERSION',    '1.4.0');
+define('TYPEBLOCK_VERSION',    '1.5.0');
 define('TYPEBLOCK_FILE',       __FILE__);
 define('TYPEBLOCK_DIR',        plugin_dir_path(__FILE__));
 define('TYPEBLOCK_URL',        plugin_dir_url(__FILE__));
