@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,23 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.2.0 =
+* Phase 21: Collaborative Workflow & Editorial API.
+* New: `GET /editorial/queue` — all pending/draft/future posts with assignee, last-edited-by user, and scheduled publish time; filterable by post type and status.
+* New: `GET /editorial/locks/{id}` — active WordPress heartbeat edit lock; returns lock owner, expiry, and seconds_until for frontend preview UIs.
+* New: `POST /editorial/transition/{id}` — API-driven post status transition (draft → pending → publish → future); fires `typeblock/editorial_transition` action + audit log entry.
+* New: `GET /editorial/comments/{id}` — internal editorial notes stored in post meta (not public WP comments); supports thread structure and resolved/unresolved filter.
+* New: `POST /editorial/comments/{id}` — add a comment thread entry; triggers `editorial.comment` SSE event on the real-time stream.
+* New: `POST /editorial/comments/{id}/{comment_id}/resolve` — mark a comment thread as resolved.
+* New: `GET /content/scheduled` — upcoming scheduled posts with `publish_at`, `seconds_until` countdown, and ISR revalidation hints (`revalidate_at`, `revalidate_paths`).
+* New: `GET /editorial/approval/{id}` — current approval workflow state for a post.
+* New: `POST /editorial/approve/{id}` — approve the current workflow step; auto-publishes when final step is reached.
+* New: `POST /editorial/reject/{id}` — reject and reset post to draft; fires `typeblock/approval_rejected` action.
+* New: `ContentApprovalWorkflow` — configurable multi-step approval chain per post type via `typeblock/approval_chain` filter; state stored in post meta; full audit trail.
+* New: `ScheduledContentManager` — emits `post.scheduled` SSE event when a post enters `future` status; ISR revalidation path hints via `typeblock/scheduled_revalidate_paths` filter.
+* New: `wp typeblock scheduled list [--post-type=…] [--limit=…]` WP-CLI command.
+* New: `wp typeblock editorial status|approve|reject --post-id=… [--reason=…]` WP-CLI command.
 
 = 1.1.0 =
 * Phase 20: AI-Native Content API.

@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `1.1.0` — Stable Release
+> **Current version:** `1.2.0` — Stable Release
 
 ---
 
@@ -223,8 +223,8 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.15.0` | Developer Experience & Settings API | Shipped |
 | `v1.0.0` | Stable Release & Full Hardening | Shipped |
 | `v1.0.x` | SDK Workflows, Endpoint Conformance, Metrics Charts | Shipped |
-| `v1.1.0` | AI-Native Content API | **Current** |
-| `v1.2.0` | Collaborative Workflow & Editorial API | Planned |
+| `v1.1.0` | AI-Native Content API | Shipped |
+| `v1.2.0` | Collaborative Workflow & Editorial API | **Current** |
 | `v1.3.0` | Universal Deployment Adapters | Planned |
 | `v1.4.0` | Content Syndication & Federation | Planned |
 | `v1.5.0` | Developer Portal & API Explorer | Planned |
@@ -280,7 +280,7 @@ The shift from headless CMS to **AI-ready content platform**. Every frontend app
 
 ---
 
-### Phase 21 — Collaborative Workflow & Editorial API (`v1.2.0`) — Planned
+### Phase 21 — Collaborative Workflow & Editorial API (`v1.2.0`) ✅ Shipped
 
 Headless teams still use WordPress as their editorial tool — but the editorial workflow is invisible to the frontend. This phase surfaces the **entire content lifecycle** as a typed API.
 

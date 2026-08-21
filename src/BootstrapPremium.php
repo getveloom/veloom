@@ -7,7 +7,13 @@ namespace TypeBlock;
 use TypeBlock\AI\ContentEmbeddingManager;
 use TypeBlock\AI\Providers\WordPressSearchProvider;
 use TypeBlock\API\Controllers\AiContentController;
+use TypeBlock\API\Controllers\CollaborativeCommentController;
+use TypeBlock\API\Controllers\ContentApprovalController;
 use TypeBlock\API\Controllers\ContentModelingController;
+use TypeBlock\API\Controllers\EditorialStateController;
+use TypeBlock\API\Controllers\ScheduledContentController;
+use TypeBlock\Editorial\ContentApprovalWorkflow;
+use TypeBlock\Editorial\ScheduledContentManager;
 use TypeBlock\API\Controllers\GraphQLController;
 use TypeBlock\API\Controllers\MediaOptimizationController;
 use TypeBlock\API\Controllers\ObservabilityController;
@@ -314,6 +320,54 @@ final class BootstrapPremium extends BootstrapFree
         add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['ai:collection']));
 
         // ---------------------------------------------------------------
+        // Collaborative Workflow & Editorial API (Phase 21)
+        // ---------------------------------------------------------------
+        $c->singleton(ScheduledContentManager::class, fn ($c) => new ScheduledContentManager(
+            $c->get(SettingsRepository::class),
+            $c->get(\TypeBlock\Realtime\RealtimeManager::class),
+        ));
+
+        $c->singleton(ContentApprovalWorkflow::class, fn ($c) => new ContentApprovalWorkflow(
+            $c->get(SettingsRepository::class),
+            $c->get(AuditLog::class),
+            $c->get(\TypeBlock\Realtime\RealtimeManager::class),
+            $c->get(\TypeBlock\Webhooks\WebhookDispatcher::class),
+        ));
+
+        $c->singleton(EditorialStateController::class, fn ($c) => new EditorialStateController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(AuditLog::class),
+        ));
+
+        $c->singleton(CollaborativeCommentController::class, fn ($c) => new CollaborativeCommentController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(\TypeBlock\Realtime\RealtimeManager::class),
+        ));
+
+        $c->singleton(ScheduledContentController::class, fn ($c) => new ScheduledContentController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(ScheduledContentManager::class),
+        ));
+
+        $c->singleton(ContentApprovalController::class, fn ($c) => new ContentApprovalController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(ContentApprovalWorkflow::class),
+        ));
+
+        // Dispatch SSE post.scheduled event when a post enters "future" status.
+        add_action('transition_post_status', function (string $new, string $old, \WP_Post $post) use ($c): void {
+            $c->get(ScheduledContentManager::class)->onPostScheduled($new, $old, $post);
+        }, 10, 3);
+
+        // Invalidate editorial caches on post save and deletion.
+        add_action('save_post',          fn () => $c->get(CacheManager::class)->invalidateTags(['editorial:collection']));
+        add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['editorial:collection']));
+
+        // ---------------------------------------------------------------
         // GraphQL layer
         // ---------------------------------------------------------------
         $c->singleton(GraphQLManager::class, fn ($c) => new GraphQLManager(
@@ -343,12 +397,13 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(MetricsCollector::class),
         ));
 
-        // Upgraded WP-CLI (with audit + metrics + embeddings).
+        // Upgraded WP-CLI (with audit + metrics + embeddings + editorial).
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class), $c->get(\TypeBlock\Auth\TokenManager::class),
             $c->get(\TypeBlock\OpenAPI\Generator::class), $c->get(\TypeBlock\SDK\TypeScriptSdkGenerator::class),
             $c->get(\TypeBlock\Webhooks\WebhookDispatcher::class), $c->get(AuditLog::class),
             $c->get(MetricsCollector::class), $c->get(ContentEmbeddingManager::class),
+            $c->get(ScheduledContentManager::class), $c->get(ContentApprovalWorkflow::class),
         ));
 
         // Override Routes to include premium controllers.
@@ -370,6 +425,10 @@ final class BootstrapPremium extends BootstrapFree
             [
                 $c->get(SemanticSearchController::class),
                 $c->get(AiContentController::class),
+                $c->get(EditorialStateController::class),
+                $c->get(CollaborativeCommentController::class),
+                $c->get(ScheduledContentController::class),
+                $c->get(ContentApprovalController::class),
                 $c->get(MediaOptimizationController::class),
                 $c->get(SdkEcosystemController::class),
                 $c->get(ObservabilityController::class),
