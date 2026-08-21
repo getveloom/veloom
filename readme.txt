@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,21 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.3.0 =
+* Phase 22: Universal Deployment Adapters.
+* New: `GET /deploy/targets` — lists all configured deployment targets with provider name, label, and configuration status.
+* New: `POST /deploy/trigger` — triggers a production deployment on any configured provider or all at once; respects debounce windows, maintenance windows, and post-type allowlists.
+* New: `GET /deploy/status` — polls the most recent (or a specific) deploy status from a provider; returns `{state, url, created_at, duration_ms, deploy_id}`.
+* New: `POST /deploy/preview` — triggers a branch/preview deployment; returns the preview URL when the provider supports it; pairs with the existing preview token system.
+* New: `VercelDeploymentProvider` — Deploy Hooks + Vercel API status polling.
+* New: `NetlifyDeploymentProvider` — Build Hooks + Netlify API status polling.
+* New: `CloudflarePagesDeploymentProvider` — Cloudflare Pages API deployments + status.
+* New: `GenericWebhookDeploymentProvider` — HTTP POST/GET to any URL; HMAC-SHA256 signature header; compatible with GitHub Actions, CircleCI, Jenkins, Render, AWS Amplify.
+* New: `DeploymentConditionEvaluator` — rule-based deploy gating: maintenance window, draft-only change skip, post-type allowlist, configurable debounce window (default 30s).
+* New: `DeploymentManager` — orchestrates all providers; `typeblock/deployment_providers` filter for third-party provider registration; fires `typeblock/deployment_triggered` action.
+* New: `wp typeblock deploy targets|trigger|status [--target=…] [--force] [--deploy-id=…]` WP-CLI command.
+* New: Auto-trigger on publish via `deploy_auto_trigger` setting (off by default).
 
 = 1.2.0 =
 * Phase 21: Collaborative Workflow & Editorial API.
