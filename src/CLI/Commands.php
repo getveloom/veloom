@@ -11,6 +11,8 @@ use TypeBlock\Cache\CacheManager;
 use TypeBlock\Deployment\DeploymentManager;
 use TypeBlock\Editorial\ContentApprovalWorkflow;
 use TypeBlock\Editorial\ScheduledContentManager;
+use TypeBlock\Syndication\ContentMirrorScheduler;
+use TypeBlock\Syndication\SyndicationPusher;
 use TypeBlock\Observability\MetricsCollector;
 use TypeBlock\OpenAPI\Generator;
 use TypeBlock\SDK\TypeScriptSdkGenerator;
@@ -30,6 +32,8 @@ final class Commands
         private readonly ?ScheduledContentManager $scheduledManager = null,
         private readonly ?ContentApprovalWorkflow $approvalWorkflow = null,
         private readonly ?DeploymentManager $deploymentManager = null,
+        private readonly ?ContentMirrorScheduler $mirrorScheduler = null,
+        private readonly ?SyndicationPusher $syndicationPusher = null,
     ) {
     }
 
@@ -561,6 +565,174 @@ final class Commands
         }
 
         $this->logError("Unknown deploy action '{$action}'. Use: targets, trigger, status.");
+    }
+
+    /**
+     * Manage content syndication and federation.
+     *
+     * ## OPTIONS
+     *
+     * <action>
+     * : Action: sync, push, log.
+     *
+     * [--source=<url>]
+     * : Remote TypeBlock instance URL for sync.
+     *
+     * [--token=<token>]
+     * : Bearer token for the remote instance.
+     *
+     * [--post-type=<types>]
+     * : Comma-separated post types to sync. Default: post,page
+     *
+     * [--post-id=<id>]
+     * : Post ID to push (for push action).
+     *
+     * [--target=<url>]
+     * : Target instance URL to push to (for push action). Omit for all configured targets.
+     *
+     * [--limit=<n>]
+     * : Maximum log entries to display (for log action). Default: 20.
+     *
+     * ## EXAMPLES
+     *
+     *     wp typeblock syndication sync --source=https://cms.example.com --token=abc
+     *     wp typeblock syndication sync --source=https://cms.example.com --post-type=post,product
+     *     wp typeblock syndication push --post-id=42
+     *     wp typeblock syndication push --post-id=42 --target=https://partner.example.com
+     *     wp typeblock syndication log
+     *     wp typeblock syndication log --limit=50
+     *
+     * @param array<int, string>   $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function syndication(array $args, array $assocArgs): void
+    {
+        if ($this->mirrorScheduler === null) {
+            $this->logError('Syndication commands require TypeBlock Premium.');
+            return;
+        }
+
+        $action = $args[0] ?? 'sync';
+
+        // ---- sync ----
+        if ($action === 'sync') {
+            $source   = (string) ($assocArgs['source'] ?? '');
+            $token    = (string) ($assocArgs['token']  ?? '');
+            $rawTypes = (string) ($assocArgs['post-type'] ?? 'post,page');
+            $types    = array_values(array_filter(array_map('trim', explode(',', $rawTypes))));
+
+            if ($source !== '') {
+                // Single-source sync.
+                $this->logLine("Syncing from {$source}…");
+                $imported = $this->mirrorScheduler->syncSource($source, $token, $types, function (int $done, int $total) {
+                    if ($done % 10 === 0 || $done === $total) {
+                        $this->logLine("  {$done}/" . ($total ?: '?') . " posts processed…");
+                    }
+                });
+                $this->logSuccess("Sync complete. {$imported} posts imported/updated from {$source}.");
+                return;
+            }
+
+            // All configured sources.
+            $this->logLine('Running full mirror sync for all configured sources…');
+            $results = $this->mirrorScheduler->runAll(function (int $done, int $total, string $src) {
+                if ($done % 10 === 0 || $done === $total) {
+                    $this->logLine("  [{$src}] {$done}/" . ($total ?: '?') . " processed…");
+                }
+            });
+
+            if (empty($results)) {
+                $this->logLine('No mirror sources configured. Add syndication_mirror_sources in TypeBlock settings.');
+                return;
+            }
+
+            foreach ($results as $url => $count) {
+                $this->logLine("  {$url}: {$count} posts imported/updated.");
+            }
+
+            $total = array_sum($results);
+            $this->logSuccess("Mirror sync complete. {$total} total posts imported/updated.");
+            return;
+        }
+
+        // ---- push ----
+        if ($action === 'push') {
+            if ($this->syndicationPusher === null) {
+                $this->logError('Syndication pusher is not available.');
+                return;
+            }
+
+            $postId = (int) ($assocArgs['post-id'] ?? 0);
+            $target = (string) ($assocArgs['target'] ?? '');
+
+            if ($postId <= 0) {
+                $this->logError('Please specify --post-id=<id>.');
+                return;
+            }
+
+            $post = get_post($postId);
+
+            if (! $post instanceof \WP_Post) {
+                $this->logError("Post #{$postId} not found.");
+                return;
+            }
+
+            if ($target !== '') {
+                $result  = $this->syndicationPusher->pushToTarget($post, $target);
+                $results = [$result];
+            } else {
+                $results = $this->syndicationPusher->push($post);
+            }
+
+            if (empty($results)) {
+                $this->logLine('No syndication targets configured. Add syndication_targets in TypeBlock settings.');
+                return;
+            }
+
+            foreach ($results as $r) {
+                $icon = $r['success'] ? '✓' : '✗';
+                $this->logLine("  {$icon} {$r['target']}: {$r['message']}");
+            }
+
+            $success = ! empty(array_filter($results, fn ($r) => $r['success']));
+            if ($success) {
+                $this->logSuccess("Push complete for post #{$postId}.");
+            } else {
+                $this->logError("Push failed for post #{$postId}. Check syndication log for details.");
+            }
+
+            return;
+        }
+
+        // ---- log ----
+        if ($action === 'log') {
+            // Re-use SyndicationLog via the scheduler (injected as a dep).
+            // We access it through mirrorScheduler's own log property would require
+            // exposing it; instead read via the WordPress option directly.
+            $limit   = max(1, (int) ($assocArgs['limit'] ?? 20));
+            $entries = get_option('typeblock_syndication_log', []);
+
+            if (! is_array($entries) || empty($entries)) {
+                $this->logLine('Syndication log is empty.');
+                return;
+            }
+
+            $entries = array_slice($entries, 0, $limit);
+
+            foreach ($entries as $e) {
+                $status = $e['success'] ? '✓' : '✗';
+                $this->logLine(
+                    "[{$e['timestamp']}] {$status} post_id={$e['post_id']}"
+                    . " target={$e['target_url']}"
+                    . " code={$e['status_code']}"
+                    . " {$e['message']}"
+                );
+            }
+
+            return;
+        }
+
+        $this->logError("Unknown syndication action '{$action}'. Use: sync, push, log.");
     }
 
     private function logSuccess(string $message): void
