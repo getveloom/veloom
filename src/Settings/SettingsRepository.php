@@ -133,6 +133,76 @@ final class SettingsRepository
                     array_keys($this->availableProtectedEndpoints())
                 )
             ),
+
+            // -------------------------------------------------------
+            // Premium — JWT Auth
+            // -------------------------------------------------------
+            'enable_jwt_auth' => ! empty($input['enable_jwt_auth']) ? 1 : 0,
+            'jwt_secret'      => sanitize_text_field((string) ($input['jwt_secret'] ?? $current['jwt_secret'] ?? '')),
+
+            // -------------------------------------------------------
+            // Premium — Scoped tokens
+            // -------------------------------------------------------
+            'enable_scoped_tokens'  => ! empty($input['enable_scoped_tokens']) ? 1 : 0,
+            'default_token_scopes'  => $this->sanitizeStringList($input['default_token_scopes'] ?? $current['default_token_scopes'] ?? []),
+
+            // -------------------------------------------------------
+            // Premium — IP Access Control
+            // -------------------------------------------------------
+            'enable_ip_access_control' => ! empty($input['enable_ip_access_control']) ? 1 : 0,
+            'ip_allowlist'             => $this->sanitizeStringList($input['ip_allowlist'] ?? $current['ip_allowlist'] ?? []),
+            'ip_blocklist'             => $this->sanitizeStringList($input['ip_blocklist'] ?? $current['ip_blocklist'] ?? []),
+            'trust_proxy_headers'      => ! empty($input['trust_proxy_headers']) ? 1 : 0,
+
+            // -------------------------------------------------------
+            // Premium — Multisite isolation
+            // -------------------------------------------------------
+            'enable_multisite_isolation' => ! empty($input['enable_multisite_isolation']) ? 1 : 0,
+
+            // -------------------------------------------------------
+            // Premium — Audit log
+            // -------------------------------------------------------
+            'audit_log_retention_days' => max(1, min(365, (int) ($input['audit_log_retention_days'] ?? $current['audit_log_retention_days'] ?? 90))),
+
+            // -------------------------------------------------------
+            // Premium — Realtime SSE backend
+            // -------------------------------------------------------
+            'realtime_backend' => in_array((string) ($input['realtime_backend'] ?? $current['realtime_backend'] ?? 'transient'), ['transient', 'redis'], true)
+                ? (string) ($input['realtime_backend'] ?? $current['realtime_backend'] ?? 'transient')
+                : 'transient',
+
+            // -------------------------------------------------------
+            // Premium — Deployment adapters
+            // -------------------------------------------------------
+            'deploy_auto_trigger'          => ! empty($input['deploy_auto_trigger']) ? 1 : 0,
+            'deploy_auto_target'           => sanitize_key((string) ($input['deploy_auto_target'] ?? $current['deploy_auto_target'] ?? 'all')),
+            'deploy_debounce_seconds'      => max(5, min(3600, (int) ($input['deploy_debounce_seconds'] ?? $current['deploy_debounce_seconds'] ?? 30))),
+            'deploy_skip_draft_changes'    => ! empty($input['deploy_skip_draft_changes'] ?? $current['deploy_skip_draft_changes'] ?? 1) ? 1 : 0,
+            'deploy_post_type_allowlist'   => $this->sanitizeStringList($input['deploy_post_type_allowlist'] ?? $current['deploy_post_type_allowlist'] ?? []),
+            'deploy_maintenance_window'    => $this->sanitizeMaintenanceWindow($input['deploy_maintenance_window'] ?? $current['deploy_maintenance_window'] ?? []),
+            'deploy_vercel_hook_url'       => esc_url_raw((string) ($input['deploy_vercel_hook_url'] ?? $current['deploy_vercel_hook_url'] ?? '')),
+            'deploy_vercel_api_token'      => sanitize_text_field((string) ($input['deploy_vercel_api_token'] ?? $current['deploy_vercel_api_token'] ?? '')),
+            'deploy_vercel_team_id'        => sanitize_text_field((string) ($input['deploy_vercel_team_id'] ?? $current['deploy_vercel_team_id'] ?? '')),
+            'deploy_netlify_hook_url'      => esc_url_raw((string) ($input['deploy_netlify_hook_url'] ?? $current['deploy_netlify_hook_url'] ?? '')),
+            'deploy_netlify_api_token'     => sanitize_text_field((string) ($input['deploy_netlify_api_token'] ?? $current['deploy_netlify_api_token'] ?? '')),
+            'deploy_netlify_site_id'       => sanitize_text_field((string) ($input['deploy_netlify_site_id'] ?? $current['deploy_netlify_site_id'] ?? '')),
+            'deploy_cf_api_token'          => sanitize_text_field((string) ($input['deploy_cf_api_token'] ?? $current['deploy_cf_api_token'] ?? '')),
+            'deploy_cf_account_id'         => sanitize_text_field((string) ($input['deploy_cf_account_id'] ?? $current['deploy_cf_account_id'] ?? '')),
+            'deploy_cf_project_name'       => sanitize_text_field((string) ($input['deploy_cf_project_name'] ?? $current['deploy_cf_project_name'] ?? '')),
+            'deploy_generic_hook_url'      => esc_url_raw((string) ($input['deploy_generic_hook_url'] ?? $current['deploy_generic_hook_url'] ?? '')),
+            'deploy_generic_hook_secret'   => sanitize_text_field((string) ($input['deploy_generic_hook_secret'] ?? $current['deploy_generic_hook_secret'] ?? '')),
+            'deploy_generic_hook_method'   => in_array(strtoupper((string) ($input['deploy_generic_hook_method'] ?? $current['deploy_generic_hook_method'] ?? 'POST')), ['POST', 'GET'], true)
+                ? strtoupper((string) ($input['deploy_generic_hook_method'] ?? $current['deploy_generic_hook_method'] ?? 'POST'))
+                : 'POST',
+
+            // -------------------------------------------------------
+            // Premium — Content syndication
+            // -------------------------------------------------------
+            'syndication_conflict_strategy' => in_array((string) ($input['syndication_conflict_strategy'] ?? $current['syndication_conflict_strategy'] ?? 'skip'), ['skip', 'overwrite', 'fork'], true)
+                ? (string) ($input['syndication_conflict_strategy'] ?? $current['syndication_conflict_strategy'] ?? 'skip')
+                : 'skip',
+            'syndication_mirror_sources' => $this->sanitizeSyndicationSources($input['syndication_mirror_sources'] ?? $current['syndication_mirror_sources'] ?? []),
+            'syndication_targets'        => $this->sanitizeSyndicationTargets($input['syndication_targets'] ?? $current['syndication_targets'] ?? []),
         ];
     }
 
@@ -201,6 +271,39 @@ final class SettingsRepository
             'exposed_menu_locations' => [],
             'webhook_events' => ['content_published', 'content_updated', 'content_deleted', 'menu_updated', 'settings_updated', 'seo_updated'],
             'protected_endpoints' => ['openapi', 'preview_tokens', 'typescript_sdk'],
+            // Premium defaults.
+            'enable_jwt_auth'              => 0,
+            'jwt_secret'                   => '',
+            'enable_scoped_tokens'         => 0,
+            'default_token_scopes'         => [],
+            'enable_ip_access_control'     => 0,
+            'ip_allowlist'                 => [],
+            'ip_blocklist'                 => [],
+            'trust_proxy_headers'          => 0,
+            'enable_multisite_isolation'   => 0,
+            'audit_log_retention_days'     => 90,
+            'realtime_backend'             => 'transient',
+            'deploy_auto_trigger'          => 0,
+            'deploy_auto_target'           => 'all',
+            'deploy_debounce_seconds'      => 30,
+            'deploy_skip_draft_changes'    => 1,
+            'deploy_post_type_allowlist'   => [],
+            'deploy_maintenance_window'    => [],
+            'deploy_vercel_hook_url'       => '',
+            'deploy_vercel_api_token'      => '',
+            'deploy_vercel_team_id'        => '',
+            'deploy_netlify_hook_url'      => '',
+            'deploy_netlify_api_token'     => '',
+            'deploy_netlify_site_id'       => '',
+            'deploy_cf_api_token'          => '',
+            'deploy_cf_account_id'         => '',
+            'deploy_cf_project_name'       => '',
+            'deploy_generic_hook_url'      => '',
+            'deploy_generic_hook_secret'   => '',
+            'deploy_generic_hook_method'   => 'POST',
+            'syndication_conflict_strategy' => 'skip',
+            'syndication_mirror_sources'    => [],
+            'syndication_targets'           => [],
         ];
     }
 
@@ -677,4 +780,91 @@ final class SettingsRepository
             )
         );
     }
+
+    /**
+     * Sanitize a maintenance window array.
+     * Expected: ['start' => 'HH:MM', 'end' => 'HH:MM', 'timezone' => 'UTC']
+     *
+     * @param  mixed                $value
+     * @return array<string, mixed>
+     */
+    private function sanitizeMaintenanceWindow(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $start    = sanitize_text_field((string) ($value['start'] ?? ''));
+        $end      = sanitize_text_field((string) ($value['end'] ?? ''));
+        $timezone = sanitize_text_field((string) ($value['timezone'] ?? 'UTC'));
+
+        if (! preg_match('/^\d{2}:\d{2}$/', $start) || ! preg_match('/^\d{2}:\d{2}$/', $end)) {
+            return [];
+        }
+
+        return ['start' => $start, 'end' => $end, 'timezone' => $timezone];
+    }
+
+    /**
+     * Sanitize a list of syndication mirror sources.
+     * Each entry: ['url' => '...', 'token' => '...', 'post_types' => [...], 'interval_minutes' => 60]
+     *
+     * @param  mixed                             $value
+     * @return array<int, array<string, mixed>>
+     */
+    private function sanitizeSyndicationSources(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $sanitized = [];
+
+        foreach ($value as $source) {
+            if (! is_array($source) || empty($source['url'])) {
+                continue;
+            }
+
+            $sanitized[] = [
+                'url'              => esc_url_raw((string) $source['url']),
+                'token'            => sanitize_text_field((string) ($source['token'] ?? '')),
+                'post_types'       => $this->sanitizeStringList($source['post_types'] ?? []),
+                'interval_minutes' => max(5, (int) ($source['interval_minutes'] ?? 60)),
+            ];
+        }
+
+        return $sanitized;
+    }
+
+    /**
+     * Sanitize a list of syndication push targets.
+     * Each entry: ['url' => '...', 'token' => '...', 'secret' => '...', 'post_types' => [...]]
+     *
+     * @param  mixed                             $value
+     * @return array<int, array<string, mixed>>
+     */
+    private function sanitizeSyndicationTargets(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $sanitized = [];
+
+        foreach ($value as $target) {
+            if (! is_array($target) || empty($target['url'])) {
+                continue;
+            }
+
+            $sanitized[] = [
+                'url'        => esc_url_raw((string) $target['url']),
+                'token'      => sanitize_text_field((string) ($target['token'] ?? '')),
+                'secret'     => sanitize_text_field((string) ($target['secret'] ?? '')),
+                'post_types' => $this->sanitizeStringList($target['post_types'] ?? []),
+            ];
+        }
+
+        return $sanitized;
+    }
 }
+

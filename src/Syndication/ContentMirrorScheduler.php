@@ -37,13 +37,30 @@ final class ContentMirrorScheduler
     /**
      * Register the wp_cron schedule and hook.
      * Called from BootstrapPremium after service registration.
+     *
+     * Each source can define its own interval_minutes. We register a single
+     * frequent hook (every 5 minutes) and let runAll() decide per-source
+     * whether enough time has passed since the last sync.
      */
     public function registerCron(): void
     {
         add_action(self::CRON_HOOK, [$this, 'runAll']);
 
         if (! wp_next_scheduled(self::CRON_HOOK)) {
-            wp_schedule_event(time(), 'hourly', self::CRON_HOOK);
+            // Use every-5-minutes recurrence for fine-grained per-source intervals.
+            // WordPress built-in schedules: hourly, twicedaily, daily.
+            // We add a custom 5-minute schedule via cron_schedules if not present.
+            add_filter('cron_schedules', static function (array $schedules): array {
+                if (! isset($schedules['typeblock_five_minutes'])) {
+                    $schedules['typeblock_five_minutes'] = [
+                        'interval' => 300,
+                        'display'  => 'Every 5 Minutes (TypeBlock)',
+                    ];
+                }
+                return $schedules;
+            });
+
+            wp_schedule_event(time(), 'typeblock_five_minutes', self::CRON_HOOK);
         }
     }
 
@@ -65,16 +82,25 @@ final class ContentMirrorScheduler
         $results = [];
 
         foreach ($sources as $source) {
-            $url       = (string) ($source['url'] ?? '');
-            $token     = (string) ($source['token'] ?? '');
-            $postTypes = (array)  ($source['post_types'] ?? ['post', 'page']);
+            $url              = (string) ($source['url'] ?? '');
+            $token            = (string) ($source['token'] ?? '');
+            $postTypes        = (array)  ($source['post_types'] ?? ['post', 'page']);
+            $intervalMinutes  = max(5, (int) ($source['interval_minutes'] ?? 60));
 
             if ($url === '') {
                 continue;
             }
 
-            $imported              = $this->syncSource($url, $token, $postTypes, $progress);
-            $results[$url]         = $imported;
+            // Per-source interval: skip this source if it was synced recently.
+            if (! $this->isDueForSync($url, $intervalMinutes)) {
+                continue;
+            }
+
+            $imported      = $this->syncSource($url, $token, $postTypes, $progress);
+            $results[$url] = $imported;
+
+            // Record the last-synced timestamp for this source.
+            $this->recordLastSynced($url);
         }
 
         return $results;
@@ -185,6 +211,7 @@ final class ContentMirrorScheduler
         if ($existingId > 0) {
             // Update existing.
             $this->updateLocalPost($existingId, $fullPost);
+            $this->applyTerms($existingId, $fullPost, $fullPost['type'] ?? 'post');
             $this->federation->recordSync($existingId, $sourceUrl, $fullPost['canonical_url'] ?? '', $sourceId);
 
             $this->log->record([
@@ -215,13 +242,17 @@ final class ContentMirrorScheduler
         // Apply typeblock/syndication_transform filter before import.
         $fullPost = (array) apply_filters('typeblock/syndication_transform', $fullPost, $sourceUrl);
 
+        // Resolve local author ID from the remote author login/email.
+        $localAuthorId = $this->resolveLocalAuthor($fullPost);
+
         $newId = wp_insert_post([
             'post_title'   => $title,
             'post_name'    => $slug,
             'post_type'    => $postType,
             'post_status'  => 'publish',
-            'post_content' => $fullPost['content'] ?? '',
-            'post_excerpt' => $fullPost['excerpt'] ?? '',
+            'post_content' => wp_kses_post((string) ($fullPost['content'] ?? '')),
+            'post_excerpt' => sanitize_textarea_field((string) ($fullPost['excerpt'] ?? '')),
+            'post_author'  => $localAuthorId,
         ], true);
 
         if (is_wp_error($newId)) {
@@ -238,6 +269,9 @@ final class ContentMirrorScheduler
 
         $canonicalUrl = $fullPost['canonical_url'] ?? trailingslashit($sourceUrl) . $slug;
         $this->federation->recordSync((int) $newId, $sourceUrl, $canonicalUrl, $sourceId);
+
+        // Apply taxonomy terms from the remote post.
+        $this->applyTerms((int) $newId, $fullPost, $postType);
 
         $this->log->record([
             'post_id'    => (int) $newId,
@@ -345,19 +379,154 @@ final class ContentMirrorScheduler
         $update = ['ID' => $postId];
 
         if (isset($data['title'])) {
-            $update['post_title'] = $data['title'];
+            $update['post_title'] = sanitize_text_field((string) $data['title']);
         }
 
         if (isset($data['content'])) {
-            $update['post_content'] = $data['content'];
+            $update['post_content'] = wp_kses_post((string) $data['content']);
         }
 
         if (isset($data['excerpt'])) {
-            $update['post_excerpt'] = $data['excerpt'];
+            $update['post_excerpt'] = sanitize_textarea_field((string) $data['excerpt']);
+        }
+
+        // Update author if remote provides author data.
+        $localAuthorId = $this->resolveLocalAuthor($data);
+        if ($localAuthorId > 0) {
+            $update['post_author'] = $localAuthorId;
         }
 
         if (count($update) > 1) {
             wp_update_post($update);
         }
+    }
+
+    /**
+     * Resolve a local WordPress user ID from remote post author data.
+     *
+     * Tries (in order):
+     *   1. Match by author login
+     *   2. Match by author email
+     *   3. Fall back to site admin (user ID 1)
+     *
+     * @param  array<string, mixed> $fullPost  Remote post payload.
+     */
+    private function resolveLocalAuthor(array $fullPost): int
+    {
+        $author = $fullPost['author'] ?? $fullPost['_author'] ?? [];
+
+        if (! is_array($author)) {
+            return 1;
+        }
+
+        // Try login match.
+        $login = (string) ($author['login'] ?? $author['slug'] ?? '');
+        if ($login !== '') {
+            $user = get_user_by('login', $login);
+            if ($user) {
+                return $user->ID;
+            }
+        }
+
+        // Try email match.
+        $email = (string) ($author['email'] ?? '');
+        if ($email !== '' && is_email($email)) {
+            $user = get_user_by('email', $email);
+            if ($user) {
+                return $user->ID;
+            }
+        }
+
+        /**
+         * Allow themes/plugins to resolve the author ID when no match is found.
+         *
+         * @param int                  $authorId  Resolved author ID (default: 1).
+         * @param array<string, mixed> $author    Author data from the remote post.
+         */
+        return (int) apply_filters('typeblock/syndication_resolve_author', 1, $author);
+    }
+
+    /**
+     * Apply taxonomy terms from the remote post payload to a local post.
+     *
+     * Handles both built-in taxonomies (category, post_tag) and custom ones.
+     * Terms are created locally if they don't exist yet.
+     *
+     * @param  array<string, mixed> $fullPost  Remote post payload.
+     */
+    private function applyTerms(int $postId, array $fullPost, string $postType): void
+    {
+        // Remote payload may contain 'terms' as {taxonomy: [{name, slug}, ...]} or
+        // 'categories' / 'tags' as flat arrays for backwards compat.
+        $termMap = [];
+
+        if (isset($fullPost['terms']) && is_array($fullPost['terms'])) {
+            $termMap = $fullPost['terms'];
+        } else {
+            // Backwards-compat: extract category/tag arrays.
+            if (! empty($fullPost['categories']) && is_array($fullPost['categories'])) {
+                $termMap['category'] = $fullPost['categories'];
+            }
+            if (! empty($fullPost['tags']) && is_array($fullPost['tags'])) {
+                $termMap['post_tag'] = $fullPost['tags'];
+            }
+        }
+
+        if (empty($termMap)) {
+            return;
+        }
+
+        foreach ($termMap as $taxonomy => $terms) {
+            $taxonomy = (string) $taxonomy;
+
+            if (! taxonomy_exists($taxonomy)) {
+                continue;
+            }
+
+            $termIds = [];
+
+            foreach ((array) $terms as $term) {
+                $termName = (string) ($term['name'] ?? $term['label'] ?? (is_string($term) ? $term : ''));
+                $termSlug = (string) ($term['slug'] ?? sanitize_title($termName));
+
+                if ($termName === '') {
+                    continue;
+                }
+
+                // Get or create the term.
+                $existing = get_term_by('slug', $termSlug, $taxonomy);
+
+                if ($existing instanceof \WP_Term) {
+                    $termIds[] = $existing->term_id;
+                } else {
+                    $created = wp_insert_term($termName, $taxonomy, ['slug' => $termSlug]);
+                    if (! is_wp_error($created)) {
+                        $termIds[] = (int) $created['term_id'];
+                    }
+                }
+            }
+
+            if (! empty($termIds)) {
+                wp_set_post_terms($postId, $termIds, $taxonomy, false);
+            }
+        }
+    }
+
+    /**
+     * Returns true when a source is due for a sync based on its interval_minutes setting.
+     */
+    private function isDueForSync(string $sourceUrl, int $intervalMinutes): bool
+    {
+        $lastSynced = (int) get_transient('typeblock_mirror_last_sync_' . md5($sourceUrl));
+        return $lastSynced === 0 || (time() - $lastSynced) >= ($intervalMinutes * 60);
+    }
+
+    /**
+     * Record the current timestamp as the last-synced time for a source.
+     */
+    private function recordLastSynced(string $sourceUrl): void
+    {
+        // Store for 24 hours — the cron will re-check against interval_minutes.
+        set_transient('typeblock_mirror_last_sync_' . md5($sourceUrl), time(), DAY_IN_SECONDS);
     }
 }

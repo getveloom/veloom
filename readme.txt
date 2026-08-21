@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,19 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.6.1 =
+* Security hardening: JWT tokens are now properly validated by BearerTokenAuthenticator — JWTs starting with "eyJ." are detected and routed to JwtAuthenticator before falling back to hashed bearer tokens.
+* Security hardening: IP Access Control and TokenScopeValidator are now automatically applied inside maybeRequire(); Premium controllers no longer need to wire these manually. maybeRequire() accepts an optional $requiredScope parameter.
+* Breaking rename: All Redis cache key prefixes changed from "blockshift:k/tag/group" to "typeblock:k/tag/group"; Memcached prefixes changed from "blockshift:m" to "typeblock:m". Existing Redis/Memcached caches will be cold after upgrading — no data loss, just a one-time cache miss spike.
+* Renamed: blockshiftVersion → typeblockVersion in OpenAPI schema, SiteController response, SDK generator, and conformance tests.
+* Renamed: Admin settings page slug "blockshift" → "typeblock". SDK download filename "blockshift-sdk.ts" → "typeblock-sdk.ts". All HTML element IDs and data attributes updated.
+* Test coverage: Added PHPUnit tests for ContentApprovalWorkflow (8 tests), JwtAuthenticator (7 tests), TokenScopeValidator (7 tests), and DeploymentManager (9 tests).
+* Settings: SettingsRepository::sanitize() now covers all ~30 premium configuration keys (JWT, scoped tokens, IP ACL, multisite, audit log, realtime backend, all deployment adapter keys, syndication sources/targets). Helper methods sanitizeMaintenanceWindow(), sanitizeSyndicationSources(), sanitizeSyndicationTargets() added.
+* Bootstrap: typeblock.php now bootstraps BootstrapFree directly. Bootstrap.php (legacy monolith) is retained as a deprecated stub but no longer used as the entry point.
+* Syndication: ContentMirrorScheduler now maps remote post authors to local users (by login, then email, then filter-hook fallback). Taxonomy terms (categories, tags, custom taxonomies) are applied to imported posts; missing terms are created locally. Each mirror source respects its own interval_minutes setting via a transient-based per-source debounce. Cron changed from hourly to every-5-minutes to support sub-hourly intervals.
+* Tokens: TokenManager::createToken() now accepts a scopes array and an optional expiresInDays TTL. Tokens store expires_at and scopes fields. BearerTokenAuthenticator rejects expired tokens at request time. WP-CLI: wp typeblock token create now supports --scopes and --expires-in-days flags.
+* Cache: Redis and Memcached adapters now log errors to the WordPress debug log (error_log) when WP_DEBUG is enabled instead of silently swallowing Throwable exceptions.
 
 = 1.6.0 =
 * Phase 25: Native Plugin Marketplace & Extension Registry.
