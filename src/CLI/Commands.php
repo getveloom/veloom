@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TypeBlock\CLI;
 
+use TypeBlock\AI\ContentEmbeddingManager;
 use TypeBlock\Auth\AuditLog;
 use TypeBlock\Auth\TokenManager;
 use TypeBlock\Cache\CacheManager;
@@ -20,8 +21,9 @@ final class Commands
         private readonly Generator $openApiGenerator,
         private readonly TypeScriptSdkGenerator $sdkGenerator,
         private readonly WebhookDispatcher $webhookDispatcher,
-        private readonly AuditLog $auditLog,
-        private readonly MetricsCollector $metrics
+        private readonly ?AuditLog $auditLog,
+        private readonly ?MetricsCollector $metrics,
+        private readonly ?ContentEmbeddingManager $embeddingManager = null,
     ) {
     }
 
@@ -201,6 +203,11 @@ final class Commands
      */
     public function audit(array $args, array $assocArgs): void
     {
+        if ($this->auditLog === null) {
+            $this->logError('Audit log requires TypeBlock Premium.');
+            return;
+        }
+
         $action = $args[0] ?? 'export';
         $limit = max(1, (int) ($assocArgs['limit'] ?? 50));
         $entries = $this->auditLog->recent($limit);
@@ -232,6 +239,11 @@ final class Commands
      */
     public function metrics(array $args, array $assocArgs): void
     {
+        if ($this->metrics === null) {
+            $this->logError('Metrics require TypeBlock Premium.');
+            return;
+        }
+
         $this->logLine(json_encode($this->metrics->snapshot(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
@@ -245,6 +257,61 @@ final class Commands
     {
         $this->cache->invalidateTags(['routes:collection', 'openapi:collection']);
         $this->logSuccess('Reindexed TypeBlock API routes.');
+    }
+
+    /**
+     * Sync or backfill content embeddings for the AI search pipeline.
+     *
+     * ## OPTIONS
+     *
+     * [<action>]
+     * : Action to perform: sync. Default: sync.
+     *
+     * [--post-type=<post-type>]
+     * : Comma-separated list of post types to embed. Default: post,page
+     *
+     * ## EXAMPLES
+     *
+     *     wp typeblock embeddings sync
+     *     wp typeblock embeddings sync --post-type=post,product
+     *
+     * @param array<int, string>   $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function embeddings(array $args, array $assocArgs): void
+    {
+        if ($this->embeddingManager === null) {
+            $this->logError('Embeddings require TypeBlock Premium.');
+            return;
+        }
+
+        $action = $args[0] ?? 'sync';
+
+        if ($action !== 'sync') {
+            $this->logError("Unknown embeddings action '{$action}'. Use 'sync'.");
+            return;
+        }
+
+        $rawTypes  = (string) ($assocArgs['post-type'] ?? 'post,page');
+        $postTypes = array_filter(array_map('trim', explode(',', $rawTypes)));
+
+        if (empty($postTypes)) {
+            $this->logError('No post types specified.');
+            return;
+        }
+
+        $this->logLine('Starting embedding sync for post types: ' . implode(', ', $postTypes));
+
+        $processed = $this->embeddingManager->syncAll(
+            $postTypes,
+            function (int $done, int $total): void {
+                if ($done % 10 === 0 || $done === $total) {
+                    $this->logLine("  {$done}/{$total} posts processed…");
+                }
+            }
+        );
+
+        $this->logSuccess("Embedding sync complete. {$processed} posts processed.");
     }
 
     private function logSuccess(string $message): void
