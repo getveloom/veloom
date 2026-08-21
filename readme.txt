@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,18 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.1.0 =
+* Phase 20: AI-Native Content API.
+* New: `GET /ai/context/{id}` — LLM-optimised plaintext export for any post (blocks flattened to prose, media replaced by alt text, ACF/meta fields included). Ideal as RAG context window payload.
+* New: `GET /ai/sitemap-embeddings` — paginated bulk export of all content as `{id, slug, title, type, plaintext, tokens_approx}` records for embedding workflows.
+* New: `POST /ai/prompt-context` — accepts a natural language query and returns top-N relevant posts as structured LLM context blocks.
+* New: `GET /content/search` — full-text search via `SemanticSearchProvider`; built-in `WordPressSearchProvider` uses WP_Query; swap in a vector backend (pgvector, Pinecone, Weaviate) via `typeblock/semantic_search_provider` filter.
+* New: `GET /content/related/{id}` — semantically related posts via shared taxonomy term overlap (built-in) or embedding cosine similarity (vector backend).
+* New: `ContentEmbeddingManager` — incremental async re-embedding on post save via `wp_cron`; `typeblock/ai_context_transform` filter for plaintext enrichment/redaction.
+* New: `wp typeblock embeddings sync [--post-type=<types>]` WP-CLI command for bulk embedding backfills.
+* New: `SemanticSearchProviderInterface` contract for pluggable vector search backends.
+* All AI endpoints are Premium-tier; `WordPressSearchProvider` requires no external infrastructure.
 
 = 1.0.0 =
 * Initial public release.
