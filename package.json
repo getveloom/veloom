@@ -1,6 +1,6 @@
 {
   "name": "typeblock",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "TypeBlock — headless WordPress connector. Build scripts for Free and Premium editions.",
   "private": true,
   "packageManager": "pnpm@9",
