@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,11 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.6.2 =
+* Fix: CacheManager::remember() now correctly caches false, null, 0, and "" values. Previously any falsy return value from the callback was treated as a cache miss and the callback was re-invoked on every request. The adapter's internal false-as-miss sentinel is no longer exposed through the public get() method — get() now returns null on a miss. A new has() method is available for callers that need to distinguish a cached null from an absent key.
+* Fix: TokenManager now shards bearer tokens across 256 wp_options buckets (keyed by the first 2 hex characters after the "bs_" prefix). Validation only loads the single matching shard — O(N/256) bcrypt comparisons instead of O(N). Existing tokens are migrated transparently on first access and the legacy single-option is deleted after migration.
+* Fix: TypeBlock Premium endpoints now enforce a per-request license check via a REST filter applied in Routes::register(). Returns HTTP 402 when the license is inactive or expired. Reads from wp_options in-process — no HTTP call per request. The LicenseManager is injected into Routes by BootstrapPremium; Free edition passes null and no gate is applied. BaseController gains setLicenseManager() and a premiumGate() helper for controllers that need fine-grained control.
 
 = 1.6.1 =
 * Security hardening: JWT tokens are now properly validated by BearerTokenAuthenticator — JWTs starting with "eyJ." are detected and routed to JwtAuthenticator before falling back to hashed bearer tokens.
