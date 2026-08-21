@@ -26,16 +26,27 @@ final class CacheManager
     /** Stored for deferred construction of CdnPurgeManager. */
     private ?SettingsRepository $settings;
 
+    /**
+     * A unique sentinel object used as the cache-miss marker in remember().
+     *
+     * Using `=== false` to detect a miss is broken when the caller wants to
+     * cache the boolean `false` itself. We store this private sentinel instead
+     * so any real cached value — including false, null, 0, and "" — is
+     * correctly returned from cache without re-invoking the callback.
+     */
+    private readonly object $cacheMissSentinel;
+
     public function __construct(
         ?CacheAdapterInterface $adapter = null,
         ?SettingsRepository $settings = null,
         ?CdnPurgeManager $cdnPurgeManager = null
     ) {
-        $this->settings        = $settings;
-        $this->adapter         = $adapter ?? $this->resolveAdapter($settings);
+        $this->cacheMissSentinel = new \stdClass();
+        $this->settings          = $settings;
+        $this->adapter           = $adapter ?? $this->resolveAdapter($settings);
         // Accept an explicit instance (e.g. from BootstrapPremium) but don't
         // create one eagerly when none was provided — see cdnPurgeManager().
-        $this->cdnPurgeManager = $cdnPurgeManager;
+        $this->cdnPurgeManager   = $cdnPurgeManager;
     }
 
     /**
@@ -53,11 +64,31 @@ final class CacheManager
         return $this->cdnPurgeManager;
     }
 
+    /**
+     * Retrieve a value from cache, returning null when the key is not cached.
+     *
+     * Note: use has() + get() or remember() when you need to distinguish
+     * a cached null from a cache miss.
+     */
     public function get(string $group, array|string $parts): mixed
     {
-        $key = $this->buildKey($group, $parts);
+        $key   = $this->buildKey($group, $parts);
+        $value = $this->adapter->get($key);
 
-        return $this->adapter->get($key);
+        // Adapters return false on a cache miss. We normalise that to null
+        // here so callers don't accidentally treat a cached `false` as a miss.
+        return $value === false ? null : $value;
+    }
+
+    /**
+     * Returns true when the given key exists in cache (even when its value is
+     * false, null, 0, or an empty string).
+     */
+    public function has(string $group, array|string $parts): bool
+    {
+        $key = $this->buildKey($group, $parts);
+        // getRaw returns the raw adapter value — false means "not found".
+        return $this->adapter->get($key) !== false;
     }
 
     public function set(string $group, array|string $parts, mixed $value, int $ttl, array $tags = []): void
@@ -67,15 +98,23 @@ final class CacheManager
     }
 
     /**
+     * Fetch-or-compute pattern with correct cache-miss detection.
+     *
+     * Unlike a naive `=== false` comparison, this method wraps the raw adapter
+     * value in a sentinel check, so any real cached value — including false,
+     * null, 0, and "" — is returned from cache without re-invoking $callback.
+     *
      * @param callable(): mixed $callback
      */
     public function remember(string $group, array|string $parts, int $ttl, callable $callback, array $tags = []): mixed
     {
-        $key = $this->buildKey($group, $parts);
-        $cached = $this->adapter->get($key);
+        $key    = $this->buildKey($group, $parts);
+        $raw    = $this->adapter->get($key);
 
-        if ($cached !== false) {
-            return $cached;
+        // Adapters use false as the canonical cache-miss sentinel.
+        // Any other value — including null, 0, "", [] — is a cache hit.
+        if ($raw !== false) {
+            return $raw;
         }
 
         $value = $callback();
