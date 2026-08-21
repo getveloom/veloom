@@ -13,7 +13,10 @@ use TypeBlock\API\Controllers\ContentApprovalController;
 use TypeBlock\API\Controllers\ContentModelingController;
 use TypeBlock\API\Controllers\EditorialStateController;
 use TypeBlock\API\Controllers\ScheduledContentController;
+use TypeBlock\API\Controllers\DeveloperPortalController;
 use TypeBlock\API\Controllers\SyndicationController;
+use TypeBlock\Developer\SdkCompatibilityChecker;
+use TypeBlock\Developer\WebhookSimulator;
 use TypeBlock\Deployment\DeploymentConditionEvaluator;
 use TypeBlock\Deployment\DeploymentManager;
 use TypeBlock\Syndication\ContentMirrorScheduler;
@@ -421,6 +424,37 @@ final class BootstrapPremium extends BootstrapFree
         add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['editorial:collection']));
 
         // ---------------------------------------------------------------
+        // Developer Portal & API Explorer (Phase 24)
+        // ---------------------------------------------------------------
+        $c->singleton(SdkCompatibilityChecker::class, fn ($c) => new SdkCompatibilityChecker(
+            $c->get(\TypeBlock\OpenAPI\Generator::class),
+            $c->get(SettingsRepository::class),
+        ));
+
+        $c->singleton(WebhookSimulator::class, fn ($c) => new WebhookSimulator(
+            $c->get(SettingsRepository::class),
+            $c->get(\TypeBlock\Webhooks\WebhookDispatcher::class),
+        ));
+
+        $c->singleton(DeveloperPortalController::class, fn ($c) => new DeveloperPortalController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(\TypeBlock\OpenAPI\Generator::class),
+            $c->get(SdkCompatibilityChecker::class),
+            $c->get(WebhookSimulator::class),
+        ));
+
+        // Record the last deploy timestamp whenever a deployment is triggered.
+        add_action('typeblock/deployment_triggered', function (string $provider, array $result) use ($c): void {
+            if ($result['triggered'] ?? false) {
+                update_option('typeblock_last_deploy_at', gmdate('c'), false);
+            }
+        }, 10, 2);
+
+        // Invalidate developer portal cache when the OpenAPI spec changes (post save).
+        add_action('save_post', fn () => $c->get(CacheManager::class)->invalidateTags(['developer:collection']));
+
+        // ---------------------------------------------------------------
         // Content Syndication & Federation (Phase 23)
         // ---------------------------------------------------------------
         $c->singleton(SyndicationLog::class,    fn ($c) => new SyndicationLog($c->get(SettingsRepository::class)));
@@ -512,6 +546,7 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(AiContentController::class),
                 $c->get(DeploymentController::class),
                 $c->get(SyndicationController::class),
+                $c->get(DeveloperPortalController::class),
                 $c->get(EditorialStateController::class),
                 $c->get(CollaborativeCommentController::class),
                 $c->get(ScheduledContentController::class),

@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.4.0</strong>
+  <strong>Current version: 1.5.0</strong>
 </p>
 
 ---
@@ -63,6 +63,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Editorial workflow & collaboration | ❌ Not included | ✅ Editorial queue, edit locks, status transitions, comment threads, approval chains, scheduled content |
 | Universal deployment adapters | ❌ Not included | ✅ Vercel, Netlify, Cloudflare Pages, generic webhook — deploy control plane with condition gating |
 | Content syndication & federation | ❌ Not included | ✅ Cross-instance push/pull, conflict detection, mirror scheduler, delivery log |
+| Developer portal & API explorer | ❌ Not included | ✅ Self-hosted portal, interactive explorer, changelog API, SDK compatibility checker, webhook simulator |
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
@@ -157,6 +158,17 @@ TypeBlock becomes the deployment control plane — one plugin drives the full co
 - `DeploymentConditionEvaluator` — skip draft-only changes, enforce post-type allowlists, configurable debounce (default 30 s), maintenance window support
 - `DeploymentManager` — orchestrates all providers; `typeblock/deployment_providers` filter; fires `typeblock/deployment_triggered` action
 - Auto-trigger on publish: enable `deploy_auto_trigger` in settings, set `deploy_auto_target` to provider name
+
+### 🛠 Developer Portal & API Explorer
+Sanity, Contentful, and Storyblok all have polished developer portals. TypeBlock ships one self-hosted — zero external dependencies, white-labelable, always in sync with the live API.
+
+- `GET /developer/portal` — complete, self-contained HTML developer portal; interactive API explorer (try-it-now); SDK download buttons; embedded changelog; no external CDN; fully CSP-safe; `typeblock/portal_theme` filter for dark/light branding
+- `GET /developer/changelog` — machine-readable changelog as structured JSON `{versions: [{version, entries[]}]}`; parsed from `readme.txt`; consumed by the portal and by SDK consumers for automated compatibility checks
+- `GET /developer/status` — public status page: `{status, version, site_url, api_base, last_deploy, php_version, wp_version}`; embeddable in frontend dashboards
+- `GET /sdk/compatibility` — compares a client SDK version (via `X-TypeBlock-SDK-Version` header or `?sdk_version=`) against the live OpenAPI spec; returns `{compatible, breaking_changes[], summary}`; detects major version mismatches and removed paths/methods
+- `POST /developer/webhook-simulate` — sends a test event payload to any endpoint and returns the full HTTP exchange (request headers, body, response status, latency); built-in payloads for `content_published`, `content_updated`, `content_deleted`, `editorial_approved`, `editorial_rejected`
+- `SdkCompatibilityChecker` — major/minor/patch comparison; path-level and method-level breaking change detection against stored OpenAPI snapshots
+- `WebhookSimulator` — HMAC-SHA256 signed test payloads; response body capped at 4 KB
 
 ### 🔗 Content Syndication & Federation
 TypeBlock becomes the content distribution hub for multi-site, multi-brand, and multi-language setups. Enterprise publishers managing multiple WordPress instances currently build this manually — TypeBlock ships it out of the box.
@@ -338,6 +350,16 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | `/deploy/status` | `GET` | Poll the latest (or a specific) deploy status |
 | `/deploy/preview` | `POST` | Trigger a branch/preview deployment |
 
+### Developer Portal
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/developer/portal` | `GET` | Self-hosted HTML developer portal (CSP-safe, no external CDN) |
+| `/developer/changelog` | `GET` | Machine-readable changelog as structured JSON |
+| `/developer/status` | `GET` | Public status page: version, last deploy, PHP/WP info |
+| `/sdk/compatibility` | `GET` | SDK version compatibility check against live OpenAPI spec |
+| `/developer/webhook-simulate` | `POST` | Send a test webhook and return full HTTP exchange |
+
 ### Syndication & Federation
 
 | Endpoint | Method | Description |
@@ -490,6 +512,34 @@ add_filter('typeblock/ai_context_transform', function (string $plaintext, WP_Pos
     $plaintext = preg_replace('/\[INTERNAL:.*?\]/s', '', $plaintext) ?? $plaintext;
     return $plaintext;
 }, 10, 2);
+```
+
+### Developer Portal Branding
+
+```php
+// Switch the self-hosted developer portal to light mode.
+add_filter('typeblock/portal_theme', fn (): string => 'light');
+```
+
+### SDK Compatibility Check
+
+```typescript
+// Check if your installed SDK is still compatible before deploying.
+const res = await fetch('/wp-json/typeblock/v1/sdk/compatibility', {
+  headers: { 'X-TypeBlock-SDK-Version': '1.3.0' },
+});
+const { compatible, breaking_changes, summary } = await res.json();
+if (!compatible) console.warn('TypeBlock SDK update required:', summary);
+```
+
+### Webhook Simulator (local development)
+
+```bash
+# Test that your Next.js revalidation handler receives correct payloads.
+curl -s -X POST /wp-json/typeblock/v1/developer/webhook-simulate \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"target_url":"http://localhost:3000/api/revalidate","event":"content_published","secret":"your-secret"}'
 ```
 
 ### Syndication Feed Field Filter
