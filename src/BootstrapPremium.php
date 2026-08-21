@@ -7,11 +7,18 @@ namespace TypeBlock;
 use TypeBlock\AI\ContentEmbeddingManager;
 use TypeBlock\AI\Providers\WordPressSearchProvider;
 use TypeBlock\API\Controllers\AiContentController;
+use TypeBlock\API\Controllers\DeploymentController;
 use TypeBlock\API\Controllers\CollaborativeCommentController;
 use TypeBlock\API\Controllers\ContentApprovalController;
 use TypeBlock\API\Controllers\ContentModelingController;
 use TypeBlock\API\Controllers\EditorialStateController;
 use TypeBlock\API\Controllers\ScheduledContentController;
+use TypeBlock\Deployment\DeploymentConditionEvaluator;
+use TypeBlock\Deployment\DeploymentManager;
+use TypeBlock\Deployment\Providers\CloudflarePagesDeploymentProvider;
+use TypeBlock\Deployment\Providers\GenericWebhookDeploymentProvider;
+use TypeBlock\Deployment\Providers\NetlifyDeploymentProvider;
+use TypeBlock\Deployment\Providers\VercelDeploymentProvider;
 use TypeBlock\Editorial\ContentApprovalWorkflow;
 use TypeBlock\Editorial\ScheduledContentManager;
 use TypeBlock\API\Controllers\GraphQLController;
@@ -320,6 +327,47 @@ final class BootstrapPremium extends BootstrapFree
         add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['ai:collection']));
 
         // ---------------------------------------------------------------
+        // Universal Deployment Adapters (Phase 22)
+        // ---------------------------------------------------------------
+        $c->singleton(VercelDeploymentProvider::class,          fn ($c) => new VercelDeploymentProvider($c->get(SettingsRepository::class)));
+        $c->singleton(NetlifyDeploymentProvider::class,         fn ($c) => new NetlifyDeploymentProvider($c->get(SettingsRepository::class)));
+        $c->singleton(CloudflarePagesDeploymentProvider::class, fn ($c) => new CloudflarePagesDeploymentProvider($c->get(SettingsRepository::class)));
+        $c->singleton(GenericWebhookDeploymentProvider::class,  fn ($c) => new GenericWebhookDeploymentProvider($c->get(SettingsRepository::class)));
+
+        $c->singleton(DeploymentConditionEvaluator::class, fn ($c) => new DeploymentConditionEvaluator(
+            $c->get(SettingsRepository::class),
+        ));
+
+        $c->singleton(DeploymentManager::class, fn ($c) => new DeploymentManager(
+            $c->get(SettingsRepository::class),
+            $c->get(DeploymentConditionEvaluator::class),
+            $c->get(VercelDeploymentProvider::class),
+            $c->get(NetlifyDeploymentProvider::class),
+            $c->get(CloudflarePagesDeploymentProvider::class),
+            $c->get(GenericWebhookDeploymentProvider::class),
+        ));
+
+        $c->singleton(DeploymentController::class, fn ($c) => new DeploymentController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(DeploymentManager::class),
+        ));
+
+        // Auto-trigger deployment on post publish/update (when enabled in settings).
+        add_action('transition_post_status', function (string $new, string $old, \WP_Post $post) use ($c): void {
+            if ($new !== 'publish') {
+                return;
+            }
+
+            if (! (bool) $c->get(SettingsRepository::class)->get('deploy_auto_trigger', false)) {
+                return;
+            }
+
+            $target = (string) $c->get(SettingsRepository::class)->get('deploy_auto_target', 'all');
+            $c->get(DeploymentManager::class)->trigger($target, [], $post);
+        }, 10, 3);
+
+        // ---------------------------------------------------------------
         // Collaborative Workflow & Editorial API (Phase 21)
         // ---------------------------------------------------------------
         $c->singleton(ScheduledContentManager::class, fn ($c) => new ScheduledContentManager(
@@ -397,13 +445,14 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(MetricsCollector::class),
         ));
 
-        // Upgraded WP-CLI (with audit + metrics + embeddings + editorial).
+        // Upgraded WP-CLI (with audit + metrics + embeddings + editorial + deploy).
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class), $c->get(\TypeBlock\Auth\TokenManager::class),
             $c->get(\TypeBlock\OpenAPI\Generator::class), $c->get(\TypeBlock\SDK\TypeScriptSdkGenerator::class),
             $c->get(\TypeBlock\Webhooks\WebhookDispatcher::class), $c->get(AuditLog::class),
             $c->get(MetricsCollector::class), $c->get(ContentEmbeddingManager::class),
             $c->get(ScheduledContentManager::class), $c->get(ContentApprovalWorkflow::class),
+            $c->get(DeploymentManager::class),
         ));
 
         // Override Routes to include premium controllers.
@@ -425,6 +474,7 @@ final class BootstrapPremium extends BootstrapFree
             [
                 $c->get(SemanticSearchController::class),
                 $c->get(AiContentController::class),
+                $c->get(DeploymentController::class),
                 $c->get(EditorialStateController::class),
                 $c->get(CollaborativeCommentController::class),
                 $c->get(ScheduledContentController::class),
