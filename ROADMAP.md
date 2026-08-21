@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `1.0.0` — Stable Release
+> **Current version:** `1.1.0` — Stable Release
 
 ---
 
@@ -221,9 +221,9 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.13.0` | Performance & Observability Platform | Shipped |
 | `v0.14.0` | Persistent Real-Time via Redis Pub/Sub | Shipped |
 | `v0.15.0` | Developer Experience & Settings API | Shipped |
-| `v1.0.0` | Stable Release & Full Hardening | **Current** |
+| `v1.0.0` | Stable Release & Full Hardening | Shipped |
 | `v1.0.x` | SDK Workflows, Endpoint Conformance, Metrics Charts | Shipped |
-| `v1.1.0` | AI-Native Content API | Planned |
+| `v1.1.0` | AI-Native Content API | **Current** |
 | `v1.2.0` | Collaborative Workflow & Editorial API | Planned |
 | `v1.3.0` | Universal Deployment Adapters | Planned |
 | `v1.4.0` | Content Syndication & Federation | Planned |
@@ -258,7 +258,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ## Upcoming Phases
 
-### Phase 20 — AI-Native Content API (`v1.1.0`) — Planned
+### Phase 20 — AI-Native Content API (`v1.1.0`) ✅ Shipped
 
 The shift from headless CMS to **AI-ready content platform**. Every frontend app now ships with an LLM layer — TypeBlock must speak that language natively.
 
