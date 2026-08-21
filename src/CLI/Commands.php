@@ -8,6 +8,8 @@ use TypeBlock\AI\ContentEmbeddingManager;
 use TypeBlock\Auth\AuditLog;
 use TypeBlock\Auth\TokenManager;
 use TypeBlock\Cache\CacheManager;
+use TypeBlock\Editorial\ContentApprovalWorkflow;
+use TypeBlock\Editorial\ScheduledContentManager;
 use TypeBlock\Observability\MetricsCollector;
 use TypeBlock\OpenAPI\Generator;
 use TypeBlock\SDK\TypeScriptSdkGenerator;
@@ -24,6 +26,8 @@ final class Commands
         private readonly ?AuditLog $auditLog,
         private readonly ?MetricsCollector $metrics,
         private readonly ?ContentEmbeddingManager $embeddingManager = null,
+        private readonly ?ScheduledContentManager $scheduledManager = null,
+        private readonly ?ContentApprovalWorkflow $approvalWorkflow = null,
     ) {
     }
 
@@ -312,6 +316,155 @@ final class Commands
         );
 
         $this->logSuccess("Embedding sync complete. {$processed} posts processed.");
+    }
+
+    /**
+     * List or inspect upcoming scheduled posts.
+     *
+     * ## OPTIONS
+     *
+     * [<action>]
+     * : Action to perform: list. Default: list.
+     *
+     * [--post-type=<post-type>]
+     * : Comma-separated list of post types. Default: all exposed types.
+     *
+     * [--limit=<limit>]
+     * : Maximum posts to return. Default: 50.
+     *
+     * ## EXAMPLES
+     *
+     *     wp typeblock scheduled list
+     *     wp typeblock scheduled list --post-type=post --limit=20
+     *
+     * @param array<int, string>   $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function scheduled(array $args, array $assocArgs): void
+    {
+        if ($this->scheduledManager === null) {
+            $this->logError('Scheduled content commands require TypeBlock Premium.');
+            return;
+        }
+
+        $action = $args[0] ?? 'list';
+
+        if ($action !== 'list') {
+            $this->logError("Unknown scheduled action '{$action}'. Use 'list'.");
+            return;
+        }
+
+        $rawTypes  = (string) ($assocArgs['post-type'] ?? '');
+        $postTypes = $rawTypes !== ''
+            ? array_filter(array_map('trim', explode(',', $rawTypes)))
+            : [];
+
+        $limit  = max(1, (int) ($assocArgs['limit'] ?? 50));
+        $result = $this->scheduledManager->upcoming(array_values($postTypes), $limit);
+
+        if (empty($result['items'])) {
+            $this->logLine('No scheduled posts found.');
+            return;
+        }
+
+        $this->logLine("Found {$result['total']} scheduled post(s):\n");
+
+        foreach ($result['items'] as $item) {
+            $countdown = gmdate('H:i:s', (int) $item['seconds_until']);
+            $this->logLine(
+                "[{$item['type']}] {$item['title']}"
+                . " | publish_at: {$item['publish_at']}"
+                . " | countdown: {$countdown}"
+                . " | paths: " . implode(', ', $item['revalidate_paths'])
+            );
+        }
+    }
+
+    /**
+     * Manage editorial approval workflow for posts.
+     *
+     * ## OPTIONS
+     *
+     * <action>
+     * : Action: status, approve, reject.
+     *
+     * [--post-id=<id>]
+     * : Post ID to act on.
+     *
+     * [--reason=<reason>]
+     * : Rejection reason (for reject action).
+     *
+     * ## EXAMPLES
+     *
+     *     wp typeblock editorial status --post-id=42
+     *     wp typeblock editorial approve --post-id=42
+     *     wp typeblock editorial reject --post-id=42 --reason="Needs more detail."
+     *
+     * @param array<int, string>   $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function editorial(array $args, array $assocArgs): void
+    {
+        if ($this->approvalWorkflow === null) {
+            $this->logError('Editorial workflow commands require TypeBlock Premium.');
+            return;
+        }
+
+        $action = $args[0] ?? 'status';
+        $postId = (int) ($assocArgs['post-id'] ?? 0);
+
+        if ($postId <= 0) {
+            $this->logError('Please specify --post-id=<id>.');
+            return;
+        }
+
+        if ($action === 'status') {
+            $state = $this->approvalWorkflow->getState($postId);
+
+            if (isset($state['error'])) {
+                $this->logError($state['error']);
+                return;
+            }
+
+            $this->logLine(json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            return;
+        }
+
+        if ($action === 'approve') {
+            $state = $this->approvalWorkflow->approve($postId);
+
+            if (isset($state['error'])) {
+                $this->logError($state['error']);
+                return;
+            }
+
+            $step    = $state['current_step'] ?? 0;
+            $total   = count($state['steps'] ?? []);
+            $done    = (bool) ($state['completed'] ?? false);
+
+            if ($done) {
+                $this->logSuccess("Post #{$postId} fully approved — status set to '{$state['final_status']}'.");
+            } else {
+                $this->logSuccess("Post #{$postId} approved at step " . ($step - 1) . " of {$total}. Next step: {$step}.");
+            }
+
+            return;
+        }
+
+        if ($action === 'reject') {
+            $reason = (string) ($assocArgs['reason'] ?? '');
+            $state  = $this->approvalWorkflow->reject($postId, $reason);
+
+            if (isset($state['error'])) {
+                $this->logError($state['error']);
+                return;
+            }
+
+            $this->logSuccess("Post #{$postId} rejected and reset to draft.");
+            return;
+        }
+
+        $this->logError("Unknown editorial action '{$action}'. Use: status, approve, reject.");
     }
 
     private function logSuccess(string $message): void
