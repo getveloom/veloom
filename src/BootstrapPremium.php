@@ -172,6 +172,17 @@ final class BootstrapPremium extends BootstrapFree
         $c->singleton(AuditLog::class,            fn ($c) => new AuditLog($c->get(SettingsRepository::class)));
         $c->singleton(MultiTenantManager::class,  fn ($c) => new MultiTenantManager($c->get(SettingsRepository::class)));
 
+        // Override BearerTokenAuthenticator to include JWT, IP ACL and scope validation.
+        $c->singleton(\TypeBlock\API\Middleware\BearerTokenAuthenticator::class, fn ($c) => new \TypeBlock\API\Middleware\BearerTokenAuthenticator(
+            $c->get(\TypeBlock\Auth\TokenManager::class),
+            $c->get(SettingsRepository::class),
+            $c->get(\TypeBlock\API\Middleware\RateLimiter::class),
+            $c->get(\TypeBlock\API\Middleware\RestPerformanceManager::class),
+            $c->get(JwtAuthenticator::class),
+            $c->get(IpAccessControl::class),
+            $c->get(TokenScopeValidator::class),
+        ));
+
         // ---------------------------------------------------------------
         // Field providers — all six (override free's ACF-only registry)
         // ---------------------------------------------------------------

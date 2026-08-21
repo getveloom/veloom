@@ -733,9 +733,9 @@ final class SchemaBuilder
                         'items' => ['$ref' => '#/components/schemas/SiteMenuLocation'],
                     ],
                     'seoDefaults' => ['$ref' => '#/components/schemas/SiteSeoDefaults'],
-                    'blockshiftVersion' => ['type' => 'string'],
+                    'typeblockVersion' => ['type' => 'string'],
                 ],
-                'required' => ['meta', 'features', 'postTypes', 'taxonomies', 'menuLocations', 'seoDefaults', 'blockshiftVersion'],
+                'required' => ['meta', 'features', 'postTypes', 'taxonomies', 'menuLocations', 'seoDefaults', 'typeblockVersion'],
             ],
             'TaxonomySummary' => [
                 'type' => 'object',

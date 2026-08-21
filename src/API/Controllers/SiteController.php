@@ -40,7 +40,7 @@ final class SiteController extends BaseController
                 'taxonomies' => $this->taxonomies(),
                 'menuLocations' => $this->menuLocations(),
                 'seoDefaults' => $this->seoDefaults(),
-                'blockshiftVersion' => $this->blockshiftVersion(),
+                'typeblockVersion' => $this->typeblockVersion(),
             ]
         );
 
@@ -220,8 +220,8 @@ final class SiteController extends BaseController
         ];
     }
 
-    private function blockshiftVersion(): string
+    private function typeblockVersion(): string
     {
-        return \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.6.0';
+        return \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.6.1';
     }
 }

@@ -79,7 +79,8 @@ final class RedisCacheAdapter implements CacheAdapterInterface
             }
 
             return unserialize($raw);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logError('get', $e);
             return false;
         }
     }
@@ -109,8 +110,8 @@ final class RedisCacheAdapter implements CacheAdapterInterface
                     $this->client->sAdd($this->prefixTagSet($tag), $prefixedKey);
                 }
             }
-        } catch (\Throwable) {
-            // Error handling fallback handled higher up
+        } catch (\Throwable $e) {
+            $this->logError('set', $e);
         }
     }
 
@@ -123,7 +124,8 @@ final class RedisCacheAdapter implements CacheAdapterInterface
         try {
             $prefixedKey = $this->prefixKey($key);
             $this->client->del($prefixedKey);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logError('delete', $e);
         }
     }
 
@@ -152,7 +154,8 @@ final class RedisCacheAdapter implements CacheAdapterInterface
 
                 $this->client->del($tagSetKey);
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logError('invalidateTags', $e);
         }
     }
 
@@ -173,7 +176,8 @@ final class RedisCacheAdapter implements CacheAdapterInterface
             }
 
             $this->client->del($groupSetKey);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logError('flushGroup', $e);
         }
     }
 
@@ -187,7 +191,8 @@ final class RedisCacheAdapter implements CacheAdapterInterface
             if (method_exists($this->client, 'flushDb')) {
                 $this->client->flushDb();
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logError('flushAll', $e);
         }
     }
 
@@ -203,16 +208,29 @@ final class RedisCacheAdapter implements CacheAdapterInterface
 
     private function prefixKey(string $key): string
     {
-        return 'blockshift:k:' . $key;
+        return 'typeblock:k:' . $key;
     }
 
     private function prefixTagSet(string $tag): string
     {
-        return 'blockshift:tag:' . $tag;
+        return 'typeblock:tag:' . $tag;
     }
 
     private function prefixGroupSet(string $group): string
     {
-        return 'blockshift:group:' . $group;
+        return 'typeblock:group:' . $group;
+    }
+
+    private function logError(string $operation, \Throwable $e): void
+    {
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log(sprintf(
+                '[TypeBlock Redis] %s failed: %s in %s:%d',
+                $operation,
+                $e->getMessage(),
+                $e->getFile(),
+                $e->getLine()
+            ));
+        }
     }
 }
