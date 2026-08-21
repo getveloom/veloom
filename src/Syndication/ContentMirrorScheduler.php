@@ -1,0 +1,363 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TypeBlock\Syndication;
+
+use TypeBlock\Settings\SettingsRepository;
+use TypeBlock\Cache\CacheManager;
+
+/**
+ * Content Mirror Scheduler — Phase 23.
+ *
+ * Schedules and executes background pull syncs from a remote TypeBlock instance.
+ * Uses wp_cron for scheduling — no extra infrastructure required.
+ *
+ * Settings keys:
+ *   syndication_mirror_sources  array   [{url, token, post_types[], interval_minutes}]
+ *   syndication_conflict_strategy string  overwrite|skip|fork (default: skip)
+ *
+ * Cron hook: typeblock_mirror_sync
+ */
+final class ContentMirrorScheduler
+{
+    public const CRON_HOOK = 'typeblock_mirror_sync';
+
+    public function __construct(
+        private readonly SettingsRepository $settings,
+        private readonly FederationManager $federation,
+        private readonly SyndicationLog $log,
+        private readonly CacheManager $cache,
+    ) {}
+
+    // ------------------------------------------------------------------
+    // Scheduling
+    // ------------------------------------------------------------------
+
+    /**
+     * Register the wp_cron schedule and hook.
+     * Called from BootstrapPremium after service registration.
+     */
+    public function registerCron(): void
+    {
+        add_action(self::CRON_HOOK, [$this, 'runAll']);
+
+        if (! wp_next_scheduled(self::CRON_HOOK)) {
+            wp_schedule_event(time(), 'hourly', self::CRON_HOOK);
+        }
+    }
+
+    /**
+     * Run a full sync pass for all configured mirror sources.
+     * Called by the cron hook and by the WP-CLI syndication sync command.
+     *
+     * @param  callable|null $progress  Callback (processed, total, source_url) for CLI progress.
+     * @return array<string, int>  Map of source_url => posts_imported
+     */
+    public function runAll(?callable $progress = null): array
+    {
+        $sources = $this->settings->get('syndication_mirror_sources', []);
+
+        if (! is_array($sources) || empty($sources)) {
+            return [];
+        }
+
+        $results = [];
+
+        foreach ($sources as $source) {
+            $url       = (string) ($source['url'] ?? '');
+            $token     = (string) ($source['token'] ?? '');
+            $postTypes = (array)  ($source['post_types'] ?? ['post', 'page']);
+
+            if ($url === '') {
+                continue;
+            }
+
+            $imported              = $this->syncSource($url, $token, $postTypes, $progress);
+            $results[$url]         = $imported;
+        }
+
+        return $results;
+    }
+
+    /**
+     * Pull and import all published posts from a single remote TypeBlock instance.
+     *
+     * @param  string   $sourceUrl  Base URL of the remote TypeBlock instance.
+     * @param  string   $token      Bearer token for authentication.
+     * @param  string[] $postTypes  Post types to import.
+     * @param  callable|null $progress
+     * @return int  Number of posts imported or updated.
+     */
+    public function syncSource(
+        string $sourceUrl,
+        string $token,
+        array $postTypes = ['post', 'page'],
+        ?callable $progress = null
+    ): int {
+        $imported = 0;
+        $page     = 1;
+
+        do {
+            $url = trailingslashit($sourceUrl)
+                . 'wp-json/typeblock/v1/ai/sitemap-embeddings'
+                . '?per_page=50&page=' . $page;
+
+            $response = wp_remote_get($url, [
+                'timeout' => 30,
+                'headers' => array_filter([
+                    'Authorization' => $token !== '' ? "Bearer {$token}" : '',
+                    'User-Agent'    => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.4.0'),
+                ]),
+            ]);
+
+            if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+                break;
+            }
+
+            $body = json_decode(wp_remote_retrieve_body($response), true) ?? [];
+            $items = $body['items'] ?? [];
+
+            if (empty($items)) {
+                break;
+            }
+
+            foreach ($items as $item) {
+                if (! in_array($item['type'] ?? '', $postTypes, true)) {
+                    continue;
+                }
+
+                $localId = $this->importItem($item, $sourceUrl, $token);
+
+                if ($localId > 0) {
+                    $imported++;
+                }
+
+                if ($progress !== null) {
+                    $progress($imported, $body['total'] ?? 0, $sourceUrl);
+                }
+            }
+
+            $totalPages = (int) ($body['total_pages'] ?? 1);
+            $page++;
+
+        } while ($page <= $totalPages);
+
+        // Invalidate relevant caches after a sync.
+        if ($imported > 0) {
+            $this->cache->invalidateTags(['posts:collection', 'pages:collection', 'routes:collection']);
+        }
+
+        return $imported;
+    }
+
+    // ------------------------------------------------------------------
+    // Private helpers
+    // ------------------------------------------------------------------
+
+    /**
+     * Import or update a single item from the sitemap-embeddings payload.
+     * Returns the local post ID (new or existing), or 0 on skip.
+     *
+     * @param  array<string, mixed> $item
+     */
+    private function importItem(array $item, string $sourceUrl, string $token): int
+    {
+        $slug     = (string) ($item['slug']  ?? '');
+        $title    = (string) ($item['title'] ?? '');
+        $postType = (string) ($item['type']  ?? 'post');
+        $sourceId = (int)    ($item['id']    ?? 0);
+
+        if ($slug === '' || $title === '') {
+            return 0;
+        }
+
+        // Fetch the full post from the remote instance.
+        $fullPost = $this->fetchRemotePost($sourceUrl, $token, $postType, $slug);
+
+        if ($fullPost === null) {
+            return 0;
+        }
+
+        // Check for an existing syndicated copy by source ID + instance.
+        $existingId = $this->findExistingBySourceId($sourceId, $sourceUrl);
+
+        if ($existingId > 0) {
+            // Update existing.
+            $this->updateLocalPost($existingId, $fullPost);
+            $this->federation->recordSync($existingId, $sourceUrl, $fullPost['canonical_url'] ?? '', $sourceId);
+
+            $this->log->record([
+                'post_id'    => $existingId,
+                'target_url' => home_url(),
+                'status_code' => 200,
+                'success'    => true,
+                'message'    => "Updated post #{$existingId} from {$sourceUrl}",
+            ]);
+
+            return $existingId;
+        }
+
+        // Check for slug conflict.
+        $conflict = $this->federation->detectConflict($slug, $postType);
+
+        if ($conflict['conflict']) {
+            if ($conflict['strategy'] === 'skip') {
+                return 0;
+            }
+
+            if ($conflict['strategy'] === 'fork') {
+                $slug = $this->federation->forkSlug($slug, $postType);
+            }
+            // 'overwrite' falls through to create/update with existing slug.
+        }
+
+        // Apply typeblock/syndication_transform filter before import.
+        $fullPost = (array) apply_filters('typeblock/syndication_transform', $fullPost, $sourceUrl);
+
+        $newId = wp_insert_post([
+            'post_title'   => $title,
+            'post_name'    => $slug,
+            'post_type'    => $postType,
+            'post_status'  => 'publish',
+            'post_content' => $fullPost['content'] ?? '',
+            'post_excerpt' => $fullPost['excerpt'] ?? '',
+        ], true);
+
+        if (is_wp_error($newId)) {
+            $this->log->record([
+                'post_id'    => 0,
+                'target_url' => home_url(),
+                'status_code' => 500,
+                'success'    => false,
+                'message'    => $newId->get_error_message(),
+            ]);
+
+            return 0;
+        }
+
+        $canonicalUrl = $fullPost['canonical_url'] ?? trailingslashit($sourceUrl) . $slug;
+        $this->federation->recordSync((int) $newId, $sourceUrl, $canonicalUrl, $sourceId);
+
+        $this->log->record([
+            'post_id'    => (int) $newId,
+            'target_url' => home_url(),
+            'status_code' => 201,
+            'success'    => true,
+            'message'    => "Imported new post #{$newId} from {$sourceUrl}",
+        ]);
+
+        return (int) $newId;
+    }
+
+    /**
+     * Fetch a single post's full payload from a remote TypeBlock instance.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function fetchRemotePost(string $sourceUrl, string $token, string $postType, string $slug): ?array
+    {
+        // Use routes endpoint to resolve slug → ID.
+        $routesUrl = trailingslashit($sourceUrl) . 'wp-json/typeblock/v1/routes?slug=' . rawurlencode($slug);
+
+        $response = wp_remote_get($routesUrl, [
+            'timeout' => 15,
+            'headers' => array_filter([
+                'Authorization' => $token !== '' ? "Bearer {$token}" : '',
+            ]),
+        ]);
+
+        if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+            return null;
+        }
+
+        $routes = json_decode(wp_remote_retrieve_body($response), true) ?? [];
+        $route  = $routes['routes'][0] ?? null;
+
+        if ($route === null) {
+            return null;
+        }
+
+        $remoteId = (int) ($route['id'] ?? 0);
+
+        if ($remoteId <= 0) {
+            return null;
+        }
+
+        $endpoint = match ($postType) {
+            'page'  => 'pages',
+            default => 'posts',
+        };
+
+        $postUrl  = trailingslashit($sourceUrl) . "wp-json/typeblock/v1/{$endpoint}/{$remoteId}";
+        $response = wp_remote_get($postUrl, [
+            'timeout' => 15,
+            'headers' => array_filter([
+                'Authorization' => $token !== '' ? "Bearer {$token}" : '',
+            ]),
+        ]);
+
+        if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+            return null;
+        }
+
+        $data = json_decode(wp_remote_retrieve_body($response), true) ?? [];
+
+        return array_merge($data, [
+            'canonical_url' => get_permalink($remoteId)
+                ?: trailingslashit($sourceUrl) . $slug,
+        ]);
+    }
+
+    /**
+     * Find a local post that was previously synced from a given source instance + source ID.
+     */
+    private function findExistingBySourceId(int $sourceId, string $sourceUrl): int
+    {
+        if ($sourceId <= 0) {
+            return 0;
+        }
+
+        global $wpdb;
+
+        $postId = $wpdb->get_var($wpdb->prepare(
+            "SELECT pm.post_id FROM {$wpdb->postmeta} pm
+             INNER JOIN {$wpdb->postmeta} pm2 ON pm2.post_id = pm.post_id
+             WHERE pm.meta_key = %s AND pm.meta_value = %d
+               AND pm2.meta_key = %s AND pm2.meta_value = %s
+             LIMIT 1",
+            FederationManager::META_SOURCE_ID,
+            $sourceId,
+            FederationManager::META_SOURCE,
+            $sourceUrl
+        ));
+
+        return $postId ? (int) $postId : 0;
+    }
+
+    /**
+     * Update an existing local post with fresh data from the remote instance.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function updateLocalPost(int $postId, array $data): void
+    {
+        $update = ['ID' => $postId];
+
+        if (isset($data['title'])) {
+            $update['post_title'] = $data['title'];
+        }
+
+        if (isset($data['content'])) {
+            $update['post_content'] = $data['content'];
+        }
+
+        if (isset($data['excerpt'])) {
+            $update['post_excerpt'] = $data['excerpt'];
+        }
+
+        if (count($update) > 1) {
+            wp_update_post($update);
+        }
+    }
+}

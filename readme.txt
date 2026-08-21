@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,21 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.4.0 =
+* Phase 23: Content Syndication & Federation.
+* New: `GET /syndication/feed` — paginated structured JSON feed of all published content for partner sites, CDNs, and downstream TypeBlock instances; `typeblock/syndication_include` filter for field control.
+* New: `POST /syndication/push/{id}` — push a post to one or all configured downstream TypeBlock instances via signed HTTP (HMAC-SHA256); supports full or partial payloads.
+* New: `GET /syndication/log` — delivery log for all syndication push attempts with status, retry count, and response codes.
+* New: `GET /content/{id}/federation` — federation metadata for a syndicated post: `canonical_url`, `source_instance`, `last_synced`, `source_id`.
+* New: `POST /syndication/receive` — inbound push receiver; respects conflict strategy (`overwrite` / `skip` / `fork`) via `typeblock/syndication_conflict_strategy` filter.
+* New: `FederationManager` — cross-instance slug conflict detection with configurable strategy; fork slug generation; records sync metadata in post meta.
+* New: `SyndicationPusher` — sends post payloads to downstream instances; `typeblock/syndication_transform` filter for per-instance payload mutation before push.
+* New: `ContentMirrorScheduler` — hourly `wp_cron` background pull sync from configured remote TypeBlock instances; `syncSource()` for manual per-source sync.
+* New: `SyndicationLog` — lightweight ring-buffer delivery log (last 200 entries) stored in a WP option; no extra database table required.
+* New: `wp typeblock syndication sync [--source=…] [--token=…] [--post-type=…]` — pull sync from remote instance(s).
+* New: `wp typeblock syndication push --post-id=… [--target=…]` — push a post to downstream instances.
+* New: `wp typeblock syndication log [--limit=…]` — view the syndication delivery log.
 
 = 1.3.0 =
 * Phase 22: Universal Deployment Adapters.
