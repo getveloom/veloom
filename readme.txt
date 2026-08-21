@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,18 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.5.0 =
+* Phase 24: Developer Portal & API Explorer.
+* New: `GET /developer/portal` — self-hosted HTML developer portal powered by the live OpenAPI 3.1 spec; interactive API explorer (try-it-now); SDK download buttons; embedded changelog; no external CDN, CSP-safe.
+* New: `GET /developer/changelog` — machine-readable changelog as structured JSON `{versions: [{version, entries[]}]}`; parsed from readme.txt; consumed by the portal and SDK consumers for compatibility checks.
+* New: `GET /developer/status` — public status page: `{status, version, site_url, api_base, last_deploy, php_version, wp_version, timestamp}`.
+* New: `GET /sdk/compatibility` — compares the client SDK version (via `X-TypeBlock-SDK-Version` header or `?sdk_version=`) against the live OpenAPI spec; returns `{compatible, breaking_changes[], summary}`; detects major version mismatches and removed paths/methods.
+* New: `POST /developer/webhook-simulate` — sends a test event payload to any endpoint and returns the full HTTP exchange (request headers, body, response status, latency); built-in payloads for `content_published`, `content_updated`, `content_deleted`, `editorial_approved`, `editorial_rejected`.
+* New: `SdkCompatibilityChecker` — major/minor/patch version comparison; path-level and method-level breaking change detection against stored OpenAPI snapshots.
+* New: `WebhookSimulator` — HMAC-SHA256 signed test payloads; response body capped at 4 KB; `availableEvents()` enumerates built-in event types.
+* New: `typeblock/portal_theme` filter for custom branding (dark/light).
+* New: `typeblock_last_deploy_at` option updated on every successful deployment trigger; surfaced in `/developer/status`.
 
 = 1.4.0 =
 * Phase 23: Content Syndication & Federation.

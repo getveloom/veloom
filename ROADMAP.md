@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `1.4.0` — Stable Release
+> **Current version:** `1.5.0` — Stable Release
 
 ---
 
@@ -226,8 +226,8 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v1.1.0` | AI-Native Content API | Shipped |
 | `v1.2.0` | Collaborative Workflow & Editorial API | Shipped |
 | `v1.3.0` | Universal Deployment Adapters | Shipped |
-| `v1.4.0` | Content Syndication & Federation | **Current** |
-| `v1.5.0` | Developer Portal & API Explorer | Planned |
+| `v1.4.0` | Content Syndication & Federation | Shipped |
+| `v1.5.0` | Developer Portal & API Explorer | **Current** |
 | `v1.6.0` | Native Plugin Marketplace & Extension Registry | Planned |
 
 ---
@@ -347,7 +347,7 @@ Enterprise publishers run multi-site, multi-brand, and multi-language setups. Th
 
 ---
 
-### Phase 24 — Developer Portal & API Explorer (`v1.5.0`) — Planned
+### Phase 24 — Developer Portal & API Explorer (`v1.5.0`) ✅ Shipped
 
 Adoption is won at the docs layer. This phase ships a **self-hosted developer portal** directly from the plugin.
 
