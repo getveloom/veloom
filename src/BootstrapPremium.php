@@ -13,8 +13,12 @@ use TypeBlock\API\Controllers\ContentApprovalController;
 use TypeBlock\API\Controllers\ContentModelingController;
 use TypeBlock\API\Controllers\EditorialStateController;
 use TypeBlock\API\Controllers\ScheduledContentController;
+use TypeBlock\API\Controllers\ExtensionRegistryController;
 use TypeBlock\API\Controllers\DeveloperPortalController;
 use TypeBlock\API\Controllers\SyndicationController;
+use TypeBlock\Extensions\CapabilityAdvertisement;
+use TypeBlock\Extensions\ExtensionRegistry;
+use TypeBlock\Extensions\TypeBlockCompatibilityStandard;
 use TypeBlock\Developer\SdkCompatibilityChecker;
 use TypeBlock\Developer\WebhookSimulator;
 use TypeBlock\Deployment\DeploymentConditionEvaluator;
@@ -485,6 +489,47 @@ final class BootstrapPremium extends BootstrapFree
         add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['syndication:collection']));
 
         // ---------------------------------------------------------------
+        // Native Plugin Marketplace & Extension Registry (Phase 25)
+        // ---------------------------------------------------------------
+        $c->singleton(CapabilityAdvertisement::class, static fn () => new CapabilityAdvertisement());
+
+        $c->singleton(TypeBlockCompatibilityStandard::class, fn ($c) => new TypeBlockCompatibilityStandard(
+            $c->get(SettingsRepository::class),
+        ));
+
+        $c->singleton(ExtensionRegistry::class, fn ($c) => new ExtensionRegistry(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(CapabilityAdvertisement::class),
+            $c->get(TypeBlockCompatibilityStandard::class),
+        ));
+
+        $c->singleton(ExtensionRegistryController::class, fn ($c) => new ExtensionRegistryController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(ExtensionRegistry::class),
+            $c->get(TypeBlockCompatibilityStandard::class),
+        ));
+
+        // Dispatch the typeblock/register_extension hook after all plugins are loaded
+        // so third-party integrations can advertise their capabilities.
+        add_action('plugins_loaded', fn () => $c->get(CapabilityAdvertisement::class)->dispatch(), 99);
+
+        // Run compatibility audit on admin requests and store results for admin notices.
+        add_action('admin_init', fn () => $c->get(TypeBlockCompatibilityStandard::class)->auditAndNotify());
+
+        // Surface incompatibility notices in WP Admin.
+        add_action('admin_notices', function () use ($c): void {
+            $incompatible = $c->get(TypeBlockCompatibilityStandard::class)->getIncompatible();
+
+            foreach ($incompatible as $slug => $item) {
+                $name   = esc_html($item['manifest']['name'] ?? $slug);
+                $reason = esc_html($item['reason']);
+                echo "<div class='notice notice-warning'><p><strong>TypeBlock:</strong> {$name} may not be compatible with this version of TypeBlock. {$reason}</p></div>";
+            }
+        });
+
+        // ---------------------------------------------------------------
         // GraphQL layer
         // ---------------------------------------------------------------
         $c->singleton(GraphQLManager::class, fn ($c) => new GraphQLManager(
@@ -547,6 +592,7 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(DeploymentController::class),
                 $c->get(SyndicationController::class),
                 $c->get(DeveloperPortalController::class),
+                $c->get(ExtensionRegistryController::class),
                 $c->get(EditorialStateController::class),
                 $c->get(CollaborativeCommentController::class),
                 $c->get(ScheduledContentController::class),
