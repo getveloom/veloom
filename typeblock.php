@@ -3,7 +3,7 @@
  * Plugin Name: TypeBlock
  * Plugin URI: https://typeblock.dev
  * Description: The gold-standard headless WordPress connector — structured JSON APIs, real-time previews, enterprise caching, media optimization, and a generated TypeScript SDK.
- * Version: 1.6.1
+ * Version: 1.6.2
  * Requires at least: 6.8
  * Requires PHP: 8.2
  * Author: Simon Mayrhofer
@@ -19,7 +19,7 @@ if (! defined('ABSPATH')) {
 }
 
 if (! defined('TYPEBLOCK_VERSION')) {
-    define('TYPEBLOCK_VERSION', '1.6.1');
+    define('TYPEBLOCK_VERSION', '1.6.2');
 }
 
 $composerAutoload = __DIR__ . '/vendor/autoload.php';

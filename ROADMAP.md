@@ -2,7 +2,7 @@
 
 TypeBlock is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
-> **Current version:** `1.6.1` — Stable Release
+> **Current version:** `1.6.2` — Stable Release
 
 ---
 
@@ -229,7 +229,8 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v1.4.0` | Content Syndication & Federation | Shipped |
 | `v1.5.0` | Developer Portal & API Explorer | Shipped |
 | `v1.6.0` | Native Plugin Marketplace & Extension Registry | Shipped |
-| `v1.6.1` | Production Hardening & Audit Fixes | **Current** |
+| `v1.6.1` | Production Hardening & Audit Fixes | Shipped |
+| `v1.6.2` | Minor Fixes: Cache sentinel, Token sharding, License gate | **Current** |
 
 ---
 
