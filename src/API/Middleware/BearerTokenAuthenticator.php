@@ -28,6 +28,22 @@ final class BearerTokenAuthenticator
     }
 
     /**
+     * Public IP access check for use by BaseController::premiumGate().
+     * Returns true when the client IP is allowed, WP_Error when blocked.
+     */
+    public function checkIp(\WP_REST_Request $request): bool|\WP_Error
+    {
+        if ($this->ipAccessControl !== null) {
+            $result = $this->ipAccessControl->check($request);
+            if ($result instanceof \WP_Error) {
+                return $result;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Returns a permission_callback closure for a given endpoint.
      *
      * When authentication is enabled and the endpoint is in the
@@ -64,8 +80,11 @@ final class BearerTokenAuthenticator
                 }
             }
 
-            // --- Scope enforcement (Premium) ----------------------------------
-            if ($requiredScope !== '' && $this->scopeValidator !== null) {
+            // --- Scope enforcement (Premium) — only when auth actually ran ----
+            // Skipping scope check when auth is not required prevents the wildcard
+            // fallback in TokenScopeValidator from silently granting access on
+            // open endpoints that happen to have a requiredScope set.
+            if ($authRequired && $requiredScope !== '' && $this->scopeValidator !== null) {
                 $scopeCheck = $this->scopeValidator->require($request, $requiredScope);
                 if ($scopeCheck instanceof WP_Error) {
                     return $scopeCheck;
@@ -124,9 +143,11 @@ final class BearerTokenAuthenticator
             return ApiResponse::error('invalid_bearer_token', 'The provided bearer token is invalid.', 401);
         }
 
-        // Check token expiry if a TTL was set at creation time.
+        // Check token expiry. expires_at is stored as UTC via gmdate().
+        // strtotime() parses without a timezone hint — append ' UTC' to force
+        // correct comparison regardless of server timezone.
         if (isset($token['expires_at']) && $token['expires_at'] !== null) {
-            if (strtotime((string) $token['expires_at']) < time()) {
+            if (strtotime($token['expires_at'] . ' UTC') < time()) {
                 return ApiResponse::error('token_expired', 'This bearer token has expired.', 401);
             }
         }
