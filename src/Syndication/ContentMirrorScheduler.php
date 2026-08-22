@@ -44,22 +44,21 @@ final class ContentMirrorScheduler
      */
     public function registerCron(): void
     {
+        // P1 #18: Register the custom schedule unconditionally, BEFORE calling
+        // wp_next_scheduled(), so it exists when wp_schedule_event() is called.
+        add_filter('cron_schedules', static function (array $schedules): array {
+            if (! isset($schedules['typeblock_five_minutes'])) {
+                $schedules['typeblock_five_minutes'] = [
+                    'interval' => 300,
+                    'display'  => 'Every 5 Minutes (TypeBlock)',
+                ];
+            }
+            return $schedules;
+        });
+
         add_action(self::CRON_HOOK, [$this, 'runAll']);
 
         if (! wp_next_scheduled(self::CRON_HOOK)) {
-            // Use every-5-minutes recurrence for fine-grained per-source intervals.
-            // WordPress built-in schedules: hourly, twicedaily, daily.
-            // We add a custom 5-minute schedule via cron_schedules if not present.
-            add_filter('cron_schedules', static function (array $schedules): array {
-                if (! isset($schedules['typeblock_five_minutes'])) {
-                    $schedules['typeblock_five_minutes'] = [
-                        'interval' => 300,
-                        'display'  => 'Every 5 Minutes (TypeBlock)',
-                    ];
-                }
-                return $schedules;
-            });
-
             wp_schedule_event(time(), 'typeblock_five_minutes', self::CRON_HOOK);
         }
     }
@@ -124,20 +123,39 @@ final class ContentMirrorScheduler
         $imported = 0;
         $page     = 1;
 
+        // P1 #19: try the Premium AI endpoint first; fall back to the standard
+        // /posts endpoint (available in both Free and Premium) on 404 or 402.
+        $useFallback = false;
+
         do {
-            $url = trailingslashit($sourceUrl)
-                . 'wp-json/typeblock/v1/ai/sitemap-embeddings'
-                . '?per_page=50&page=' . $page;
+            if ($useFallback) {
+                $url = trailingslashit($sourceUrl)
+                    . 'wp-json/typeblock/v1/posts'
+                    . '?per_page=50&page=' . $page . '&status=publish';
+            } else {
+                $url = trailingslashit($sourceUrl)
+                    . 'wp-json/typeblock/v1/ai/sitemap-embeddings'
+                    . '?per_page=50&page=' . $page;
+            }
 
             $response = wp_remote_get($url, [
                 'timeout' => 30,
                 'headers' => array_filter([
                     'Authorization' => $token !== '' ? "Bearer {$token}" : '',
-                    'User-Agent'    => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.4.0'),
+                    'User-Agent'    => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.3'),
                 ]),
             ]);
 
-            if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+            $statusCode = is_wp_error($response) ? 0 : (int) wp_remote_retrieve_response_code($response);
+
+            // On 404 / 402 from the Premium endpoint, retry once via the Free endpoint.
+            if (! $useFallback && in_array($statusCode, [402, 404], true)) {
+                $useFallback = true;
+                $page        = 1;
+                continue;
+            }
+
+            if (is_wp_error($response) || $statusCode !== 200) {
                 break;
             }
 
@@ -337,9 +355,11 @@ final class ContentMirrorScheduler
 
         $data = json_decode(wp_remote_retrieve_body($response), true) ?? [];
 
+        // P0 #5: Never call get_permalink() with the remote post ID — that
+        // resolves a local post, not the remote one. Always construct the
+        // canonical URL from the source base URL + slug.
         return array_merge($data, [
-            'canonical_url' => get_permalink($remoteId)
-                ?: trailingslashit($sourceUrl) . $slug,
+            'canonical_url' => trailingslashit($sourceUrl) . ($data['slug'] ?? $slug),
         ]);
     }
 

@@ -101,27 +101,40 @@ final class ContentEmbeddingManager
      */
     public function syncAll(array $postTypes = ['post', 'page'], ?callable $progress = null): int
     {
-        $ids = get_posts([
-            'post_type'              => $postTypes,
-            'post_status'            => 'publish',
-            'posts_per_page'         => -1,
-            'fields'                 => 'ids',
-            'no_found_rows'          => false,
-            'update_post_meta_cache' => false,
-            'update_post_term_cache' => false,
-        ]);
-
-        $total     = count($ids);
+        // P1 #25: process in batches of 500 to avoid loading all IDs at once,
+        // preventing PHP memory exhaustion on large sites.
+        $batchSize = 500;
+        $page      = 1;
         $processed = 0;
 
-        foreach ($ids as $id) {
-            $this->embedPost((int) $id);
-            $processed++;
+        do {
+            $ids = get_posts([
+                'post_type'              => $postTypes,
+                'post_status'            => 'publish',
+                'posts_per_page'         => $batchSize,
+                'paged'                  => $page,
+                'fields'                 => 'ids',
+                'no_found_rows'          => true,
+                'update_post_meta_cache' => false,
+                'update_post_term_cache' => false,
+            ]);
 
-            if ($progress !== null) {
-                $progress($processed, $total);
+            if (empty($ids)) {
+                break;
             }
-        }
+
+            foreach ($ids as $id) {
+                $this->embedPost((int) $id);
+                $processed++;
+
+                if ($progress !== null) {
+                    $progress($processed, 0, $postTypes);
+                }
+            }
+
+            $page++;
+
+        } while (count($ids) === $batchSize);
 
         return $processed;
     }
@@ -201,7 +214,7 @@ final class ContentEmbeddingManager
         $items = [];
 
         foreach ($query->posts as $post) {
-            $plaintext = $this->buildPlaintext($post);
+            $plaintext = $this->getCachedPlaintext($post);
             $plaintext = (string) apply_filters('typeblock/ai_context_transform', $plaintext, $post);
 
             $items[] = [
@@ -243,12 +256,14 @@ final class ContentEmbeddingManager
             if ($alt !== '') {
                 $parts[] = "[Image: {$alt}]";
             }
-        }
-
-        // Strip HTML from innerHTML.
-        $inner = trim(wp_strip_all_tags($block['innerHTML'] ?? ''));
-        if ($inner !== '') {
-            $parts[] = $inner;
+            // P1 #26: skip innerHTML for core/image — it contains the rendered
+            // <img alt="..."> HTML which would duplicate the alt text we just added.
+        } else {
+            // Strip HTML from innerHTML for all other blocks.
+            $inner = trim(wp_strip_all_tags($block['innerHTML'] ?? ''));
+            if ($inner !== '') {
+                $parts[] = $inner;
+            }
         }
 
         // Recurse into inner blocks (columns, groups, etc.).
@@ -260,6 +275,33 @@ final class ContentEmbeddingManager
         }
 
         return implode(' ', $parts);
+    }
+
+    /**
+     * P2 #33: Retrieve or build the plaintext for a post, caching the result
+     * in post meta keyed by post_modified_gmt. On re-fetch, the cache is
+     * validated against the current modified time and rebuilt when stale.
+     */
+    private function getCachedPlaintext(WP_Post $post): string
+    {
+        $cacheMetaKey = '_typeblock_plaintext_cache';
+        $cached       = get_post_meta($post->ID, $cacheMetaKey, true);
+
+        if (is_array($cached)
+            && isset($cached['modified_gmt'], $cached['text'])
+            && $cached['modified_gmt'] === $post->post_modified_gmt
+        ) {
+            return (string) $cached['text'];
+        }
+
+        $plaintext = $this->buildPlaintext($post);
+
+        update_post_meta($post->ID, $cacheMetaKey, [
+            'modified_gmt' => $post->post_modified_gmt,
+            'text'         => $plaintext,
+        ]);
+
+        return $plaintext;
     }
 
     /**

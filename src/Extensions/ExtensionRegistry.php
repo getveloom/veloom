@@ -85,8 +85,8 @@ final class ExtensionRegistry
      */
     public function marketplaceCatalog(): array
     {
-        $cacheKey = 'extensions:marketplace';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_extensions');
+        // P0 #8: corrected argument order — group first, key fragment second.
+        $cached = $this->cache->get('typeblock_extensions', 'marketplace');
 
         if (is_array($cached)) {
             return array_merge($cached, ['cached' => true]);
@@ -94,11 +94,10 @@ final class ExtensionRegistry
 
         $response = wp_remote_get(self::MARKETPLACE_URL, [
             'timeout'    => 10,
-            'user-agent' => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.0'),
+            'user-agent' => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.3'),
         ]);
 
         if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
-            // Return empty but offline-safe payload.
             return [
                 'extensions' => [],
                 'total'      => 0,
@@ -110,16 +109,30 @@ final class ExtensionRegistry
 
         $body = json_decode(wp_remote_retrieve_body($response), true) ?? [];
 
-        $extensions = (array) ($body['extensions'] ?? $body);
+        // P1 #23: validate remote JSON structure before use.
+        $rawExtensions = $body['extensions'] ?? $body;
 
-        // Annotate each entry with local install status.
-        $installed     = array_column($this->installedExtensions(), null, 'plugin_slug');
-        $annotated     = [];
+        if (! is_array($rawExtensions)) {
+            return [
+                'extensions' => [],
+                'total'      => 0,
+                'cached'     => false,
+                'offline'    => false,
+                'message'    => 'Marketplace returned an unexpected response format.',
+            ];
+        }
 
-        foreach ($extensions as $ext) {
-            $slug        = (string) ($ext['plugin_slug'] ?? '');
+        $installed  = array_column($this->installedExtensions(), null, 'plugin_slug');
+        $annotated  = [];
+
+        foreach ($rawExtensions as $ext) {
+            if (! is_array($ext) || ! isset($ext['plugin_slug']) || ! is_string($ext['plugin_slug'])) {
+                continue; // skip malformed entries
+            }
+
+            $slug             = $ext['plugin_slug'];
             $ext['installed'] = isset($installed[$slug]);
-            $annotated[] = $ext;
+            $annotated[]      = $ext;
         }
 
         $payload = [
@@ -127,7 +140,8 @@ final class ExtensionRegistry
             'total'      => count($annotated),
         ];
 
-        $this->cache->set($cacheKey, $payload, self::MARKETPLACE_TTL, 'typeblock_extensions', ['extensions:collection']);
+        // P0 #8: corrected argument order — group, key, value, ttl, tags.
+        $this->cache->set('typeblock_extensions', 'marketplace', $payload, self::MARKETPLACE_TTL, ['extensions:collection']);
 
         return array_merge($payload, ['cached' => false]);
     }
@@ -166,9 +180,12 @@ final class ExtensionRegistry
         }
 
         // Use a silent skin so no HTML output escapes.
+        // Buffer any stray output from Plugin_Upgrader or third-party hooks.
         $skin     = new \WP_Ajax_Upgrader_Skin();
         $upgrader = new \Plugin_Upgrader($skin);
-        $result   = $upgrader->install($api->download_link ?? '');
+        ob_start();
+        $result = $upgrader->install($api->download_link ?? '');
+        ob_end_clean();
 
         if (is_wp_error($result)) {
             return [

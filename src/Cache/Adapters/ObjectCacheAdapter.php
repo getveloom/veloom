@@ -20,6 +20,13 @@ final class ObjectCacheAdapter implements CacheAdapterInterface
         return $found ? $val : false;
     }
 
+    public function has(string $key): bool
+    {
+        $found = false;
+        wp_cache_get($key, self::CACHE_GROUP, false, $found);
+        return $found;
+    }
+
     public function set(string $group, string $key, mixed $value, int $ttl, array $tags = []): void
     {
         wp_cache_set($key, $value, self::CACHE_GROUP, $ttl);
@@ -105,7 +112,11 @@ final class ObjectCacheAdapter implements CacheAdapterInterface
 
     public function isAvailable(): bool
     {
-        return function_exists('wp_cache_get') && function_exists('wp_cache_set');
+        // Do a real test write/read to confirm a persistent backend is connected,
+        // not just that the WP cache functions exist (they always do in core).
+        $testKey = '__typeblock_avail_test';
+        wp_cache_set($testKey, 1, self::CACHE_GROUP, 10);
+        return wp_cache_get($testKey, self::CACHE_GROUP) === 1;
     }
 
     public function getDriverName(): string
@@ -190,6 +201,9 @@ final class ObjectCacheAdapter implements CacheAdapterInterface
      */
     private function saveIndex(array $index): void
     {
-        wp_cache_set(self::INDEX_KEY, $index, self::INDEX_GROUP, 0);
+        // Use WEEK_IN_SECONDS instead of 0 to prevent LRU eviction of the index
+        // on Redis/Memcached backends. If the index is evicted, invalidateTags()
+        // and flushGroup() silently become no-ops, leaving stale entries.
+        wp_cache_set(self::INDEX_KEY, $index, self::INDEX_GROUP, WEEK_IN_SECONDS);
     }
 }
