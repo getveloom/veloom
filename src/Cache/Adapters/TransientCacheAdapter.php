@@ -13,6 +13,21 @@ final class TransientCacheAdapter implements CacheAdapterInterface
         return get_transient($key);
     }
 
+    public function has(string $key): bool
+    {
+        // get_transient returns false on miss AND on stored false.
+        // We need to check the underlying option to distinguish them.
+        // WordPress transients are stored as _transient_{key} options.
+        // Using get_option avoids touching the expiry logic.
+        global $wpdb;
+        $optionName = '_transient_' . $key;
+        $count = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+            $optionName
+        ));
+        return $count > 0;
+    }
+
     public function set(string $group, string $key, mixed $value, int $ttl, array $tags = []): void
     {
         set_transient($key, $value, $ttl);
@@ -113,17 +128,6 @@ final class TransientCacheAdapter implements CacheAdapterInterface
         return 'transient';
     }
 
-    private function registerKey(string $group, string $key, array $tags = []): void
-    {
-        $index = $this->getIndex();
-        $this->registerKeyWithIndex($index, $group, $key, $tags);
-    }
-
-    /**
-     * Write $key into a pre-loaded $index (avoids an extra get_option round-trip).
-     *
-     * @param array{groups: array<string, array<int, string>>, tags: array<string, array<int, string>>} $index
-     */
     private function registerKeyWithIndex(array &$index, string $group, string $key, array $tags = []): void
     {
         $index['groups'][$group] = $index['groups'][$group] ?? [];
@@ -149,18 +153,6 @@ final class TransientCacheAdapter implements CacheAdapterInterface
         update_option(self::INDEX_OPTION, $index, false);
     }
 
-    private function removeKey(string $key): void
-    {
-        $index = $this->getIndex();
-        $this->removeKeyFromIndex($index, $key);
-        update_option(self::INDEX_OPTION, $index, false);
-    }
-
-    /**
-     * Remove $key from a pre-loaded $index in-place.
-     *
-     * @param array{groups: array<string, array<int, string>>, tags: array<string, array<int, string>>} $index
-     */
     private function removeKeyFromIndex(array &$index, string $key): void
     {
         foreach ($index['groups'] as $group => $registeredKeys) {

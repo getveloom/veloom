@@ -64,6 +64,35 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
         }
     }
 
+    public function has(string $key): bool
+    {
+        if (! $this->connect()) {
+            return false;
+        }
+
+        try {
+            $metaKey = $this->prefixKey($key) . ':meta';
+            $meta    = $this->client->get($metaKey);
+
+            if (! is_array($meta) || ! isset($meta['tags'], $meta['val'])) {
+                return false;
+            }
+
+            // Also verify tag versions — same logic as get().
+            foreach ($meta['tags'] as $tag => $expectedVersion) {
+                $currentVersion = (int) $this->client->get($this->prefixTagVer((string) $tag));
+                if ($currentVersion !== (int) $expectedVersion) {
+                    return false;
+                }
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->logError('has', $e);
+            return false;
+        }
+    }
+
     public function get(string $key): mixed
     {
         if (! $this->connect()) {

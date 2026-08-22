@@ -67,7 +67,7 @@ final class HealthController extends BaseController
 
         $payload = [
             'status' => 'healthy',
-            'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.2',
+            'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.3',
             'timestamp' => gmdate('Y-m-d\TH:i:sP'),
             'checks' => [
                 'redis' => [
