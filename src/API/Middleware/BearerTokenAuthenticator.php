@@ -109,7 +109,10 @@ final class BearerTokenAuthenticator
 
             // JWT tokens are not rate-limited against the token bucket by ID,
             // but we still apply anonymous rate limiting per IP.
-            $this->applyAnonymousRateLimit($request);
+            $rlResult = $this->applyAnonymousRateLimit($request);
+            if ($rlResult instanceof WP_Error) {
+                return $rlResult;
+            }
 
             return true;
         }
@@ -199,9 +202,11 @@ final class BearerTokenAuthenticator
         return true;
     }
 
-    private function applyAnonymousRateLimit(WP_REST_Request $request): void
+    private function applyAnonymousRateLimit(WP_REST_Request $request): bool|WP_Error
     {
-        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        // P1 #24 fix: use the same IP resolution logic as IpAccessControl
+        // to correctly handle proxies when trust_proxy_headers is enabled.
+        $ip = $this->resolveClientIp();
 
         $rateLimit = $this->rateLimiter->consume(
             'jwt',
@@ -215,5 +220,39 @@ final class BearerTokenAuthenticator
             $request,
             $this->rateLimiter->headers($rateLimit, ! $rateLimit['allowed'])
         );
+
+        if (! $rateLimit['allowed']) {
+            return ApiResponse::error(
+                'rate_limit_exceeded',
+                'Rate limit exceeded for this IP.',
+                429,
+                ['retry_after' => $rateLimit['retryAfter']]
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * Resolve the real client IP, respecting the trust_proxy_headers setting.
+     * Mirrors IpAccessControl::resolveClientIp() to avoid inconsistent behaviour.
+     */
+    private function resolveClientIp(): string
+    {
+        $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);
+
+        if ($trustProxy) {
+            foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
+                if (! empty($_SERVER[$header])) {
+                    $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+                    if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                        return $ip;
+                    }
+                }
+            }
+        }
+
+        $remoteAddr = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        return filter_var($remoteAddr, FILTER_VALIDATE_IP) !== false ? $remoteAddr : 'unknown';
     }
 }

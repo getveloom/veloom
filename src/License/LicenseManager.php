@@ -46,9 +46,13 @@ final class LicenseManager
     {
         $status = $this->getCachedStatus();
 
+        // P0 #10: allowlist known premium plans instead of blocklisting 'free'.
+        // Any unknown plan value (null, '', 'trial_expired') must NOT grant access.
+        $premiumPlans = (array) apply_filters('typeblock/premium_plan_names', ['pro', 'agency', 'lifetime', 'team', 'developer']);
+
         return $status !== null
             && $status['valid'] === true
-            && $status['plan'] !== 'free';
+            && in_array($status['plan'] ?? '', $premiumPlans, true);
     }
 
     /**
@@ -196,7 +200,8 @@ final class LicenseManager
             'headers'   => [
                 'Content-Type' => 'application/json',
                 'Accept'       => 'application/json',
-                'User-Agent'   => 'TypeBlock/' . TYPEBLOCK_VERSION . '; ' . home_url('/'),
+                // P0 #9: guard against undefined constant before plugin boot.
+                'User-Agent'   => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : 'unknown') . '; ' . home_url('/'),
             ],
             'body'      => (string) wp_json_encode($body),
         ]);
@@ -232,8 +237,9 @@ final class LicenseManager
         $cachedAt = (int) ($raw['_cached_at'] ?? 0);
 
         if ((time() - $cachedAt) > self::CACHE_TTL) {
-            // Trigger a silent re-validation in the background.
-            wp_schedule_single_event(time() + 5, self::CRON_HOOK);
+            // P1 #21: use a dedicated hook name for single-event revalidation
+            // to avoid creating a duplicate event on the daily recurring cron hook.
+            wp_schedule_single_event(time() + 5, 'typeblock_license_recheck_now');
             // Return the stale status rather than blocking the request.
             return $raw;
         }

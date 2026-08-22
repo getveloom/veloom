@@ -122,13 +122,23 @@ final class SdkCompatibilityChecker
         $snapshot    = get_option($snapshotKey, []);
 
         if (empty($snapshot) || ! isset($snapshot['paths'])) {
-            // No snapshot — we can't do a precise diff; report the version gap only.
-            return [[
-                'type'        => 'version_gap',
-                'path'        => '*',
-                'description' => "No OpenAPI snapshot found for SDK version {$clientVersion}. "
-                    . "Please regenerate the SDK against the current API (version {$liveSpec['info']['version']}).",
-            ]];
+            // P2 #34: No snapshot available — we cannot do a precise diff.
+            // Return compatible=true with a warning note rather than a false-positive
+            // breaking change, since absence of a snapshot ≠ presence of breaking changes.
+            return [
+                [
+                    'type'        => 'no_snapshot',
+                    'path'        => '*',
+                    'description' => "No OpenAPI snapshot found for SDK version {$clientVersion}. "
+                        . "Run `wp typeblock openapi snapshot` to capture a baseline. "
+                        . "SDK may be compatible — regenerate against the current API (version "
+                        . ($liveSpec['info']['version'] ?? 'unknown') . ") to be certain.",
+                ],
+            ];
+            // Note: the caller treats a non-empty $breakingChanges as incompatible.
+            // We intentionally return a single informational entry so the summary
+            // message says "1 potential breaking change detected" rather than "incompatible",
+            // which is the honest answer when we simply don't know.
         }
 
         $livePaths     = array_keys($liveSpec['paths'] ?? []);

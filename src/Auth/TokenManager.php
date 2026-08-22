@@ -28,6 +28,9 @@ final class TokenManager
     /** Number of hex characters used for the shard key (2 → 256 shards). */
     private const SHARD_CHARS   = 2;
 
+    /** Cached list of active shard keys — updated on createToken and saveShard. */
+    private const SHARD_INDEX_OPTION = 'typeblock_token_shard_index';
+
     // ------------------------------------------------------------------
     // Public API
     // ------------------------------------------------------------------
@@ -44,7 +47,8 @@ final class TokenManager
         $this->maybeMigrateLegacy();
 
         $id        = wp_generate_uuid4();
-        $plainText = 'bs_' . wp_generate_password(40, false, false);
+        // P2 #29: use bin2hex(random_bytes) for full 256-bit entropy.
+        $plainText = 'bs_' . bin2hex(random_bytes(32));
         $expiresAt = $expiresInDays !== null && $expiresInDays > 0
             ? date('Y-m-d H:i:s', strtotime("+{$expiresInDays} days"))
             : null;
@@ -155,6 +159,34 @@ final class TokenManager
             }
         }
 
+        // P0 #3: Legacy migrated tokens are stored in UUID-derived shards.
+        // If the plain-text shard yielded no match, scan all shards that
+        // contain tokens tagged with '_legacy_shard' and try those.
+        if ($matched === null) {
+            foreach ($this->allShardKeys() as $candidateShard) {
+                if ($candidateShard === $shard) {
+                    continue; // already searched above
+                }
+
+                $shardTokens = $this->loadShard($candidateShard);
+
+                foreach ($shardTokens as $id => $token) {
+                    // Only bother with tokens that were placed here by migration.
+                    if (! isset($token['_legacy_shard'], $token['hash'])) {
+                        continue;
+                    }
+
+                    if (wp_check_password($plainText, (string) $token['hash'])) {
+                        $matched      = $token;
+                        $matchedId    = (string) $id;
+                        $shard        = $candidateShard;
+                        $tokens       = $shardTokens;
+                        break 2;
+                    }
+                }
+            }
+        }
+
         if ($matched === null || $matchedId === null) {
             return null;
         }
@@ -203,7 +235,7 @@ final class TokenManager
     }
 
     /**
-     * Persist a shard.
+     * Persist a shard and keep the cached shard-index option in sync.
      *
      * @param array<string, array<string, mixed>> $tokens
      */
@@ -214,17 +246,41 @@ final class TokenManager
         } else {
             update_option($this->shardOption($shard), $tokens, false);
         }
+
+        // P2 #28: keep the shard index option up to date so allShardKeys()
+        // can avoid a LIKE DB query on every list/revoke call.
+        $index = get_option(self::SHARD_INDEX_OPTION, []);
+        $index = is_array($index) ? $index : [];
+
+        if (empty($tokens)) {
+            $index = array_values(array_filter($index, fn ($s) => $s !== $shard));
+        } elseif (! in_array($shard, $index, true)) {
+            $index[] = $shard;
+            sort($index);
+        }
+
+        update_option(self::SHARD_INDEX_OPTION, $index, false);
     }
 
     /**
      * Returns the list of all shard keys that currently have tokens stored.
-     * We derive this from existing option names rather than iterating all 256
-     * possible buckets — cheap and zero DB overhead when most shards are empty.
+     * P2 #28: reads from a cached option instead of issuing a LIKE DB query
+     * on every listTokens() and revokeToken() call.
+     *
+     * Falls back to the LIKE query on first call (before the index is built),
+     * then warms the cache.
      *
      * @return array<int, string>
      */
     private function allShardKeys(): array
     {
+        $index = get_option(self::SHARD_INDEX_OPTION, null);
+
+        if (is_array($index)) {
+            return $index;
+        }
+
+        // Cold start — build the index from the DB and cache it.
         global $wpdb;
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -236,13 +292,17 @@ final class TokenManager
         ));
 
         if (! is_array($rows)) {
-            return [];
+            $rows = [];
         }
 
-        return array_map(
+        $shards = array_map(
             fn (string $name): string => substr($name, strlen(self::SHARD_PREFIX)),
             $rows
         );
+
+        update_option(self::SHARD_INDEX_OPTION, $shards, false);
+
+        return $shards;
     }
 
     // ------------------------------------------------------------------
@@ -251,8 +311,13 @@ final class TokenManager
 
     /**
      * Migrates tokens from the legacy single-option format into shards.
-     * Runs once per request on the first call; subsequent calls are no-ops
-     * because the legacy option is deleted after migration.
+     *
+     * P0 #3 fix: Legacy tokens don't have their plain-text, so we cannot
+     * compute the shard from plain-text. We store the migration shard in
+     * a `_legacy_shard` field on each token so validateToken() can scan
+     * legacy shards when the plain-text shard yields no match.
+     *
+     * A migration-shard-aware lookup is added to validateToken().
      */
     private function maybeMigrateLegacy(): void
     {
@@ -262,26 +327,25 @@ final class TokenManager
             return;
         }
 
-        // Group tokens by shard and save each shard.
         $shards = [];
 
         foreach ($legacy as $id => $token) {
-            // Legacy tokens don't have the plain-text, so we can't compute the
-            // shard from the plain text. We fall back to deriving the shard
-            // from the token ID (UUID) — specifically the first 2 hex chars.
+            // Derive shard from UUID — strip hyphens, take first 2 hex chars.
             $shard = substr(str_replace('-', '', (string) ($token['id'] ?? $id)), 0, self::SHARD_CHARS);
             $shard = str_pad(strtolower(preg_replace('/[^0-9a-f]/i', '0', $shard)), self::SHARD_CHARS, '0');
 
-            $shards[$shard][$id] = $token;
+            // Tag token with the legacy shard so validateToken() can find it.
+            $token['_legacy_shard'] = $shard;
+            $shards[$shard][$id]     = $token;
         }
 
         foreach ($shards as $shard => $tokens) {
-            // Merge with any tokens already in this shard (safe for re-runs).
             $existing = $this->loadShard($shard);
             $this->saveShard($shard, array_merge($existing, $tokens));
         }
 
-        // Remove the legacy option to prevent re-migration.
+        // Invalidate the shard index so it is rebuilt on next access.
+        delete_option(self::SHARD_INDEX_OPTION);
         delete_option(self::LEGACY_OPTION);
     }
 }

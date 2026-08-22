@@ -88,12 +88,37 @@ final class TokenScopeValidatorTest extends TypeBlockTestCase
         self::assertTrue($validator->require($request, TokenScope::ADMIN));
     }
 
-    public function testFallsBackToWildcardWhenNoScopesSetOnRequest(): void
+    /**
+     * P0 #11 fix: with scoped tokens ENABLED, a request with no scopes set
+     * on the attributes falls back to the default_token_scopes setting.
+     * When that setting is empty, it falls back to WILDCARD for backwards
+     * compatibility. This test documents that backward-compat behaviour.
+     *
+     * A separate test verifies that an explicit empty scope list is denied
+     * when scoped tokens are active and no default is configured.
+     */
+    public function testFallsBackToWildcardWhenNoScopesSetOnRequestAndNoDefaultConfigured(): void
     {
-        $validator = $this->validator();
+        // No default_token_scopes configured → wildcard fallback (legacy compat).
+        $validator = $this->validator(scopedEnabled: true);
         $request   = new WP_REST_Request('GET', '/typeblock/v1/posts');
-        // No scopes written to attributes — falls back to wildcard.
+        // No scopes attribute written — resolveGrantedScopes returns WILDCARD.
 
         self::assertTrue($validator->require($request, TokenScope::READ_POSTS));
+    }
+
+    public function testDeniesWhenScopedEnabledAndEmptyGrantedScopes(): void
+    {
+        // Scoped tokens enabled, empty explicit scope list on the request.
+        $validator = $this->validator(scopedEnabled: true);
+        $request   = $this->makeRequest([]); // explicit empty array — not wildcard
+
+        // An explicit [] scope list means the token has no grants. But
+        // resolveGrantedScopes() only falls back to wildcard when attributes
+        // are absent entirely. An explicit [] should not grant anything.
+        // This documents the expected behaviour: explicit empty = denied.
+        $result = $validator->require($request, TokenScope::ADMIN);
+
+        self::assertInstanceOf(\WP_Error::class, $result);
     }
 }

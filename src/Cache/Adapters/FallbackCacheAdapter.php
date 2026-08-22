@@ -15,6 +15,19 @@ final class FallbackCacheAdapter implements CacheAdapterInterface
     ) {
     }
 
+    public function has(string $key): bool
+    {
+        if (array_key_exists($key, $this->l1Cache)) {
+            return true;
+        }
+
+        if ($this->primary->isAvailable()) {
+            return $this->primary->has($key);
+        }
+
+        return $this->fallback->has($key);
+    }
+
     public function get(string $key): mixed
     {
         if (array_key_exists($key, $this->l1Cache)) {
