@@ -205,10 +205,18 @@ class BootstrapFree
 
     public function flushContentCache(int|WP_Post|null $postIdOrPost = null): void
     {
-        $cache = $this->container->get(CacheManager::class);
-        $tags  = ['posts:collection', 'pages:collection', 'routes:collection', 'seo:collection', 'openapi:collection'];
+        // Skip autosaves and revisions — these fire save_post too but don't
+        // represent real content changes that should bust the cache.
         $postId = null;
-        if ($postIdOrPost instanceof WP_Post) { $postId = (int) $postIdOrPost->ID; }
+        if ($postIdOrPost instanceof WP_Post) {
+            $postId = (int) $postIdOrPost->ID;
+        } elseif (is_int($postIdOrPost)) {
+            $postId = $postIdOrPost;
+        }
+
+        if ($postId !== null && (wp_is_post_revision($postId) !== false || wp_is_post_autosave($postId) !== false)) {
+            return;
+        }
         elseif (is_int($postIdOrPost)) { $postId = $postIdOrPost; }
         elseif (is_string($postIdOrPost) && is_numeric($postIdOrPost)) { $postId = (int) $postIdOrPost; }
         if ($postId !== null && $postId > 0) { $tags[] = 'posts:item:' . $postId; $tags[] = 'pages:item:' . $postId; }

@@ -6,8 +6,16 @@ namespace TypeBlock\Cache\Adapters;
 
 final class FallbackCacheAdapter implements CacheAdapterInterface
 {
-    /** @var array<string, mixed> */
+    /** @var array<string, mixed> In-process L1 cache. */
     private array $l1Cache = [];
+
+    /**
+     * Maps cache key → list of tags for targeted L1 invalidation.
+     * Without this, any invalidateTags() call wiped the entire L1 cache.
+     *
+     * @var array<string, string[]>
+     */
+    private array $l1Tags = [];
 
     public function __construct(
         private readonly CacheAdapterInterface $primary,
@@ -35,33 +43,38 @@ final class FallbackCacheAdapter implements CacheAdapterInterface
         }
 
         if ($this->primary->isAvailable()) {
-            $value = $this->primary->get($key);
-
-            if ($value !== false) {
+            // Use has() to distinguish a stored false from a genuine miss —
+            // avoids the false-in-L1 problem from the previous !== false check.
+            if ($this->primary->has($key)) {
+                $value               = $this->primary->get($key);
                 $this->l1Cache[$key] = $value;
-
                 return $value;
             }
+            // Primary available but key not present — check fallback.
         }
 
-        $fallbackValue = $this->fallback->get($key);
-
-        if ($fallbackValue !== false) {
-            $this->l1Cache[$key] = $fallbackValue;
+        if ($this->fallback->has($key)) {
+            $fallbackValue               = $this->fallback->get($key);
+            $this->l1Cache[$key]         = $fallbackValue;
+            return $fallbackValue;
         }
 
-        return $fallbackValue;
+        return false;
     }
 
     public function set(string $group, string $key, mixed $value, int $ttl, array $tags = []): void
     {
         $this->l1Cache[$key] = $value;
 
+        // Track tags per L1 key for targeted invalidation.
+        if (! empty($tags)) {
+            $this->l1Tags[$key] = array_unique(array_merge($this->l1Tags[$key] ?? [], array_map('strval', $tags)));
+        }
+
         if ($this->primary->isAvailable()) {
             $this->primary->set($group, $key, $value, $ttl, $tags);
-            // Only write to fallback when primary is available so the fallback
-            // doesn't go stale relative to future primary invalidations.
-            // When primary is DOWN, write to fallback so the cache still works.
+            // Do NOT write to fallback when primary is healthy — keeps fallback
+            // clean and avoids double-write cost.
         } else {
             $this->fallback->set($group, $key, $value, $ttl, $tags);
         }
@@ -69,7 +82,7 @@ final class FallbackCacheAdapter implements CacheAdapterInterface
 
     public function delete(string $key): void
     {
-        unset($this->l1Cache[$key]);
+        unset($this->l1Cache[$key], $this->l1Tags[$key]);
 
         if ($this->primary->isAvailable()) {
             $this->primary->delete($key);
@@ -80,7 +93,15 @@ final class FallbackCacheAdapter implements CacheAdapterInterface
 
     public function invalidateTags(array $tags): void
     {
-        $this->l1Cache = [];
+        // Targeted L1 eviction: only remove keys that carry matching tags.
+        // Previously this wiped the entire L1 cache on any invalidation.
+        $tagStrings = array_map('strval', $tags);
+
+        foreach ($this->l1Tags as $key => $keyTags) {
+            if (array_intersect($tagStrings, $keyTags) !== []) {
+                unset($this->l1Cache[$key], $this->l1Tags[$key]);
+            }
+        }
 
         if ($this->primary->isAvailable()) {
             $this->primary->invalidateTags($tags);
@@ -91,7 +112,14 @@ final class FallbackCacheAdapter implements CacheAdapterInterface
 
     public function flushGroup(string $group): void
     {
-        $this->l1Cache = [];
+        // Evict L1 keys tagged with the group name or group:collection pattern.
+        $groupTags = [$group, $group . ':collection'];
+
+        foreach ($this->l1Tags as $key => $keyTags) {
+            if (array_intersect($groupTags, $keyTags) !== []) {
+                unset($this->l1Cache[$key], $this->l1Tags[$key]);
+            }
+        }
 
         if ($this->primary->isAvailable()) {
             $this->primary->flushGroup($group);
@@ -103,6 +131,7 @@ final class FallbackCacheAdapter implements CacheAdapterInterface
     public function flushAll(): void
     {
         $this->l1Cache = [];
+        $this->l1Tags  = [];
 
         if ($this->primary->isAvailable()) {
             $this->primary->flushAll();

@@ -43,9 +43,13 @@ final class TokenScopeValidator
             return true;
         }
 
-        $granted = $this->resolveGrantedScopes($request);
-
+        // SV-2: empty required array means no restriction needed.
         $scopes = is_array($required) ? $required : [$required];
+        if (empty($scopes)) {
+            return true;
+        }
+
+        $granted = $this->resolveGrantedScopes($request);
 
         foreach ($scopes as $scope) {
             if (TokenScope::isGranted($scope, $granted)) {
@@ -71,14 +75,21 @@ final class TokenScopeValidator
             return array_values(array_map('strval', $scopes));
         }
 
-        // No scopes set yet — check global setting default.
+        // No scopes written to request — check global setting default.
         $default = $this->settings->get('default_token_scopes', []);
 
         if (is_array($default) && $default !== []) {
             return array_values(array_map('strval', $default));
         }
 
-        // Fall back to wildcard (backwards-compatible).
+        // SV-1: Only fall back to wildcard when scoped tokens are DISABLED.
+        // When scoped tokens are enabled and no scopes are set, return empty
+        // array (deny) rather than wildcard (allow all) to prevent scope bypass.
+        if ($this->settings->isEnabled('enable_scoped_tokens')) {
+            return [];
+        }
+
+        // Legacy backwards-compatible wildcard.
         return [TokenScope::WILDCARD];
     }
 }

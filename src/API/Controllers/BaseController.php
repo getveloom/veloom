@@ -72,10 +72,21 @@ abstract class BaseController extends WP_REST_Controller
                 );
             }
 
+            // IP access control — must run before authentication (matches maybeRequire order).
+            // premiumGate() calls authenticate() directly, so we must replicate
+            // the IP check here to avoid bypassing the allowlist/blocklist.
+            if ($this->authenticator !== null) {
+                $ipCheck = method_exists($this->authenticator, 'checkIp')
+                    ? $this->authenticator->checkIp($request)
+                    : null;
+
+                if ($ipCheck instanceof \WP_Error) {
+                    return $ipCheck;
+                }
+            }
+
             // Auth check — skip if BearerTokenAuthenticator already ran for
-            // this request (scopes were already written to request attributes),
-            // to avoid a double bcrypt call on routes that use both maybeRequire()
-            // and premiumGate().
+            // this request (scopes were already written to request attributes).
             $alreadyAuthenticated = isset(
                 $request->get_attributes()[\TypeBlock\Auth\TokenScopeValidator::REQUEST_ATTR_SCOPES]
             );
