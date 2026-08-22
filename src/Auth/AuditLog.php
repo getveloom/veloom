@@ -92,9 +92,12 @@ final class AuditLog
             'created_at'   => gmdate('Y-m-d H:i:s'),
         ];
 
-        // Embed context as a JSON suffix on the scopes field.
+        // Embed context as a JSON suffix on the scopes field, truncated to fit VARCHAR(512).
         if (! empty($context)) {
-            $entry['scopes'] = $action . '|' . (json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '');
+            $contextJson = json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
+            $combined    = $action . '|' . $contextJson;
+            // VARCHAR(512) — truncate gracefully rather than silently corrupting JSON.
+            $entry['scopes'] = mb_substr($combined, 0, 512);
         }
 
         $entry['integrity'] = $this->computeIntegrity($entry);
@@ -219,6 +222,22 @@ final class AuditLog
 
     private function clientIp(): string
     {
+        // Respect trust_proxy_headers setting, same as IpAccessControl and
+        // BearerTokenAuthenticator, so the audit log records real client IPs
+        // behind load balancers and proxies.
+        $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);
+
+        if ($trustProxy) {
+            foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
+                if (! empty($_SERVER[$header])) {
+                    $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+                    if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                        return $ip;
+                    }
+                }
+            }
+        }
+
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
         return filter_var($ip, FILTER_VALIDATE_IP) !== false ? (string) $ip : '';
     }

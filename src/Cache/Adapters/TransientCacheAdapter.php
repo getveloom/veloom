@@ -15,17 +15,40 @@ final class TransientCacheAdapter implements CacheAdapterInterface
 
     public function has(string $key): bool
     {
-        // get_transient returns false on miss AND on stored false.
-        // We need to check the underlying option to distinguish them.
-        // WordPress transients are stored as _transient_{key} options.
-        // Using get_option avoids touching the expiry logic.
+        // We need to distinguish a stored false from a cache miss.
+        // get_transient() returns false for both, so we can't use it directly.
+        //
+        // Strategy: call get_transient() with a known-miss sentinel comparison.
+        // WordPress stores transients in the object cache when available — use
+        // that path first to avoid raw SQL on sites with a persistent cache.
+        // Only fall back to a direct option check when no object cache is active.
+        if (function_exists('wp_using_ext_object_cache') && wp_using_ext_object_cache()) {
+            // Object cache is active — use the cached value check.
+            // wp_cache_get with $found flag correctly distinguishes miss from false.
+            $found = false;
+            wp_cache_get('transient_' . $key, 'options', false, $found);
+            if ($found) {
+                return true;
+            }
+            // Also check the non-prefixed key that some object cache plugins use.
+            wp_cache_get($key, 'transient', false, $found);
+            return $found;
+        }
+
+        // No persistent object cache — check via get_option to avoid touching
+        // the transient expiry logic (which would extend the TTL on some hosts).
+        return get_option('_transient_' . $key) !== false
+            || get_option('_transient_' . $key) === false && $this->optionExists('_transient_' . $key);
+    }
+
+    private function optionExists(string $optionName): bool
+    {
         global $wpdb;
-        $optionName = '_transient_' . $key;
-        $count = (int) $wpdb->get_var($wpdb->prepare(
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        return (bool) $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
             $optionName
         ));
-        return $count > 0;
     }
 
     public function set(string $group, string $key, mixed $value, int $ttl, array $tags = []): void

@@ -72,15 +72,22 @@ abstract class BaseController extends WP_REST_Controller
                 );
             }
 
-            // Auth check.
-            if ($this->authenticator !== null) {
+            // Auth check — skip if BearerTokenAuthenticator already ran for
+            // this request (scopes were already written to request attributes),
+            // to avoid a double bcrypt call on routes that use both maybeRequire()
+            // and premiumGate().
+            $alreadyAuthenticated = isset(
+                $request->get_attributes()[\TypeBlock\Auth\TokenScopeValidator::REQUEST_ATTR_SCOPES]
+            );
+
+            if (! $alreadyAuthenticated && $this->authenticator !== null) {
                 $authResult = $this->authenticator->authenticate($request);
                 if ($authResult instanceof \WP_Error) {
                     return $authResult;
                 }
             }
 
-            // P0 #4: Scope enforcement — was missing entirely before this fix.
+            // Scope enforcement.
             if ($requiredScope !== '' && $this->scopeValidator !== null) {
                 $scopeCheck = $this->scopeValidator->require($request, $requiredScope);
                 if ($scopeCheck instanceof \WP_Error) {
