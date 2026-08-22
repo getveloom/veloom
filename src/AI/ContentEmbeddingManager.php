@@ -277,28 +277,28 @@ final class ContentEmbeddingManager
     }
 
     /**
-     * P2 #33: Retrieve or build the plaintext for a post, caching the result
-     * in post meta keyed by post_modified_gmt. On re-fetch, the cache is
-     * validated against the current modified time and rebuilt when stale.
+     * Retrieve or build the plaintext for a post, caching the result in the
+     * WordPress object cache (not post meta) keyed by post_modified_gmt.
+     *
+     * Using object cache avoids DB writes on GET API requests that serve
+     * sitemapEmbeddings() — post meta writes during a read request caused
+     * unnecessary DB write load on large sites.
+     *
+     * Cache lifetime: 1 hour (refreshed on save_post via embedPost()).
      */
     private function getCachedPlaintext(WP_Post $post): string
     {
-        $cacheMetaKey = '_typeblock_plaintext_cache';
-        $cached       = get_post_meta($post->ID, $cacheMetaKey, true);
+        $cacheKey   = 'typeblock_plaintext_' . $post->ID . '_' . md5($post->post_modified_gmt);
+        $cacheGroup = 'typeblock_ai';
 
-        if (is_array($cached)
-            && isset($cached['modified_gmt'], $cached['text'])
-            && $cached['modified_gmt'] === $post->post_modified_gmt
-        ) {
-            return (string) $cached['text'];
+        $cached = wp_cache_get($cacheKey, $cacheGroup);
+        if ($cached !== false && is_string($cached)) {
+            return $cached;
         }
 
         $plaintext = $this->buildPlaintext($post);
 
-        update_post_meta($post->ID, $cacheMetaKey, [
-            'modified_gmt' => $post->post_modified_gmt,
-            'text'         => $plaintext,
-        ]);
+        wp_cache_set($cacheKey, $plaintext, $cacheGroup, HOUR_IN_SECONDS);
 
         return $plaintext;
     }

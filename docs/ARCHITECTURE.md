@@ -191,3 +191,37 @@ A `null` result with a `no_snapshot` entry in `breaking_changes[]` is the correc
 - Passing `approverId = 0` to `approve()` / `reject()` bypasses the role check. Tests that exercise state transitions should use `0`; tests that verify role enforcement should use a non-zero user ID.
 - `DeploymentManagerTest::testTriggerRespectsDebounce()` must NOT use `force: true` on the first call — that bypasses `recordDeployAttempt()` and the debounce transient is never set.
 - `brain/monkey` is listed in `require-dev` for WP function mocking. Run `composer install` before the test suite.
+
+---
+
+## Third-Pass Audit Corrections (v1.6.5)
+
+A third deep audit pass after v1.6.4 found 18 additional issues. All fixed in v1.6.5.
+
+**Critical:** TokenManager legacy shard bcrypt scan was O(N) — capped at 10 shards; successful matches now auto-reshard to the correct plain-text bucket (eliminating future legacy scans for that token).
+
+**Security:** `premiumGate()` bypassed IP access control by calling `authenticate()` directly. Fixed by adding a public `checkIp()` method to `BearerTokenAuthenticator` and calling it first in `premiumGate()`.
+
+**Security:** `TokenScopeValidator::resolveGrantedScopes()` returned WILDCARD when scoped tokens were enabled but no scopes were set on the request. Fixed: returns `[]` (deny) when `enable_scoped_tokens` is active.
+
+**Security:** Scope check in `maybeRequire()` fired even when authentication was not required, relying on the (now-fixed) wildcard fallback to pass. Fixed: scope check only runs when `$authRequired === true`.
+
+**Auth:** `expires_at` comparison in `BearerTokenAuthenticator` used `strtotime()` without UTC hint — off by server TZ offset. Fixed with explicit `' UTC'` suffix.
+
+**Cache:** `FallbackCacheAdapter::invalidateTags()` and `flushGroup()` wiped the entire L1 cache. Fixed with tag-per-key tracking (`$l1Tags`) so only matching keys are evicted. `get()` now uses `has()` to avoid storing `false` from the fallback into L1.
+
+**Cache:** `TransientCacheAdapter::has()` used the wrong object cache group (`'options'/'transient_'` prefix). Fixed to use group `'transient'` with the plain key. Also handles stale transients by checking `_transient_timeout_` first. Uses a sentinel stdClass to avoid double `get_option()`.
+
+**Cache:** `CacheManager::remember()` TOCTOU race — key can expire between `has()` and `get()`. Fixed: if `adapter->get()` returns `false` after `has()` returned `true`, treat as miss and invoke callback.
+
+**Editorial:** `reject()` had no guard against rejecting already-completed workflows. Fixed with an explicit check and an override filter (`typeblock/approval_allow_reject_completed`). Also validates `current_step` is within chain bounds before looking up the step role.
+
+**Syndication:** `applyTerms()` used append mode (`$append=false` is actually replace in WP — confirmed no bug there). `syncSource()` progress callback received `$postTypes` array as third arg when docs say 2 args.
+
+**AuditLog:** `clientIp()` returned `REMOTE_ADDR` in CLI/cron contexts. Fixed to return `'cli'` or `'cron'` string. `prune()` used MySQL `NOW()` instead of `UTC_TIMESTAMP()` — misaligns with UTC-stored timestamps on servers not in UTC.
+
+**AI:** `getCachedPlaintext()` wrote post meta on GET requests. Moved to object cache (group `typeblock_ai`, 1-hour TTL) to avoid write amplification.
+
+**Bootstrap:** `flushContentCache()` did not skip revisions or autosaves — fired on every `wp_insert_post()` including draft auto-saves. Fixed with `wp_is_post_revision()` / `wp_is_post_autosave()` guard. `before_delete_post` invalidation now includes `developer:collection`.
+
+**Routes:** Dead `instanceof WP_Error` branch on `$originalCallback` removed. Added `$licenseManager === null` guard in the license-gate closure.

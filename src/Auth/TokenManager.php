@@ -159,19 +159,23 @@ final class TokenManager
             }
         }
 
-        // P0 #3: Legacy migrated tokens are stored in UUID-derived shards.
-        // If the plain-text shard yielded no match, scan all shards that
-        // contain tokens tagged with '_legacy_shard' and try those.
+        // Legacy fallback — scan shards for tokens tagged with _legacy_shard.
+        // Cap at 10 shards to prevent O(N) bcrypt worst-case on brute-force
+        // attempts. On the next successful validation the token is re-sharded.
         if ($matched === null) {
+            $scanned = 0;
             foreach ($this->allShardKeys() as $candidateShard) {
                 if ($candidateShard === $shard) {
-                    continue; // already searched above
+                    continue;
+                }
+
+                if ($scanned >= 10) {
+                    break;
                 }
 
                 $shardTokens = $this->loadShard($candidateShard);
 
                 foreach ($shardTokens as $id => $token) {
-                    // Only bother with tokens that were placed here by migration.
                     if (! isset($token['_legacy_shard'], $token['hash'])) {
                         continue;
                     }
@@ -184,6 +188,8 @@ final class TokenManager
                         break 2;
                     }
                 }
+
+                $scanned++;
             }
         }
 
@@ -194,6 +200,25 @@ final class TokenManager
         // Update last_used timestamp in the correct shard.
         $tokens[$matchedId]['last_used'] = current_time('mysql');
         $this->saveShard($shard, $tokens);
+
+        // If this was a legacy migrated token, re-shard it into the correct
+        // plain-text shard so future validations skip the legacy scan.
+        if (isset($matched['_legacy_shard']) && $shard !== $this->shardKey($plainText)) {
+            $correctShard = $this->shardKey($plainText);
+            // Remove _legacy_shard marker now that it's been re-keyed.
+            $tokens[$matchedId]['last_used']    = current_time('mysql');
+            unset($tokens[$matchedId]['_legacy_shard']);
+
+            // Remove from the UUID-derived shard.
+            $updatedOld = $tokens;
+            unset($updatedOld[$matchedId]);
+            $this->saveShard($shard, $updatedOld);
+
+            // Add to the correct plain-text shard.
+            $correctTokens = $this->loadShard($correctShard);
+            $correctTokens[$matchedId] = $tokens[$matchedId];
+            $this->saveShard($correctShard, $correctTokens);
+        }
 
         return $tokens[$matchedId];
     }
@@ -344,8 +369,12 @@ final class TokenManager
             $this->saveShard($shard, array_merge($existing, $tokens));
         }
 
-        // Invalidate the shard index so it is rebuilt on next access.
+        // Invalidate and rebuild the shard index rather than just deleting it,
+        // so the next allShardKeys() call doesn't need a cold-start LIKE query.
         delete_option(self::SHARD_INDEX_OPTION);
+        $rebuiltShards = array_keys($shards);
+        sort($rebuiltShards);
+        update_option(self::SHARD_INDEX_OPTION, $rebuiltShards, false);
         delete_option(self::LEGACY_OPTION);
     }
 }

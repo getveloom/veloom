@@ -377,6 +377,7 @@ final class BootstrapPremium extends BootstrapFree
             'ai:collection',
             'editorial:collection',
             'syndication:collection',
+            'developer:collection',
         ]), 20);
 
         // ---------------------------------------------------------------
