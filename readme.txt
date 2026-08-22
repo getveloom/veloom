@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.6.4
+Stable tag: 1.6.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,22 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.6.5 =
+* Critical fix: TokenManager legacy shard bcrypt scan capped at 10 shards; successful matches are now automatically re-sharded to the correct plain-text bucket, eliminating future legacy scans for that token.
+* Security fix: premiumGate() in BaseController was bypassing IP access control. Added public checkIp() to BearerTokenAuthenticator and called it first inside premiumGate().
+* Security fix: TokenScopeValidator::resolveGrantedScopes() returned WILDCARD when enable_scoped_tokens was active but no scopes were set on the request. Now returns [] (deny) in scoped mode.
+* Security fix: maybeRequire() scope check now only runs when authentication is required — prevents wildcard grant on open endpoints with a requiredScope set.
+* Fix: expires_at comparison in BearerTokenAuthenticator now appends ' UTC' to strtotime() to ensure correct comparison regardless of server timezone.
+* Fix: FallbackCacheAdapter::invalidateTags() and flushGroup() now only evict L1 cache entries that carry matching tags, not the entire L1 cache. get() uses has() to avoid storing false from fallback into L1.
+* Fix: TransientCacheAdapter::has() now uses the correct object cache group ('transient') and plain key, handles stale transients via timeout check, and uses a sentinel stdClass for the fallback path.
+* Fix: CacheManager::remember() TOCTOU race — guards adapter->get() returning false after has() returned true.
+* Fix: ContentApprovalWorkflow::reject() now guards against rejecting already-completed workflows (with opt-in override via typeblock/approval_allow_reject_completed filter) and validates step index bounds.
+* Fix: maybeRequire() scope enforcement now tied to $authRequired — skipped on open endpoints.
+* Fix: AuditLog::clientIp() returns 'cli' or 'cron' in non-HTTP contexts. prune() uses UTC_TIMESTAMP() instead of NOW().
+* Fix: ContentEmbeddingManager::getCachedPlaintext() moved from post meta to object cache (group typeblock_ai, 1-hour TTL) — eliminates write amplification on GET requests.
+* Fix: BootstrapFree::flushContentCache() now skips revisions and autosaves. BootstrapPremium before_delete_post invalidation now includes developer:collection.
+* Fix: Routes::wrapPremiumEndpoints() dead WP_Error branch removed; null guard added to the license gate closure.
 
 = 1.6.4 =
 * Critical fix: Routes::snapshotFreeRoutes() was broken — the license gate was not applied to any Premium endpoints because all routes were being captured in the Free snapshot. Restructured Routes::register() to register Free controllers first, snapshot their routes, then register Premium controllers.

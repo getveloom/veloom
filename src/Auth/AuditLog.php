@@ -159,7 +159,7 @@ final class AuditLog
 
         $deleted = $wpdb->query(
             $wpdb->prepare(
-                "DELETE FROM {$table} WHERE created_at < DATE_SUB(NOW(), INTERVAL %d DAY)",
+                "DELETE FROM {$table} WHERE created_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)",
                 $maxAge
             )
         );
@@ -222,9 +222,11 @@ final class AuditLog
 
     private function clientIp(): string
     {
-        // Respect trust_proxy_headers setting, same as IpAccessControl and
-        // BearerTokenAuthenticator, so the audit log records real client IPs
-        // behind load balancers and proxies.
+        // Return a meaningful value for non-HTTP contexts (CLI, cron).
+        if (php_sapi_name() === 'cli' || (defined('DOING_CRON') && DOING_CRON)) {
+            return defined('DOING_CRON') && DOING_CRON ? 'cron' : 'cli';
+        }
+
         $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);
 
         if ($trustProxy) {

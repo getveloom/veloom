@@ -222,6 +222,6 @@ final class SiteController extends BaseController
 
     private function typeblockVersion(): string
     {
-        return \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.6.4';
+        return \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.6.5';
     }
 }

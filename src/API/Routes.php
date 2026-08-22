@@ -129,18 +129,14 @@ final class Routes
                 $handler['permission_callback'] = static function (
                     \WP_REST_Request $request
                 ) use ($licenseManager, $originalCallback): bool|\WP_Error {
-                    if (! $licenseManager->isPremiumActive()) {
+                    // R-3: null guard — wrapPremiumEndpoints only runs when
+                    // $licenseManager !== null, but guard defensively.
+                    if ($licenseManager === null || ! $licenseManager->isPremiumActive()) {
                         return new \WP_Error(
                             'typeblock_license_required',
                             'This endpoint requires an active TypeBlock Premium license.',
                             ['status' => 402]
                         );
-                    }
-
-                    // Fix: correctly handle WP_Error from original callback,
-                    // string function names like "__return_true", and closures.
-                    if ($originalCallback instanceof \WP_Error) {
-                        return $originalCallback;
                     }
 
                     if (is_callable($originalCallback)) {

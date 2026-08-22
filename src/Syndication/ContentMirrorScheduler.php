@@ -200,8 +200,7 @@ final class ContentMirrorScheduler
 
                 if ($progress !== null) {
                     $progress($imported, $body['total'] ?? 0, $sourceUrl);
-                }
-            }
+                }            }
 
             $page++;
 
@@ -547,7 +546,10 @@ final class ContentMirrorScheduler
             }
 
             if (! empty($termIds)) {
+                // Replace (not append) terms to ensure removed remote terms
+                // are also removed locally on subsequent syncs.
                 wp_set_post_terms($postId, $termIds, $taxonomy, false);
+                // Note: append=false replaces all existing terms for this taxonomy.
             }
         }
     }
