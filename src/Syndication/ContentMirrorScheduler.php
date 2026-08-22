@@ -160,13 +160,34 @@ final class ContentMirrorScheduler
             }
 
             $body = json_decode(wp_remote_retrieve_body($response), true) ?? [];
-            $items = $body['items'] ?? [];
+
+            // The AI endpoint returns {items:[...], total_pages:N}.
+            // The standard /posts endpoint returns a flat array with pagination
+            // in X-WP-TotalPages / X-WP-Total response headers.
+            if ($useFallback) {
+                $items      = is_array($body) && ! isset($body['items']) ? $body : ($body['items'] ?? []);
+                $totalPages = (int) wp_remote_retrieve_header($response, 'X-WP-TotalPages');
+                if ($totalPages < 1) {
+                    $totalPages = 1;
+                }
+            } else {
+                $items      = $body['items'] ?? [];
+                $totalPages = (int) ($body['total_pages'] ?? 1);
+            }
 
             if (empty($items)) {
                 break;
             }
 
             foreach ($items as $item) {
+                // Normalise the item — /posts returns different field names.
+                if ($useFallback) {
+                    $item['slug']  = $item['slug']  ?? ($item['post_name']  ?? '');
+                    $item['title'] = $item['title'] ?? ($item['post_title'] ?? '');
+                    $item['type']  = $item['type']  ?? ($item['post_type']  ?? 'post');
+                    $item['id']    = $item['id']    ?? ($item['ID']          ?? 0);
+                }
+
                 if (! in_array($item['type'] ?? '', $postTypes, true)) {
                     continue;
                 }
@@ -182,7 +203,6 @@ final class ContentMirrorScheduler
                 }
             }
 
-            $totalPages = (int) ($body['total_pages'] ?? 1);
             $page++;
 
         } while ($page <= $totalPages);

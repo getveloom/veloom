@@ -26,27 +26,14 @@ final class CacheManager
     /** Stored for deferred construction of CdnPurgeManager. */
     private ?SettingsRepository $settings;
 
-    /**
-     * A unique sentinel object used as the cache-miss marker in remember().
-     *
-     * Using `=== false` to detect a miss is broken when the caller wants to
-     * cache the boolean `false` itself. We store this private sentinel instead
-     * so any real cached value — including false, null, 0, and "" — is
-     * correctly returned from cache without re-invoking the callback.
-     */
-    private readonly object $cacheMissSentinel;
-
     public function __construct(
         ?CacheAdapterInterface $adapter = null,
         ?SettingsRepository $settings = null,
         ?CdnPurgeManager $cdnPurgeManager = null
     ) {
-        $this->cacheMissSentinel = new \stdClass();
-        $this->settings          = $settings;
-        $this->adapter           = $adapter ?? $this->resolveAdapter($settings);
-        // Accept an explicit instance (e.g. from BootstrapPremium) but don't
-        // create one eagerly when none was provided — see cdnPurgeManager().
-        $this->cdnPurgeManager   = $cdnPurgeManager;
+        $this->settings        = $settings;
+        $this->adapter         = $adapter ?? $this->resolveAdapter($settings);
+        $this->cdnPurgeManager = $cdnPurgeManager;
     }
 
     /**
@@ -102,21 +89,21 @@ final class CacheManager
     /**
      * Fetch-or-compute pattern with correct cache-miss detection.
      *
-     * Unlike a naive `=== false` comparison, this method wraps the raw adapter
-     * value in a sentinel check, so any real cached value — including false,
-     * null, 0, and "" — is returned from cache without re-invoking $callback.
+     * Uses the $cacheMissSentinel object (not `false`) as the miss signal so
+     * any real cached value — including boolean false, null, 0, and "" — is
+     * returned from cache without re-invoking $callback.
      *
      * @param callable(): mixed $callback
      */
     public function remember(string $group, array|string $parts, int $ttl, callable $callback, array $tags = []): mixed
     {
-        $key    = $this->buildKey($group, $parts);
-        $raw    = $this->adapter->get($key);
+        $key = $this->buildKey($group, $parts);
 
-        // Adapters use false as the canonical cache-miss sentinel.
-        // Any other value — including null, 0, "", [] — is a cache hit.
-        if ($raw !== false) {
-            return $raw;
+        // Use the adapter's has() to check for a miss, then retrieve only when
+        // the key exists. This correctly distinguishes a cached `false` from
+        // a genuine cache miss, solving the sentinel / false-storage problem.
+        if ($this->adapter->has($key)) {
+            return $this->adapter->get($key);
         }
 
         $value = $callback();

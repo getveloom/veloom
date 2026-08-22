@@ -164,8 +164,7 @@ final class ContentEmbeddingManager
             $blocks = parse_blocks($post->post_content);
             foreach ($blocks as $block) {
                 $parts[] = $this->flattenBlock($block);
-            }
-        } else {
+            }        } else {
             $parts[] = wp_strip_all_tags($post->post_content);
         }
 
@@ -246,7 +245,7 @@ final class ContentEmbeddingManager
      * Flatten a single parsed Gutenberg block into a plaintext string.
      * Recurses into innerBlocks.
      */
-    private function flattenBlock(array $block, int $depth = 0): string
+    private function flattenBlock(array $block): string
     {
         $parts = [];
 
@@ -268,7 +267,7 @@ final class ContentEmbeddingManager
 
         // Recurse into inner blocks (columns, groups, etc.).
         foreach ($block['innerBlocks'] ?? [] as $child) {
-            $childText = $this->flattenBlock($child, $depth + 1);
+            $childText = $this->flattenBlock($child);
             if ($childText !== '') {
                 $parts[] = $childText;
             }
