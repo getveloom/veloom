@@ -138,6 +138,19 @@ final class BootstrapPremium extends BootstrapFree
 
         // Register daily license re-validation cron.
         add_action(LicenseManager::CRON_HOOK, fn () => $c->get(LicenseManager::class)->revalidate());
+        // P1 #21: separate hook for background single-event revalidation (avoids duplicate daily event).
+        add_action('typeblock_license_recheck_now', fn () => $c->get(LicenseManager::class)->revalidate());
+
+        // P1 #22: async unhealthy-endpoint email notification.
+        add_action('typeblock_send_unhealthy_endpoint_email', static function (string $adminEmail, string $url): void {
+            $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'TypeBlock';
+            $subject  = "[{$siteName}] Webhook endpoint marked unhealthy";
+            $message  = "The following webhook endpoint has been automatically suspended after repeated failures:\n\n"
+                      . $url . "\n\n"
+                      . "Deliveries will resume automatically after the back-off window expires.\n"
+                      . "Reset its health status from the TypeBlock Webhook dashboard.";
+            wp_mail($adminEmail, $subject, $message);
+        }, 10, 2);
 
         // Wire the License tab into the shared SettingsPage.
         add_action('admin_init', function () use ($c): void {
@@ -345,9 +358,19 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(ContentEmbeddingManager::class)->deleteEmbedding($postId);
         });
 
-        // Invalidate AI caches when content changes.
-        add_action('save_post',        fn () => $c->get(CacheManager::class)->invalidateTags(['ai:collection']));
-        add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['ai:collection']));
+        // P1 #17: Consolidated single save_post hook for all Premium cache tag invalidations.
+        // Replaces 4 separate closures (ai, editorial, developer, syndication) with one batched call.
+        add_action('save_post', fn () => $c->get(CacheManager::class)->invalidateTags([
+            'ai:collection',
+            'editorial:collection',
+            'developer:collection',
+            'syndication:collection',
+        ]), 20);
+        add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags([
+            'ai:collection',
+            'editorial:collection',
+            'syndication:collection',
+        ]), 20);
 
         // ---------------------------------------------------------------
         // Universal Deployment Adapters (Phase 22)
@@ -434,9 +457,7 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(ScheduledContentManager::class)->onPostScheduled($new, $old, $post);
         }, 10, 3);
 
-        // Invalidate editorial caches on post save and deletion.
-        add_action('save_post',          fn () => $c->get(CacheManager::class)->invalidateTags(['editorial:collection']));
-        add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['editorial:collection']));
+        // Editorial cache is handled by the consolidated hook above.
 
         // ---------------------------------------------------------------
         // Developer Portal & API Explorer (Phase 24)
@@ -466,8 +487,7 @@ final class BootstrapPremium extends BootstrapFree
             }
         }, 10, 2);
 
-        // Invalidate developer portal cache when the OpenAPI spec changes (post save).
-        add_action('save_post', fn () => $c->get(CacheManager::class)->invalidateTags(['developer:collection']));
+        // Developer portal cache is handled by the consolidated hook above.
 
         // ---------------------------------------------------------------
         // Content Syndication & Federation (Phase 23)
@@ -495,9 +515,7 @@ final class BootstrapPremium extends BootstrapFree
         // Register cron hook for mirror scheduler.
         $c->get(ContentMirrorScheduler::class)->registerCron();
 
-        // Invalidate syndication caches on post save/delete.
-        add_action('save_post',          fn () => $c->get(CacheManager::class)->invalidateTags(['syndication:collection']));
-        add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags(['syndication:collection']));
+        // Syndication cache is handled by the consolidated hook above.
 
         // ---------------------------------------------------------------
         // Native Plugin Marketplace & Extension Registry (Phase 25)
@@ -586,6 +604,8 @@ final class BootstrapPremium extends BootstrapFree
             $this->premiumControllers($c),
             $c->get(\TypeBlock\API\Middleware\BearerTokenAuthenticator::class),
             $c->get(LicenseManager::class),
+            $c->get(TokenScopeValidator::class),
+            $this->freeControllers($c),
         ));
     }
 

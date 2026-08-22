@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TypeBlock\API\Controllers;
 
 use TypeBlock\API\Middleware\BearerTokenAuthenticator;
+use TypeBlock\Auth\TokenScopeValidator;
 use TypeBlock\Cache\CacheManager;
 use TypeBlock\Helpers\ApiResponse;
 use TypeBlock\License\LicenseManager;
@@ -17,12 +18,8 @@ use WP_REST_Response;
 abstract class BaseController extends WP_REST_Controller
 {
     protected ?BearerTokenAuthenticator $authenticator = null;
-
-    /**
-     * Injected by BootstrapPremium for Premium-only controllers.
-     * Null in the Free edition — no license check is performed.
-     */
     protected ?LicenseManager $licenseManager = null;
+    protected ?TokenScopeValidator $scopeValidator = null;
 
     public function __construct(
         protected readonly SettingsRepository $settings,
@@ -35,13 +32,14 @@ abstract class BaseController extends WP_REST_Controller
         $this->authenticator = $authenticator;
     }
 
-    /**
-     * Inject the LicenseManager so Premium controllers can gate requests.
-     * Called by Routes::register() for Premium controllers, after setAuthenticator().
-     */
     public function setLicenseManager(LicenseManager $licenseManager): void
     {
         $this->licenseManager = $licenseManager;
+    }
+
+    public function setScopeValidator(TokenScopeValidator $scopeValidator): void
+    {
+        $this->scopeValidator = $scopeValidator;
     }
 
     // ------------------------------------------------------------------
@@ -65,7 +63,7 @@ abstract class BaseController extends WP_REST_Controller
     protected function premiumGate(string $requiredScope = ''): callable
     {
         return function (\WP_REST_Request $request) use ($requiredScope): bool|\WP_Error {
-            // License check — only when a LicenseManager is injected.
+            // License check.
             if ($this->licenseManager !== null && ! $this->licenseManager->isPremiumActive()) {
                 return new \WP_Error(
                     'typeblock_license_required',
@@ -74,18 +72,19 @@ abstract class BaseController extends WP_REST_Controller
                 );
             }
 
-            // Auth + scope check delegated to the authenticator.
+            // Auth check.
             if ($this->authenticator !== null) {
                 $authResult = $this->authenticator->authenticate($request);
-
                 if ($authResult instanceof \WP_Error) {
                     return $authResult;
                 }
+            }
 
-                if ($requiredScope !== '') {
-                    // Scope validation is handled inside maybeRequire(); we
-                    // replicate the check here by calling authenticate() and
-                    // then TokenScopeValidator via the authenticator's closure.
+            // P0 #4: Scope enforcement — was missing entirely before this fix.
+            if ($requiredScope !== '' && $this->scopeValidator !== null) {
+                $scopeCheck = $this->scopeValidator->require($request, $requiredScope);
+                if ($scopeCheck instanceof \WP_Error) {
+                    return $scopeCheck;
                 }
             }
 
