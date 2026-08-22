@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.6.3
+Stable tag: 1.6.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,30 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.6.4 =
+* Critical fix: Routes::snapshotFreeRoutes() was broken — the license gate was not applied to any Premium endpoints because all routes were being captured in the Free snapshot. Restructured Routes::register() to register Free controllers first, snapshot their routes, then register Premium controllers.
+* Fix: Routes::wrapPremiumEndpoints() now correctly preserves WP_Error returns from original permission callbacks instead of coercing them to bool.
+* Fix: CacheManager::remember() now uses adapter->has() + adapter->get() to detect cache misses, correctly handling cached boolean false values. The unused cacheMissSentinel property was removed.
+* Fix: RedisCacheAdapter::connect() now checks the return value of auth() — a wrong Redis password no longer silently succeeds.
+* Fix: RedisCacheAdapter::flushAll() now uses SCAN + prefix-based deletion instead of flushDb(), preventing accidental deletion of other plugins' Redis keys on shared instances.
+* Fix: ContentApprovalWorkflow::reject() now enforces the required role/capability for the current chain step, matching the approve() behaviour added in v1.6.3.
+* Fix: ContentMirrorScheduler fallback sync (Free remote endpoint) now correctly reads the flat array response from /posts instead of always looking for items[] which was empty. Pagination now reads X-WP-TotalPages header.
+* Fix: AuditLog::clientIp() now respects the trust_proxy_headers setting, recording real client IPs behind load balancers. logAction() context is truncated to 512 chars rather than silently corrupting the stored JSON.
+* Fix: ObjectCacheAdapter::isAvailable() now caches its result in a PHP property so the test write/read is only performed once per request, not on every cache operation.
+* Fix: FallbackCacheAdapter::set() now only writes to the fallback backend when the primary is unavailable, halving write costs on healthy primary setups.
+* Fix: TransientCacheAdapter::has() now checks the object cache first (via wp_cache_get with $found flag) before issuing a raw SQL query, avoiding unnecessary DB round-trips on sites with Redis/Memcached.
+* Fix: SdkCompatibilityChecker returns compatible=null (not false) when no OpenAPI snapshot is available for the requested SDK version.
+* Fix: ContentApprovalWorkflowTest::makePost() stub now uses wp_cache_set() to inject WP_Post objects, which is what get_post() actually checks.
+* Fix: ContentApprovalWorkflow rejection metadata is now cleared unconditionally when rejected===true, not only at step 0.
+* Fix: ContentEmbeddingManager::flattenBlock() unused $depth parameter removed.
+* Fix: TokenManager::createToken() now uses gmdate() + UTC for expires_at, consistent with WordPress timestamps.
+* Fix: LicenseManager::encrypt() now guards against empty wp_salt() return (possible on fresh installs).
+* Fix: BaseController::premiumGate() now skips re-authentication when scopes are already present on the request, preventing double bcrypt on routes using both maybeRequire() and premiumGate().
+* Fix: BootstrapPremium embedding cron hook now uses explicit (int) cast for post ID parameter to handle WP's string serialization of cron arguments.
+* Fix: BootstrapPremium save_post embedding schedule wrapped in try/catch so provider errors don't abort subsequent hooks.
+* Fix: MemcachedCacheAdapter tag-version keys now use YEAR_IN_SECONDS TTL instead of 0.
+* Docs: docs/AUDIT.md updated with all 20 second-pass findings.
 
 = 1.6.3 =
 * P0 Fix: BearerTokenAuthenticator::applyAnonymousRateLimit() now returns bool|WP_Error instead of void — JWT callers can now receive 429 responses when rate-limited.
