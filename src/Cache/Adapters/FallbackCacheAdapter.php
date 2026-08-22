@@ -59,9 +59,12 @@ final class FallbackCacheAdapter implements CacheAdapterInterface
 
         if ($this->primary->isAvailable()) {
             $this->primary->set($group, $key, $value, $ttl, $tags);
+            // Only write to fallback when primary is available so the fallback
+            // doesn't go stale relative to future primary invalidations.
+            // When primary is DOWN, write to fallback so the cache still works.
+        } else {
+            $this->fallback->set($group, $key, $value, $ttl, $tags);
         }
-
-        $this->fallback->set($group, $key, $value, $ttl, $tags);
     }
 
     public function delete(string $key): void

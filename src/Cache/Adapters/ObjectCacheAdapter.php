@@ -110,13 +110,21 @@ final class ObjectCacheAdapter implements CacheAdapterInterface
         $this->saveIndex(['groups' => [], 'tags' => []]);
     }
 
+    /** Cached availability result — checked once per request lifecycle. */
+    private ?bool $availabilityCache = null;
+
     public function isAvailable(): bool
     {
-        // Do a real test write/read to confirm a persistent backend is connected,
-        // not just that the WP cache functions exist (they always do in core).
+        if ($this->availabilityCache !== null) {
+            return $this->availabilityCache;
+        }
+
+        // Do a real test write/read to confirm a persistent backend is connected.
         $testKey = '__typeblock_avail_test';
         wp_cache_set($testKey, 1, self::CACHE_GROUP, 10);
-        return wp_cache_get($testKey, self::CACHE_GROUP) === 1;
+        $this->availabilityCache = wp_cache_get($testKey, self::CACHE_GROUP) === 1;
+
+        return $this->availabilityCache;
     }
 
     public function getDriverName(): string

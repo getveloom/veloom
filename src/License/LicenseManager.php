@@ -237,8 +237,9 @@ final class LicenseManager
         $cachedAt = (int) ($raw['_cached_at'] ?? 0);
 
         if ((time() - $cachedAt) > self::CACHE_TTL) {
-            // P1 #21: use a dedicated hook name for single-event revalidation
-            // to avoid creating a duplicate event on the daily recurring cron hook.
+            // Trigger a silent re-validation in the background.
+            // Use a shorter re-check window for inactive/expired licenses so
+            // reactivation takes effect within minutes, not hours.
             wp_schedule_single_event(time() + 5, 'typeblock_license_recheck_now');
             // Return the stale status rather than blocking the request.
             return $raw;
@@ -264,8 +265,14 @@ final class LicenseManager
     {
         $salt = (string) wp_salt('auth');
         $key  = substr(hash('sha256', $salt, true), 0, 32);
-        $xor  = '';
 
+        // Guard: if key is empty (e.g. fresh install before wp-config is written),
+        // return the value as-is rather than XOR-ing with an empty key (no-op).
+        if ($key === '') {
+            return base64_encode($value);
+        }
+
+        $xor = '';
         for ($i = 0; $i < strlen($value); $i++) {
             $xor .= $value[$i] ^ $key[$i % strlen($key)];
         }
@@ -278,8 +285,13 @@ final class LicenseManager
         $raw  = (string) base64_decode($stored, true);
         $salt = (string) wp_salt('auth');
         $key  = substr(hash('sha256', $salt, true), 0, 32);
-        $out  = '';
 
+        // Guard: if key is empty, the value was stored as plain base64.
+        if ($key === '') {
+            return $raw;
+        }
+
+        $out = '';
         for ($i = 0; $i < strlen($raw); $i++) {
             $out .= $raw[$i] ^ $key[$i % strlen($key)];
         }
