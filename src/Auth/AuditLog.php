@@ -68,6 +68,45 @@ final class AuditLog
     }
 
     /**
+     * P0 #6: Log an internal workflow event (approval, rejection, syndication, etc.)
+     * without requiring a WP_REST_Request context.
+     *
+     * @param array<string, mixed> $context  Arbitrary metadata to record.
+     */
+    public function logAction(string $action, array $context = []): void
+    {
+        if (! $this->settings->isEnabled('enable_audit_log')) {
+            return;
+        }
+
+        global $wpdb;
+
+        $entry = [
+            'request_id'  => wp_generate_uuid4(),
+            'token_id'     => 'internal',
+            'scopes'       => $action,
+            'method'       => 'INTERNAL',
+            'route'        => $action,
+            'status_code'  => 200,
+            'client_ip'    => $this->clientIp(),
+            'created_at'   => gmdate('Y-m-d H:i:s'),
+        ];
+
+        // Embed context as a JSON suffix on the scopes field.
+        if (! empty($context)) {
+            $entry['scopes'] = $action . '|' . (json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '');
+        }
+
+        $entry['integrity'] = $this->computeIntegrity($entry);
+
+        $wpdb->insert(
+            $wpdb->prefix . self::TABLE_NAME,
+            $entry,
+            ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s']
+        );
+    }
+
+    /**
      * Retrieve recent audit log entries (latest first).
      *
      * @return array<int, array<string, mixed>>

@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.6.2
+Stable tag: 1.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,45 @@ Yes. TypeBlock exposes a set of WordPress filters for custom block mappings, rou
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.6.3 =
+* P0 Fix: BearerTokenAuthenticator::applyAnonymousRateLimit() now returns bool|WP_Error instead of void — JWT callers can now receive 429 responses when rate-limited.
+* P0 Fix: CacheAdapterInterface gains a has(string $key): bool method; all adapters implement it correctly (TransientCacheAdapter uses option check to distinguish cached false from a miss; Redis uses EXISTS; ObjectCache uses the $found parameter; Memcached verifies tag versions). CacheManager::has() now delegates to adapter->has() instead of the broken get() !== false pattern.
+* P0 Fix: TokenManager legacy migration now tags each migrated token with _legacy_shard; validateToken() falls back to scanning legacy shards when the plain-text shard yields no match.
+* P0 Fix: BaseController::premiumGate() now actually enforces the $requiredScope parameter via injected TokenScopeValidator. Routes::register() injects the validator. premiumGate() was previously a no-op for scope checks.
+* P0 Fix: ContentMirrorScheduler::fetchRemotePost() removed get_permalink($remoteId) which was resolving a local post ID, not the remote one. Canonical URL is now constructed from source URL + slug.
+* P0 Fix: Added AuditLog::logAction(string $action, array $context): void for internal workflow events. ContentApprovalWorkflow updated to call logAction() instead of the non-existent log() method which caused a fatal Error on every approval/rejection.
+* P0 Fix: ContentApprovalWorkflow::approve() now enforces the WordPress capability required for each chain step (role → capability mapping). Any authenticated caller can no longer approve/reject regardless of their WP role.
+* P0 Fix: ExtensionRegistry::marketplaceCatalog() cache->get()/set() arguments were completely transposed — group and key were swapped. Corrected to get('typeblock_extensions','marketplace') and set('typeblock_extensions','marketplace',...). Also added output buffering around Plugin_Upgrader::install() to prevent stray HTML in REST responses.
+* P0 Fix: LicenseManager::apiRequest() now uses defined('TYPEBLOCK_VERSION') guard to prevent fatal Error when constant is not yet defined.
+* P0 Fix: LicenseManager::isPremiumActive() changed from blocklist (plan !== 'free') to allowlist (plan in ['pro','agency','lifetime','team','developer']). Unknown plan values including null, '', and 'trial_expired' no longer grant Premium access.
+* P0 Fix: TokenScopeValidatorTest::testFallsBackToWildcardWhenNoScopesSetOnRequest replaced with two correct tests: one documenting the wildcard fallback for legacy-compat (no attributes set), and one asserting explicit empty scope list is denied.
+* P0 Fix: DeploymentManagerTest::testTriggerRespectsDebounce first call removed force:true — the debounce transient was never being set, making the test meaningless.
+* P1 Fix: Routes::wrapPremiumEndpoints() now skips Free-tier routes — the Premium license gate no longer blocks /posts, /pages, /menus etc. when the license is inactive. Free routes are snapshotted at registration time.
+* P1 Fix: Routes::wrapPremiumEndpoints() correctly invokes string callback names like "__return_true" instead of casting them to bool.
+* P1 Fix: BootstrapFree::handleMenuDelete() now dispatches 'menu_deleted' event instead of 'menu_updated'.
+* P1 Fix: BootstrapFree::DashboardPage registration passes null for AuditLog and MetricsCollector instead of instantiating Premium classes directly with new.
+* P1 Fix: BootstrapPremium consolidated 6 separate save_post hook registrations (ai, editorial, developer, syndication invalidations + scheduling) into one batched invalidateTags() call at priority 20.
+* P1 Fix: ContentMirrorScheduler::registerCron() now registers the cron_schedules filter unconditionally before calling wp_next_scheduled() so the custom schedule exists when wp_schedule_event() fires.
+* P1 Fix: ContentMirrorScheduler::syncSource() falls back to /posts endpoint (available in Free) when the Premium /ai/sitemap-embeddings endpoint returns 402 or 404.
+* P1 Fix: ContentApprovalWorkflow::approve() clears all rejection metadata (rejected, rejected_at, rejected_by, reject_reason, rejected_step) when processing step 0 after a previous rejection.
+* P1 Fix: LicenseManager::getCachedStatus() now schedules revalidation on a separate 'typeblock_license_recheck_now' hook instead of self::CRON_HOOK to avoid creating a duplicate daily cron event.
+* P1 Fix: WebhookDispatcherV2::notifyAdminOfUnhealthyEndpoint() now schedules the email as a single cron event instead of calling wp_mail() synchronously inside a cron delivery job.
+* P1 Fix: ExtensionRegistry::marketplaceCatalog() validates the remote JSON structure and skips entries missing plugin_slug before annotating.
+* P1 Fix: BearerTokenAuthenticator::applyAnonymousRateLimit() now resolves the client IP using the same proxy-aware logic as IpAccessControl (trust_proxy_headers setting), instead of using REMOTE_ADDR directly.
+* P1 Fix: ContentEmbeddingManager::syncAll() now processes posts in batches of 500 instead of loading all IDs at once with posts_per_page=-1.
+* P1 Fix: ContentEmbeddingManager::flattenBlock() no longer extracts innerHTML for core/image blocks, preventing alt text from being included twice.
+* P1 Fix: ObjectCacheAdapter::saveIndex() now uses WEEK_IN_SECONDS TTL instead of 0 to prevent LRU eviction of the tag/group index on Redis/Memcached backends.
+* P2 Fix: TokenManager::allShardKeys() now reads from a cached 'typeblock_token_shard_index' option instead of issuing a LIKE DB query on every listTokens() and revokeToken() call.
+* P2 Fix: TokenManager::createToken() now uses bin2hex(random_bytes(32)) for full 256-bit token entropy instead of wp_generate_password(40, false, false).
+* P2 Fix: CacheManager::resolveAdapter() uses SettingsRepository->defaults() fallback instead of creating a second SettingsRepository instance.
+* P2 Fix: TransientCacheAdapter dead private methods registerKey() and removeKey() removed.
+* P2 Fix: ObjectCacheAdapter::isAvailable() now does a real test write/read instead of only checking if WP cache functions exist.
+* P2 Fix: ContentEmbeddingManager::sitemapEmbeddings() caches per-post plaintext in post meta keyed by post_modified_gmt; cache is invalidated automatically when the post is updated.
+* P2 Fix: SdkCompatibilityChecker returns a 'no_snapshot' informational entry instead of a false-positive 'version_gap' breaking change when no OpenAPI snapshot is available.
+* P2 Fix: JwtAuthenticatorTest — added tests for alg:none algorithm confusion attack and for nbf (not-before) claim handling.
+* P2 Fix: DeploymentManagerTest — added tests asserting typeblock/deployment_triggered action fires on success and does not fire on failure.
+* P2 Fix: composer.json — added brain/monkey ^2.6 to require-dev for proper WP function mocking in tests.
 
 = 1.6.2 =
 * Fix: CacheManager::remember() now correctly caches false, null, 0, and "" values. Previously any falsy return value from the callback was treated as a cache miss and the callback was re-invoked on every request. The adapter's internal false-as-miss sentinel is no longer exposed through the public get() method — get() now returns null on a miss. A new has() method is available for callers that need to distinguish a cached null from an absent key.

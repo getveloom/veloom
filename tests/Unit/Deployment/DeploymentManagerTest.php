@@ -142,9 +142,10 @@ final class DeploymentManagerTest extends TypeBlockTestCase
             $this->makeProvider('vercel'),
         ], ['deploy_debounce_seconds' => 60]);
 
-        // First call — sets debounce.
-        $manager->trigger('vercel', ['force' => true]);
-        // Second call — within debounce window.
+        // P0 #12 fix: first call must NOT use force:true — that bypasses
+        // recordDeployAttempt() and prevents the debounce transient from being set.
+        $manager->trigger('vercel'); // normal trigger — sets debounce transient
+        // Second call — within debounce window — should be suppressed.
         $result = $manager->trigger('vercel');
 
         self::assertFalse($result['triggered']);
@@ -197,5 +198,43 @@ final class DeploymentManagerTest extends TypeBlockTestCase
 
         self::assertTrue($result['triggered']);
         self::assertSame('https://preview.example.com', $result['preview_url']);
+    }
+
+    // ------------------------------------------------------------------
+    // P2 #37: typeblock/deployment_triggered action fires on success
+    // ------------------------------------------------------------------
+
+    public function testTriggerFiresDeploymentTriggeredAction(): void
+    {
+        $manager = $this->manager([$this->makeProvider('vercel')]);
+
+        $fired        = false;
+        $firedProvider = null;
+
+        add_action('typeblock/deployment_triggered', static function (string $provider) use (&$fired, &$firedProvider): void {
+            $fired         = true;
+            $firedProvider = $provider;
+        }, 10, 1);
+
+        $manager->trigger('vercel', ['force' => true]);
+
+        self::assertTrue($fired, 'typeblock/deployment_triggered action was not fired.');
+        self::assertSame('vercel', $firedProvider);
+
+        remove_all_actions('typeblock/deployment_triggered');
+    }
+
+    public function testTriggerDoesNotFireActionWhenProviderFails(): void
+    {
+        $manager = $this->manager([$this->makeProvider('vercel', triggerSuccess: false)]);
+
+        $fired = false;
+        add_action('typeblock/deployment_triggered', static function () use (&$fired): void { $fired = true; });
+
+        $manager->trigger('vercel', ['force' => true]);
+
+        self::assertFalse($fired);
+
+        remove_all_actions('typeblock/deployment_triggered');
     }
 }

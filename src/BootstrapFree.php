@@ -281,7 +281,7 @@ class BootstrapFree
     }
 
     public function handleMenuUpdate(int $menuId): void  { $this->dispatchWebhook('menu_updated',    ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'updated']]); }
-    public function handleMenuDelete(int $menuId): void  { $this->dispatchWebhook('menu_updated',    ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'deleted']]); }
+    public function handleMenuDelete(int $menuId): void  { $this->dispatchWebhook('menu_deleted',    ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'deleted']]); }
 
     public function handleSettingsUpdate(array $oldValue, array $value): void
     {
@@ -414,8 +414,8 @@ class BootstrapFree
             $c->get(WebhookDeliveryLog::class),
         ));
         $c->singleton(DashboardPage::class, fn ($c) => new DashboardPage(
-            new \TypeBlock\Auth\AuditLog($c->get(SettingsRepository::class)),
-            new \TypeBlock\Observability\MetricsCollector($c->get(SettingsRepository::class)),
+            null, // AuditLog — Premium only; null in Free edition
+            null, // MetricsCollector — Premium only; null in Free edition
             $c->get(CacheManager::class),
             $c->get(SettingsRepository::class),
         ));

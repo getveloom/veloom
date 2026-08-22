@@ -83,12 +83,14 @@ final class CacheManager
     /**
      * Returns true when the given key exists in cache (even when its value is
      * false, null, 0, or an empty string).
+     *
+     * Uses the adapter's native has() rather than get() !== false, so cached
+     * boolean false is correctly distinguished from a cache miss.
      */
     public function has(string $group, array|string $parts): bool
     {
         $key = $this->buildKey($group, $parts);
-        // getRaw returns the raw adapter value — false means "not found".
-        return $this->adapter->get($key) !== false;
+        return $this->adapter->has($key);
     }
 
     public function set(string $group, array|string $parts, mixed $value, int $ttl, array $tags = []): void
@@ -169,7 +171,11 @@ final class CacheManager
 
     private function resolveAdapter(?SettingsRepository $settingsRepository): CacheAdapterInterface
     {
-        $settings = $settingsRepository?->all() ?? (new SettingsRepository())->all();
+        // P2 #30: Use the injected SettingsRepository's defaults rather than
+        // creating a second instance, which would cause a duplicate get_option call.
+        $settings = $settingsRepository !== null
+            ? $settingsRepository->all()
+            : (new SettingsRepository())->defaults();
 
         $driver = defined('TYPEBLOCK_CACHE_DRIVER')
             ? (string) TYPEBLOCK_CACHE_DRIVER
