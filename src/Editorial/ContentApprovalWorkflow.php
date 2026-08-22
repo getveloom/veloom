@@ -154,10 +154,24 @@ final class ContentApprovalWorkflow
         $chain = $this->getChain($post->post_type);
         $state = $this->loadState($postId, $chain);
 
+        // EW-1: guard against rejecting already-completed/published posts.
+        // Rejecting a completed post has significant side effects (reverts to draft).
+        // Require an explicit override via the typeblock/approval_allow_reject_completed filter.
+        if ($state['completed'] ?? false) {
+            $allowRejection = (bool) apply_filters('typeblock/approval_allow_reject_completed', false, $postId);
+            if (! $allowRejection) {
+                return $this->errorState('Cannot reject a completed approval workflow. Use the filter typeblock/approval_allow_reject_completed to enable this.');
+            }
+        }
+
         $rejectedAtStep = $state['current_step'];
 
-        // Enforce the required role for the current step — same as approve().
-        // Any authenticated user should NOT be able to reject regardless of role.
+        // EW-2: validate step index bounds — after completion current_step equals
+        // count(steps) which is out of bounds. Use the last valid step index.
+        $lastValidStep  = max(0, count($chain['steps']) - 1);
+        $rejectedAtStep = min($rejectedAtStep, $lastValidStep);
+
+        // Enforce the required role for the current step.
         $requiredRole = (string) ($chain['steps'][$rejectedAtStep]['role'] ?? 'editor');
         if ($rejectorId > 0 && ! $this->userHasStepCapability($rejectorId, $requiredRole)) {
             return $this->errorState("Rejector does not have the required role '{$requiredRole}' for this step.");

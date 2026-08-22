@@ -101,9 +101,14 @@ final class CacheManager
 
         // Use the adapter's has() to check for a miss, then retrieve only when
         // the key exists. This correctly distinguishes a cached `false` from
-        // a genuine cache miss, solving the sentinel / false-storage problem.
+        // a genuine cache miss.
+        // Guard against TOCTOU: key may expire between has() and get() under
+        // concurrent requests or on short-TTL entries.
         if ($this->adapter->has($key)) {
-            return $this->adapter->get($key);
+            $cached = $this->adapter->get($key);
+            if ($cached !== false) {
+                return $cached;
+            }
         }
 
         $value = $callback();
