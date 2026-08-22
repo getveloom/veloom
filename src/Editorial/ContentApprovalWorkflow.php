@@ -156,6 +156,13 @@ final class ContentApprovalWorkflow
 
         $rejectedAtStep = $state['current_step'];
 
+        // Enforce the required role for the current step — same as approve().
+        // Any authenticated user should NOT be able to reject regardless of role.
+        $requiredRole = (string) ($chain['steps'][$rejectedAtStep]['role'] ?? 'editor');
+        if ($rejectorId > 0 && ! $this->userHasStepCapability($rejectorId, $requiredRole)) {
+            return $this->errorState("Rejector does not have the required role '{$requiredRole}' for this step.");
+        }
+
         foreach ($state['steps'] as &$step) {
             $step['status']      = 'pending';
             $step['approved_by'] = null;

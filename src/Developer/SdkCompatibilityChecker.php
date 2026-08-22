@@ -87,6 +87,25 @@ final class SdkCompatibilityChecker
             $breakingChanges = $this->detectBreakingChanges($clientVersion, $spec);
         }
 
+        // A no_snapshot entry is informational — the SDK may be compatible.
+        // Return compatible=null rather than false so callers can distinguish
+        // "we know it's broken" from "we don't have enough data to know".
+        $hasRealBreakingChanges = array_filter(
+            $breakingChanges,
+            fn ($c) => ($c['type'] ?? '') !== 'no_snapshot'
+        );
+
+        if (empty($hasRealBreakingChanges) && ! empty($breakingChanges)) {
+            // Only no_snapshot informational entries — unknown state.
+            return [
+                'compatible'       => null,
+                'sdk_version'      => $clientVersion,
+                'spec_version'     => $specVersion,
+                'breaking_changes' => $breakingChanges,
+                'summary'          => "SDK version {$clientVersion} compatibility is unknown — no OpenAPI snapshot available for comparison. Regenerate the SDK against the current API (version {$specVersion}) to be certain.",
+            ];
+        }
+
         $compatible = empty($breakingChanges);
 
         $summary = $compatible
