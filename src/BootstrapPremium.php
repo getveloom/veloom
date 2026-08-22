@@ -346,11 +346,18 @@ final class BootstrapPremium extends BootstrapFree
         ));
 
         // Register the async embedding cron handler.
-        add_action(ContentEmbeddingManager::HOOK_EMBED_POST, fn (int $postId) => $c->get(ContentEmbeddingManager::class)->embedPost($postId));
+        // Cast to int explicitly — WP cron deserialises args as strings.
+        add_action(ContentEmbeddingManager::HOOK_EMBED_POST, fn ($postId) => $c->get(ContentEmbeddingManager::class)->embedPost((int) $postId));
 
         // Schedule incremental re-embedding on post save.
         add_action('save_post', function (int $postId) use ($c): void {
-            $c->get(ContentEmbeddingManager::class)->scheduleEmbedding($postId);
+            try {
+                $c->get(ContentEmbeddingManager::class)->scheduleEmbedding($postId);
+            } catch (\Throwable $e) {
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    error_log('[TypeBlock] Embedding schedule failed on save_post: ' . $e->getMessage());
+                }
+            }
         });
 
         // Clean up embedding on deletion.

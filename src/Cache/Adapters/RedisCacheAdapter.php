@@ -46,7 +46,14 @@ final class RedisCacheAdapter implements CacheAdapterInterface
             }
 
             if (! empty($this->config['password'])) {
-                @$redis->auth((string) $this->config['password']);
+                // Fix: check the return value — a wrong password returns false
+                // without throwing. Silently accepting it causes every subsequent
+                // command to fail with NOAUTH, swallowed by Throwable catches.
+                $authed = @$redis->auth((string) $this->config['password']);
+                if ($authed === false) {
+                    $this->logError('connect', new \RuntimeException('Redis AUTH failed — check your redis_password setting.'));
+                    return false;
+                }
             }
 
             if (isset($this->config['database'])) {
@@ -202,9 +209,18 @@ final class RedisCacheAdapter implements CacheAdapterInterface
         }
 
         try {
-            if (method_exists($this->client, 'flushDb')) {
-                $this->client->flushDb();
-            }
+            // Fix: do NOT call flushDb() — that wipes the entire Redis database,
+            // destroying other plugins' caches on shared Redis instances.
+            // Instead, scan and delete only keys with the typeblock: prefix.
+            $cursor = 0;
+            do {
+                [$cursor, $keys] = $this->client->scan($cursor, ['match' => 'typeblock:*', 'count' => 100]);
+                if (is_array($keys) && $keys !== []) {
+                    foreach ($keys as $k) {
+                        $this->client->del((string) $k);
+                    }
+                }
+            } while ($cursor !== 0);
         } catch (\Throwable $e) {
             $this->logError('flushAll', $e);
         }

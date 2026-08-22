@@ -144,7 +144,9 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
 
                 if ($ver === false) {
                     $ver = 1;
-                    $this->client->set($verKey, 1, 0);
+                    // Use an explicit long TTL — TTL=0 behaviour is implementation-dependent
+                    // in Memcached (some treat it as "never expire", others as "immediate").
+                    $this->client->set($verKey, 1, YEAR_IN_SECONDS);
                 }
 
                 $tagVersions[$tag] = (int) $ver;
