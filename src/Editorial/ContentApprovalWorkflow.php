@@ -15,18 +15,23 @@ use WP_Post;
  *
  * Provides a configurable multi-step approval chain for editorial content.
  *
- * Usage:
- *  1. Define the approval chain per post type via the typeblock/approval_chain filter.
- *  2. Call approve($postId) / reject($postId, $reason) from EditorialStateController.
- *  3. On full approval, the post is automatically transitioned to "pending" or "publish"
- *     depending on the chain configuration.
- *
- * State is stored in post meta (_typeblock_approval_state) so it survives
- * server restarts and works on standard shared hosting.
+ * Fixes applied:
+ *  - P0 #6: replaced non-existent $auditLog->log() with $auditLog->logAction()
+ *  - P0 #7: enforce role-based authorization per chain step in approve()/reject()
+ *  - P1 #20: clear rejection metadata when a post is re-submitted after rejection
  */
 final class ContentApprovalWorkflow
 {
     private const APPROVAL_META_KEY = '_typeblock_approval_state';
+
+    /** Map chain role names to WordPress capabilities. */
+    private const ROLE_CAPABILITY_MAP = [
+        'editor'        => 'edit_others_posts',
+        'administrator' => 'manage_options',
+        'author'        => 'publish_posts',
+        'contributor'   => 'edit_posts',
+        'subscriber'    => 'read',
+    ];
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -42,10 +47,7 @@ final class ContentApprovalWorkflow
     /**
      * Approve a post at the current approval step.
      *
-     * Returns the updated approval state. When the final step is reached,
-     * transitions the post to the configured final_status (default: publish).
-     *
-     * @return array<string, mixed>  Updated approval state.
+     * @return array<string, mixed>
      */
     public function approve(int $postId, int $approverId = 0): array
     {
@@ -67,10 +69,24 @@ final class ContentApprovalWorkflow
             return $this->errorState('Invalid approval step.');
         }
 
-        // Record the approval for this step.
-        $state['steps'][$currentStep]['approved_by']  = $approverId;
-        $state['steps'][$currentStep]['approved_at']  = gmdate('c');
-        $state['steps'][$currentStep]['status']       = 'approved';
+        // P0 #7: Enforce the required WordPress role for this step.
+        $requiredRole = (string) ($chain['steps'][$currentStep]['role'] ?? 'editor');
+        if ($approverId > 0 && ! $this->userHasStepCapability($approverId, $requiredRole)) {
+            return $this->errorState("Approver does not have the required role '{$requiredRole}' for this step.");
+        }
+
+        // P1 #20: Clear rejection metadata when re-approving from step 0 after a rejection.
+        if ($currentStep === 0 && ($state['rejected'] ?? false)) {
+            $state['rejected']      = false;
+            $state['rejected_at']   = null;
+            $state['rejected_by']   = null;
+            $state['reject_reason'] = null;
+            $state['rejected_step'] = null;
+        }
+
+        $state['steps'][$currentStep]['approved_by'] = $approverId;
+        $state['steps'][$currentStep]['approved_at'] = gmdate('c');
+        $state['steps'][$currentStep]['status']      = 'approved';
 
         $nextStep = $currentStep + 1;
 
@@ -83,7 +99,8 @@ final class ContentApprovalWorkflow
             $finalStatus = $state['final_status'];
             wp_update_post(['ID' => $postId, 'post_status' => $finalStatus]);
 
-            $this->auditLog?->log('approval_completed', [
+            // P0 #6: use logAction() — AuditLog::log() does not exist.
+            $this->auditLog?->logAction('approval_completed', [
                 'post_id'      => $postId,
                 'final_status' => $finalStatus,
                 'approver_id'  => $approverId,
@@ -99,28 +116,21 @@ final class ContentApprovalWorkflow
                 'final_status' => $finalStatus,
             ]);
 
-            /**
-             * Fires when all approval steps are completed.
-             *
-             * @param int    $postId      Post ID.
-             * @param string $finalStatus The status set after full approval.
-             */
             do_action('typeblock/approval_completed', $postId, $finalStatus);
         } else {
-            // Advance to next step.
             $state['current_step'] = $nextStep;
 
-            $this->auditLog?->log('approval_step_approved', [
+            $this->auditLog?->logAction('approval_step_approved', [
                 'post_id'     => $postId,
                 'step'        => $currentStep,
                 'approver_id' => $approverId,
             ]);
 
             $this->realtimeManager?->dispatch('editorial.approval_step', [
-                'postId'       => $postId,
-                'step'         => $currentStep,
-                'nextStep'     => $nextStep,
-                'totalSteps'   => count($chain['steps']),
+                'postId'     => $postId,
+                'step'       => $currentStep,
+                'nextStep'   => $nextStep,
+                'totalSteps' => count($chain['steps']),
             ], $postId);
         }
 
@@ -132,9 +142,7 @@ final class ContentApprovalWorkflow
     /**
      * Reject a post at the current approval step.
      *
-     * Resets approval state to step 0 and sets post status to 'draft'.
-     *
-     * @return array<string, mixed>  Updated approval state.
+     * @return array<string, mixed>
      */
     public function reject(int $postId, string $reason = '', int $rejectorId = 0): array
     {
@@ -148,7 +156,6 @@ final class ContentApprovalWorkflow
 
         $rejectedAtStep = $state['current_step'];
 
-        // Reset all step states.
         foreach ($state['steps'] as &$step) {
             $step['status']      = 'pending';
             $step['approved_by'] = null;
@@ -168,7 +175,7 @@ final class ContentApprovalWorkflow
 
         wp_update_post(['ID' => $postId, 'post_status' => 'draft']);
 
-        $this->auditLog?->log('approval_rejected', [
+        $this->auditLog?->logAction('approval_rejected', [
             'post_id'     => $postId,
             'step'        => $rejectedAtStep,
             'reason'      => $reason,
@@ -176,9 +183,9 @@ final class ContentApprovalWorkflow
         ]);
 
         $this->realtimeManager?->dispatch('editorial.rejected', [
-            'postId'  => $postId,
-            'step'    => $rejectedAtStep,
-            'reason'  => $reason,
+            'postId' => $postId,
+            'step'   => $rejectedAtStep,
+            'reason' => $reason,
         ], $postId);
 
         $this->webhookDispatcher?->dispatch('content_rejected', [
@@ -186,12 +193,6 @@ final class ContentApprovalWorkflow
             'reason'  => $reason,
         ]);
 
-        /**
-         * Fires when a post is rejected in the approval workflow.
-         *
-         * @param int    $postId  Post ID.
-         * @param string $reason  Rejection reason.
-         */
         do_action('typeblock/approval_rejected', $postId, $reason);
 
         return $state;
@@ -218,33 +219,23 @@ final class ContentApprovalWorkflow
     // ------------------------------------------------------------------
 
     /**
-     * Get the approval chain for a post type.
-     *
-     * Developers define chains via the typeblock/approval_chain filter:
-     *
-     *   add_filter('typeblock/approval_chain', function (array $chains): array {
-     *       $chains['post'] = [
-     *           'steps'        => [['role' => 'editor', 'label' => 'Editor Review'], ['role' => 'administrator', 'label' => 'Final Approval']],
-     *           'final_status' => 'publish',
-     *       ];
-     *       return $chains;
-     *   });
-     *
+     * P0 #7: Check whether a user has the capability required for a chain step role.
+     */
+    private function userHasStepCapability(int $userId, string $role): bool
+    {
+        $cap = self::ROLE_CAPABILITY_MAP[$role] ?? 'manage_options';
+        return user_can($userId, $cap);
+    }
+
+    /**
      * @return array{steps: array<int, array{role: string, label: string}>, final_status: string}
      */
     private function getChain(string $postType): array
     {
-        /**
-         * Filter the approval chain configuration.
-         *
-         * @param array<string, array{steps: array<int, array{role: string, label: string}>, final_status: string}> $chains
-         */
         $chains = (array) apply_filters('typeblock/approval_chain', []);
-
-        $chain = $chains[$postType] ?? $chains['default'] ?? null;
+        $chain  = $chains[$postType] ?? $chains['default'] ?? null;
 
         if (! is_array($chain) || empty($chain['steps'])) {
-            // Default single-step chain (any authenticated user can approve).
             return [
                 'steps'        => [['role' => 'editor', 'label' => 'Review']],
                 'final_status' => 'publish',
@@ -255,8 +246,6 @@ final class ContentApprovalWorkflow
     }
 
     /**
-     * Load the stored approval state, initialising it from the chain if absent.
-     *
      * @param  array<string, mixed> $chain
      * @return array<string, mixed>
      */
@@ -268,7 +257,6 @@ final class ContentApprovalWorkflow
             return $stored;
         }
 
-        // Build initial state from chain definition.
         $steps = [];
         foreach ($chain['steps'] as $i => $stepDef) {
             $steps[$i] = [

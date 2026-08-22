@@ -136,20 +136,15 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
             return;
         }
 
-        // Allow suppression via filter.
         $shouldNotify = (bool) apply_filters('typeblock/webhook_notify_admin_unhealthy', true, $url);
 
         if (! $shouldNotify) {
             return;
         }
 
-        $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'TypeBlock';
-        $subject  = "[{$siteName}] Webhook endpoint marked unhealthy";
-        $message  = "The following webhook endpoint has been automatically suspended after repeated failures:\n\n"
-                  . $url . "\n\n"
-                  . "Deliveries to this endpoint will resume automatically after the back-off window expires.\n"
-                  . "You can also reset its health status from the TypeBlock Webhook dashboard.";
-
-        wp_mail($adminEmail, $subject, $message);
+        // P1 #22: send email asynchronously to avoid blocking the cron delivery job.
+        // wp_mail() can block for several seconds on slow SMTP; doing it inline risks
+        // cron timeout and unlogged failures.
+        wp_schedule_single_event(time(), 'typeblock_send_unhealthy_endpoint_email', [$adminEmail, $url]);
     }
 }

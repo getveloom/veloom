@@ -85,6 +85,20 @@ final class RedisCacheAdapter implements CacheAdapterInterface
         }
     }
 
+    public function has(string $key): bool
+    {
+        if (! $this->connect()) {
+            return false;
+        }
+
+        try {
+            return (bool) $this->client->exists($this->prefixKey($key));
+        } catch (\Throwable $e) {
+            $this->logError('has', $e);
+            return false;
+        }
+    }
+
     public function set(string $group, string $key, mixed $value, int $ttl, array $tags = []): void
     {
         if (! $this->connect()) {
