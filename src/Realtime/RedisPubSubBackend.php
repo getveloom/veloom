@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Realtime;
+namespace Veloom\Realtime;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Redis Pub/Sub SSE backend for sub-100 ms event delivery.
@@ -12,16 +12,16 @@ use TypeBlock\Settings\SettingsRepository;
  * Architecture
  * ------------
  * Publishing (from WordPress save hooks):
- *   PUBLISH typeblock:{channel}  <json-encoded event>
+ *   PUBLISH veloom:{channel}  <json-encoded event>
  *
  * Subscribing (inside the SSE stream loop):
- *   SUBSCRIBE typeblock:{channel}
+ *   SUBSCRIBE veloom:{channel}
  *   Block with TIMEOUT = poll_interval (default 1 s)
  *   Read all pending messages, yield to SseEmitter, repeat
  *
  * Connection tracking:
- *   INCR / DECR typeblock:connections
- *   EXPIRE typeblock:connections 120
+ *   INCR / DECR veloom:connections
+ *   EXPIRE veloom:connections 120
  *
  * Graceful fallback
  * -----------------
@@ -35,8 +35,8 @@ use TypeBlock\Settings\SettingsRepository;
  */
 final class RedisPubSubBackend implements SseBackendInterface
 {
-    private const KEY_PREFIX  = 'typeblock:';
-    private const CONN_KEY    = 'typeblock:connections';
+    private const KEY_PREFIX  = 'veloom:';
+    private const CONN_KEY    = 'veloom:connections';
     private const TIMEOUT     = 1;   // seconds to block in SUBSCRIBE loop
 
     private bool $available  = false;

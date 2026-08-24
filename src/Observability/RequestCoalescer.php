@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Observability;
+namespace Veloom\Observability;
 
 /**
  * Request coalescer — collapses concurrent cache misses for the same resource.
@@ -21,7 +21,7 @@ namespace TypeBlock\Observability;
  */
 final class RequestCoalescer
 {
-    private const LOCK_PREFIX = 'typeblock_coalesce_';
+    private const LOCK_PREFIX = 'veloom_coalesce_';
     private const LOCK_TTL    = 10;   // seconds
     private const POLL_SLEEP  = 50_000; // microseconds (50 ms)
     private const MAX_POLLS   = 20;   // 50 ms × 20 = 1 s max wait

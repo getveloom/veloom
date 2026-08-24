@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Settings;
+namespace Veloom\Tests\Unit\Settings;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\VeloomTestCase;
 
-final class SettingsRepositoryTest extends TypeBlockTestCase
+final class SettingsRepositoryTest extends VeloomTestCase
 {
     public function test_defaults_include_performance_settings(): void
     {

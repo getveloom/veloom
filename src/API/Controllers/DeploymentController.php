@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Deployment\DeploymentManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Deployment\DeploymentManager;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
@@ -14,7 +14,7 @@ use WP_Error;
 /**
  * Deployment Controller — Phase 22.
  *
- * Exposes the DeploymentManager as a REST API, turning TypeBlock into
+ * Exposes the DeploymentManager as a REST API, turning Veloom into
  * the deployment control plane for headless WordPress projects.
  *
  * Endpoints:
@@ -35,7 +35,7 @@ final class DeploymentController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /deploy/targets
         register_rest_route($base, '/deploy/targets', [[
@@ -113,7 +113,7 @@ final class DeploymentController extends BaseController
                     'type'              => 'string',
                     'default'           => '',
                     'sanitize_callback' => 'sanitize_text_field',
-                    'description'       => 'TypeBlock preview token to associate with this deploy.',
+                    'description'       => 'Veloom preview token to associate with this deploy.',
                 ],
             ],
         ]]);
@@ -176,7 +176,7 @@ final class DeploymentController extends BaseController
         $status = $this->manager->status($target, $deployId !== '' ? $deployId : null);
 
         if (isset($status['error'])) {
-            return $this->error('typeblock_deploy_provider_not_found', $status['error'], 404);
+            return $this->error('veloom_deploy_provider_not_found', $status['error'], 404);
         }
 
         return $this->respond(array_merge(['target' => $target], $status));
@@ -205,7 +205,7 @@ final class DeploymentController extends BaseController
         $result = $this->manager->triggerPreview($target, $options);
 
         if (! $result['triggered']) {
-            return $this->error('typeblock_deploy_preview_failed', $result['message'], 422);
+            return $this->error('veloom_deploy_preview_failed', $result['message'], 422);
         }
 
         return $this->respond(array_merge(['target' => $target], $result), 202);

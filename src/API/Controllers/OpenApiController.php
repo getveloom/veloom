@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\OpenAPI\Generator;
+use Veloom\OpenAPI\Generator;
 use WP_REST_Request;
 
 final class OpenApiController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'openapi.json';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly Generator $generator
     ) {
         parent::__construct($settings, $cache);

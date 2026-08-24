@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Webhooks\Subscriptions;
+namespace Veloom\Webhooks\Subscriptions;
 
 /**
  * Filters a list of subscriptions against a content context.

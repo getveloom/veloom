@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Media;
+namespace Veloom\Media;
 
 /**
  * Performs on-demand image transformations using WordPress's built-in

@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Syndication;
+namespace Veloom\Syndication;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Cache\CacheManager;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
 
 /**
  * Content Mirror Scheduler — Phase 23.
  *
- * Schedules and executes background pull syncs from a remote TypeBlock instance.
+ * Schedules and executes background pull syncs from a remote Veloom instance.
  * Uses wp_cron for scheduling — no extra infrastructure required.
  *
  * Settings keys:
  *   syndication_mirror_sources  array   [{url, token, post_types[], interval_minutes}]
  *   syndication_conflict_strategy string  overwrite|skip|fork (default: skip)
  *
- * Cron hook: typeblock_mirror_sync
+ * Cron hook: veloom_mirror_sync
  */
 final class ContentMirrorScheduler
 {
-    public const CRON_HOOK = 'typeblock_mirror_sync';
+    public const CRON_HOOK = 'veloom_mirror_sync';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -47,10 +47,10 @@ final class ContentMirrorScheduler
         // P1 #18: Register the custom schedule unconditionally, BEFORE calling
         // wp_next_scheduled(), so it exists when wp_schedule_event() is called.
         add_filter('cron_schedules', static function (array $schedules): array {
-            if (! isset($schedules['typeblock_five_minutes'])) {
-                $schedules['typeblock_five_minutes'] = [
+            if (! isset($schedules['veloom_five_minutes'])) {
+                $schedules['veloom_five_minutes'] = [
                     'interval' => 300,
-                    'display'  => 'Every 5 Minutes (TypeBlock)',
+                    'display'  => 'Every 5 Minutes (Veloom)',
                 ];
             }
             return $schedules;
@@ -59,7 +59,7 @@ final class ContentMirrorScheduler
         add_action(self::CRON_HOOK, [$this, 'runAll']);
 
         if (! wp_next_scheduled(self::CRON_HOOK)) {
-            wp_schedule_event(time(), 'typeblock_five_minutes', self::CRON_HOOK);
+            wp_schedule_event(time(), 'veloom_five_minutes', self::CRON_HOOK);
         }
     }
 
@@ -106,9 +106,9 @@ final class ContentMirrorScheduler
     }
 
     /**
-     * Pull and import all published posts from a single remote TypeBlock instance.
+     * Pull and import all published posts from a single remote Veloom instance.
      *
-     * @param  string   $sourceUrl  Base URL of the remote TypeBlock instance.
+     * @param  string   $sourceUrl  Base URL of the remote Veloom instance.
      * @param  string   $token      Bearer token for authentication.
      * @param  string[] $postTypes  Post types to import.
      * @param  callable|null $progress
@@ -130,11 +130,11 @@ final class ContentMirrorScheduler
         do {
             if ($useFallback) {
                 $url = trailingslashit($sourceUrl)
-                    . 'wp-json/typeblock/v1/posts'
+                    . 'wp-json/veloom/v1/posts'
                     . '?per_page=50&page=' . $page . '&status=publish';
             } else {
                 $url = trailingslashit($sourceUrl)
-                    . 'wp-json/typeblock/v1/ai/sitemap-embeddings'
+                    . 'wp-json/veloom/v1/ai/sitemap-embeddings'
                     . '?per_page=50&page=' . $page;
             }
 
@@ -142,7 +142,7 @@ final class ContentMirrorScheduler
                 'timeout' => 30,
                 'headers' => array_filter([
                     'Authorization' => $token !== '' ? "Bearer {$token}" : '',
-                    'User-Agent'    => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.3'),
+                    'User-Agent'    => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.3'),
                 ]),
             ]);
 
@@ -276,8 +276,8 @@ final class ContentMirrorScheduler
             // 'overwrite' falls through to create/update with existing slug.
         }
 
-        // Apply typeblock/syndication_transform filter before import.
-        $fullPost = (array) apply_filters('typeblock/syndication_transform', $fullPost, $sourceUrl);
+        // Apply veloom/syndication_transform filter before import.
+        $fullPost = (array) apply_filters('veloom/syndication_transform', $fullPost, $sourceUrl);
 
         // Resolve local author ID from the remote author login/email.
         $localAuthorId = $this->resolveLocalAuthor($fullPost);
@@ -322,14 +322,14 @@ final class ContentMirrorScheduler
     }
 
     /**
-     * Fetch a single post's full payload from a remote TypeBlock instance.
+     * Fetch a single post's full payload from a remote Veloom instance.
      *
      * @return array<string, mixed>|null
      */
     private function fetchRemotePost(string $sourceUrl, string $token, string $postType, string $slug): ?array
     {
         // Use routes endpoint to resolve slug → ID.
-        $routesUrl = trailingslashit($sourceUrl) . 'wp-json/typeblock/v1/routes?slug=' . rawurlencode($slug);
+        $routesUrl = trailingslashit($sourceUrl) . 'wp-json/veloom/v1/routes?slug=' . rawurlencode($slug);
 
         $response = wp_remote_get($routesUrl, [
             'timeout' => 15,
@@ -360,7 +360,7 @@ final class ContentMirrorScheduler
             default => 'posts',
         };
 
-        $postUrl  = trailingslashit($sourceUrl) . "wp-json/typeblock/v1/{$endpoint}/{$remoteId}";
+        $postUrl  = trailingslashit($sourceUrl) . "wp-json/veloom/v1/{$endpoint}/{$remoteId}";
         $response = wp_remote_get($postUrl, [
             'timeout' => 15,
             'headers' => array_filter([
@@ -482,7 +482,7 @@ final class ContentMirrorScheduler
          * @param int                  $authorId  Resolved author ID (default: 1).
          * @param array<string, mixed> $author    Author data from the remote post.
          */
-        return (int) apply_filters('typeblock/syndication_resolve_author', 1, $author);
+        return (int) apply_filters('veloom/syndication_resolve_author', 1, $author);
     }
 
     /**
@@ -559,7 +559,7 @@ final class ContentMirrorScheduler
      */
     private function isDueForSync(string $sourceUrl, int $intervalMinutes): bool
     {
-        $lastSynced = (int) get_transient('typeblock_mirror_last_sync_' . md5($sourceUrl));
+        $lastSynced = (int) get_transient('veloom_mirror_last_sync_' . md5($sourceUrl));
         return $lastSynced === 0 || (time() - $lastSynced) >= ($intervalMinutes * 60);
     }
 
@@ -569,6 +569,6 @@ final class ContentMirrorScheduler
     private function recordLastSynced(string $sourceUrl): void
     {
         // Store for 24 hours — the cron will re-check against interval_minutes.
-        set_transient('typeblock_mirror_last_sync_' . md5($sourceUrl), time(), DAY_IN_SECONDS);
+        set_transient('veloom_mirror_last_sync_' . md5($sourceUrl), time(), DAY_IN_SECONDS);
     }
 }

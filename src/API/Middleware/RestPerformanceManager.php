@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Middleware;
+namespace Veloom\API\Middleware;
 
-use TypeBlock\CDN\CdnHeaderMiddleware;
-use TypeBlock\Helpers\ApiResponse;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\CDN\CdnHeaderMiddleware;
+use Veloom\Helpers\ApiResponse;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 
 final class RestPerformanceManager
 {
-    private const RATE_LIMIT_ATTRIBUTE = 'typeblock_rate_limit_headers';
+    private const RATE_LIMIT_ATTRIBUTE = 'veloom_rate_limit_headers';
 
     private readonly CdnHeaderMiddleware $cdnHeaderMiddleware;
 
@@ -27,7 +27,7 @@ final class RestPerformanceManager
 
     public function maybeInterceptRequest(mixed $result, mixed $server, WP_REST_Request $request): mixed
     {
-        if ($result !== null || ! $this->isTypeBlockRequest($request)) {
+        if ($result !== null || ! $this->isVeloomRequest($request)) {
             return $result;
         }
 
@@ -67,7 +67,7 @@ final class RestPerformanceManager
 
     public function filterResponse(mixed $response, mixed $handler, WP_REST_Request $request): mixed
     {
-        if (! $response instanceof WP_REST_Response || ! $this->isTypeBlockRequest($request)) {
+        if (! $response instanceof WP_REST_Response || ! $this->isVeloomRequest($request)) {
             return $response;
         }
 
@@ -199,9 +199,9 @@ final class RestPerformanceManager
         return 'unknown';
     }
 
-    private function isTypeBlockRequest(WP_REST_Request $request): bool
+    private function isVeloomRequest(WP_REST_Request $request): bool
     {
-        return str_starts_with($request->get_route(), '/typeblock/v1/');
+        return str_starts_with($request->get_route(), '/veloom/v1/');
     }
 
     private function responseBody(mixed $data): string

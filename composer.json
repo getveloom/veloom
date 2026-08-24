@@ -1,5 +1,5 @@
 {
-    "name": "typeblock/typeblock",
+    "name": "veloom/veloom",
     "description": "The headless WordPress connector — structured JSON APIs, Gutenberg block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more.",
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
@@ -12,12 +12,12 @@
     },
     "autoload": {
         "psr-4": {
-            "TypeBlock\\": "src/"
+            "Veloom\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "TypeBlock\\Tests\\": "tests/"
+            "Veloom\\Tests\\": "tests/"
         }
     },
     "scripts": {
@@ -30,20 +30,20 @@
         "optimize-autoloader": true
     },
     "extra": {
-        "typeblock": {
+        "veloom": {
             "editions": {
                 "free": {
-                    "entry": "typeblock-free.php",
-                    "slug": "typeblock",
+                    "entry": "veloom-free.php",
+                    "slug": "veloom",
                     "license": "GPL-2.0-or-later",
                     "wporg": true
                 },
                 "premium": {
-                    "entry": "typeblock-premium.php",
-                    "slug": "typeblock-premium",
+                    "entry": "veloom-premium.php",
+                    "slug": "veloom-premium",
                     "license": "proprietary",
                     "wporg": false,
-                    "update_uri": "https://typeblock.io/api/updates"
+                    "update_uri": "https://veloom.io/api/updates"
                 }
             }
         }

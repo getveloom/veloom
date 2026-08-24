@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\License;
+namespace Veloom\License;
 
 /**
- * TypeBlock Premium License Manager.
+ * Veloom Premium License Manager.
  *
  * Handles license key validation, activation, deactivation, and status
- * caching against the TypeBlock licensing API.
+ * caching against the Veloom licensing API.
  *
  * Validation flow:
- *   1. Admin enters license key in Settings → TypeBlock → License
+ *   1. Admin enters license key in Settings → Veloom → License
  *   2. activate() sends key + site URL to the licensing API
  *   3. API response is cached as a WordPress option (LicenseStatus)
  *   4. isPremiumActive() is checked on every premium feature gate
@@ -26,11 +26,11 @@ namespace TypeBlock\License;
  */
 final class LicenseManager
 {
-    public const OPTION_KEY        = 'typeblock_license';
-    public const STATUS_OPTION_KEY = 'typeblock_license_status';
-    public const CRON_HOOK         = 'typeblock_license_check';
+    public const OPTION_KEY        = 'veloom_license';
+    public const STATUS_OPTION_KEY = 'veloom_license_status';
+    public const CRON_HOOK         = 'veloom_license_check';
 
-    private const API_BASE    = 'https://typeblock.io/api/licenses';
+    private const API_BASE    = 'https://veloom.io/api/licenses';
     private const CACHE_TTL   = DAY_IN_SECONDS;
     private const TIMEOUT     = 10;
 
@@ -48,7 +48,7 @@ final class LicenseManager
 
         // P0 #10: allowlist known premium plans instead of blocklisting 'free'.
         // Any unknown plan value (null, '', 'trial_expired') must NOT grant access.
-        $premiumPlans = (array) apply_filters('typeblock/premium_plan_names', ['pro', 'agency', 'lifetime', 'team', 'developer']);
+        $premiumPlans = (array) apply_filters('veloom/premium_plan_names', ['pro', 'agency', 'lifetime', 'team', 'developer']);
 
         return $status !== null
             && $status['valid'] === true
@@ -86,19 +86,19 @@ final class LicenseManager
         $licenseKey = trim($licenseKey);
 
         if ($licenseKey === '') {
-            return ['success' => false, 'message' => __('Please enter a license key.', 'typeblock'), 'status' => null];
+            return ['success' => false, 'message' => __('Please enter a license key.', 'veloom'), 'status' => null];
         }
 
         $response = $this->apiRequest('activate', [
             'license_key' => $licenseKey,
             'site_url'    => home_url('/'),
-            'plugin'      => 'typeblock-premium',
+            'plugin'      => 'veloom-premium',
         ]);
 
         if ($response === null) {
             return [
                 'success' => false,
-                'message' => __('Could not connect to the TypeBlock licensing server. Please try again later.', 'typeblock'),
+                'message' => __('Could not connect to the Veloom licensing server. Please try again later.', 'veloom'),
                 'status'  => null,
             ];
         }
@@ -106,7 +106,7 @@ final class LicenseManager
         if (! ($response['valid'] ?? false)) {
             return [
                 'success' => false,
-                'message' => (string) ($response['message'] ?? __('Invalid license key.', 'typeblock')),
+                'message' => (string) ($response['message'] ?? __('Invalid license key.', 'veloom')),
                 'status'  => $response,
             ];
         }
@@ -118,7 +118,7 @@ final class LicenseManager
 
         return [
             'success' => true,
-            'message' => __('License activated successfully. Thank you for using TypeBlock Pro!', 'typeblock'),
+            'message' => __('License activated successfully. Thank you for using Veloom Pro!', 'veloom'),
             'status'  => $response,
         ];
     }
@@ -136,7 +136,7 @@ final class LicenseManager
             $this->apiRequest('deactivate', [
                 'license_key' => $key,
                 'site_url'    => home_url('/'),
-                'plugin'      => 'typeblock-premium',
+                'plugin'      => 'veloom-premium',
             ]);
         }
 
@@ -146,7 +146,7 @@ final class LicenseManager
 
         return [
             'success' => true,
-            'message' => __('License deactivated. You can now use this key on a different site.', 'typeblock'),
+            'message' => __('License deactivated. You can now use this key on a different site.', 'veloom'),
         ];
     }
 
@@ -164,7 +164,7 @@ final class LicenseManager
         $response = $this->apiRequest('validate', [
             'license_key' => $key,
             'site_url'    => home_url('/'),
-            'plugin'      => 'typeblock-premium',
+            'plugin'      => 'veloom-premium',
         ]);
 
         if ($response !== null) {
@@ -201,7 +201,7 @@ final class LicenseManager
                 'Content-Type' => 'application/json',
                 'Accept'       => 'application/json',
                 // P0 #9: guard against undefined constant before plugin boot.
-                'User-Agent'   => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : 'unknown') . '; ' . home_url('/'),
+                'User-Agent'   => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : 'unknown') . '; ' . home_url('/'),
             ],
             'body'      => (string) wp_json_encode($body),
         ]);
@@ -240,7 +240,7 @@ final class LicenseManager
             // Trigger a silent re-validation in the background.
             // Use a shorter re-check window for inactive/expired licenses so
             // reactivation takes effect within minutes, not hours.
-            wp_schedule_single_event(time() + 5, 'typeblock_license_recheck_now');
+            wp_schedule_single_event(time() + 5, 'veloom_license_recheck_now');
             // Return the stale status rather than blocking the request.
             return $raw;
         }

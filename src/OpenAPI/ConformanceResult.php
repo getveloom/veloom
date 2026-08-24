@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\OpenAPI;
+namespace Veloom\OpenAPI;
 
 /**
  * Immutable result object returned by SchemaConformanceChecker::check().

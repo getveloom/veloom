@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\API;
+namespace Veloom\Tests\Unit\API;
 
-use TypeBlock\API\Controllers\MediaController;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Transformers\MediaTransformer;
+use Veloom\API\Controllers\MediaController;
+use Veloom\Cache\CacheManager;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Transformers\MediaTransformer;
 use WP_REST_Request;
 
-final class MediaControllerTest extends TypeBlockTestCase
+final class MediaControllerTest extends VeloomTestCase
 {
     private MediaController $controller;
 
@@ -37,7 +37,7 @@ final class MediaControllerTest extends TypeBlockTestCase
 
     public function testGetItemsReturns200WithPaginationEnvelope(): void
     {
-        $request = new WP_REST_Request('GET', '/typeblock/v1/media');
+        $request = new WP_REST_Request('GET', '/veloom/v1/media');
         $request->set_params(['page' => 1, 'per_page' => 10]);
 
         $response = $this->controller->get_items($request);
@@ -56,7 +56,7 @@ final class MediaControllerTest extends TypeBlockTestCase
 
     public function testGetItemsReturnsEmptyItemsWhenNoneExist(): void
     {
-        $request = new WP_REST_Request('GET', '/typeblock/v1/media');
+        $request = new WP_REST_Request('GET', '/veloom/v1/media');
         $request->set_params(['page' => 1, 'per_page' => 10]);
 
         $response = $this->controller->get_items($request);
@@ -69,7 +69,7 @@ final class MediaControllerTest extends TypeBlockTestCase
     public function testGetItemsRespectsPerPageClamp(): void
     {
         // per_page is clamped to max 50 inside the controller
-        $request = new WP_REST_Request('GET', '/typeblock/v1/media');
+        $request = new WP_REST_Request('GET', '/veloom/v1/media');
         $request->set_params(['page' => 1, 'per_page' => 999]);
 
         $response = $this->controller->get_items($request);
@@ -88,7 +88,7 @@ final class MediaControllerTest extends TypeBlockTestCase
         ]);
         $controller = new MediaController($settings, new CacheManager(), new MediaTransformer());
 
-        $request = new WP_REST_Request('GET', '/typeblock/v1/media');
+        $request = new WP_REST_Request('GET', '/veloom/v1/media');
 
         $response = $controller->get_items($request);
 
@@ -102,7 +102,7 @@ final class MediaControllerTest extends TypeBlockTestCase
 
     public function testGetItemReturns404ForNonExistentAttachment(): void
     {
-        $request = new WP_REST_Request('GET', '/typeblock/v1/media/99999');
+        $request = new WP_REST_Request('GET', '/veloom/v1/media/99999');
         $request->set_params(['id' => 99999]);
 
         $response = $this->controller->get_item($request);
@@ -114,13 +114,13 @@ final class MediaControllerTest extends TypeBlockTestCase
     public function testGetItemReturns404ForNonAttachmentPost(): void
     {
         // Seed a regular post — not an attachment — in the WP state
-        \TypeBlock\Stubs\WordPressState::$posts[42] = new \WP_Post([
+        \Veloom\Stubs\WordPressState::$posts[42] = new \WP_Post([
             'ID'        => 42,
             'post_type' => 'post',
             'post_name' => 'hello',
         ]);
 
-        $request = new WP_REST_Request('GET', '/typeblock/v1/media/42');
+        $request = new WP_REST_Request('GET', '/veloom/v1/media/42');
         $request->set_params(['id' => 42]);
 
         $response = $this->controller->get_item($request);

@@ -2,78 +2,78 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock;
+namespace Veloom;
 
-use TypeBlock\API\Controllers\BatchController;
-use TypeBlock\API\Controllers\HealthController;
-use TypeBlock\API\Controllers\LanguagesController;
-use TypeBlock\API\Controllers\MediaController;
-use TypeBlock\API\Controllers\MenusController;
-use TypeBlock\API\Controllers\OpenApiController;
-use TypeBlock\API\Controllers\PagesController;
-use TypeBlock\API\Controllers\PostsController;
-use TypeBlock\API\Controllers\PreviewController;
-use TypeBlock\API\Controllers\PreviewTokensController;
-use TypeBlock\API\Controllers\RevisionsController;
-use TypeBlock\API\Controllers\RoutesController;
-use TypeBlock\API\Controllers\SeoController;
-use TypeBlock\API\Controllers\SettingsController;
-use TypeBlock\API\Controllers\SiteController;
-use TypeBlock\API\Controllers\SitemapController;
-use TypeBlock\API\Controllers\TaxonomiesController;
-use TypeBlock\API\Controllers\TypeScriptSdkController;
-use TypeBlock\API\Controllers\UsersController;
-use TypeBlock\API\Controllers\WebhookController;
-use TypeBlock\API\Middleware\BearerTokenAuthenticator;
-use TypeBlock\API\Middleware\CorsPolicy;
-use TypeBlock\API\Middleware\RateLimiter;
-use TypeBlock\API\Middleware\RestPerformanceManager;
-use TypeBlock\API\Routes;
-use TypeBlock\Auth\TokenManager;
-use TypeBlock\Auth\RoutePermissionPolicy;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\CLI\Commands;
-use TypeBlock\Fields\AcfFieldProvider;
-use TypeBlock\Fields\FieldProviderRegistry;
-use TypeBlock\Fields\FieldValueNormalizer;
-use TypeBlock\Multilingual\MultilingualProviderRegistry;
-use TypeBlock\Multilingual\Providers\PolylangProvider;
-use TypeBlock\Multilingual\Providers\WpmlProvider;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\OpenAPI\SchemaBuilder;
-use TypeBlock\Preview\PreviewManager;
-use TypeBlock\Preview\PreviewTokenCodec;
-use TypeBlock\Realtime\ChannelRegistry;
-use TypeBlock\Realtime\RealtimeEventDispatcher;
-use TypeBlock\Realtime\RealtimeManager;
-use TypeBlock\Realtime\SseBackendInterface;
-use TypeBlock\Realtime\SseEmitter;
-use TypeBlock\Realtime\TransientSseBackend;
-use TypeBlock\SDK\TypeScriptSdkGenerator;
-use TypeBlock\SEO\Providers\YoastSeoProvider;
-use TypeBlock\SEO\SeoProviderRegistry;
-use TypeBlock\Settings\DashboardPage;
-use TypeBlock\Settings\SettingsPage;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Support\Container;
-use TypeBlock\Transformers\BlockTransformer;
-use TypeBlock\Transformers\CustomBlockMappingRegistry;
-use TypeBlock\Transformers\MediaTransformer;
-use TypeBlock\Transformers\MenuTransformer;
-use TypeBlock\Transformers\PageTransformer;
-use TypeBlock\Transformers\PostTransformer;
-use TypeBlock\Transformers\SEOTransformer;
-use TypeBlock\Transformers\TermTransformer;
-use TypeBlock\Transformers\UserTransformer;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
-use TypeBlock\Webhooks\WebhookDispatcher;
-use TypeBlock\Webhooks\WebhookDispatcherV2;
-use TypeBlock\Webhooks\WebhookEndpointHealthMonitor;
-use TypeBlock\Webhooks\WebhookPayloadFactory;
-use TypeBlock\Webhooks\ConditionalDeliveryEvaluator;
-use TypeBlock\Webhooks\EventDeduplicator;
-use TypeBlock\Webhooks\Subscriptions\SubscriptionFilter;
-use TypeBlock\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
+use Veloom\API\Controllers\BatchController;
+use Veloom\API\Controllers\HealthController;
+use Veloom\API\Controllers\LanguagesController;
+use Veloom\API\Controllers\MediaController;
+use Veloom\API\Controllers\MenusController;
+use Veloom\API\Controllers\OpenApiController;
+use Veloom\API\Controllers\PagesController;
+use Veloom\API\Controllers\PostsController;
+use Veloom\API\Controllers\PreviewController;
+use Veloom\API\Controllers\PreviewTokensController;
+use Veloom\API\Controllers\RevisionsController;
+use Veloom\API\Controllers\RoutesController;
+use Veloom\API\Controllers\SeoController;
+use Veloom\API\Controllers\SettingsController;
+use Veloom\API\Controllers\SiteController;
+use Veloom\API\Controllers\SitemapController;
+use Veloom\API\Controllers\TaxonomiesController;
+use Veloom\API\Controllers\TypeScriptSdkController;
+use Veloom\API\Controllers\UsersController;
+use Veloom\API\Controllers\WebhookController;
+use Veloom\API\Middleware\BearerTokenAuthenticator;
+use Veloom\API\Middleware\CorsPolicy;
+use Veloom\API\Middleware\RateLimiter;
+use Veloom\API\Middleware\RestPerformanceManager;
+use Veloom\API\Routes;
+use Veloom\Auth\TokenManager;
+use Veloom\Auth\RoutePermissionPolicy;
+use Veloom\Cache\CacheManager;
+use Veloom\CLI\Commands;
+use Veloom\Fields\AcfFieldProvider;
+use Veloom\Fields\FieldProviderRegistry;
+use Veloom\Fields\FieldValueNormalizer;
+use Veloom\Multilingual\MultilingualProviderRegistry;
+use Veloom\Multilingual\Providers\PolylangProvider;
+use Veloom\Multilingual\Providers\WpmlProvider;
+use Veloom\OpenAPI\Generator;
+use Veloom\OpenAPI\SchemaBuilder;
+use Veloom\Preview\PreviewManager;
+use Veloom\Preview\PreviewTokenCodec;
+use Veloom\Realtime\ChannelRegistry;
+use Veloom\Realtime\RealtimeEventDispatcher;
+use Veloom\Realtime\RealtimeManager;
+use Veloom\Realtime\SseBackendInterface;
+use Veloom\Realtime\SseEmitter;
+use Veloom\Realtime\TransientSseBackend;
+use Veloom\SDK\TypeScriptSdkGenerator;
+use Veloom\SEO\Providers\YoastSeoProvider;
+use Veloom\SEO\SeoProviderRegistry;
+use Veloom\Settings\DashboardPage;
+use Veloom\Settings\SettingsPage;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Support\Container;
+use Veloom\Transformers\BlockTransformer;
+use Veloom\Transformers\CustomBlockMappingRegistry;
+use Veloom\Transformers\MediaTransformer;
+use Veloom\Transformers\MenuTransformer;
+use Veloom\Transformers\PageTransformer;
+use Veloom\Transformers\PostTransformer;
+use Veloom\Transformers\SEOTransformer;
+use Veloom\Transformers\TermTransformer;
+use Veloom\Transformers\UserTransformer;
+use Veloom\Webhooks\WebhookDeliveryLog;
+use Veloom\Webhooks\WebhookDispatcher;
+use Veloom\Webhooks\WebhookDispatcherV2;
+use Veloom\Webhooks\WebhookEndpointHealthMonitor;
+use Veloom\Webhooks\WebhookPayloadFactory;
+use Veloom\Webhooks\ConditionalDeliveryEvaluator;
+use Veloom\Webhooks\EventDeduplicator;
+use Veloom\Webhooks\Subscriptions\SubscriptionFilter;
+use Veloom\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
 use WP_Post;
 
 /**
@@ -126,12 +126,12 @@ class BootstrapFree
 
         add_action('admin_menu',  [$settingsPage, 'registerMenu']);
         add_action('admin_init',  [$settingsPage, 'registerSettings']);
-        add_action('admin_post_typeblock_create_token',            [$settingsPage, 'handleCreateToken']);
-        add_action('admin_post_typeblock_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
-        add_action('admin_post_typeblock_revoke_token',            [$settingsPage, 'handleRevokeToken']);
-        add_action('admin_post_typeblock_send_test_webhook',       [$settingsPage, 'handleSendTestWebhook']);
-        add_action('admin_post_typeblock_clear_webhook_log',       [$settingsPage, 'handleClearWebhookLog']);
-        add_action('admin_post_typeblock_flush_cache',             [$this, 'handleFlushCache']);
+        add_action('admin_post_veloom_create_token',            [$settingsPage, 'handleCreateToken']);
+        add_action('admin_post_veloom_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
+        add_action('admin_post_veloom_revoke_token',            [$settingsPage, 'handleRevokeToken']);
+        add_action('admin_post_veloom_send_test_webhook',       [$settingsPage, 'handleSendTestWebhook']);
+        add_action('admin_post_veloom_clear_webhook_log',       [$settingsPage, 'handleClearWebhookLog']);
+        add_action('admin_post_veloom_flush_cache',             [$this, 'handleFlushCache']);
         add_action('rest_api_init', [$routes, 'register']);
         add_filter('rest_pre_dispatch',  [$restPerformance, 'maybeInterceptRequest'], 10, 3);
         add_filter('rest_post_dispatch', [$restPerformance, 'filterResponse'],        10, 3);
@@ -155,8 +155,8 @@ class BootstrapFree
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
         add_action('wp_delete_nav_menu', [$this, 'flushMenuCache']);
         add_action('switch_theme',               [$this, 'flushAllCache']);
-        add_action('update_option_typeblock_settings', [$this, 'handleSettingsUpdate'], 10, 2);
-        add_action('update_option_typeblock_settings', [$this, 'flushAllCache']);
+        add_action('update_option_veloom_settings', [$this, 'handleSettingsUpdate'], 10, 2);
+        add_action('update_option_veloom_settings', [$this, 'flushAllCache']);
         add_action('update_option_blogname',        [$this, 'flushSiteCache']);
         add_action('update_option_blogdescription', [$this, 'flushSiteCache']);
         add_action('update_option_site_icon',       [$this, 'flushSiteCache']);
@@ -179,14 +179,14 @@ class BootstrapFree
         }
 
         if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
-            \WP_CLI::add_command('typeblock', $this->container->get(Commands::class));
+            \WP_CLI::add_command('veloom', $this->container->get(Commands::class));
         }
     }
 
     public function loadTextDomain(): void
     {
         load_plugin_textdomain(
-            'typeblock',
+            'veloom',
             false,
             dirname(plugin_basename($this->pluginFile)) . '/languages'
         );
@@ -254,13 +254,13 @@ class BootstrapFree
     public function handleFlushCache(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
         }
 
-        check_admin_referer('typeblock_flush_cache');
+        check_admin_referer('veloom_flush_cache');
         $this->container->get(CacheManager::class)->flushAll();
 
-        wp_safe_redirect(admin_url('options-general.php?page=typeblock&tab=cache&flushed=1'));
+        wp_safe_redirect(admin_url('options-general.php?page=veloom&tab=cache&flushed=1'));
         exit;
     }
 
@@ -362,7 +362,7 @@ class BootstrapFree
         $c->singleton(CustomBlockMappingRegistry::class, static function () {
             $registry = new CustomBlockMappingRegistry();
             if (function_exists('apply_filters')) {
-                $mappings = apply_filters('typeblock/custom_block_mappings', []);
+                $mappings = apply_filters('veloom/custom_block_mappings', []);
                 if (is_array($mappings)) $registry->registerMany($mappings);
             }
             return $registry;
@@ -538,7 +538,7 @@ class BootstrapFree
 
     private function isSeoMetaKey(string $metaKey): bool
     {
-        $prefixes = apply_filters('typeblock/seo_meta_prefixes', ['_yoast_wpseo_', 'rank_math_', '_rank_math_', '_aioseo_', '_seopress_']);
+        $prefixes = apply_filters('veloom/seo_meta_prefixes', ['_yoast_wpseo_', 'rank_math_', '_rank_math_', '_aioseo_', '_seopress_']);
         if (! is_array($prefixes)) return false;
         foreach ($prefixes as $prefix) {
             if ((string) $prefix !== '' && str_starts_with($metaKey, (string) $prefix)) return true;

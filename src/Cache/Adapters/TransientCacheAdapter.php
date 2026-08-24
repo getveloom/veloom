@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Cache\Adapters;
+namespace Veloom\Cache\Adapters;
 
 final class TransientCacheAdapter implements CacheAdapterInterface
 {
-    private const INDEX_OPTION = 'typeblock_cache_index';
+    private const INDEX_OPTION = 'veloom_cache_index';
 
     public function get(string $key): mixed
     {

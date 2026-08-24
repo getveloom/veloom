@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\OpenAPI;
+namespace Veloom\Tests\Unit\OpenAPI;
 
-use TypeBlock\OpenAPI\SchemaBuilder;
-use TypeBlock\OpenAPI\SchemaConformanceChecker;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\OpenAPI\SchemaBuilder;
+use Veloom\OpenAPI\SchemaConformanceChecker;
+use Veloom\Tests\Unit\VeloomTestCase;
 
 /**
  * Live schema conformance checks — CI gate.
@@ -20,7 +20,7 @@ use TypeBlock\Tests\Unit\TypeBlockTestCase;
  * that adding or removing a required field from a schema breaks the build
  * immediately.
  */
-final class SchemaConformanceCheckerTest extends TypeBlockTestCase
+final class SchemaConformanceCheckerTest extends VeloomTestCase
 {
     private SchemaConformanceChecker $checker;
 
@@ -251,7 +251,7 @@ final class SchemaConformanceCheckerTest extends TypeBlockTestCase
             [
                 'event'      => 'content_published',
                 'occurredAt' => '2026-08-11T12:00:00+00:00',
-                'site'       => ['url' => 'https://example.com/', 'name' => 'TypeBlock Demo'],
+                'site'       => ['url' => 'https://example.com/', 'name' => 'Veloom Demo'],
                 'resource'   => ['type' => 'post', 'id' => 88],
                 'meta'       => ['oldStatus' => 'draft', 'newStatus' => 'publish'],
             ],
@@ -324,7 +324,7 @@ final class SchemaConformanceCheckerTest extends TypeBlockTestCase
             [
                 'token'     => 'signed.preview.token',
                 'expiresAt' => '2026-08-11T13:00:00+00:00',
-                'endpoint'  => 'https://example.com/wp-json/typeblock/v1/preview/42',
+                'endpoint'  => 'https://example.com/wp-json/veloom/v1/preview/42',
             ],
             'PreviewTokenResponse'
         );
@@ -337,7 +337,7 @@ final class SchemaConformanceCheckerTest extends TypeBlockTestCase
         $result = $this->checker->check(
             [
                 'expiresAt' => '2026-08-11T13:00:00+00:00',
-                'endpoint'  => 'https://example.com/wp-json/typeblock/v1/preview/42',
+                'endpoint'  => 'https://example.com/wp-json/veloom/v1/preview/42',
             ],
             'PreviewTokenResponse'
         );

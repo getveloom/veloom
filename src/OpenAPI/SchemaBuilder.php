@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\OpenAPI;
+namespace Veloom\OpenAPI;
 
 final class SchemaBuilder
 {
@@ -733,9 +733,9 @@ final class SchemaBuilder
                         'items' => ['$ref' => '#/components/schemas/SiteMenuLocation'],
                     ],
                     'seoDefaults' => ['$ref' => '#/components/schemas/SiteSeoDefaults'],
-                    'typeblockVersion' => ['type' => 'string'],
+                    'veloomVersion' => ['type' => 'string'],
                 ],
-                'required' => ['meta', 'features', 'postTypes', 'taxonomies', 'menuLocations', 'seoDefaults', 'typeblockVersion'],
+                'required' => ['meta', 'features', 'postTypes', 'taxonomies', 'menuLocations', 'seoDefaults', 'veloomVersion'],
             ],
             'TaxonomySummary' => [
                 'type' => 'object',

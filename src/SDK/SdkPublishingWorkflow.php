@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\SDK;
+namespace Veloom\SDK;
 
 /**
  * First-class SDK publishing workflow generator.
  *
  * Produces complete, ready-to-deploy CI/CD publishing pipelines and
  * example app scaffolds for Next.js, Nuxt 3, and Astro — generated
- * from the live TypeBlock OpenAPI document and served via REST.
+ * from the live Veloom OpenAPI document and served via REST.
  *
  * Each workflow artifact includes:
  *  - GitHub Actions pipeline (build → typecheck → publish to npm with provenance)
  *  - Framework-specific env variable template (.env.local.example)
- *  - TypeBlock webhook handler for ISR/revalidation
+ *  - Veloom webhook handler for ISR/revalidation
  *  - Deployment configuration (vercel.json / nuxt.config / astro.config)
  *  - README with step-by-step setup instructions
  */
@@ -25,7 +25,7 @@ final class SdkPublishingWorkflow
     // -----------------------------------------------------------------------
 
     /**
-     * Complete GitHub Actions workflow for publishing @typeblock/next + example app.
+     * Complete GitHub Actions workflow for publishing @veloom/next + example app.
      *
      * @param array<string, mixed> $openApiDocument
      */
@@ -34,7 +34,7 @@ final class SdkPublishingWorkflow
         $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
 
         return <<<YAML
-name: Publish @typeblock/next + Deploy Example App
+name: Publish @veloom/next + Deploy Example App
 
 on:
   push:
@@ -49,7 +49,7 @@ on:
 
 jobs:
   publish-sdk:
-    name: Build & publish @typeblock/next
+    name: Build & publish @veloom/next
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -97,8 +97,8 @@ jobs:
         working-directory: examples/nextjs
         run: npm run build
         env:
-          TYPEBLOCK_API_URL: \${{ secrets.TYPEBLOCK_API_URL }}
-          TYPEBLOCK_TOKEN:   \${{ secrets.TYPEBLOCK_TOKEN }}
+          VELOOM_API_URL: \${{ secrets.VELOOM_API_URL }}
+          VELOOM_TOKEN:   \${{ secrets.VELOOM_TOKEN }}
 
       - name: Deploy to Vercel
         uses: amondnet/vercel-action@v25
@@ -121,11 +121,11 @@ YAML;
     {
         $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
-        $siteName = function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'TypeBlock Demo';
+        $siteName = function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'Veloom Demo';
 
         return [
             'package.json' => json_encode([
-                'name'         => 'typeblock-nextjs-example',
+                'name'         => 'veloom-nextjs-example',
                 'version'      => '1.6.5',
                 'private'      => true,
                 'scripts'      => [
@@ -135,8 +135,8 @@ YAML;
                     'typecheck' => 'tsc --noEmit',
                 ],
                 'dependencies' => [
-                    '@typeblock/next' => '^' . $version,
-                    '@typeblock/sdk'  => '^' . $version,
+                    '@veloom/next' => '^' . $version,
+                    '@veloom/sdk'  => '^' . $version,
                     'next'            => '^15.0.0',
                     'react'           => '^19.0.0',
                     'react-dom'       => '^19.0.0',
@@ -150,11 +150,11 @@ YAML;
 
             '.env.local.example' => <<<ENV
 # Copy to .env.local and fill in your values
-TYPEBLOCK_API_URL={$siteUrl}
-TYPEBLOCK_TOKEN=your-bearer-token-here
+VELOOM_API_URL={$siteUrl}
+VELOOM_TOKEN=your-bearer-token-here
 
 # Optional: enable Next.js draft mode
-TYPEBLOCK_PREVIEW_SECRET=your-preview-secret
+VELOOM_PREVIEW_SECRET=your-preview-secret
 ENV,
 
             'next.config.ts' => <<<'TS'
@@ -165,7 +165,7 @@ const config: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: new URL(process.env.TYPEBLOCK_API_URL ?? 'https://example.com').hostname,
+        hostname: new URL(process.env.VELOOM_API_URL ?? 'https://example.com').hostname,
       },
     ],
   },
@@ -176,14 +176,14 @@ TS,
 
             'app/layout.tsx' => <<<TS
 import type { Metadata } from 'next';
-import { createTypeBlockClient } from '@typeblock/next';
-import { typeblockMetadata } from '@typeblock/next';
+import { createVeloomClient } from '@veloom/next';
+import { veloomMetadata } from '@veloom/next';
 
-const client = createTypeBlockClient();
+const client = createVeloomClient();
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await client.getSite().catch(() => null);
-  return typeblockMetadata(site?.seoDefaults) ?? {
+  return veloomMetadata(site?.seoDefaults) ?? {
     title: '{$siteName}',
   };
 }
@@ -198,9 +198,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 TS,
 
             'app/page.tsx' => <<<'TS'
-import { createTypeBlockClient } from '@typeblock/next';
+import { createVeloomClient } from '@veloom/next';
 
-const client = createTypeBlockClient();
+const client = createVeloomClient();
 
 export const revalidate = 60;
 
@@ -216,7 +216,7 @@ export default async function HomePage() {
 
   return (
     <main>
-      <h1>{site?.meta?.name ?? 'TypeBlock Demo'}</h1>
+      <h1>{site?.meta?.name ?? 'Veloom Demo'}</h1>
       <p>{site?.meta?.description}</p>
       <ul>
         {posts.map((post: { id: number; slug: string; title: string }) => (
@@ -231,13 +231,13 @@ export default async function HomePage() {
 TS,
 
             'app/posts/[slug]/page.tsx' => <<<'TS'
-import { generatePostStaticParams, createTypeBlockClient, typeblockMetadata } from '@typeblock/next';
+import { generatePostStaticParams, createVeloomClient, veloomMetadata } from '@veloom/next';
 import type { Metadata } from 'next';
 
 export { generatePostStaticParams as generateStaticParams };
 export const revalidate = 60;
 
-const client = createTypeBlockClient();
+const client = createVeloomClient();
 
 interface Props { params: Promise<{ slug: string }> }
 
@@ -245,7 +245,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const posts = await client.listPosts({ slug }).catch(() => null);
   const post = Array.isArray(posts?.data) ? posts.data[0] : null;
-  return typeblockMetadata(post?.seo) ?? {};
+  return veloomMetadata(post?.seo) ?? {};
 }
 
 export default async function PostPage({ params }: Props) {
@@ -271,7 +271,7 @@ export default async function PostPage({ params }: Props) {
 TS,
 
             'app/api/revalidate/route.ts' => <<<'TS'
-import { revalidateTypeBlock } from '@typeblock/next';
+import { revalidateVeloom } from '@veloom/next';
 import { revalidatePath } from 'next/cache';
 import type { NextRequest } from 'next/server';
 
@@ -281,7 +281,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'missing slug' }, { status: 400 });
   }
 
-  await revalidateTypeBlock(body.resource.slug, undefined, revalidatePath);
+  await revalidateVeloom(body.resource.slug, undefined, revalidatePath);
 
   return Response.json({ revalidated: true, slug: body.resource.slug });
 }
@@ -290,7 +290,7 @@ TS,
             'vercel.json' => json_encode([
                 'framework' => 'nextjs',
                 'env'       => [
-                    'TYPEBLOCK_API_URL' => ['value' => $siteUrl],
+                    'VELOOM_API_URL' => ['value' => $siteUrl],
                 ],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
 
@@ -310,7 +310,7 @@ TS,
         $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
 
         return <<<YAML
-name: Publish @typeblock/nuxt + Deploy Example App
+name: Publish @veloom/nuxt + Deploy Example App
 
 on:
   push:
@@ -320,7 +320,7 @@ on:
 
 jobs:
   publish-sdk:
-    name: Build & publish @typeblock/nuxt
+    name: Build & publish @veloom/nuxt
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -358,8 +358,8 @@ jobs:
       - run: npm run build
         working-directory: examples/nuxt
         env:
-          NUXT_PUBLIC_TYPEBLOCK_API_URL: \${{ secrets.TYPEBLOCK_API_URL }}
-          NUXT_PUBLIC_TYPEBLOCK_TOKEN:   \${{ secrets.TYPEBLOCK_TOKEN }}
+          NUXT_PUBLIC_VELOOM_API_URL: \${{ secrets.VELOOM_API_URL }}
+          NUXT_PUBLIC_VELOOM_TOKEN:   \${{ secrets.VELOOM_TOKEN }}
 
       - name: Deploy to Vercel
         uses: amondnet/vercel-action@v25
@@ -383,34 +383,34 @@ YAML;
 
         return [
             'package.json' => json_encode([
-                'name'    => 'typeblock-nuxt-example',
+                'name'    => 'veloom-nuxt-example',
                 'version' => '1.6.5',
                 'private' => true,
                 'scripts' => ['dev' => 'nuxt dev', 'build' => 'nuxt build', 'generate' => 'nuxt generate'],
                 'dependencies' => [
-                    '@typeblock/nuxt' => '^' . $version,
-                    '@typeblock/sdk'  => '^' . $version,
+                    '@veloom/nuxt' => '^' . $version,
+                    '@veloom/sdk'  => '^' . $version,
                     'nuxt'            => '^3.13.0',
                 ],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
 
             '.env.example' => <<<ENV
-NUXT_PUBLIC_TYPEBLOCK_API_URL={$siteUrl}
-NUXT_PUBLIC_TYPEBLOCK_TOKEN=your-bearer-token-here
+NUXT_PUBLIC_VELOOM_API_URL={$siteUrl}
+NUXT_PUBLIC_VELOOM_TOKEN=your-bearer-token-here
 ENV,
 
             'nuxt.config.ts' => <<<TS
 export default defineNuxtConfig({
-  modules: ['@typeblock/nuxt'],
+  modules: ['@veloom/nuxt'],
 
-  typeblock: {
-    apiUrl: process.env.NUXT_PUBLIC_TYPEBLOCK_API_URL ?? '{$siteUrl}',
-    token:  process.env.NUXT_PUBLIC_TYPEBLOCK_TOKEN  ?? '',
+  veloom: {
+    apiUrl: process.env.NUXT_PUBLIC_VELOOM_API_URL ?? '{$siteUrl}',
+    token:  process.env.NUXT_PUBLIC_VELOOM_TOKEN  ?? '',
   },
 
   runtimeConfig: {
     public: {
-      typeblockApiUrl: process.env.NUXT_PUBLIC_TYPEBLOCK_API_URL ?? '{$siteUrl}',
+      veloomApiUrl: process.env.NUXT_PUBLIC_VELOOM_API_URL ?? '{$siteUrl}',
     },
   },
 });
@@ -472,7 +472,7 @@ VUE,
         $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
 
         return <<<YAML
-name: Publish @typeblock/astro + Deploy Example App
+name: Publish @veloom/astro + Deploy Example App
 
 on:
   push:
@@ -482,7 +482,7 @@ on:
 
 jobs:
   publish-sdk:
-    name: Build & publish @typeblock/astro
+    name: Build & publish @veloom/astro
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -520,8 +520,8 @@ jobs:
       - run: npm run build
         working-directory: examples/astro
         env:
-          TYPEBLOCK_API_URL: \${{ secrets.TYPEBLOCK_API_URL }}
-          TYPEBLOCK_TOKEN:   \${{ secrets.TYPEBLOCK_TOKEN }}
+          VELOOM_API_URL: \${{ secrets.VELOOM_API_URL }}
+          VELOOM_TOKEN:   \${{ secrets.VELOOM_TOKEN }}
 
       - name: Deploy to Vercel
         uses: amondnet/vercel-action@v25
@@ -545,32 +545,32 @@ YAML;
 
         return [
             'package.json' => json_encode([
-                'name'    => 'typeblock-astro-example',
+                'name'    => 'veloom-astro-example',
                 'version' => '1.6.5',
                 'private' => true,
                 'type'    => 'module',
                 'scripts' => ['dev' => 'astro dev', 'build' => 'astro build', 'preview' => 'astro preview'],
                 'dependencies' => [
-                    '@typeblock/astro' => '^' . $version,
-                    '@typeblock/sdk'   => '^' . $version,
+                    '@veloom/astro' => '^' . $version,
+                    '@veloom/sdk'   => '^' . $version,
                     'astro'            => '^5.0.0',
                 ],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
 
             '.env.example' => <<<ENV
-TYPEBLOCK_API_URL={$siteUrl}
-TYPEBLOCK_TOKEN=your-bearer-token-here
+VELOOM_API_URL={$siteUrl}
+VELOOM_TOKEN=your-bearer-token-here
 ENV,
 
             'astro.config.mjs' => <<<JS
 import { defineConfig } from 'astro/config';
-import typeblock from '@typeblock/astro';
+import veloom from '@veloom/astro';
 
 export default defineConfig({
   integrations: [
-    typeblock({
-      apiUrl: import.meta.env.TYPEBLOCK_API_URL ?? '{$siteUrl}',
-      token:  import.meta.env.TYPEBLOCK_TOKEN  ?? '',
+    veloom({
+      apiUrl: import.meta.env.VELOOM_API_URL ?? '{$siteUrl}',
+      token:  import.meta.env.VELOOM_TOKEN  ?? '',
     }),
   ],
   output: 'static',
@@ -579,11 +579,11 @@ JS,
 
             'src/content/config.ts' => <<<'TS'
 import { defineCollection, z } from 'astro:content';
-import { typeblockLoader } from '@typeblock/astro';
+import { veloomLoader } from '@veloom/astro';
 
 export const collections = {
   posts: defineCollection({
-    loader: typeblockLoader({ contentType: 'posts', perPage: 100 }),
+    loader: veloomLoader({ contentType: 'posts', perPage: 100 }),
     schema: z.object({
       id:      z.number(),
       slug:    z.string(),
@@ -600,9 +600,9 @@ import { getCollection } from 'astro:content';
 const posts = await getCollection('posts');
 ---
 <html lang="en">
-  <head><meta charset="utf-8" /><title>TypeBlock + Astro</title></head>
+  <head><meta charset="utf-8" /><title>Veloom + Astro</title></head>
   <body>
-    <h1>TypeBlock + Astro</h1>
+    <h1>Veloom + Astro</h1>
     <ul>
       {posts.map(post => (
         <li><a href={`/posts/${post.data.slug}`}>{post.data.title}</a></li>
@@ -656,18 +656,18 @@ ASTRO,
         $frameworkLower = strtolower($framework);
 
         return <<<MARKDOWN
-# TypeBlock + {$framework} Example App
+# Veloom + {$framework} Example App
 
-A complete, production-ready {$framework} example app powered by the TypeBlock headless WordPress API.
+A complete, production-ready {$framework} example app powered by the Veloom headless WordPress API.
 
-**TypeBlock API version:** `{$version}`  
+**Veloom API version:** `{$version}`  
 **CMS endpoint:** `{$siteUrl}`
 
 ## Quick start
 
 ```bash
 cp .env.example .env.local    # or .env for Nuxt/Astro
-# Fill in TYPEBLOCK_API_URL and TYPEBLOCK_TOKEN
+# Fill in VELOOM_API_URL and VELOOM_TOKEN
 npm install
 npm run dev
 ```
@@ -676,15 +676,15 @@ npm run dev
 
 | Variable | Description |
 |---|---|
-| `TYPEBLOCK_API_URL` | Your WordPress site URL |
-| `TYPEBLOCK_TOKEN` | TypeBlock bearer token |
+| `VELOOM_API_URL` | Your WordPress site URL |
+| `VELOOM_TOKEN` | Veloom bearer token |
 
 ## Re-generate the SDK
 
 ```bash
 # From your WordPress install
-wp typeblock sdk export --output=./src/lib/typeblock-sdk.ts
-wp typeblock sdk export --format={$frameworkLower} --output=./src/lib/typeblock-integration.ts
+wp veloom sdk export --output=./src/lib/veloom-sdk.ts
+wp veloom sdk export --format={$frameworkLower} --output=./src/lib/veloom-integration.ts
 ```
 
 ## Deploy
@@ -694,8 +694,8 @@ settings and run `vercel --prod`.
 
 ## Learn more
 
-- [TypeBlock documentation](https://typeblock.dev/docs)
-- [TypeBlock API reference](https://typeblock.dev/docs/api)
+- [Veloom documentation](https://veloom.dev/docs)
+- [Veloom API reference](https://veloom.dev/docs/api)
 MARKDOWN;
     }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Transformers;
+namespace Veloom\Transformers;
 
 final class CustomBlockMappingRegistry
 {

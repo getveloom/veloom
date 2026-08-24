@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Cache\Adapters;
+namespace Veloom\Cache\Adapters;
 
 final class MemcachedCacheAdapter implements CacheAdapterInterface
 {
@@ -231,19 +231,19 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
 
     private function prefixKey(string $key): string
     {
-        return 'typeblock:m:' . $key;
+        return 'veloom:m:' . $key;
     }
 
     private function prefixTagVer(string $tag): string
     {
-        return 'typeblock:m:tagver:' . $tag;
+        return 'veloom:m:tagver:' . $tag;
     }
 
     private function logError(string $operation, \Throwable $e): void
     {
         if (defined('WP_DEBUG') && WP_DEBUG) {
             error_log(sprintf(
-                '[TypeBlock Memcached] %s failed: %s',
+                '[Veloom Memcached] %s failed: %s',
                 $operation,
                 $e->getMessage()
             ));

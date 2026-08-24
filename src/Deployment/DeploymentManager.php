@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Deployment;
+namespace Veloom\Deployment;
 
-use TypeBlock\Deployment\Providers\DeploymentProviderInterface;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Deployment\Providers\DeploymentProviderInterface;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 
 /**
@@ -18,7 +18,7 @@ use WP_Post;
  *  - Maintain the list of registered providers (filter-extensible)
  *  - Route trigger / preview / status calls to the correct provider
  *  - Delegate condition evaluation to DeploymentConditionEvaluator
- *  - Emit the typeblock/deployment_triggered action after successful triggers
+ *  - Emit the veloom/deployment_triggered action after successful triggers
  */
 final class DeploymentManager
 {
@@ -35,7 +35,7 @@ final class DeploymentManager
         }
 
         // Allow third-party plugins to register additional providers.
-        $extra = (array) apply_filters('typeblock/deployment_providers', []);
+        $extra = (array) apply_filters('veloom/deployment_providers', []);
         foreach ($extra as $provider) {
             if ($provider instanceof DeploymentProviderInterface) {
                 $this->providers[$provider->name()] = $provider;
@@ -107,7 +107,7 @@ final class DeploymentManager
                  * @param array<string, mixed> $result        Trigger result.
                  * @param WP_Post|null         $post          Originating post.
                  */
-                do_action('typeblock/deployment_triggered', $provider->name(), $result, $post);
+                do_action('veloom/deployment_triggered', $provider->name(), $result, $post);
             }
         }
 

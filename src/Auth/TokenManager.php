@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Auth;
+namespace Veloom\Auth;
 
 /**
  * Bearer token manager.
@@ -12,24 +12,24 @@ namespace TypeBlock\Auth;
  * the N×bcrypt worst-case on sites with many tokens.
  *
  * Shard key: first two characters of the hex string after the "bs_" prefix.
- * e.g. "bs_a3f7..." → shard "a3" → option key "typeblock_tokens_a3"
+ * e.g. "bs_a3f7..." → shard "a3" → option key "veloom_tokens_a3"
  *
- * Backwards compatibility: the legacy single-option "typeblock_tokens" is
+ * Backwards compatibility: the legacy single-option "veloom_tokens" is
  * migrated transparently on first access.
  */
 final class TokenManager
 {
     /** Legacy option key — kept for migration only. */
-    private const LEGACY_OPTION = 'typeblock_tokens';
+    private const LEGACY_OPTION = 'veloom_tokens';
 
     /** Per-shard option key prefix. */
-    private const SHARD_PREFIX  = 'typeblock_tokens_';
+    private const SHARD_PREFIX  = 'veloom_tokens_';
 
     /** Number of hex characters used for the shard key (2 → 256 shards). */
     private const SHARD_CHARS   = 2;
 
     /** Cached list of active shard keys — updated on createToken and saveShard. */
-    private const SHARD_INDEX_OPTION = 'typeblock_token_shard_index';
+    private const SHARD_INDEX_OPTION = 'veloom_token_shard_index';
 
     // ------------------------------------------------------------------
     // Public API

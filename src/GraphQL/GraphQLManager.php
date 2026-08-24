@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\GraphQL;
+namespace Veloom\GraphQL;
 
-use TypeBlock\Transformers\MediaTransformer;
-use TypeBlock\Transformers\MenuTransformer;
-use TypeBlock\Transformers\PageTransformer;
-use TypeBlock\Transformers\PostTransformer;
-use TypeBlock\Transformers\TermTransformer;
+use Veloom\Transformers\MediaTransformer;
+use Veloom\Transformers\MenuTransformer;
+use Veloom\Transformers\PageTransformer;
+use Veloom\Transformers\PostTransformer;
+use Veloom\Transformers\TermTransformer;
 use WP_Post;
 
 final class GraphQLManager
@@ -60,9 +60,9 @@ final class GraphQLManager
 
         if (str_contains($query, 'site')) {
             $data['site'] = [
-                'name' => function_exists('get_bloginfo') ? get_bloginfo('name') : 'TypeBlock',
+                'name' => function_exists('get_bloginfo') ? get_bloginfo('name') : 'Veloom',
                 'url' => function_exists('home_url') ? home_url('/') : 'https://example.com/',
-                'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.5',
+                'version' => defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.5',
             ];
         }
 

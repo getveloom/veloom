@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\SDK\TypeScriptSdkGenerator;
+use Veloom\OpenAPI\Generator;
+use Veloom\SDK\TypeScriptSdkGenerator;
 use WP_REST_Request;
 use WP_REST_Response;
 
 final class TypeScriptSdkController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'sdk/typescript';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly Generator $openApiGenerator,
         private readonly TypeScriptSdkGenerator $sdkGenerator
     ) {
@@ -57,7 +57,7 @@ final class TypeScriptSdkController extends BaseController
             200,
             [
                 'Content-Type' => 'application/typescript; charset=utf-8',
-                'Content-Disposition' => 'inline; filename="typeblock-sdk.ts"',
+                'Content-Disposition' => 'inline; filename="veloom-sdk.ts"',
             ]
         );
     }
