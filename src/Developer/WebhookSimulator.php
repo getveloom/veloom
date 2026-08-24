@@ -18,7 +18,7 @@ use Veloom\Webhooks\WebhookDispatcher;
  */
 final class WebhookSimulator
 {
-    /** Built-in test event payloads for common Veloom events. */
+    /** Built-in test event payloads for common veloom events. */
     private const TEST_PAYLOADS = [
         'content_published' => [
             'event'      => 'content_published',
@@ -94,14 +94,14 @@ final class WebhookSimulator
 
         $requestHeaders = [
             'Content-Type'          => 'application/json',
-            'User-Agent'            => 'Veloom-Simulator/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.5.0'),
-            'X-Veloom-Event'     => $event,
-            'X-Veloom-Simulated' => '1',
-            'X-Veloom-Delivery'  => bin2hex(random_bytes(8)),
+            'User-Agent'            => 'veloom-Simulator/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.5.0'),
+            'X-veloom-Event'     => $event,
+            'X-veloom-Simulated' => '1',
+            'X-veloom-Delivery'  => bin2hex(random_bytes(8)),
         ];
 
         if ($secret !== '') {
-            $requestHeaders['X-Veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
+            $requestHeaders['X-veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
         }
 
         $startMs  = (int) round(microtime(true) * 1000);

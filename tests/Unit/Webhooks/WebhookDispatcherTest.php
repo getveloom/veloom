@@ -6,12 +6,12 @@ namespace Veloom\Tests\Unit\Webhooks;
 
 use Veloom\Settings\SettingsRepository;
 use Veloom\Stubs\WordPressState;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Webhooks\WebhookDeliveryLog;
 use Veloom\Webhooks\WebhookDispatcher;
 use Veloom\Webhooks\WebhookPayloadFactory;
 
-final class WebhookDispatcherTest extends VeloomTestCase
+final class WebhookDispatcherTest extends veloomTestCase
 {
     public function testDispatchSchedulesAsyncDeliveryForEachEndpoint(): void
     {

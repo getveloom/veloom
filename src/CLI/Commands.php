@@ -38,7 +38,7 @@ final class Commands
     }
 
     /**
-     * Clear or purge the Veloom cache.
+     * Clear or purge the veloom cache.
      *
      * ## OPTIONS
      *
@@ -64,7 +64,7 @@ final class Commands
                 $this->logSuccess("Flushed cache group/tag '{$group}'.");
             } else {
                 $this->cache->flushAll();
-                $this->logSuccess('Flushed all Veloom caches.');
+                $this->logSuccess('Flushed all veloom caches.');
             }
         } else {
             $this->logError("Unknown cache command '{$action}'. Use 'clear' or 'purge'.");
@@ -72,7 +72,7 @@ final class Commands
     }
 
     /**
-     * Manage Veloom API bearer tokens.
+     * Manage veloom API bearer tokens.
      *
      * ## OPTIONS
      *
@@ -226,7 +226,7 @@ final class Commands
     public function audit(array $args, array $assocArgs): void
     {
         if ($this->auditLog === null) {
-            $this->logError('Audit log requires Veloom Premium.');
+            $this->logError('Audit log requires veloom Premium.');
             return;
         }
 
@@ -262,7 +262,7 @@ final class Commands
     public function metrics(array $args, array $assocArgs): void
     {
         if ($this->metrics === null) {
-            $this->logError('Metrics require Veloom Premium.');
+            $this->logError('Metrics require veloom Premium.');
             return;
         }
 
@@ -270,7 +270,7 @@ final class Commands
     }
 
     /**
-     * Reindex or refresh Veloom API routes.
+     * Reindex or refresh veloom API routes.
      *
      * @param array<int, string> $args
      * @param array<string, mixed> $assocArgs
@@ -278,7 +278,7 @@ final class Commands
     public function routes(array $args, array $assocArgs): void
     {
         $this->cache->invalidateTags(['routes:collection', 'openapi:collection']);
-        $this->logSuccess('Reindexed Veloom API routes.');
+        $this->logSuccess('Reindexed veloom API routes.');
     }
 
     /**
@@ -303,7 +303,7 @@ final class Commands
     public function embeddings(array $args, array $assocArgs): void
     {
         if ($this->embeddingManager === null) {
-            $this->logError('Embeddings require Veloom Premium.');
+            $this->logError('Embeddings require veloom Premium.');
             return;
         }
 
@@ -361,7 +361,7 @@ final class Commands
     public function scheduled(array $args, array $assocArgs): void
     {
         if ($this->scheduledManager === null) {
-            $this->logError('Scheduled content commands require Veloom Premium.');
+            $this->logError('Scheduled content commands require veloom Premium.');
             return;
         }
 
@@ -424,7 +424,7 @@ final class Commands
     public function editorial(array $args, array $assocArgs): void
     {
         if ($this->approvalWorkflow === null) {
-            $this->logError('Editorial workflow commands require Veloom Premium.');
+            $this->logError('Editorial workflow commands require veloom Premium.');
             return;
         }
 
@@ -516,7 +516,7 @@ final class Commands
     public function deploy(array $args, array $assocArgs): void
     {
         if ($this->deploymentManager === null) {
-            $this->logError('Deployment commands require Veloom Premium.');
+            $this->logError('Deployment commands require veloom Premium.');
             return;
         }
 
@@ -588,7 +588,7 @@ final class Commands
      * : Action: sync, push, log.
      *
      * [--source=<url>]
-     * : Remote Veloom instance URL for sync.
+     * : Remote veloom instance URL for sync.
      *
      * [--token=<token>]
      * : Bearer token for the remote instance.
@@ -620,7 +620,7 @@ final class Commands
     public function syndication(array $args, array $assocArgs): void
     {
         if ($this->mirrorScheduler === null) {
-            $this->logError('Syndication commands require Veloom Premium.');
+            $this->logError('Syndication commands require veloom Premium.');
             return;
         }
 
@@ -654,7 +654,7 @@ final class Commands
             });
 
             if (empty($results)) {
-                $this->logLine('No mirror sources configured. Add syndication_mirror_sources in Veloom settings.');
+                $this->logLine('No mirror sources configured. Add syndication_mirror_sources in veloom settings.');
                 return;
             }
 
@@ -697,7 +697,7 @@ final class Commands
             }
 
             if (empty($results)) {
-                $this->logLine('No syndication targets configured. Add syndication_targets in Veloom settings.');
+                $this->logLine('No syndication targets configured. Add syndication_targets in veloom settings.');
                 return;
             }
 

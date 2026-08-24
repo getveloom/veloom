@@ -70,7 +70,7 @@ final class DeveloperPortalController extends BaseController
                     'type'              => 'string',
                     'default'           => '',
                     'sanitize_callback' => 'sanitize_text_field',
-                    'description'       => 'SDK version to check (e.g. "1.3.0"). Also readable from X-Veloom-SDK-Version header.',
+                    'description'       => 'SDK version to check (e.g. "1.3.0"). Also readable from X-veloom-SDK-Version header.',
                 ],
             ],
         ]]);
@@ -209,12 +209,12 @@ final class DeveloperPortalController extends BaseController
      * Compares the client SDK version against the live OpenAPI spec and returns
      * a compatibility report with any detected breaking changes.
      *
-     * SDK version read from X-Veloom-SDK-Version header or ?sdk_version= param.
+     * SDK version read from X-veloom-SDK-Version header or ?sdk_version= param.
      */
     public function compatibility(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         // Prefer the header; fall back to query param.
-        $sdkVersion = (string) ($request->get_header('X-Veloom-SDK-Version')
+        $sdkVersion = (string) ($request->get_header('X-veloom-SDK-Version')
             ?? $request->get_param('sdk_version')
             ?? '');
 
@@ -268,7 +268,7 @@ final class DeveloperPortalController extends BaseController
         $border      = $isDark ? '#2a2d3a' : '#e2e4e9';
         $text        = $isDark ? '#e2e4ef' : '#1a1d27';
         $muted       = $isDark ? '#8b8fa8' : '#6b7280';
-        $accent      = '#10b981'; // Veloom emerald
+        $accent      = '#10b981'; // veloom emerald
         $accentDark  = '#059669';
         $code        = $isDark ? '#1e2130' : '#f0f2f8';
         $codeText    = $isDark ? '#a5f3c0' : '#065f46';
@@ -300,7 +300,7 @@ final class DeveloperPortalController extends BaseController
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Veloom Developer Portal — {$siteUrl}</title>
+<title>veloom Developer Portal — {$siteUrl}</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: {$bg}; color: {$text}; line-height: 1.6; }
@@ -346,7 +346,7 @@ final class DeveloperPortalController extends BaseController
 <header class="header">
   <div class="container header-inner">
     <div class="logo">
-      <span class="logo-dot"></span> Veloom
+      <span class="logo-dot"></span> veloom
       <span class="badge-version">v{$version}</span>
     </div>
     <nav class="nav">
@@ -363,7 +363,7 @@ final class DeveloperPortalController extends BaseController
   <section class="hero">
     <div class="container">
       <h1>Developer Portal</h1>
-      <p>Your local Veloom API — version v{$version} running on <a href="{$siteUrl}" target="_blank">{$siteUrl}</a>.</p>
+      <p>Your local veloom API — version v{$version} running on <a href="{$siteUrl}" target="_blank">{$siteUrl}</a>.</p>
     </div>
   </section>
 
@@ -444,7 +444,7 @@ final class DeveloperPortalController extends BaseController
 
 <footer class="footer">
   <div class="container">
-    Veloom v{$version} — <a href="https://veloom.dev" target="_blank">veloom.dev</a> — <a href="{$apiBase}/developer/status">API Status</a>
+    veloom v{$version} — <a href="https://veloom.dev" target="_blank">veloom.dev</a> — <a href="{$apiBase}/developer/status">API Status</a>
   </div>
 </footer>
 

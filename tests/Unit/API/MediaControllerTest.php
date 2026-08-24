@@ -7,11 +7,11 @@ namespace Veloom\Tests\Unit\API;
 use Veloom\API\Controllers\MediaController;
 use Veloom\Cache\CacheManager;
 use Veloom\Settings\SettingsRepository;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Transformers\MediaTransformer;
 use WP_REST_Request;
 
-final class MediaControllerTest extends VeloomTestCase
+final class MediaControllerTest extends veloomTestCase
 {
     private MediaController $controller;
 
@@ -114,7 +114,7 @@ final class MediaControllerTest extends VeloomTestCase
     public function testGetItemReturns404ForNonAttachmentPost(): void
     {
         // Seed a regular post — not an attachment — in the WP state
-        \Veloom\Stubs\WordPressState::$posts[42] = new \WP_Post([
+        \veloom\Stubs\WordPressState::$posts[42] = new \WP_Post([
             'ID'        => 42,
             'post_type' => 'post',
             'post_name' => 'hello',

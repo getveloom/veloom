@@ -9,11 +9,11 @@ use Veloom\API\Middleware\CorsPolicy;
 use Veloom\API\Middleware\RateLimiter;
 use Veloom\API\Middleware\RestPerformanceManager;
 use Veloom\Auth\TokenManager;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_Error;
 use WP_REST_Request;
 
-final class BearerTokenAuthenticatorTest extends VeloomTestCase
+final class BearerTokenAuthenticatorTest extends veloomTestCase
 {
     public function test_authenticated_requests_emit_standard_rate_limit_headers(): void
     {

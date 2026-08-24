@@ -129,7 +129,7 @@ final class Bootstrap
 
         /** @var SettingsPage $settingsPage */
         $settingsPage = $this->container->get(SettingsPage::class);
-        $settingsPage->setDashboardPage($this->container->get(\Veloom\Settings\DashboardPage::class));
+        $settingsPage->setDashboardPage($this->container->get(\veloom\Settings\DashboardPage::class));
 
         /** @var Routes $routes */
         $routes = $this->container->get(Routes::class);
@@ -298,7 +298,7 @@ final class Bootstrap
     public function handleFlushCache(): void
     {
         if (! function_exists('current_user_can') || ! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         check_admin_referer('veloom_flush_cache');
@@ -650,10 +650,10 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
-            \Veloom\Settings\DashboardPage::class,
-            fn (Container $container): \Veloom\Settings\DashboardPage => new \Veloom\Settings\DashboardPage(
+            \veloom\Settings\DashboardPage::class,
+            fn (Container $container): \veloom\Settings\DashboardPage => new \veloom\Settings\DashboardPage(
                 $container->get(AuditLog::class),
-                $container->get(\Veloom\Observability\MetricsCollector::class),
+                $container->get(\veloom\Observability\MetricsCollector::class),
                 $container->get(CacheManager::class),
                 $container->get(SettingsRepository::class),
             )

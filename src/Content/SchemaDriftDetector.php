@@ -118,9 +118,9 @@ final class SchemaDriftDetector
             return;
         }
 
-        $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'Veloom';
-        $subject  = "[{$siteName}] Veloom API schema drift detected";
-        $lines    = ["Schema drift has been detected in your Veloom OpenAPI spec:\n"];
+        $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'veloom';
+        $subject  = "[{$siteName}] veloom API schema drift detected";
+        $lines    = ["Schema drift has been detected in your veloom OpenAPI spec:\n"];
 
         if ($added !== [])   $lines[] = 'Added schemas:   ' . implode(', ', $added);
         if ($removed !== []) $lines[] = 'Removed schemas: ' . implode(', ', $removed);

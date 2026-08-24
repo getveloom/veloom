@@ -117,7 +117,7 @@ final class SyndicationController extends BaseController
      * GET /syndication/feed
      *
      * Returns a paginated, structured JSON feed of all published content —
-     * designed for consumption by partner sites, CDNs, or downstream Veloom instances.
+     * designed for consumption by partner sites, CDNs, or downstream veloom instances.
      */
     public function feed(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
@@ -268,7 +268,7 @@ final class SyndicationController extends BaseController
     /**
      * POST /syndication/receive
      *
-     * Receives an inbound syndication push from a remote Veloom instance.
+     * Receives an inbound syndication push from a remote veloom instance.
      * Creates or updates a local post based on conflict strategy.
      */
     public function receive(WP_REST_Request $request): WP_REST_Response|WP_Error

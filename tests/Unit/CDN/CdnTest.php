@@ -10,11 +10,11 @@ use Veloom\CDN\Providers\BunnyCdnProvider;
 use Veloom\CDN\Providers\CloudflareCdnProvider;
 use Veloom\CDN\Providers\FastlyCdnProvider;
 use Veloom\CDN\Providers\VercelCdnProvider;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 use WP_REST_Response;
 
-final class CdnTest extends VeloomTestCase
+final class CdnTest extends veloomTestCase
 {
     public function test_cloudflare_provider_dispatches_tag_purge(): void
     {

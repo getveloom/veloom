@@ -7,7 +7,7 @@ namespace Veloom\Realtime;
 /**
  * Contract for SSE event queue backends.
  *
- * Veloom ships two implementations:
+ * veloom ships two implementations:
  *   - TransientSseBackend  (default — works on any PHP host)
  *   - RedisPubSubBackend   (sub-100 ms latency when Redis is available)
  *

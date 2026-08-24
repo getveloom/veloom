@@ -9,9 +9,9 @@ use Veloom\Fields\Cmb2Provider;
 use Veloom\Fields\FieldValueNormalizer;
 use Veloom\Fields\MetaBoxProvider;
 use Veloom\Stubs\WordPressState;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class CustomFieldProvidersTest extends VeloomTestCase
+final class CustomFieldProvidersTest extends veloomTestCase
 {
     public function testMetaBoxProviderExposesNonPrivateMeta(): void
     {

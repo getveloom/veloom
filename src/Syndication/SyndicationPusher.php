@@ -10,7 +10,7 @@ use WP_Post;
 /**
  * Syndication Pusher — Phase 23.
  *
- * Pushes a single post to one or more configured downstream Veloom
+ * Pushes a single post to one or more configured downstream veloom
  * instances via signed HTTP. Uses the same HMAC-SHA256 signature
  * scheme as the webhook platform.
  *
@@ -152,7 +152,7 @@ final class SyndicationPusher
 
         $headers = [
             'Content-Type' => 'application/json',
-            'User-Agent'   => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.4.0'),
+            'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.4.0'),
         ];
 
         if ($token !== '') {
@@ -160,7 +160,7 @@ final class SyndicationPusher
         }
 
         if ($secret !== '') {
-            $headers['X-Veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
+            $headers['X-veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
         }
 
         $startMs  = (int) round(microtime(true) * 1000);

@@ -6,13 +6,13 @@ namespace Veloom\Tests\Unit\Auth;
 
 use Veloom\Auth\TokenScope;
 use Veloom\Auth\TokenScopeValidator;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 
 /**
- * @covers \Veloom\Auth\TokenScopeValidator
+ * @covers \veloom\Auth\TokenScopeValidator
  */
-final class TokenScopeValidatorTest extends VeloomTestCase
+final class TokenScopeValidatorTest extends veloomTestCase
 {
     private function makeRequest(array $scopes): WP_REST_Request
     {

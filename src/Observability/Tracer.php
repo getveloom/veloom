@@ -7,7 +7,7 @@ namespace Veloom\Observability;
 use Veloom\Settings\SettingsRepository;
 
 /**
- * Lightweight OpenTelemetry-compatible tracer for Veloom.
+ * Lightweight OpenTelemetry-compatible tracer for veloom.
  *
  * Creates and tracks spans for key operations:
  *   - Cache lookups (hit/miss)

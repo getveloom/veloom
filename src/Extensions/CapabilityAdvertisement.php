@@ -8,12 +8,12 @@ namespace Veloom\Extensions;
  * Capability Advertisement — Phase 25.
  *
  * Third-party plugins call the veloom/register_extension action to declare
- * their Veloom integration capabilities. This class collects those
+ * their veloom integration capabilities. This class collects those
  * registrations and makes them available to the ExtensionRegistry.
  *
  * Usage from a third-party plugin:
  *
- *   add_action('veloom/register_extension', function (\Veloom\Extensions\CapabilityAdvertisement $adv): void {
+ *   add_action('veloom/register_extension', function (\veloom\Extensions\CapabilityAdvertisement $adv): void {
  *       $adv->register([
  *           'plugin_slug'  => 'my-veloom-acf-integration',
  *           'name'         => 'My ACF Integration',
@@ -56,7 +56,7 @@ final class CapabilityAdvertisement
      *   Optional keys:
      *   - author        string    Author name or URL
      *   - url           string    Plugin homepage URL
-     *   - min_veloom string    Minimum Veloom version required (e.g. "1.5.0")
+     *   - min_veloom string    Minimum veloom version required (e.g. "1.5.0")
      *   - settings_key  string    WP option key where this plugin stores its settings
      */
     public function register(array $manifest): void
@@ -112,7 +112,7 @@ final class CapabilityAdvertisement
     public function dispatch(): void
     {
         /**
-         * Fires after Veloom initialises its extension registry.
+         * Fires after veloom initialises its extension registry.
          *
          * Third-party plugins call $adv->register([...]) inside this hook.
          *

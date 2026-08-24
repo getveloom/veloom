@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Veloom\Tests\Unit\Webhooks;
 
 use Veloom\Settings\SettingsRepository;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Webhooks\WebhookDeliveryLog;
 
-final class WebhookDeliveryLogTest extends VeloomTestCase
+final class WebhookDeliveryLogTest extends veloomTestCase
 {
     public function testRecordsAndReturnsRecentEntries(): void
     {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Tests\Unit\Webhooks;
 
 use Veloom\Stubs\WordPressState;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Webhooks\ConditionalDeliveryEvaluator;
 use Veloom\Webhooks\EventDeduplicator;
 use Veloom\Webhooks\WebhookDeliveryLog;
@@ -15,7 +15,7 @@ use Veloom\Webhooks\WebhookPayloadFactory;
 use Veloom\Webhooks\Subscriptions\SubscriptionFilter;
 use Veloom\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
 
-final class WebhookDispatcherV2Test extends VeloomTestCase
+final class WebhookDispatcherV2Test extends veloomTestCase
 {
     // ------------------------------------------------------------------
     // dispatch() — basic scheduling
@@ -190,7 +190,7 @@ final class WebhookDispatcherV2Test extends VeloomTestCase
     // ------------------------------------------------------------------
 
     private function makeDispatcher(
-        \Veloom\Settings\SettingsRepository $settings,
+        \veloom\Settings\SettingsRepository $settings,
         ?WebhookEndpointHealthMonitor $monitor = null,
         ?EventDeduplicator $deduplicator = null,
         ?ConditionalDeliveryEvaluator $conditionEvaluator = null,

@@ -6,7 +6,7 @@ namespace Veloom\Tests\Unit\OpenAPI;
 
 use Veloom\OpenAPI\SchemaBuilder;
 use Veloom\OpenAPI\SchemaConformanceChecker;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
 /**
  * Live schema conformance checks — CI gate.
@@ -20,7 +20,7 @@ use Veloom\Tests\Unit\VeloomTestCase;
  * that adding or removing a required field from a schema breaks the build
  * immediately.
  */
-final class SchemaConformanceCheckerTest extends VeloomTestCase
+final class SchemaConformanceCheckerTest extends veloomTestCase
 {
     private SchemaConformanceChecker $checker;
 
@@ -251,7 +251,7 @@ final class SchemaConformanceCheckerTest extends VeloomTestCase
             [
                 'event'      => 'content_published',
                 'occurredAt' => '2026-08-11T12:00:00+00:00',
-                'site'       => ['url' => 'https://example.com/', 'name' => 'Veloom Demo'],
+                'site'       => ['url' => 'https://example.com/', 'name' => 'veloom Demo'],
                 'resource'   => ['type' => 'post', 'id' => 88],
                 'meta'       => ['oldStatus' => 'draft', 'newStatus' => 'publish'],
             ],

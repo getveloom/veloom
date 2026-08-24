@@ -9,10 +9,10 @@ use Veloom\SEO\Providers\RankMathSeoProvider;
 use Veloom\SEO\Providers\YoastSeoProvider;
 use Veloom\SEO\SeoProviderRegistry;
 use Veloom\Stubs\WordPressState;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Transformers\SEOTransformer;
 
-final class SEOTransformerTest extends VeloomTestCase
+final class SEOTransformerTest extends veloomTestCase
 {
     public function testReturnsNullWhenSeoIsDisabled(): void
     {

@@ -16,8 +16,8 @@ final class MediaController extends BaseController
     protected $rest_base = 'media';
 
     public function __construct(
-        \Veloom\Settings\SettingsRepository $settings,
-        \Veloom\Cache\CacheManager $cache,
+        \veloom\Settings\SettingsRepository $settings,
+        \veloom\Cache\CacheManager $cache,
         private readonly MediaTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

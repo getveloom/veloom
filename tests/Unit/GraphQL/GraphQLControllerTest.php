@@ -11,7 +11,7 @@ use Veloom\GraphQL\GraphQLManager;
 use Veloom\SEO\Providers\YoastSeoProvider;
 use Veloom\SEO\SeoProviderRegistry;
 use Veloom\Settings\SettingsRepository;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Transformers\BlockTransformer;
 use Veloom\Transformers\CustomBlockMappingRegistry;
 use Veloom\Transformers\MediaTransformer;
@@ -23,7 +23,7 @@ use Veloom\Transformers\TermTransformer;
 use Veloom\Transformers\UserTransformer;
 use WP_REST_Request;
 
-final class GraphQLControllerTest extends VeloomTestCase
+final class GraphQLControllerTest extends veloomTestCase
 {
     private GraphQLController $controller;
 

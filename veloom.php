@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Veloom
+ * Plugin Name: veloom
  * Plugin URI: https://veloom.dev
  * Description: The gold-standard headless WordPress connector — structured JSON APIs, real-time previews, enterprise caching, media optimization, and a generated TypeScript SDK.
  * Version: 1.6.5
@@ -29,7 +29,7 @@ if (is_readable($composerAutoload)) {
 } else {
     spl_autoload_register(
         static function (string $class): void {
-            $prefix = 'Veloom\\';
+            $prefix = 'veloom\\';
 
             if (str_starts_with($class, $prefix) === false) {
                 return;

@@ -1,4 +1,4 @@
-=== Veloom ===
+=== veloom ===
 Contributors: veloom
 Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
@@ -12,9 +12,9 @@ The headless WordPress connector for modern frontends. Structured JSON APIs, blo
 
 == Description ==
 
-Veloom turns WordPress into a clean, developer-first content API for headless projects built with Next.js, Nuxt, Astro, Remix, SvelteKit, or any other modern frontend.
+veloom turns WordPress into a clean, developer-first content API for headless projects built with Next.js, Nuxt, Astro, Remix, SvelteKit, or any other modern frontend.
 
-Instead of raw `post_content` blobs, Veloom returns typed JSON that maps directly to your UI components. Every Gutenberg block becomes a structured `{ type, component, props }` object — ready to render without string parsing.
+Instead of raw `post_content` blobs, veloom returns typed JSON that maps directly to your UI components. Every Gutenberg block becomes a structured `{ type, component, props }` object — ready to render without string parsing.
 
 = What you get for free =
 
@@ -46,7 +46,7 @@ A Server-Sent Events stream at `/realtime/stream` notifies connected preview env
 Send signed content events to your frontend when posts are published, updated, or deleted. Events are delivered asynchronously via WP-Cron with configurable retries.
 
 **XML and JSON sitemaps**
-Full sitemaps at `/sitemap.xml` and `/sitemap.json` — ready for multilingual setups when used with Veloom Premium.
+Full sitemaps at `/sitemap.xml` and `/sitemap.json` — ready for multilingual setups when used with veloom Premium.
 
 **Batch API**
 Bundle multiple read requests into a single HTTP call with `POST /batch` to reduce round-trips in your frontend data-fetching layer.
@@ -75,9 +75,9 @@ A `/health` endpoint reports cache status, token count, webhook summary, and Ope
 **WP-CLI suite**
 `wp veloom cache flush`, `token list|create|revoke`, `openapi`, `sdk`, `webhook`, `routes` — everything you need from the command line.
 
-= Upgrade to Veloom Premium =
+= Upgrade to veloom Premium =
 
-Veloom Premium adds the features teams need when moving from prototype to production:
+veloom Premium adds the features teams need when moving from prototype to production:
 
 * **Redis & Memcached** cache adapters with request coalescing
 * **CDN integration** — Cloudflare, Fastly, Bunny.net, and Vercel edge cache purging
@@ -102,7 +102,7 @@ Veloom Premium adds the features teams need when moving from prototype to produc
 
 1. Upload the `veloom` folder to `/wp-content/plugins/`.
 2. Activate the plugin through the **Plugins** screen in WordPress.
-3. Go to **Settings → Veloom** to configure your first bearer token and CORS origins.
+3. Go to **Settings → veloom** to configure your first bearer token and CORS origins.
 4. Optionally run `composer install --no-dev` if you installed via Git instead of the zip.
 
 = Minimum requirements =
@@ -114,7 +114,7 @@ Veloom Premium adds the features teams need when moving from prototype to produc
 
 = Does this replace the default WordPress REST API? =
 
-No. Veloom adds its own namespace (`/wp-json/veloom/v1`) alongside the default WP REST API. The two coexist without conflict.
+No. veloom adds its own namespace (`/wp-json/veloom/v1`) alongside the default WP REST API. The two coexist without conflict.
 
 = Do I need Gutenberg / the block editor? =
 
@@ -122,11 +122,11 @@ Gutenberg is required for the block transformer. Classic editor content is retur
 
 = Does it work with ACF Free? =
 
-Yes. Veloom works with both ACF Free and ACF Pro.
+Yes. veloom works with both ACF Free and ACF Pro.
 
-= Can I use Veloom without ACF or Yoast? =
+= Can I use veloom without ACF or Yoast? =
 
-Absolutely. Both integrations are opt-in. If the plugin is not installed, Veloom skips it silently.
+Absolutely. Both integrations are opt-in. If the plugin is not installed, veloom skips it silently.
 
 = Is authentication required? =
 
@@ -142,7 +142,7 @@ Yes — a single webhook endpoint with HMAC-SHA256 signatures, configurable retr
 
 = What is the TypeScript SDK? =
 
-Veloom generates a typed TypeScript client directly from your live OpenAPI document. Download it from `/wp-json/veloom/v1/sdk/typescript` and import it into any frontend project for fully-typed API access.
+veloom generates a typed TypeScript client directly from your live OpenAPI document. Download it from `/wp-json/veloom/v1/sdk/typescript` and import it into any frontend project for fully-typed API access.
 
 = Is there a REST API reference? =
 
@@ -150,11 +150,11 @@ Yes. The live OpenAPI 3.1 document at `/wp-json/veloom/v1/openapi` can be import
 
 = Will this slow down my WordPress site? =
 
-Veloom only runs on REST API requests — it does not load on frontend page requests. Response caching (transient or object cache) means repeated API calls are served from cache without hitting the database.
+veloom only runs on REST API requests — it does not load on frontend page requests. Response caching (transient or object cache) means repeated API calls are served from cache without hitting the database.
 
-= Can I extend Veloom? =
+= Can I extend veloom? =
 
-Yes. Veloom exposes a set of WordPress filters for custom block mappings, route permissions, webhook subscriptions, SEO meta keys, and more. See the plugin documentation at [veloom.io/docs](https://veloom.io/docs).
+Yes. veloom exposes a set of WordPress filters for custom block mappings, route permissions, webhook subscriptions, SEO meta keys, and more. See the plugin documentation at [veloom.io/docs](https://veloom.io/docs).
 
 == Screenshots ==
 
@@ -248,7 +248,7 @@ Yes. Veloom exposes a set of WordPress filters for custom block mappings, route 
 = 1.6.2 =
 * Fix: CacheManager::remember() now correctly caches false, null, 0, and "" values. Previously any falsy return value from the callback was treated as a cache miss and the callback was re-invoked on every request. The adapter's internal false-as-miss sentinel is no longer exposed through the public get() method — get() now returns null on a miss. A new has() method is available for callers that need to distinguish a cached null from an absent key.
 * Fix: TokenManager now shards bearer tokens across 256 wp_options buckets (keyed by the first 2 hex characters after the "bs_" prefix). Validation only loads the single matching shard — O(N/256) bcrypt comparisons instead of O(N). Existing tokens are migrated transparently on first access and the legacy single-option is deleted after migration.
-* Fix: Veloom Premium endpoints now enforce a per-request license check via a REST filter applied in Routes::register(). Returns HTTP 402 when the license is inactive or expired. Reads from wp_options in-process — no HTTP call per request. The LicenseManager is injected into Routes by BootstrapPremium; Free edition passes null and no gate is applied. BaseController gains setLicenseManager() and a premiumGate() helper for controllers that need fine-grained control.
+* Fix: veloom Premium endpoints now enforce a per-request license check via a REST filter applied in Routes::register(). Returns HTTP 402 when the license is inactive or expired. Reads from wp_options in-process — no HTTP call per request. The LicenseManager is injected into Routes by BootstrapPremium; Free edition passes null and no gate is applied. BaseController gains setLicenseManager() and a premiumGate() helper for controllers that need fine-grained control.
 
 = 1.6.1 =
 * Security hardening: JWT tokens are now properly validated by BearerTokenAuthenticator — JWTs starting with "eyJ." are detected and routed to JwtAuthenticator before falling back to hashed bearer tokens.
@@ -265,21 +265,21 @@ Yes. Veloom exposes a set of WordPress filters for custom block mappings, route 
 
 = 1.6.0 =
 * Phase 25: Native Plugin Marketplace & Extension Registry.
-* New: `GET /extensions` — all Veloom-compatible plugins installed on this WordPress instance; merges hook-registered extensions (veloom/register_extension) and manifest-scanned plugins (veloom-extension.json); includes capability list and compatibility status per plugin; filterable by `?capability=`.
+* New: `GET /extensions` — all veloom-compatible plugins installed on this WordPress instance; merges hook-registered extensions (veloom/register_extension) and manifest-scanned plugins (veloom-extension.json); includes capability list and compatibility status per plugin; filterable by `?capability=`.
 * New: `GET /extensions/marketplace` — curated extension marketplace catalog fetched from veloom.dev/api/extensions; cached for 1 hour; gracefully offline-safe; annotates each entry with local install status.
 * New: `POST /extensions/install` — initiates a WordPress plugin install for a marketplace extension via WP core Plugin_Upgrader; requires `install_plugins` capability.
 * New: `CapabilityAdvertisement` — third-party plugins call `$adv->register([...])` inside the `veloom/register_extension` action to declare capabilities (field_provider, cdn_provider, deployment_provider, search_provider, etc.); dispatched via `do_action('veloom/register_extension', $adv)` after plugins_loaded.
-* New: `VeloomCompatibilityStandard` — parses veloom-extension.json manifests from active plugins; checks min_veloom/max_veloom version ranges; surfaces incompatible extensions as WP Admin notices; formal `veloom-extension.json` manifest schema documented.
+* New: `veloomCompatibilityStandard` — parses veloom-extension.json manifests from active plugins; checks min_veloom/max_veloom version ranges; surfaces incompatible extensions as WP Admin notices; formal `veloom-extension.json` manifest schema documented.
 * New: `ExtensionRegistry` — merges advertised + scanned extensions; fetches and annotates the marketplace catalog; handles Plugin_Upgrader install.
 * New: `veloom/syndication_conflict_strategy` filter for conflict resolution in the extension registry.
-* WP Admin notice when an installed extension is incompatible with the current Veloom version.
+* WP Admin notice when an installed extension is incompatible with the current veloom version.
 
 = 1.5.0 =
 * Phase 24: Developer Portal & API Explorer.
 * New: `GET /developer/portal` — self-hosted HTML developer portal powered by the live OpenAPI 3.1 spec; interactive API explorer (try-it-now); SDK download buttons; embedded changelog; no external CDN, CSP-safe.
 * New: `GET /developer/changelog` — machine-readable changelog as structured JSON `{versions: [{version, entries[]}]}`; parsed from readme.txt; consumed by the portal and SDK consumers for compatibility checks.
 * New: `GET /developer/status` — public status page: `{status, version, site_url, api_base, last_deploy, php_version, wp_version, timestamp}`.
-* New: `GET /sdk/compatibility` — compares the client SDK version (via `X-Veloom-SDK-Version` header or `?sdk_version=`) against the live OpenAPI spec; returns `{compatible, breaking_changes[], summary}`; detects major version mismatches and removed paths/methods.
+* New: `GET /sdk/compatibility` — compares the client SDK version (via `X-veloom-SDK-Version` header or `?sdk_version=`) against the live OpenAPI spec; returns `{compatible, breaking_changes[], summary}`; detects major version mismatches and removed paths/methods.
 * New: `POST /developer/webhook-simulate` — sends a test event payload to any endpoint and returns the full HTTP exchange (request headers, body, response status, latency); built-in payloads for `content_published`, `content_updated`, `content_deleted`, `editorial_approved`, `editorial_rejected`.
 * New: `SdkCompatibilityChecker` — major/minor/patch version comparison; path-level and method-level breaking change detection against stored OpenAPI snapshots.
 * New: `WebhookSimulator` — HMAC-SHA256 signed test payloads; response body capped at 4 KB; `availableEvents()` enumerates built-in event types.
@@ -288,14 +288,14 @@ Yes. Veloom exposes a set of WordPress filters for custom block mappings, route 
 
 = 1.4.0 =
 * Phase 23: Content Syndication & Federation.
-* New: `GET /syndication/feed` — paginated structured JSON feed of all published content for partner sites, CDNs, and downstream Veloom instances; `veloom/syndication_include` filter for field control.
-* New: `POST /syndication/push/{id}` — push a post to one or all configured downstream Veloom instances via signed HTTP (HMAC-SHA256); supports full or partial payloads.
+* New: `GET /syndication/feed` — paginated structured JSON feed of all published content for partner sites, CDNs, and downstream veloom instances; `veloom/syndication_include` filter for field control.
+* New: `POST /syndication/push/{id}` — push a post to one or all configured downstream veloom instances via signed HTTP (HMAC-SHA256); supports full or partial payloads.
 * New: `GET /syndication/log` — delivery log for all syndication push attempts with status, retry count, and response codes.
 * New: `GET /content/{id}/federation` — federation metadata for a syndicated post: `canonical_url`, `source_instance`, `last_synced`, `source_id`.
 * New: `POST /syndication/receive` — inbound push receiver; respects conflict strategy (`overwrite` / `skip` / `fork`) via `veloom/syndication_conflict_strategy` filter.
 * New: `FederationManager` — cross-instance slug conflict detection with configurable strategy; fork slug generation; records sync metadata in post meta.
 * New: `SyndicationPusher` — sends post payloads to downstream instances; `veloom/syndication_transform` filter for per-instance payload mutation before push.
-* New: `ContentMirrorScheduler` — hourly `wp_cron` background pull sync from configured remote Veloom instances; `syncSource()` for manual per-source sync.
+* New: `ContentMirrorScheduler` — hourly `wp_cron` background pull sync from configured remote veloom instances; `syncSource()` for manual per-source sync.
 * New: `SyndicationLog` — lightweight ring-buffer delivery log (last 200 entries) stored in a WP option; no extra database table required.
 * New: `wp veloom syndication sync [--source=…] [--token=…] [--post-type=…]` — pull sync from remote instance(s).
 * New: `wp veloom syndication push --post-id=… [--target=…]` — push a post to downstream instances.

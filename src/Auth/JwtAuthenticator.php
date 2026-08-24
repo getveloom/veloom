@@ -7,9 +7,9 @@ namespace Veloom\Auth;
 use Veloom\Settings\SettingsRepository;
 
 /**
- * Optional JWT authentication layer for Veloom.
+ * Optional JWT authentication layer for veloom.
  *
- * When enabled via Settings → Veloom → Enable JWT Auth, this authenticator
+ * When enabled via Settings → veloom → Enable JWT Auth, this authenticator
  * accepts JWTs signed with HMAC-SHA256 (HS256) alongside the existing bearer
  * token system. The JWT secret is stored in the veloom settings.
  *

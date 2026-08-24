@@ -11,7 +11,7 @@ final class WebhookPayloadFactoryTest extends TestCase
 {
     public function testCreatesStructuredWebhookPayloads(): void
     {
-        $factory = new WebhookPayloadFactory('https://example.com/', 'Veloom Demo');
+        $factory = new WebhookPayloadFactory('https://example.com/', 'veloom Demo');
 
         $payload = $factory->create(
             'content_updated',
@@ -30,7 +30,7 @@ final class WebhookPayloadFactoryTest extends TestCase
 
         self::assertSame('content_updated', $payload['event']);
         self::assertSame('https://example.com/', $payload['site']['url']);
-        self::assertSame('Veloom Demo', $payload['site']['name']);
+        self::assertSame('veloom Demo', $payload['site']['name']);
         self::assertSame('post', $payload['resource']['type']);
         self::assertSame(88, $payload['resource']['id']);
         self::assertSame(['postId' => 88], $payload['meta']);
@@ -38,7 +38,7 @@ final class WebhookPayloadFactoryTest extends TestCase
 
     public function testNormalizesInvalidResourceAndMetaValuesToEmptyArrays(): void
     {
-        $factory = new WebhookPayloadFactory('https://example.com/', 'Veloom Demo');
+        $factory = new WebhookPayloadFactory('https://example.com/', 'veloom Demo');
         $payload = $factory->create(
             'settings_updated',
             [

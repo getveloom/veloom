@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Auth;
 
 /**
- * Defines all available permission scopes for Veloom API tokens.
+ * Defines all available permission scopes for veloom API tokens.
  *
  * Scopes follow a resource:action convention. Tokens carry a list of
  * granted scopes; routes declare which scope(s) they require.

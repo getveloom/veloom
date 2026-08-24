@@ -212,7 +212,7 @@ final class WordPressSearchProvider implements SemanticSearchProviderInterface
     }
 
     /**
-     * Returns the post types exposed by the current Veloom settings.
+     * Returns the post types exposed by the current veloom settings.
      *
      * @return string[]
      */

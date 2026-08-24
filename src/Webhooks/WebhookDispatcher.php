@@ -80,16 +80,16 @@ final class WebhookDispatcher
         $body = (string) wp_json_encode($payload);
         $headers = [
             'Content-Type' => 'application/json',
-            'X-Veloom-Event' => $event,
-            'X-Veloom-Attempt' => (string) max(1, $attempt),
+            'X-veloom-Event' => $event,
+            'X-veloom-Attempt' => (string) max(1, $attempt),
         ];
 
         if ($secret !== '') {
-            $headers['X-Veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
+            $headers['X-veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
         }
 
         if ($previousSecret !== '') {
-            $headers['X-Veloom-Signature-Previous'] = 'sha256=' . hash_hmac('sha256', $body, $previousSecret);
+            $headers['X-veloom-Signature-Previous'] = 'sha256=' . hash_hmac('sha256', $body, $previousSecret);
         }
 
         $args = [
