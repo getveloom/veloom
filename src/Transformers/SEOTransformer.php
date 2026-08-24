@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Transformers;
+namespace Veloom\Transformers;
 
-use TypeBlock\SEO\SeoProviderRegistry;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\SEO\SeoProviderRegistry;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 
 final class SEOTransformer
@@ -53,7 +53,7 @@ final class SEOTransformer
             : [];
 
         return apply_filters(
-            'typeblock/seo_payload',
+            'veloom/seo_payload',
             [
                 'provider' => $providerKey,
                 'title' => $title,

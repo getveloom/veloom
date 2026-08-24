@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\License;
+namespace Veloom\License;
 
 /**
  * Marker interface for all Premium-only service classes.

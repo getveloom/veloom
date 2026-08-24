@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Webhooks;
+namespace Veloom\Tests\Unit\Webhooks;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Stubs\WordPressState;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
-use TypeBlock\Webhooks\WebhookDispatcher;
-use TypeBlock\Webhooks\WebhookPayloadFactory;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Stubs\WordPressState;
+use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Webhooks\WebhookDeliveryLog;
+use Veloom\Webhooks\WebhookDispatcher;
+use Veloom\Webhooks\WebhookPayloadFactory;
 
-final class WebhookDispatcherTest extends TypeBlockTestCase
+final class WebhookDispatcherTest extends VeloomTestCase
 {
     public function testDispatchSchedulesAsyncDeliveryForEachEndpoint(): void
     {
@@ -40,10 +40,10 @@ final class WebhookDispatcherTest extends TypeBlockTestCase
 
         $dispatcher->dispatch('content_updated', ['resource' => ['type' => 'post', 'id' => 5]]);
 
-        self::assertContains('typeblock/webhook_deliver', WordPressState::$cron);
+        self::assertContains('veloom/webhook_deliver', WordPressState::$cron);
         self::assertCount(2, array_filter(
             WordPressState::$cron,
-            static fn (string $hook): bool => $hook === 'typeblock/webhook_deliver'
+            static fn (string $hook): bool => $hook === 'veloom/webhook_deliver'
         ));
     }
 
@@ -92,7 +92,7 @@ final class WebhookDispatcherTest extends TypeBlockTestCase
         $success = $dispatcher->deliver($endpoint, 'content_updated', $payload, 1);
 
         self::assertFalse($success);
-        self::assertContains('typeblock/webhook_retry', WordPressState::$cron);
+        self::assertContains('veloom/webhook_retry', WordPressState::$cron);
     }
 
     public function testFailureStopsRetryingWhenMaxAttemptsReached(): void
@@ -115,7 +115,7 @@ final class WebhookDispatcherTest extends TypeBlockTestCase
         $payload = (new WebhookPayloadFactory())->create('content_updated');
         $dispatcher->deliver($endpoint, 'content_updated', $payload, 3);
 
-        self::assertNotContains('typeblock/webhook_retry', WordPressState::$cron);
+        self::assertNotContains('veloom/webhook_retry', WordPressState::$cron);
     }
 
     public function testDispatchIsNoOpWhenWebhooksAreDisabled(): void

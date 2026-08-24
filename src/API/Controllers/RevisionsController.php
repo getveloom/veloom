@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Transformers\PostTransformer;
+use Veloom\Cache\CacheManager;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Transformers\PostTransformer;
 use WP_REST_Request;
 
 final class RevisionsController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     public function __construct(
         SettingsRepository $settings,
@@ -54,7 +54,7 @@ final class RevisionsController extends BaseController
         $post = get_post($postId);
 
         if (! $post) {
-            return $this->error('post_not_found', __('Post not found.', 'typeblock'), 404);
+            return $this->error('post_not_found', __('Post not found.', 'veloom'), 404);
         }
 
         $revisions = function_exists('wp_get_post_revisions') ? wp_get_post_revisions($postId) : [];
@@ -86,7 +86,7 @@ final class RevisionsController extends BaseController
             : get_post($revisionId);
 
         if (! $revision || (int) $revision->post_parent !== $postId) {
-            return $this->error('revision_not_found', __('Revision not found for this post.', 'typeblock'), 404);
+            return $this->error('revision_not_found', __('Revision not found for this post.', 'veloom'), 404);
         }
 
         $payload = [

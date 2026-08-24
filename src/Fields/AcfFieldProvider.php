@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Fields;
+namespace Veloom\Fields;
 
-use TypeBlock\Contracts\CustomFieldProviderInterface;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Contracts\CustomFieldProviderInterface;
+use Veloom\Settings\SettingsRepository;
 
 final class AcfFieldProvider implements CustomFieldProviderInterface
 {

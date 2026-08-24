@@ -4,11 +4,11 @@
 declare(strict_types=1);
 
 /**
- * TypeBlock build pipeline — PHP CLI script.
+ * Veloom build pipeline — PHP CLI script.
  *
  * Usage:
- *   php build/build.php free    [--out=builds/typeblock]
- *   php build/build.php premium [--out=builds/typeblock-premium]
+ *   php build/build.php free    [--out=builds/veloom]
+ *   php build/build.php premium [--out=builds/veloom-premium]
  *
  * What it does for the FREE build:
  *   1. Copies all plugin source files to the output directory.
@@ -64,7 +64,7 @@ declare(strict_types=1);
  *   src/SEO/Providers/SeoPressSeoProvider.php
  *   src/Multilingual/
  *   src/BootstrapPremium.php
- *   typeblock-premium.php
+ *   veloom-premium.php
  *   build/
  */
 
@@ -87,12 +87,12 @@ foreach (array_slice($argv, 2) as $arg) {
 }
 
 $root    = dirname(__DIR__);
-$outDir  = $outDir ?? ($root . '/builds/typeblock' . ($edition === 'premium' ? '-premium' : ''));
+$outDir  = $outDir ?? ($root . '/builds/veloom' . ($edition === 'premium' ? '-premium' : ''));
 $outDir  = rtrim($outDir, '/');
 
-echo "[TypeBlock build] Edition  : {$edition}\n";
-echo "[TypeBlock build] Source   : {$root}\n";
-echo "[TypeBlock build] Output   : {$outDir}\n\n";
+echo "[Veloom build] Edition  : {$edition}\n";
+echo "[Veloom build] Source   : {$root}\n";
+echo "[Veloom build] Output   : {$outDir}\n\n";
 
 // ---------------------------------------------------------------------------
 // Premium-only paths to strip when building Free
@@ -107,7 +107,7 @@ const PREMIUM_PATHS = [
     'src/Multilingual',
     // Premium-only files
     'src/BootstrapPremium.php',
-    'typeblock-premium.php',
+    'veloom-premium.php',
     // Auth — premium additions
     'src/Auth/AuditLog.php',
     'src/Auth/IpAccessControl.php',
@@ -239,7 +239,7 @@ function rcopy(string $src, string $dst, array $excludeRel = []): void
 
 // 1. Clean output directory.
 if (is_dir($outDir)) {
-    echo "[TypeBlock build] Cleaning existing output directory...\n";
+    echo "[Veloom build] Cleaning existing output directory...\n";
     rrmdir($outDir);
 }
 mkdir($outDir, 0755, true);
@@ -254,35 +254,35 @@ if ($edition === 'free') {
 }
 
 // 3. Copy source tree.
-echo "[TypeBlock build] Copying source files...\n";
+echo "[Veloom build] Copying source files...\n";
 rcopy($root, $outDir, $excludes);
 
-// 4. For Free: rename entry point to typeblock.php (WP.org slug).
+// 4. For Free: rename entry point to veloom.php (WP.org slug).
 if ($edition === 'free') {
-    $freeEntry    = $outDir . '/typeblock-free.php';
-    $canonicalEntry = $outDir . '/typeblock.php';
+    $freeEntry    = $outDir . '/veloom-free.php';
+    $canonicalEntry = $outDir . '/veloom.php';
     if (file_exists($freeEntry)) {
         rename($freeEntry, $canonicalEntry);
-        echo "[TypeBlock build] Renamed typeblock-free.php -> typeblock.php\n";
+        echo "[Veloom build] Renamed veloom-free.php -> veloom.php\n";
     }
 } else {
-    // For Premium: rename premium entry point to typeblock.php.
-    $premiumEntry   = $outDir . '/typeblock-premium.php';
-    $canonicalEntry = $outDir . '/typeblock.php';
+    // For Premium: rename premium entry point to veloom.php.
+    $premiumEntry   = $outDir . '/veloom-premium.php';
+    $canonicalEntry = $outDir . '/veloom.php';
     if (file_exists($premiumEntry)) {
         rename($premiumEntry, $canonicalEntry);
         // Remove free entry from premium build.
-        @unlink($outDir . '/typeblock-free.php');
-        echo "[TypeBlock build] Renamed typeblock-premium.php -> typeblock.php\n";
+        @unlink($outDir . '/veloom-free.php');
+        echo "[Veloom build] Renamed veloom-premium.php -> veloom.php\n";
     }
 }
 
 // 5. Write edition-specific composer.json.
-echo "[TypeBlock build] Writing composer.json...\n";
+echo "[Veloom build] Writing composer.json...\n";
 writeComposerJson($outDir, $edition);
 
 // 6. Run composer install.
-echo "[TypeBlock build] Running composer install...\n";
+echo "[Veloom build] Running composer install...\n";
 $composerCmd = 'composer install --no-dev --optimize-autoloader --no-interaction 2>&1';
 $composerOut = shell_exec('cd ' . escapeshellarg($outDir) . ' && ' . $composerCmd);
 echo $composerOut . "\n";
@@ -290,7 +290,7 @@ echo $composerOut . "\n";
 // 7. Remove leftover composer artifacts.
 @unlink($outDir . '/composer.lock');
 
-echo "[TypeBlock build] Done! Output: {$outDir}\n";
+echo "[Veloom build] Done! Output: {$outDir}\n";
 
 // ---------------------------------------------------------------------------
 // Writer helpers
@@ -300,22 +300,22 @@ function writeComposerJson(string $outDir, string $edition): void
 {
     if ($edition === 'free') {
         $data = [
-            'name'        => 'typeblock/typeblock',
+            'name'        => 'veloom/veloom',
             'description' => 'The headless WordPress connector — structured JSON APIs, block transformer, OpenAPI, and TypeScript SDK.',
             'type'        => 'wordpress-plugin',
             'license'     => 'GPL-2.0-or-later',
             'require'     => ['php' => '^8.2'],
-            'autoload'    => ['psr-4' => ['TypeBlock\\' => 'src/']],
+            'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
             'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
         ];
     } else {
         $data = [
-            'name'        => 'typeblock/typeblock-premium',
-            'description' => 'TypeBlock Premium — enterprise headless WordPress connector.',
+            'name'        => 'veloom/veloom-premium',
+            'description' => 'Veloom Premium — enterprise headless WordPress connector.',
             'type'        => 'wordpress-plugin',
             'license'     => 'proprietary',
             'require'     => ['php' => '^8.2'],
-            'autoload'    => ['psr-4' => ['TypeBlock\\' => 'src/']],
+            'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
             'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
         ];
     }

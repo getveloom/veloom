@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Preview;
+namespace Veloom\Preview;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 final class PreviewManager
 {
-    private const SECRET_OPTION_NAME = 'typeblock_preview_secret';
+    private const SECRET_OPTION_NAME = 'veloom_preview_secret';
 
     public function __construct(
         private readonly SettingsRepository $settings,

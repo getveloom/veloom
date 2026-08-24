@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Multilingual\Providers;
+namespace Veloom\Multilingual\Providers;
 
-use TypeBlock\Multilingual\Contracts\MultilingualProviderInterface;
+use Veloom\Multilingual\Contracts\MultilingualProviderInterface;
 
 abstract class AbstractMultilingualProvider implements MultilingualProviderInterface
 {

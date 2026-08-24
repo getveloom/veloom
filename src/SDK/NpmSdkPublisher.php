@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\SDK;
+namespace Veloom\SDK;
 
 /**
- * Generates the npm package scaffold for publishing the TypeBlock TypeScript SDK.
+ * Generates the npm package scaffold for publishing the Veloom TypeScript SDK.
  *
  * Produces:
  *   - package.json  (name, version, exports, types, peerDependencies)
@@ -28,12 +28,12 @@ final class NpmSdkPublisher
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://example.com';
 
         $package = [
-            'name'        => '@typeblock/sdk',
+            'name'        => '@veloom/sdk',
             'version'     => $version,
-            'description' => 'Auto-generated TypeScript SDK for the TypeBlock headless WordPress API.',
-            'keywords'    => ['typeblock', 'wordpress', 'headless', 'sdk', 'typescript'],
-            'homepage'    => 'https://typeblock.dev',
-            'repository'  => ['type' => 'git', 'url' => 'https://github.com/typeblock/typeblock'],
+            'description' => 'Auto-generated TypeScript SDK for the Veloom headless WordPress API.',
+            'keywords'    => ['veloom', 'wordpress', 'headless', 'sdk', 'typescript'],
+            'homepage'    => 'https://veloom.dev',
+            'repository'  => ['type' => 'git', 'url' => 'https://github.com/veloom/veloom'],
             'license'     => 'MIT',
             'type'        => 'module',
             'main'        => './dist/index.cjs',
@@ -60,8 +60,8 @@ final class NpmSdkPublisher
                 'tsup'       => '^8.0.0',
                 'typescript' => '^5.4.0',
             ],
-            '_typeblockApiUrl'     => $siteUrl . '/wp-json/typeblock/v1',
-            '_typeblockApiVersion' => $version,
+            '_veloomApiUrl'     => $siteUrl . '/wp-json/veloom/v1',
+            '_veloomApiVersion' => $version,
         ];
 
         return (string) json_encode($package, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
@@ -101,7 +101,7 @@ final class NpmSdkPublisher
     public function generatePublishWorkflow(): string
     {
         return <<<'YAML'
-name: Publish @typeblock/sdk to npm
+name: Publish @veloom/sdk to npm
 
 on:
   push:
@@ -153,28 +153,28 @@ YAML;
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
 
         return <<<MARKDOWN
-# @typeblock/sdk
+# @veloom/sdk
 
-Auto-generated TypeScript SDK for the [TypeBlock](https://typeblock.dev) headless WordPress API.
+Auto-generated TypeScript SDK for the [Veloom](https://veloom.dev) headless WordPress API.
 
 **API version:** `{$version}`
 
 ## Installation
 
 ```bash
-npm install @typeblock/sdk
+npm install @veloom/sdk
 # or
-pnpm add @typeblock/sdk
+pnpm add @veloom/sdk
 ```
 
 ## Usage
 
 ```typescript
-import { TypeBlockClient } from '@typeblock/sdk';
+import { VeloomClient } from '@veloom/sdk';
 
-const client = new TypeBlockClient({
+const client = new VeloomClient({
   baseUrl: '{$siteUrl}',
-  token: process.env.TYPEBLOCK_TOKEN,
+  token: process.env.VELOOM_TOKEN,
 });
 
 const [posts, menus, site] = await Promise.all([
@@ -187,8 +187,8 @@ const [posts, menus, site] = await Promise.all([
 ## Re-generating
 
 ```bash
-wp typeblock sdk export --output=./src/typeblock-sdk.ts
-wp typeblock sdk export --format=zod --output=./src/typeblock-schemas.ts
+wp veloom sdk export --output=./src/veloom-sdk.ts
+wp veloom sdk export --format=zod --output=./src/veloom-schemas.ts
 ```
 
 MARKDOWN;

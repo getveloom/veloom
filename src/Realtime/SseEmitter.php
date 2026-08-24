@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Realtime;
+namespace Veloom\Realtime;
 
 /**
  * Low-level Server-Sent Events emitter.

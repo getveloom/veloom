@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\AI\Providers;
+namespace Veloom\AI\Providers;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_Query;
 
 /**
@@ -14,7 +14,7 @@ use WP_Query;
  * taxonomy term overlap as a lightweight relevance signal.
  *
  * Swap this out with a VectorSearchProvider (pgvector, Pinecone, Weaviate)
- * via the typeblock/semantic_search_provider filter.
+ * via the veloom/semantic_search_provider filter.
  */
 final class WordPressSearchProvider implements SemanticSearchProviderInterface
 {
@@ -212,7 +212,7 @@ final class WordPressSearchProvider implements SemanticSearchProviderInterface
     }
 
     /**
-     * Returns the post types exposed by the current TypeBlock settings.
+     * Returns the post types exposed by the current Veloom settings.
      *
      * @return string[]
      */

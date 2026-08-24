@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Transformers;
+namespace Veloom\Tests\Unit\Transformers;
 
-use TypeBlock\Transformers\BlockTransformer;
-use TypeBlock\Transformers\CustomBlockMappingRegistry;
+use Veloom\Transformers\BlockTransformer;
+use Veloom\Transformers\CustomBlockMappingRegistry;
 use PHPUnit\Framework\TestCase;
 
 final class BlockTransformerTest extends TestCase

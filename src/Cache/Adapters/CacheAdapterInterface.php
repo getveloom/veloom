@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Cache\Adapters;
+namespace Veloom\Cache\Adapters;
 
 interface CacheAdapterInterface
 {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Webhooks;
+namespace Veloom\Tests\Unit\Webhooks;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Webhooks\WebhookDeliveryLog;
 
-final class WebhookDeliveryLogTest extends TypeBlockTestCase
+final class WebhookDeliveryLogTest extends VeloomTestCase
 {
     public function testRecordsAndReturnsRecentEntries(): void
     {

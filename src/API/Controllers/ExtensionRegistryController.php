@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Extensions\ExtensionRegistry;
-use TypeBlock\Extensions\TypeBlockCompatibilityStandard;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Extensions\ExtensionRegistry;
+use Veloom\Extensions\VeloomCompatibilityStandard;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
@@ -15,12 +15,12 @@ use WP_Error;
 /**
  * Extension Registry Controller — Phase 25.
  *
- * Exposes the TypeBlock extension ecosystem as a REST API, creating a
+ * Exposes the Veloom extension ecosystem as a REST API, creating a
  * platform flywheel: more extensions → more adoption → more extensions.
  *
  * Endpoints:
- *   GET  /extensions               — all TypeBlock-compatible plugins installed on this instance
- *   GET  /extensions/marketplace   — curated TypeBlock extension marketplace catalog
+ *   GET  /extensions               — all Veloom-compatible plugins installed on this instance
+ *   GET  /extensions/marketplace   — curated Veloom extension marketplace catalog
  *   POST /extensions/install       — initiate a WordPress plugin install from the marketplace
  */
 final class ExtensionRegistryController extends BaseController
@@ -29,14 +29,14 @@ final class ExtensionRegistryController extends BaseController
         SettingsRepository $settings,
         CacheManager $cache,
         private readonly ExtensionRegistry $registry,
-        private readonly TypeBlockCompatibilityStandard $standard,
+        private readonly VeloomCompatibilityStandard $standard,
     ) {
         parent::__construct($settings, $cache);
     }
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /extensions
         register_rest_route($base, '/extensions', [[
@@ -83,10 +83,10 @@ final class ExtensionRegistryController extends BaseController
     /**
      * GET /extensions
      *
-     * Returns all TypeBlock-compatible plugins installed on this WordPress
-     * instance — both hook-registered (typeblock/register_extension) and
-     * manifest-scanned (typeblock-extension.json). Includes compatibility
-     * status against the current TypeBlock version.
+     * Returns all Veloom-compatible plugins installed on this WordPress
+     * instance — both hook-registered (veloom/register_extension) and
+     * manifest-scanned (veloom-extension.json). Includes compatibility
+     * status against the current Veloom version.
      */
     public function installed(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
@@ -110,8 +110,8 @@ final class ExtensionRegistryController extends BaseController
     /**
      * GET /extensions/marketplace
      *
-     * Returns the curated TypeBlock extension marketplace catalog fetched
-     * from typeblock.dev/api/extensions. Cached for 1 hour. Gracefully
+     * Returns the curated Veloom extension marketplace catalog fetched
+     * from veloom.dev/api/extensions. Cached for 1 hour. Gracefully
      * offline-safe — returns an empty list with offline:true when the
      * remote is unreachable.
      */
@@ -131,19 +131,19 @@ final class ExtensionRegistryController extends BaseController
     {
         // Double-check WP capability in addition to token scope.
         if (! current_user_can('install_plugins')) {
-            return $this->error('typeblock_extensions_forbidden', 'You do not have permission to install plugins.', 403);
+            return $this->error('veloom_extensions_forbidden', 'You do not have permission to install plugins.', 403);
         }
 
         $pluginSlug = (string) $request->get_param('plugin_slug');
 
         if ($pluginSlug === '') {
-            return $this->error('typeblock_extensions_missing_slug', 'plugin_slug is required.', 400);
+            return $this->error('veloom_extensions_missing_slug', 'plugin_slug is required.', 400);
         }
 
         $result = $this->registry->installPlugin($pluginSlug);
 
         if (! $result['success']) {
-            return $this->error('typeblock_extensions_install_failed', $result['message'], 422);
+            return $this->error('veloom_extensions_install_failed', $result['message'], 422);
         }
 
         return $this->respond($result, 201);

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Auth;
+namespace Veloom\Auth;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 
@@ -17,13 +17,13 @@ use WP_REST_Request;
  *       $this->scopeValidator->require($req, TokenScope::READ_POSTS),
  *
  * The validator reads the resolved scopes stored in the request attribute
- * `typeblock_token_scopes` by BearerTokenAuthenticator during authentication.
+ * `veloom_token_scopes` by BearerTokenAuthenticator during authentication.
  * When scoped tokens are disabled (legacy mode) every authenticated request
  * is treated as if it carries the wildcard scope.
  */
 final class TokenScopeValidator
 {
-    public const REQUEST_ATTR_SCOPES = 'typeblock_token_scopes';
+    public const REQUEST_ATTR_SCOPES = 'veloom_token_scopes';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -58,7 +58,7 @@ final class TokenScopeValidator
         }
 
         return new \WP_Error(
-            'typeblock_insufficient_scope',
+            'veloom_insufficient_scope',
             sprintf('Missing required scope: %s', implode(' | ', $scopes)),
             ['status' => 403]
         );

@@ -1,14 +1,14 @@
 {
-  "name": "typeblock",
+  "name": "veloom",
   "version": "1.6.5",
-  "description": "TypeBlock — headless WordPress connector. Build scripts for Free and Premium editions.",
+  "description": "Veloom — headless WordPress connector. Build scripts for Free and Premium editions.",
   "private": true,
   "packageManager": "pnpm@9",
   "scripts": {
     "build:free": "bash build/build-free.sh",
     "build:premium": "bash build/build-premium.sh",
     "build:all": "bash build/build-free.sh && bash build/build-premium.sh",
-    "build:free:out": "bash build/build-free.sh --out=builds/typeblock",
+    "build:free:out": "bash build/build-free.sh --out=builds/veloom",
     "package:premium": "bash build/package-premium.sh",
     "package:premium:version": "bash build/package-premium.sh --version=${npm_config_version}",
     "deploy:free": "bash build/deploy-free-svn.sh",

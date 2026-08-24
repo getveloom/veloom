@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Settings;
+namespace Veloom\Settings;
 
 final class SettingsRepository
 {
-    public const OPTION_NAME = 'typeblock_settings';
+    public const OPTION_NAME = 'veloom_settings';
 
-    public const DELIVERY_LOG_OPTION = 'typeblock_webhook_delivery_log';
+    public const DELIVERY_LOG_OPTION = 'veloom_webhook_delivery_log';
 
     public const DELIVERY_LOG_CAP = 100;
 
@@ -362,12 +362,12 @@ final class SettingsRepository
     public function availableProtectedEndpoints(): array
     {
         $endpoints = [
-            'openapi' => __('OpenAPI document', 'typeblock'),
-            'preview_tokens' => __('Preview token generation', 'typeblock'),
-            'typescript_sdk' => __('TypeScript SDK generation', 'typeblock'),
+            'openapi' => __('OpenAPI document', 'veloom'),
+            'preview_tokens' => __('Preview token generation', 'veloom'),
+            'typescript_sdk' => __('TypeScript SDK generation', 'veloom'),
         ];
 
-        return apply_filters('typeblock/protected_endpoints', $endpoints);
+        return apply_filters('veloom/protected_endpoints', $endpoints);
     }
 
     /**
@@ -377,128 +377,128 @@ final class SettingsRepository
     {
         $definitions = [
             'enable_posts' => [
-                'label' => __('Enable Posts', 'typeblock'),
-                'description' => __('Expose transformed post collections and single post endpoints.', 'typeblock'),
+                'label' => __('Enable Posts', 'veloom'),
+                'description' => __('Expose transformed post collections and single post endpoints.', 'veloom'),
             ],
             'enable_pages' => [
-                'label' => __('Enable Pages', 'typeblock'),
-                'description' => __('Expose transformed page collections and single page endpoints.', 'typeblock'),
+                'label' => __('Enable Pages', 'veloom'),
+                'description' => __('Expose transformed page collections and single page endpoints.', 'veloom'),
             ],
             'enable_custom_post_types' => [
-                'label' => __('Enable Custom Post Types', 'typeblock'),
-                'description' => __('Allow custom post type collections and content routes to be exposed.', 'typeblock'),
+                'label' => __('Enable Custom Post Types', 'veloom'),
+                'description' => __('Allow custom post type collections and content routes to be exposed.', 'veloom'),
             ],
             'enable_taxonomies' => [
-                'label' => __('Enable Taxonomies', 'typeblock'),
-                'description' => __('Expose taxonomy and term endpoints for content navigation.', 'typeblock'),
+                'label' => __('Enable Taxonomies', 'veloom'),
+                'description' => __('Expose taxonomy and term endpoints for content navigation.', 'veloom'),
             ],
             'enable_menus' => [
-                'label' => __('Enable Menus', 'typeblock'),
-                'description' => __('Expose navigation menu endpoints and menu location data.', 'typeblock'),
+                'label' => __('Enable Menus', 'veloom'),
+                'description' => __('Expose navigation menu endpoints and menu location data.', 'veloom'),
             ],
             'enable_seo' => [
-                'label' => __('Enable SEO', 'typeblock'),
-                'description' => __('Attach normalized SEO metadata to content responses.', 'typeblock'),
+                'label' => __('Enable SEO', 'veloom'),
+                'description' => __('Attach normalized SEO metadata to content responses.', 'veloom'),
             ],
             'enable_acf' => [
-                'label' => __('Enable ACF Integration', 'typeblock'),
-                'description' => __('Normalize Advanced Custom Fields values in API responses.', 'typeblock'),
+                'label' => __('Enable ACF Integration', 'veloom'),
+                'description' => __('Normalize Advanced Custom Fields values in API responses.', 'veloom'),
             ],
             'enable_metabox' => [
-                'label' => __('Enable Meta Box Integration', 'typeblock'),
-                'description' => __('Normalize Meta Box values in API responses.', 'typeblock'),
+                'label' => __('Enable Meta Box Integration', 'veloom'),
+                'description' => __('Normalize Meta Box values in API responses.', 'veloom'),
             ],
             'enable_cmb2' => [
-                'label' => __('Enable CMB2 Integration', 'typeblock'),
-                'description' => __('Normalize CMB2 values in API responses.', 'typeblock'),
+                'label' => __('Enable CMB2 Integration', 'veloom'),
+                'description' => __('Normalize CMB2 values in API responses.', 'veloom'),
             ],
             'enable_carbon_fields' => [
-                'label' => __('Enable Carbon Fields Integration', 'typeblock'),
-                'description' => __('Normalize Carbon Fields values in API responses.', 'typeblock'),
+                'label' => __('Enable Carbon Fields Integration', 'veloom'),
+                'description' => __('Normalize Carbon Fields values in API responses.', 'veloom'),
             ],
             'enable_preview' => [
-                'label' => __('Enable Preview Mode', 'typeblock'),
-                'description' => __('Allow signed preview tokens and draft preview flows.', 'typeblock'),
+                'label' => __('Enable Preview Mode', 'veloom'),
+                'description' => __('Allow signed preview tokens and draft preview flows.', 'veloom'),
             ],
             'enable_webhooks' => [
-                'label' => __('Enable Webhooks', 'typeblock'),
-                'description' => __('Dispatch signed webhook events for content and settings updates.', 'typeblock'),
+                'label' => __('Enable Webhooks', 'veloom'),
+                'description' => __('Dispatch signed webhook events for content and settings updates.', 'veloom'),
             ],
             'enable_webhook_log' => [
-                'label' => __('Enable Webhook Delivery Log', 'typeblock'),
-                'description' => __('Store recent webhook delivery attempts for auditing and debugging.', 'typeblock'),
+                'label' => __('Enable Webhook Delivery Log', 'veloom'),
+                'description' => __('Store recent webhook delivery attempts for auditing and debugging.', 'veloom'),
             ],
             'enable_openapi' => [
-                'label' => __('Enable OpenAPI', 'typeblock'),
-                'description' => __('Expose a live OpenAPI document and schema export endpoints.', 'typeblock'),
+                'label' => __('Enable OpenAPI', 'veloom'),
+                'description' => __('Expose a live OpenAPI document and schema export endpoints.', 'veloom'),
             ],
             'enable_typescript_sdk' => [
-                'label' => __('Enable TypeScript SDK', 'typeblock'),
-                'description' => __('Expose SDK generation endpoints for TypeScript and tooling workflows.', 'typeblock'),
+                'label' => __('Enable TypeScript SDK', 'veloom'),
+                'description' => __('Expose SDK generation endpoints for TypeScript and tooling workflows.', 'veloom'),
             ],
             'enable_graphql' => [
-                'label' => __('Enable GraphQL', 'typeblock'),
-                'description' => __('Expose the optional GraphQL endpoint for query-based access.', 'typeblock'),
+                'label' => __('Enable GraphQL', 'veloom'),
+                'description' => __('Expose the optional GraphQL endpoint for query-based access.', 'veloom'),
             ],
             'enable_authentication' => [
-                'label' => __('Enable Authentication', 'typeblock'),
-                'description' => __('Require bearer tokens or JWTs for protected API routes.', 'typeblock'),
+                'label' => __('Enable Authentication', 'veloom'),
+                'description' => __('Require bearer tokens or JWTs for protected API routes.', 'veloom'),
             ],
             'enable_cors' => [
-                'label' => __('Enable CORS Policy', 'typeblock'),
-                'description' => __('Allow browser-based access from approved frontend origins.', 'typeblock'),
+                'label' => __('Enable CORS Policy', 'veloom'),
+                'description' => __('Allow browser-based access from approved frontend origins.', 'veloom'),
             ],
             'enable_anonymous_rate_limit' => [
-                'label' => __('Enable Anonymous Rate Limiting', 'typeblock'),
-                'description' => __('Throttle unauthenticated requests to protect public endpoints.', 'typeblock'),
+                'label' => __('Enable Anonymous Rate Limiting', 'veloom'),
+                'description' => __('Throttle unauthenticated requests to protect public endpoints.', 'veloom'),
             ],
             'enable_cache_fallback' => [
-                'label' => __('Enable Cache Fallback', 'typeblock'),
-                'description' => __('Fall back to secondary cache storage when the primary backend is unavailable.', 'typeblock'),
+                'label' => __('Enable Cache Fallback', 'veloom'),
+                'description' => __('Fall back to secondary cache storage when the primary backend is unavailable.', 'veloom'),
             ],
             'enable_cdn_purge' => [
-                'label' => __('Enable Edge CDN Purge Integration', 'typeblock'),
-                'description' => __('Trigger CDN cache invalidation after content and settings changes.', 'typeblock'),
+                'label' => __('Enable Edge CDN Purge Integration', 'veloom'),
+                'description' => __('Trigger CDN cache invalidation after content and settings changes.', 'veloom'),
             ],
             'enable_cdn_headers' => [
-                'label' => __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'typeblock'),
-                'description' => __('Propagate CDN cache tags alongside REST responses for edge invalidation.', 'typeblock'),
+                'label' => __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'veloom'),
+                'description' => __('Propagate CDN cache tags alongside REST responses for edge invalidation.', 'veloom'),
             ],
             'enable_jwt_auth' => [
-                'label' => __('Enable JWT Authentication', 'typeblock'),
-                'description' => __('Allow JWT bearer tokens for protected API routes.', 'typeblock'),
+                'label' => __('Enable JWT Authentication', 'veloom'),
+                'description' => __('Allow JWT bearer tokens for protected API routes.', 'veloom'),
             ],
             'enable_realtime' => [
-                'label' => __('Enable Realtime SSE', 'typeblock'),
-                'description' => __('Expose the live Server-Sent Events stream for preview and draft updates.', 'typeblock'),
+                'label' => __('Enable Realtime SSE', 'veloom'),
+                'description' => __('Expose the live Server-Sent Events stream for preview and draft updates.', 'veloom'),
             ],
             'enable_telemetry' => [
-                'label' => __('Enable Telemetry', 'typeblock'),
-                'description' => __('Capture trace spans and observability data for API requests.', 'typeblock'),
+                'label' => __('Enable Telemetry', 'veloom'),
+                'description' => __('Capture trace spans and observability data for API requests.', 'veloom'),
             ],
             'enable_prometheus_metrics' => [
-                'label' => __('Enable Prometheus Metrics', 'typeblock'),
-                'description' => __('Expose Prometheus-compatible metrics and snapshot endpoints.', 'typeblock'),
+                'label' => __('Enable Prometheus Metrics', 'veloom'),
+                'description' => __('Expose Prometheus-compatible metrics and snapshot endpoints.', 'veloom'),
             ],
             'enable_audit_log' => [
-                'label' => __('Enable Audit Log', 'typeblock'),
-                'description' => __('Record authenticated API requests in a tamper-evident audit log.', 'typeblock'),
+                'label' => __('Enable Audit Log', 'veloom'),
+                'description' => __('Record authenticated API requests in a tamper-evident audit log.', 'veloom'),
             ],
             'enable_ip_access_control' => [
-                'label' => __('Enable IP Access Control', 'typeblock'),
-                'description' => __('Enforce IP allowlist and blocklist rules for API access.', 'typeblock'),
+                'label' => __('Enable IP Access Control', 'veloom'),
+                'description' => __('Enforce IP allowlist and blocklist rules for API access.', 'veloom'),
             ],
             'enable_scoped_tokens' => [
-                'label' => __('Enable Scoped Tokens', 'typeblock'),
-                'description' => __('Require scope-based token permissions for protected routes.', 'typeblock'),
+                'label' => __('Enable Scoped Tokens', 'veloom'),
+                'description' => __('Require scope-based token permissions for protected routes.', 'veloom'),
             ],
             'enable_multisite_isolation' => [
-                'label' => __('Enable Multisite Isolation', 'typeblock'),
-                'description' => __('Isolate tokens, options, and rate-limit buckets per multisite environment.', 'typeblock'),
+                'label' => __('Enable Multisite Isolation', 'veloom'),
+                'description' => __('Isolate tokens, options, and rate-limit buckets per multisite environment.', 'veloom'),
             ],
         ];
 
-        return apply_filters('typeblock/flag_definitions', $definitions);
+        return apply_filters('veloom/flag_definitions', $definitions);
     }
 
     /**
@@ -507,15 +507,15 @@ final class SettingsRepository
     public function availableWebhookEvents(): array
     {
         $events = [
-            'content_published' => __('Content published', 'typeblock'),
-            'content_updated' => __('Content updated', 'typeblock'),
-            'content_deleted' => __('Content deleted', 'typeblock'),
-            'menu_updated' => __('Menus updated', 'typeblock'),
-            'settings_updated' => __('Settings updated', 'typeblock'),
-            'seo_updated' => __('SEO updated', 'typeblock'),
+            'content_published' => __('Content published', 'veloom'),
+            'content_updated' => __('Content updated', 'veloom'),
+            'content_deleted' => __('Content deleted', 'veloom'),
+            'menu_updated' => __('Menus updated', 'veloom'),
+            'settings_updated' => __('Settings updated', 'veloom'),
+            'seo_updated' => __('SEO updated', 'veloom'),
         ];
 
-        return apply_filters('typeblock/webhook_events', $events);
+        return apply_filters('veloom/webhook_events', $events);
     }
 
     /**
@@ -541,7 +541,7 @@ final class SettingsRepository
                 'url' => $legacy,
                 'secret' => (string) $this->get('webhook_secret', ''),
                 'previous_secret' => (string) $this->get('webhook_previous_secret', ''),
-                'label' => __('Default endpoint', 'typeblock'),
+                'label' => __('Default endpoint', 'veloom'),
             ];
         }
 

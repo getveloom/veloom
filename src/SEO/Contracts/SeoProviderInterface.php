@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\SEO\Contracts;
+namespace Veloom\SEO\Contracts;
 
 use WP_Post;
 

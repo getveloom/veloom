@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Content\BlockPatternLibrary;
-use TypeBlock\Content\ContentDiffEngine;
-use TypeBlock\Content\ContentRelationshipGraph;
-use TypeBlock\Content\PostTypeRegistrar;
-use TypeBlock\Content\SchemaDriftDetector;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Content\BlockPatternLibrary;
+use Veloom\Content\ContentDiffEngine;
+use Veloom\Content\ContentRelationshipGraph;
+use Veloom\Content\PostTypeRegistrar;
+use Veloom\Content\SchemaDriftDetector;
+use Veloom\OpenAPI\Generator;
+use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -19,14 +19,14 @@ use WP_REST_Response;
 /**
  * REST controller for the v0.12.0 Content Modeling & Schema Management endpoints.
  *
- * GET  /typeblock/v1/content/patterns              — block pattern library
- * GET  /typeblock/v1/content/patterns/categories   — pattern categories
- * GET  /typeblock/v1/content/graph/{id}            — relationship graph for a post
- * GET  /typeblock/v1/content/diff/{id}/{revA}/{revB} — structured diff between revisions
- * GET  /typeblock/v1/content/schema-drift          — detect OpenAPI schema drift
- * GET  /typeblock/v1/content/post-types            — list API-registered post types
- * POST /typeblock/v1/content/post-types            — register a new post type
- * DELETE /typeblock/v1/content/post-types/{slug}   — remove a post type definition
+ * GET  /veloom/v1/content/patterns              — block pattern library
+ * GET  /veloom/v1/content/patterns/categories   — pattern categories
+ * GET  /veloom/v1/content/graph/{id}            — relationship graph for a post
+ * GET  /veloom/v1/content/diff/{id}/{revA}/{revB} — structured diff between revisions
+ * GET  /veloom/v1/content/schema-drift          — detect OpenAPI schema drift
+ * GET  /veloom/v1/content/post-types            — list API-registered post types
+ * POST /veloom/v1/content/post-types            — register a new post type
+ * DELETE /veloom/v1/content/post-types/{slug}   — remove a post type definition
  */
 final class ContentModelingController extends BaseController
 {
@@ -45,7 +45,7 @@ final class ContentModelingController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         register_rest_route($base, '/content/patterns', [[
             'methods'             => 'GET',
@@ -111,11 +111,11 @@ final class ContentModelingController extends BaseController
     public function patterns(WP_REST_Request $request): WP_REST_Response
     {
         $cacheKey = 'content:patterns';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_content');
+        $cached   = $this->cache->get($cacheKey, 'veloom_content');
         if (is_array($cached)) return $this->respond($cached);
 
         $data = ['patterns' => $this->patternLibrary->all()];
-        $this->cache->set($cacheKey, $data, $this->ttl(), 'typeblock_content', ['content:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl(), 'veloom_content', ['content:collection']);
         return $this->respond($data);
     }
 
@@ -128,11 +128,11 @@ final class ContentModelingController extends BaseController
     {
         $id = (int) $request->get_param('id');
         $cacheKey = 'content:graph:' . $id;
-        $cached   = $this->cache->get($cacheKey, 'typeblock_content');
+        $cached   = $this->cache->get($cacheKey, 'veloom_content');
         if (is_array($cached)) return $this->respond($cached);
 
         $graph = $this->relationshipGraph->forPost($id);
-        $this->cache->set($cacheKey, $graph, $this->ttl(), 'typeblock_content', ['posts:item:' . $id]);
+        $this->cache->set($cacheKey, $graph, $this->ttl(), 'veloom_content', ['posts:item:' . $id]);
         return $this->respond($graph);
     }
 
@@ -142,7 +142,7 @@ final class ContentModelingController extends BaseController
         $revB = get_post((int) $request->get_param('revB'));
 
         if (! $revA instanceof \WP_Post || ! $revB instanceof \WP_Post) {
-            return $this->error('typeblock_revision_not_found', 'One or both revisions not found.', 404);
+            return $this->error('veloom_revision_not_found', 'One or both revisions not found.', 404);
         }
 
         $before = ['title' => $revA->post_title, 'content' => $revA->post_content, 'excerpt' => $revA->post_excerpt];
@@ -169,7 +169,7 @@ final class ContentModelingController extends BaseController
         $saved  = $this->postTypeRegistrar->save($params);
 
         if (! $saved) {
-            return $this->error('typeblock_invalid_post_type', 'Invalid post type definition. Check that slug is 1–20 lowercase alphanumeric characters.', 422);
+            return $this->error('veloom_invalid_post_type', 'Invalid post type definition. Check that slug is 1–20 lowercase alphanumeric characters.', 422);
         }
 
         return $this->respond(['saved' => true, 'slug' => $params['slug']], 201);
@@ -181,7 +181,7 @@ final class ContentModelingController extends BaseController
         $deleted = $this->postTypeRegistrar->delete($slug);
 
         if (! $deleted) {
-            return $this->error('typeblock_post_type_not_found', "No post type with slug '{$slug}' found.", 404);
+            return $this->error('veloom_post_type_not_found', "No post type with slug '{$slug}' found.", 404);
         }
 
         return $this->respond(['deleted' => true, 'slug' => $slug]);
