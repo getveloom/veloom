@@ -12,7 +12,7 @@ use Veloom\Settings\SettingsRepository;
  *
  * Central service that combines:
  *  1. Advertised capabilities (from CapabilityAdvertisement — runtime hook)
- *  2. Scanned veloom-extension.json manifests (from VeloomCompatibilityStandard)
+ *  2. Scanned veloom-extension.json manifests (from veloomCompatibilityStandard)
  *  3. Marketplace catalog (from veloom.dev/api/extensions — remote, cached)
  *
  * Used by ExtensionRegistryController to serve the /extensions endpoints.
@@ -29,7 +29,7 @@ final class ExtensionRegistry
         private readonly SettingsRepository $settings,
         private readonly CacheManager $cache,
         private readonly CapabilityAdvertisement $advertisement,
-        private readonly VeloomCompatibilityStandard $standard,
+        private readonly veloomCompatibilityStandard $standard,
     ) {}
 
     // ------------------------------------------------------------------
@@ -37,7 +37,7 @@ final class ExtensionRegistry
     // ------------------------------------------------------------------
 
     /**
-     * Returns all Veloom-compatible extensions installed on this instance.
+     * Returns all veloom-compatible extensions installed on this instance.
      *
      * Merges:
      *  - Extensions that called veloom/register_extension (runtime hook)
@@ -76,7 +76,7 @@ final class ExtensionRegistry
     }
 
     /**
-     * Returns the curated Veloom extension marketplace catalog.
+     * Returns the curated veloom extension marketplace catalog.
      *
      * Fetched from veloom.dev/api/extensions, cached for 1 hour.
      * Returns the cached version gracefully when the remote is unreachable.
@@ -94,7 +94,7 @@ final class ExtensionRegistry
 
         $response = wp_remote_get(self::MARKETPLACE_URL, [
             'timeout'    => 10,
-            'user-agent' => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.3'),
+            'user-agent' => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.3'),
         ]);
 
         if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {

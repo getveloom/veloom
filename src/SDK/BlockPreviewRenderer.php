@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Veloom\SDK;
 
 /**
- * Renders Veloom block JSON back to HTML server-side.
+ * Renders veloom block JSON back to HTML server-side.
  *
  * Useful for environments that need server-side HTML from the structured
- * block JSON returned by the Veloom API — e.g. email templates, PDF
+ * block JSON returned by the veloom API — e.g. email templates, PDF
  * generation, or RSS feed body content.
  *
  * Each block type has a dedicated renderer. Unknown block types fall back

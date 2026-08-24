@@ -15,7 +15,7 @@ use Veloom\Settings\SettingsRepository;
  *
  * Settings keys:
  *   deploy_generic_hook_url    string  Target URL to POST to
- *   deploy_generic_hook_secret string  Optional: added as X-Veloom-Signature header (HMAC-SHA256)
+ *   deploy_generic_hook_secret string  Optional: added as X-veloom-Signature header (HMAC-SHA256)
  *   deploy_generic_hook_method string  HTTP method (POST or GET, default: POST)
  */
 final class GenericWebhookDeploymentProvider implements DeploymentProviderInterface
@@ -85,12 +85,12 @@ final class GenericWebhookDeploymentProvider implements DeploymentProviderInterf
 
         $headers = [
             'Content-Type' => 'application/json',
-            'User-Agent'   => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.3.0'),
+            'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.3.0'),
         ];
 
         $secret = (string) $this->settings->get('deploy_generic_hook_secret', '');
         if ($secret !== '') {
-            $headers['X-Veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $payload, $secret);
+            $headers['X-veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $payload, $secret);
         }
 
         $method = strtoupper((string) $this->settings->get('deploy_generic_hook_method', 'POST'));

@@ -6,9 +6,9 @@ namespace Veloom\Tests\Unit\SEO;
 
 use Veloom\SEO\Providers\YoastSeoProvider;
 use Veloom\Stubs\WordPressState;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class YoastSeoProviderTest extends VeloomTestCase
+final class YoastSeoProviderTest extends veloomTestCase
 {
     public function testSupportsReturnsTrueWhenYoastMetaExists(): void
     {

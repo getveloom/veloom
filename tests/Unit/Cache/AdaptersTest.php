@@ -11,9 +11,9 @@ use Veloom\Cache\Adapters\RedisCacheAdapter;
 use Veloom\Cache\Adapters\TransientCacheAdapter;
 use Veloom\Cache\CacheManager;
 use Veloom\Stubs\WordPressState;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class AdaptersTest extends VeloomTestCase
+final class AdaptersTest extends veloomTestCase
 {
     public function test_transient_cache_adapter_operates_correctly(): void
     {

@@ -6,9 +6,9 @@ namespace Veloom\Tests\Unit\Auth;
 
 use Veloom\Auth\AuditLog;
 use Veloom\Settings\SettingsRepository;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class AuditLogTest extends VeloomTestCase
+final class AuditLogTest extends veloomTestCase
 {
     public function testCreateTableRegistersAuditTableSql(): void
     {

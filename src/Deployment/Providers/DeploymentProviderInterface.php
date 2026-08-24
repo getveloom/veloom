@@ -8,7 +8,7 @@ namespace Veloom\Deployment\Providers;
  * Contract for deployment platform adapters — Phase 22.
  *
  * Implement this interface to integrate any CI/CD or hosting platform.
- * Four built-in providers ship with Veloom Premium:
+ * Four built-in providers ship with veloom Premium:
  *   - VercelDeploymentProvider
  *   - NetlifyDeploymentProvider
  *   - CloudflarePagesDeploymentProvider
@@ -49,7 +49,7 @@ interface DeploymentProviderInterface
      * Trigger a preview / branch deploy for draft content.
      *
      * @param  array<string, mixed> $options  Same keys as trigger() plus:
-     *                                         - 'preview_token' string  Veloom preview token
+     *                                         - 'preview_token' string  veloom preview token
      * @return array{triggered: bool, deploy_id: string|null, preview_url: string|null, message: string}
      */
     public function triggerPreview(array $options = []): array;

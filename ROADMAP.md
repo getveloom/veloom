@@ -1,6 +1,6 @@
-# Veloom Roadmap
+# veloom Roadmap
 
-Veloom is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
+veloom is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
 
 > **Current version:** `1.6.5` — Stable Release
 
@@ -8,7 +8,7 @@ Veloom is engineered to become the **gold-standard headless WordPress connector*
 
 ## Vision
 
-Every serious headless WordPress project today assembles a fragile stack of one-off REST extensions, custom transformers, and brittle polling scripts. Veloom replaces all of that with a single, opinionated, production-hardened plugin that handles every layer of the headless contract:
+Every serious headless WordPress project today assembles a fragile stack of one-off REST extensions, custom transformers, and brittle polling scripts. veloom replaces all of that with a single, opinionated, production-hardened plugin that handles every layer of the headless contract:
 
 - **Structured content delivery** — typed, component-ready JSON that maps directly to UI components
 - **Real-time editorial experience** — instant draft change notifications to frontend preview environments
@@ -68,9 +68,9 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `SrcsetGenerator`, `VideoMetadataExtractor`, `SvgSanitizer`, `CdnUrlRewriter`
 - `MediaOptimizationController`: 5 REST endpoints — `/transform`, `/srcset`, `/blurhash`, `/video`, `/svg`
 
-### Phase 9 — Rebrand: Veloom (`v0.9.0`) ✅ Shipped
-- Project renamed from Blockshift to **Veloom** across all PHP namespaces, text domains, hooks, filters, REST namespace, WP-CLI commands, option keys, and documentation
-- New brand identity: Veloom logo (dark hex icon + emerald accent block)
+### Phase 9 — Rebrand: veloom (`v0.9.0`) ✅ Shipped
+- Project renamed from Blockshift to **veloom** across all PHP namespaces, text domains, hooks, filters, REST namespace, WP-CLI commands, option keys, and documentation
+- New brand identity: veloom logo (dark hex icon + emerald accent block)
 - REST namespace updated to `veloom/v1`
 - WP-CLI command updated to `wp veloom`
 - Plugin file renamed `veloom.php`
@@ -81,7 +81,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `ZodSchemaGenerator`: Zod schemas from live OpenAPI spec + `veloomSchemas` runtime validation map
 - `NpmSdkPublisher`: `@veloom/sdk` package.json, tsconfig.json, GitHub Actions publish workflow
 - `ReactHooksGenerator`: `@veloom/react` — `usePost`, `usePosts`, `usePage`, `useMenu`, `useSite` (SWR) + `useLiveSync` (SSE)
-- `NextjsIntegrationGenerator`: `@veloom/next` — `generateStaticParams`, `veloomMetadata()`, `revalidateVeloom()`, `VeloomJsonLd`
+- `NextjsIntegrationGenerator`: `@veloom/next` — `generateStaticParams`, `veloomMetadata()`, `revalidateveloom()`, `veloomJsonLd`
 - `NuxtModuleGenerator`: `@veloom/nuxt` — `defineNuxtModule`, `$veloom` plugin, auto-imported composables
 - `AstroIntegrationGenerator`: `@veloom/astro` — Content Collections loader sourcing entries at build time
 - `BlockPreviewRenderer`: block JSON → HTML; 20+ block types; `veloom/block_preview_renderers` filter
@@ -130,7 +130,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 ### Phase 16 — Stable Release & Full Hardening (`v1.0.0`) ✅ Shipped
 
 **Freemium architecture**
-- Dual-edition plugin: `Veloom Free` (GPL-2.0-or-later) and `Veloom Premium` (Proprietary)
+- Dual-edition plugin: `veloom Free` (GPL-2.0-or-later) and `veloom Premium` (Proprietary)
 - `BootstrapFree` / `BootstrapPremium` split; conflict guard + admin notice
 - `LicenseManager`: activation, deactivation, daily re-validation, status caching
 - Build pipeline: `build/build.php`, `build-free.sh`, `build-premium.sh`
@@ -158,7 +158,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 - `SchemaConformanceCheckerTest`: 22 tests covering Pagination, Error, User, ContentItem, MediaItem, WebhookPayload, Route, Term, PreviewTokenResponse
 
 **Richer admin dashboards**
-- `DashboardPage`: three new WP Admin tabs wired into the Veloom settings screen
+- `DashboardPage`: three new WP Admin tabs wired into the veloom settings screen
   - **Audit Log** — paginated table with HMAC integrity badge (✓/✗), status-code colouring, stat cards for total / successful / error counts
   - **Metrics** — cache hit/miss/rate stat cards, block transform counter, SSE connection gauge, collapsible raw Prometheus text output
   - **Cache Health** — driver/status/TTL stat cards, CDN integration summary, transient index breakdown (groups, tags, key count), one-click flush button
@@ -214,7 +214,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | `v0.6.0` | Real-Time SSE | Shipped |
 | `v0.7.0` | Webhook Platform v2 | Shipped |
 | `v0.8.0` | Native Media Optimization API | Shipped |
-| `v0.9.0` | Rebrand: Veloom | Shipped |
+| `v0.9.0` | Rebrand: veloom | Shipped |
 | `v0.10.0` | SDK Ecosystem & Developer Platform | Shipped |
 | `v0.11.0` | Access Control & Multi-Tenant Auth | Shipped |
 | `v0.12.0` | Content Modeling & Schema Management | Shipped |
@@ -255,8 +255,8 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 | CHANGELOG complete from v0.1.0 onward | ✅ Done |
 | README covers all current endpoints and features | ✅ Done |
 | Full PHP syntax validation (0 errors across all 150+ files) | ✅ Done |
-| Composer autoload namespace correct (`Veloom\\`) | ✅ Done |
-| Official branding applied (Veloom logo, veloom.dev) | ✅ Done |
+| Composer autoload namespace correct (`veloom\\`) | ✅ Done |
+| Official branding applied (veloom logo, veloom.dev) | ✅ Done |
 | All PRs merged into `development`, `development` up to date | ✅ Done |
 
 ---
@@ -265,7 +265,7 @@ Every serious headless WordPress project today assembles a fragile stack of one-
 
 ### Phase 20 — AI-Native Content API (`v1.1.0`) ✅ Shipped
 
-The shift from headless CMS to **AI-ready content platform**. Every frontend app now ships with an LLM layer — Veloom must speak that language natively.
+The shift from headless CMS to **AI-ready content platform**. Every frontend app now ships with an LLM layer — veloom must speak that language natively.
 
 **`SemanticSearchController`**
 - `GET /content/search` — Full-text search powered by WordPress meta + optional vector similarity (pgvector / Pinecone / Weaviate via provider interface)
@@ -312,7 +312,7 @@ Headless teams still use WordPress as their editorial tool — but the editorial
 
 ### Phase 22 — Universal Deployment Adapters (`v1.3.0`) ✅ Shipped
 
-Veloom already generates SDKs and example apps. This phase makes it the **deployment control plane** — one plugin, any cloud.
+veloom already generates SDKs and example apps. This phase makes it the **deployment control plane** — one plugin, any cloud.
 
 **`DeploymentController`**
 - `GET /deploy/targets` — Lists configured deployment targets (Vercel, Netlify, Cloudflare Pages, AWS Amplify, Render)
@@ -334,11 +334,11 @@ Veloom already generates SDKs and example apps. This phase makes it the **deploy
 
 ### Phase 23 — Content Syndication & Federation (`v1.4.0`) ✅ Shipped
 
-Enterprise publishers run multi-site, multi-brand, and multi-language setups. This phase makes Veloom the **content distribution hub**.
+Enterprise publishers run multi-site, multi-brand, and multi-language setups. This phase makes veloom the **content distribution hub**.
 
 **`SyndicationController`**
 - `GET /syndication/feed` — Structured JSON feed of publishable content intended for upstream consumers; respects `veloom/syndication_include` filter for field filtering
-- `POST /syndication/push/{id}` — Push a specific post to one or more configured downstream Veloom instances via signed HTTP (uses existing `SignedWebhookVerifier`); supports full or partial payload
+- `POST /syndication/push/{id}` — Push a specific post to one or more configured downstream veloom instances via signed HTTP (uses existing `SignedWebhookVerifier`); supports full or partial payload
 - `GET /syndication/log` — Delivery log for syndication pushes with status, retry count, and response codes
 
 **`FederationManager`**
@@ -347,7 +347,7 @@ Enterprise publishers run multi-site, multi-brand, and multi-language setups. Th
 - `veloom/syndication_transform` filter — Allows per-instance payload mutation before push
 
 **`ContentMirrorScheduler`**
-- Scheduled background sync via `wp_cron`: pull from a remote Veloom instance on a configurable interval
+- Scheduled background sync via `wp_cron`: pull from a remote veloom instance on a configurable interval
 - `wp veloom syndication sync --source=https://cms.example.com --post-type=post` CLI command
 
 ---
@@ -367,7 +367,7 @@ Adoption is won at the docs layer. This phase ships a **self-hosted developer po
 - `veloom/portal_theme` filter for custom branding
 
 **`SdkCompatibilityChecker`**
-- `GET /sdk/compatibility` — Compares the installed SDK version (passed via `X-Veloom-SDK-Version` header) against the live OpenAPI spec; returns `{compatible: true/false, breaking_changes: [...]}`
+- `GET /sdk/compatibility` — Compares the installed SDK version (passed via `X-veloom-SDK-Version` header) against the live OpenAPI spec; returns `{compatible: true/false, breaking_changes: [...]}`
 - Allows frontend apps to detect breaking API changes before a deploy
 
 **`WebhookSimulator`**
@@ -377,20 +377,20 @@ Adoption is won at the docs layer. This phase ships a **self-hosted developer po
 
 ### Phase 25 — Native Plugin Marketplace & Extension Registry (`v1.6.0`) ✅ Shipped
 
-Veloom's extensibility is already strong — this phase makes the ecosystem **discoverable and monetizable**.
+veloom's extensibility is already strong — this phase makes the ecosystem **discoverable and monetizable**.
 
 **`ExtensionRegistryController`**
-- `GET /extensions` — Lists all Veloom-compatible plugins/extensions installed on the current WordPress instance with their declared capabilities
-- `GET /extensions/marketplace` — Fetches the curated Veloom extension marketplace catalog from `veloom.dev/api/extensions` (cached, gracefully offline-safe)
+- `GET /extensions` — Lists all veloom-compatible plugins/extensions installed on the current WordPress instance with their declared capabilities
+- `GET /extensions/marketplace` — Fetches the curated veloom extension marketplace catalog from `veloom.dev/api/extensions` (cached, gracefully offline-safe)
 - `POST /extensions/install` — Initiates WordPress plugin install for a marketplace extension (proxies to WP core `Plugin_Upgrader`; requires `install_plugins` capability)
 
 **`CapabilityAdvertisement`**
-- `veloom/register_extension` action — Third-party plugins call this to declare their Veloom integration capabilities; entries appear in `/extensions` response
+- `veloom/register_extension` action — Third-party plugins call this to declare their veloom integration capabilities; entries appear in `/extensions` response
 - Allows frontend tooling to discover what providers are active on a given WordPress instance
 
-**`VeloomCompatibilityStandard`**
+**`veloomCompatibilityStandard`**
 - Formal plugin integration spec: `veloom-extension.json` manifest (capabilities, min version, settings schema)
-- WP Admin notice when an installed extension is incompatible with the current Veloom version
+- WP Admin notice when an installed extension is incompatible with the current veloom version
 - `wp veloom extensions list` CLI command
 
 ### v1.6.1 — Production Hardening & Audit Fixes ✅ Shipped

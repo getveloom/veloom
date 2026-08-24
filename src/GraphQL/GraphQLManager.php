@@ -60,7 +60,7 @@ final class GraphQLManager
 
         if (str_contains($query, 'site')) {
             $data['site'] = [
-                'name' => function_exists('get_bloginfo') ? get_bloginfo('name') : 'Veloom',
+                'name' => function_exists('get_bloginfo') ? get_bloginfo('name') : 'veloom',
                 'url' => function_exists('home_url') ? home_url('/') : 'https://example.com/',
                 'version' => defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.5',
             ];

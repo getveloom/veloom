@@ -11,7 +11,7 @@ use Veloom\SEO\Providers\YoastSeoProvider;
 use Veloom\SEO\SeoProviderRegistry;
 use Veloom\Settings\SettingsRepository;
 use Veloom\Stubs\WordPressState;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Transformers\BlockTransformer;
 use Veloom\Transformers\CustomBlockMappingRegistry;
 use Veloom\Transformers\PostTransformer;
@@ -20,7 +20,7 @@ use Veloom\Transformers\UserTransformer;
 use WP_Post;
 use WP_REST_Request;
 
-final class RevisionsControllerTest extends VeloomTestCase
+final class RevisionsControllerTest extends veloomTestCase
 {
     private RevisionsController $controller;
 

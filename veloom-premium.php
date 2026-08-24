@@ -1,13 +1,13 @@
 <?php
 
 /**
- * Plugin Name:       Veloom Premium
+ * Plugin Name:       veloom Premium
  * Plugin URI:        https://veloom.io
  * Description:       The gold-standard headless WordPress connector. Production-grade JSON APIs, real-time previews, enterprise caching, Redis/Memcached, CDN integration, full SDK ecosystem (React, Next.js, Nuxt, Astro), JWT auth, scoped tokens, IP access control, audit log, Prometheus metrics, OpenTelemetry tracing, GraphQL, and more.
  * Version:           1.6.5
  * Requires at least: 6.8
  * Requires PHP:      8.2
- * Author:            Veloom
+ * Author:            veloom
  * Author URI:        https://veloom.io
  * License:           Proprietary
  * License URI:       https://veloom.io/license
@@ -41,7 +41,7 @@ define('VELOOM_PREMIUM_LOADED', true);
 if (! file_exists(VELOOM_DIR . 'vendor/autoload.php')) {
     add_action('admin_notices', static function (): void {
         echo '<div class="notice notice-error"><p>';
-        echo '<strong>Veloom Premium:</strong> Composer dependencies are missing. ';
+        echo '<strong>veloom Premium:</strong> Composer dependencies are missing. ';
         echo 'Please run <code>composer install</code> inside the plugin directory.';
         echo '</p></div>';
     });
@@ -55,7 +55,7 @@ require_once VELOOM_DIR . 'vendor/autoload.php';
 // -------------------------------------------------------------------------
 add_action('plugins_loaded', static function (): void {
 
-    $licenseManager = new \Veloom\License\LicenseManager();
+    $licenseManager = new \veloom\License\LicenseManager();
 
     if (! $licenseManager->isPremiumActive()) {
         // Show a non-fatal admin notice but still boot in degraded mode
@@ -65,7 +65,7 @@ add_action('plugins_loaded', static function (): void {
             echo '<div class="notice notice-warning is-dismissible"><p>';
             printf(
                 /* translators: %s = link to license activation page */
-                esc_html__('Veloom Premium: No active license found. %s', 'veloom'),
+                esc_html__('veloom Premium: No active license found. %s', 'veloom'),
                 '<a href="' . $activateUrl . '">' . esc_html__('Activate your license key', 'veloom') . '</a>'
             );
             echo '</p></div>';
@@ -74,7 +74,7 @@ add_action('plugins_loaded', static function (): void {
 
     // Always boot Premium — the license gate is enforced per-feature
     // via RequiresPremiumTrait inside individual controllers.
-    (new \Veloom\BootstrapPremium(VELOOM_FILE))->boot();
+    (new \veloom\BootstrapPremium(VELOOM_FILE))->boot();
 
     // Schedule daily re-validation if not yet scheduled.
     $licenseManager->scheduleDailyCheck();
@@ -88,7 +88,7 @@ register_activation_hook(__FILE__, static function (): void {
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
     // Audit log table.
-    \Veloom\Auth\AuditLog::createTable();
+    \veloom\Auth\AuditLog::createTable();
 
     flush_rewrite_rules();
 });
@@ -97,7 +97,7 @@ register_activation_hook(__FILE__, static function (): void {
 // Deactivation hook
 // -------------------------------------------------------------------------
 register_deactivation_hook(__FILE__, static function (): void {
-    wp_clear_scheduled_hook(\Veloom\License\LicenseManager::CRON_HOOK);
+    wp_clear_scheduled_hook(\veloom\License\LicenseManager::CRON_HOOK);
     flush_rewrite_rules();
 });
 
@@ -114,7 +114,7 @@ add_filter('update_plugins_veloom.io', static function (array|false $update, arr
         'sslverify' => true,
         'headers'   => [
             'Accept'     => 'application/json',
-            'User-Agent' => 'Veloom/' . VELOOM_VERSION . '; ' . home_url('/'),
+            'User-Agent' => 'veloom/' . VELOOM_VERSION . '; ' . home_url('/'),
         ],
     ]);
 

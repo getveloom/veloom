@@ -14,7 +14,7 @@ use WP_Error;
 /**
  * Deployment Controller — Phase 22.
  *
- * Exposes the DeploymentManager as a REST API, turning Veloom into
+ * Exposes the DeploymentManager as a REST API, turning veloom into
  * the deployment control plane for headless WordPress projects.
  *
  * Endpoints:
@@ -113,7 +113,7 @@ final class DeploymentController extends BaseController
                     'type'              => 'string',
                     'default'           => '',
                     'sanitize_callback' => 'sanitize_text_field',
-                    'description'       => 'Veloom preview token to associate with this deploy.',
+                    'description'       => 'veloom preview token to associate with this deploy.',
                 ],
             ],
         ]]);

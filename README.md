@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/veloom_frost.svg" alt="Veloom Logo" width="120" />
+  <img src="assets/veloom_frost.svg" alt="veloom Logo" width="120" />
 </p>
 
-<h1 align="center">Veloom</h1>
+<h1 align="center">veloom</h1>
 
 <p align="center">
   <strong>The gold-standard headless WordPress connector.</strong><br/>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#why-veloom">Why Veloom</a> •
+  <a href="#why-veloom">Why veloom</a> •
   <a href="#feature-overview">Features</a> •
   <a href="#requirements">Requirements</a> •
   <a href="#installation">Installation</a> •
@@ -32,13 +32,13 @@
 
 ---
 
-## Why Veloom
+## Why veloom
 
 WordPress powers over 40 % of the web. But the default REST API was designed for the Classic Editor era — it returns raw HTML, exposes internal WordPress structure, and forces frontend teams to stitch together multiple round-trips just to render a single page.
 
-**Veloom changes that.** It replaces the raw WordPress REST surface with a developer-first, component-ready API that speaks the language of modern frontends — typed JSON objects that map directly to your UI components, not raw `post_content` blobs.
+**veloom changes that.** It replaces the raw WordPress REST surface with a developer-first, component-ready API that speaks the language of modern frontends — typed JSON objects that map directly to your UI components, not raw `post_content` blobs.
 
-Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit rely on Veloom as the single source of truth between WordPress and their frontend. One plugin, one authenticated endpoint, and your frontend has everything it needs: structured blocks, SEO metadata, navigation menus, taxonomy trees, media assets, multilingual data, live previews, real-time draft notifications, and a fully-typed SDK generated from your live schema.
+Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit rely on veloom as the single source of truth between WordPress and their frontend. One plugin, one authenticated endpoint, and your frontend has everything it needs: structured blocks, SEO metadata, navigation menus, taxonomy trees, media assets, multilingual data, live previews, real-time draft notifications, and a fully-typed SDK generated from your live schema.
 
 ---
 
@@ -69,7 +69,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
 
-> Veloom Free is released under GPLv2 or later for WordPress.org distribution. Veloom Premium is distributed under a proprietary commercial license.
+> veloom Free is released under GPLv2 or later for WordPress.org distribution. veloom Premium is distributed under a proprietary commercial license.
 
 ### 🧩 Component-Ready Gutenberg Engine
 Converts Gutenberg's raw block HTML into clean, typed component objects. Every block becomes a `{ type, component, attrs, children }` JSON node — ready to `switch` on in your renderer.
@@ -110,7 +110,7 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - Conditional delivery rules (`category = news`, `author_id = 5`)
 - Event deduplication (5 s window) prevents WordPress multi-hook duplicate deliveries
 - Automatic endpoint circuit-breaking with admin email notification
-- Signed webhook verification SDK — PHP `SignedWebhookVerifier` + TypeScript `verifyVeloomWebhook()` for Node.js, Next.js, Vercel Edge, Cloudflare Workers
+- Signed webhook verification SDK — PHP `SignedWebhookVerifier` + TypeScript `verifyveloomWebhook()` for Node.js, Next.js, Vercel Edge, Cloudflare Workers
 
 ### 🔐 Access Control & Multi-Tenant Auth
 - **Scoped tokens**: `read:posts`, `read:drafts`, `read:media`, `admin`, `export:sdk` — frontend apps get read-only tokens, CI pipelines get export tokens
@@ -134,7 +134,7 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - **Edge worker patterns** — ready-to-use Cloudflare Workers and Fastly Compute code snippets at `/metrics/edge-patterns`
 
 ### 🤖 AI-Native Content API
-Veloom becomes the only WordPress plugin that serves clean, embedding-ready content without custom scrapers.
+veloom becomes the only WordPress plugin that serves clean, embedding-ready content without custom scrapers.
 
 - `GET /ai/context/{id}` — LLM-optimised plaintext for any post: Gutenberg blocks flattened to readable prose, images replaced by alt text, ACF/meta fields appended as key-value lines. Drop directly into a RAG pipeline or AI prompt context window
 - `GET /ai/sitemap-embeddings` — paginated bulk export of all published content as `{id, slug, title, type, plaintext, tokens_approx}` — feed each page to your embedding model of choice
@@ -146,7 +146,7 @@ Veloom becomes the only WordPress plugin that serves clean, embedding-ready cont
 - `wp veloom embeddings sync --post-type=post,page` — WP-CLI bulk backfill command
 
 ### 🚀 Universal Deployment Adapters
-Veloom becomes the deployment control plane — one plugin drives the full content → deploy pipeline across any hosting provider.
+veloom becomes the deployment control plane — one plugin drives the full content → deploy pipeline across any hosting provider.
 
 - `GET /deploy/targets` — all configured deployment targets with configuration status
 - `POST /deploy/trigger` — fire a production deployment on one or all providers; respects debounce windows, maintenance windows, and post-type allowlists
@@ -161,41 +161,41 @@ Veloom becomes the deployment control plane — one plugin drives the full conte
 - Auto-trigger on publish: enable `deploy_auto_trigger` in settings, set `deploy_auto_target` to provider name
 
 ### 🧩 Extension Registry & Marketplace
-WooCommerce won its market through extensions. Veloom ships the same platform flywheel — more extensions → more adoption → more extensions. No other headless WordPress plugin has this.
+WooCommerce won its market through extensions. veloom ships the same platform flywheel — more extensions → more adoption → more extensions. No other headless WordPress plugin has this.
 
-- `GET /extensions` — all Veloom-compatible plugins installed on this WordPress instance; merges hook-registered extensions (`veloom/register_extension`) and manifest-scanned plugins (`veloom-extension.json`); includes capability list, compatibility status, and source; filterable by `?capability=field_provider`
+- `GET /extensions` — all veloom-compatible plugins installed on this WordPress instance; merges hook-registered extensions (`veloom/register_extension`) and manifest-scanned plugins (`veloom-extension.json`); includes capability list, compatibility status, and source; filterable by `?capability=field_provider`
 - `GET /extensions/marketplace` — curated marketplace catalog from `veloom.dev/api/extensions`; cached 1 hour; gracefully offline-safe; annotates each entry with local install status
 - `POST /extensions/install` — initiates a WordPress plugin install via `Plugin_Upgrader`; requires `install_plugins` capability
 - `CapabilityAdvertisement` — third-party plugins call `$adv->register([...])` inside `veloom/register_extension` to declare capabilities (`field_provider`, `cdn_provider`, `deployment_provider`, `search_provider`, `cache_adapter`, `block_transformer`, `webhook_handler`)
-- `VeloomCompatibilityStandard` — parses `veloom-extension.json` manifests from active plugins; enforces `min_veloom` / `max_veloom` version ranges; surfaces incompatible extensions as WP Admin notices
+- `veloomCompatibilityStandard` — parses `veloom-extension.json` manifests from active plugins; enforces `min_veloom` / `max_veloom` version ranges; surfaces incompatible extensions as WP Admin notices
 - `ExtensionRegistry` — merges advertised + scanned extensions; annotates marketplace catalog with local install status; handles `Plugin_Upgrader` install flow
 
 ### 🛠 Developer Portal & API Explorer
-Sanity, Contentful, and Storyblok all have polished developer portals. Veloom ships one self-hosted — zero external dependencies, white-labelable, always in sync with the live API.
+Sanity, Contentful, and Storyblok all have polished developer portals. veloom ships one self-hosted — zero external dependencies, white-labelable, always in sync with the live API.
 
 - `GET /developer/portal` — complete, self-contained HTML developer portal; interactive API explorer (try-it-now); SDK download buttons; embedded changelog; no external CDN; fully CSP-safe; `veloom/portal_theme` filter for dark/light branding
 - `GET /developer/changelog` — machine-readable changelog as structured JSON `{versions: [{version, entries[]}]}`; parsed from `readme.txt`; consumed by the portal and by SDK consumers for automated compatibility checks
 - `GET /developer/status` — public status page: `{status, version, site_url, api_base, last_deploy, php_version, wp_version}`; embeddable in frontend dashboards
-- `GET /sdk/compatibility` — compares a client SDK version (via `X-Veloom-SDK-Version` header or `?sdk_version=`) against the live OpenAPI spec; returns `{compatible, breaking_changes[], summary}`; detects major version mismatches and removed paths/methods
+- `GET /sdk/compatibility` — compares a client SDK version (via `X-veloom-SDK-Version` header or `?sdk_version=`) against the live OpenAPI spec; returns `{compatible, breaking_changes[], summary}`; detects major version mismatches and removed paths/methods
 - `POST /developer/webhook-simulate` — sends a test event payload to any endpoint and returns the full HTTP exchange (request headers, body, response status, latency); built-in payloads for `content_published`, `content_updated`, `content_deleted`, `editorial_approved`, `editorial_rejected`
 - `SdkCompatibilityChecker` — major/minor/patch comparison; path-level and method-level breaking change detection against stored OpenAPI snapshots
 - `WebhookSimulator` — HMAC-SHA256 signed test payloads; response body capped at 4 KB
 
 ### 🔗 Content Syndication & Federation
-Veloom becomes the content distribution hub for multi-site, multi-brand, and multi-language setups. Enterprise publishers managing multiple WordPress instances currently build this manually — Veloom ships it out of the box.
+veloom becomes the content distribution hub for multi-site, multi-brand, and multi-language setups. Enterprise publishers managing multiple WordPress instances currently build this manually — veloom ships it out of the box.
 
 - `GET /syndication/feed` — paginated structured JSON feed of all published content; `veloom/syndication_include` filter for field-level control; designed for partner sites, CDNs, and aggregators
-- `POST /syndication/push/{id}` — push a post to one or all configured downstream Veloom instances via signed HTTP (HMAC-SHA256); supports full or partial payloads
+- `POST /syndication/push/{id}` — push a post to one or all configured downstream veloom instances via signed HTTP (HMAC-SHA256); supports full or partial payloads
 - `GET /syndication/log` — delivery log for all push attempts with status code, duration, and retry count
 - `GET /content/{id}/federation` — federation metadata for a syndicated post: `canonical_url`, `source_instance`, `last_synced`, `source_id`
 - `POST /syndication/receive` — inbound push receiver; conflict strategy (`overwrite` / `skip` / `fork`) configurable via `veloom/syndication_conflict_strategy` filter
 - `FederationManager` — slug conflict detection with configurable strategy; fork slug generation; sync metadata stored in post meta (no extra DB table)
 - `SyndicationPusher` — signed HTTP push to downstream instances; `veloom/syndication_transform` filter for per-instance payload mutation
-- `ContentMirrorScheduler` — hourly `wp_cron` background pull sync from configured remote Veloom instances; manual sync via WP-CLI
+- `ContentMirrorScheduler` — hourly `wp_cron` background pull sync from configured remote veloom instances; manual sync via WP-CLI
 - `SyndicationLog` — lightweight ring-buffer delivery log (last 200 entries) in a WP option
 
 ### 🗂 Collaborative Workflow & Editorial API
-Veloom surfaces the full WordPress editorial lifecycle as a typed REST API — frontend preview UIs, external dashboards, and CI pipelines can drive content workflow without touching wp-admin.
+veloom surfaces the full WordPress editorial lifecycle as a typed REST API — frontend preview UIs, external dashboards, and CI pipelines can drive content workflow without touching wp-admin.
 
 - `GET /editorial/queue` — all posts in `draft`, `pending`, or `future` status with assignee, last-edited-by user, and scheduled publish time; filterable by post type and status
 - `GET /editorial/locks/{id}` — active WordPress heartbeat edit lock: lock owner, `expires`, and `expires_in` seconds; prevents frontend preview UIs from showing stale drafts being actively edited
@@ -218,7 +218,7 @@ Veloom surfaces the full WordPress editorial lifecycle as a typed REST API — f
 - **Custom post type registration via API** — define content types from the frontend without touching `functions.php`
 
 ### 📦 SDK Ecosystem
-Veloom generates production-ready packages for every major frontend framework, served directly from the REST API.
+veloom generates production-ready packages for every major frontend framework, served directly from the REST API.
 
 | Endpoint | Output |
 | :--- | :--- |
@@ -248,7 +248,7 @@ Veloom generates production-ready packages for every major frontend framework, s
 - **Full schema conformance test suite** — 60 PHPUnit tests verify every REST endpoint response shape against its declared OpenAPI schema
 
 ### 📱 SDK Publishing Workflows & Example Apps
-Veloom generates complete, deployable CI/CD pipelines and example apps for all major frontend frameworks — served directly from the REST API and pre-configured for Vercel.
+veloom generates complete, deployable CI/CD pipelines and example apps for all major frontend frameworks — served directly from the REST API and pre-configured for Vercel.
 
 | Endpoint | Output |
 | :--- | :--- |
@@ -275,7 +275,7 @@ Internal optimisations that take effect without any configuration:
 
 ## v1.6.1 — Production Hardening
 
-The full Veloom audit identified and fixed 9 systematic gaps. This release addresses all of them:
+The full veloom audit identified and fixed 9 systematic gaps. This release addresses all of them:
 
 | # | Fix | Impact |
 | :--- | :--- | :--- |
@@ -313,7 +313,7 @@ composer install --no-dev --optimize-autoloader
 wp plugin activate veloom
 ```
 
-Configure your first bearer token, CORS origins, and enabled providers under **Settings → Veloom** in WP Admin.
+Configure your first bearer token, CORS origins, and enabled providers under **Settings → veloom** in WP Admin.
 
 ---
 
@@ -385,7 +385,7 @@ All endpoints are served under `/wp-json/veloom/v1`.
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
-| `/extensions` | `GET` | All installed Veloom-compatible extensions with capabilities and compat status |
+| `/extensions` | `GET` | All installed veloom-compatible extensions with capabilities and compat status |
 | `/extensions/marketplace` | `GET` | Curated marketplace catalog from veloom.dev |
 | `/extensions/install` | `POST` | Install a marketplace extension via WP Plugin_Upgrader |
 
@@ -404,7 +404,7 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
 | `/syndication/feed` | `GET` | Paginated JSON feed of all published content for downstream consumers |
-| `/syndication/push/{id}` | `POST` | Push a post to configured downstream Veloom instances |
+| `/syndication/push/{id}` | `POST` | Push a post to configured downstream veloom instances |
 | `/syndication/log` | `GET` | Delivery log for all syndication push attempts |
 | `/syndication/receive` | `POST` | Inbound push receiver from a remote instance |
 | `/content/{id}/federation` | `GET` | Federation metadata for a syndicated post |
@@ -532,11 +532,11 @@ add_filter('veloom/route_permissions', function (array $map): array {
 ### Schema Drift Alerts
 
 ```php
-// React when Veloom detects API schema drift
+// React when veloom detects API schema drift
 add_action('veloom/schema_drift_detected', function (array $drift): void {
     // $drift = ['added' => [...], 'removed' => [...], 'changed' => [...]]
     // Send to Slack, trigger CI alert, etc.
-    error_log('Veloom schema drift: ' . json_encode($drift));
+    error_log('veloom schema drift: ' . json_encode($drift));
 });
 ```
 
@@ -556,8 +556,8 @@ add_filter('veloom/ai_context_transform', function (string $plaintext, WP_Post $
 ### Advertise Extension Capabilities
 
 ```php
-// In your plugin's main file — declare Veloom integration capabilities.
-add_action('veloom/register_extension', function (\Veloom\Extensions\CapabilityAdvertisement $adv): void {
+// In your plugin's main file — declare veloom integration capabilities.
+add_action('veloom/register_extension', function (\veloom\Extensions\CapabilityAdvertisement $adv): void {
     $adv->register([
         'plugin_slug'   => 'my-veloom-acf-integration',
         'name'          => 'My ACF Integration',
@@ -598,10 +598,10 @@ add_filter('veloom/portal_theme', fn (): string => 'light');
 ```typescript
 // Check if your installed SDK is still compatible before deploying.
 const res = await fetch('/wp-json/veloom/v1/sdk/compatibility', {
-  headers: { 'X-Veloom-SDK-Version': '1.3.0' },
+  headers: { 'X-veloom-SDK-Version': '1.3.0' },
 });
 const { compatible, breaking_changes, summary } = await res.json();
-if (!compatible) console.warn('Veloom SDK update required:', summary);
+if (!compatible) console.warn('veloom SDK update required:', summary);
 ```
 
 ### Webhook Simulator (local development)
@@ -661,7 +661,7 @@ add_filter('veloom/deployment_providers', function (array $providers): array {
 ```php
 // Log or notify after every successful deployment trigger.
 add_action('veloom/deployment_triggered', function (string $provider, array $result, ?WP_Post $post): void {
-    error_log("Veloom deployed via {$provider}: " . json_encode($result));
+    error_log("veloom deployed via {$provider}: " . json_encode($result));
 }, 10, 3);
 ```
 
@@ -708,7 +708,7 @@ add_action('veloom/editorial_transition', function (int $postId, string $from, s
 
 ```php
 // Register a vector backend (Pinecone, Weaviate, pgvector, etc.)
-add_filter('veloom/semantic_search_provider', function (): \Veloom\AI\Providers\SemanticSearchProviderInterface {
+add_filter('veloom/semantic_search_provider', function (): \veloom\AI\Providers\SemanticSearchProviderInterface {
     return new MyVectorSearchProvider(
         apiKey: defined('PINECONE_API_KEY') ? PINECONE_API_KEY : '',
         index: 'veloom-content',
@@ -719,7 +719,7 @@ add_filter('veloom/semantic_search_provider', function (): \Veloom\AI\Providers\
 ### Custom Telemetry Span Export
 
 ```php
-// Forward Veloom spans to your OTel collector
+// Forward veloom spans to your OTel collector
 add_action('veloom/telemetry_span_end', function (array $span): void {
     // $span = ['name', 'traceId', 'spanId', 'durationMs', 'attributes', 'status']
     // Forward to OpenTelemetry PHP SDK, Datadog, New Relic, etc.
@@ -733,10 +733,10 @@ add_action('veloom/telemetry_span_end', function (array $span): void {
 ### Configure Redis Backend (optional)
 
 ```php
-// In wp-config.php or via Settings → Veloom → Real-Time
+// In wp-config.php or via Settings → veloom → Real-Time
 define('WP_REDIS_URL', 'redis://127.0.0.1:6379');
-// Then set realtime_backend = 'redis' in Veloom settings
-// Veloom will automatically fall back to transient polling if Redis is unreachable
+// Then set realtime_backend = 'redis' in veloom settings
+// veloom will automatically fall back to transient polling if Redis is unreachable
 ```
 
 ```javascript
@@ -812,7 +812,7 @@ const srcsetAttr = srcset.map(s => `${s.url} ${s.width}w`).join(', ');
 ### Scoped Tokens
 
 ```php
-// Enable scoped tokens in Settings → Veloom → Access Control
+// Enable scoped tokens in Settings → veloom → Access Control
 // Then assign scopes when creating tokens, e.g.:
 // Frontend app token: read:posts, read:pages, read:media, read:site
 // CI pipeline token:  export:sdk, export:openapi
@@ -843,7 +843,7 @@ add_filter('veloom/ip_allowlist', function (array $list): array {
 ### Prometheus Metrics
 
 ```bash
-# Scrape Veloom metrics (requires enable_prometheus_metrics setting)
+# Scrape veloom metrics (requires enable_prometheus_metrics setting)
 curl -H "Authorization: Bearer YOUR_TOKEN" \
   https://cms.example.com/wp-json/veloom/v1/metrics
 ```
@@ -871,11 +871,11 @@ GET /wp-json/veloom/v1/metrics/edge-patterns
 
 ```typescript
 // Next.js App Router — verify incoming webhook
-import { verifyVeloomWebhook } from './veloom-webhook-verifier';
+import { verifyveloomWebhook } from './veloom-webhook-verifier';
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  const valid = await verifyVeloomWebhook(
+  const valid = await verifyveloomWebhook(
     rawBody, request.headers, process.env.WEBHOOK_SECRET!
   );
   if (!valid) return new Response('Unauthorized', { status: 401 });
@@ -897,10 +897,10 @@ curl -s https://cms.example.com/wp-json/veloom/v1/sdk/zod > veloom-schemas.ts
 ```
 
 ```typescript
-import { VeloomClient } from './veloom-sdk';
+import { veloomClient } from './veloom-sdk';
 import { PostSchema } from './veloom-schemas';
 
-const client = new VeloomClient({
+const client = new veloomClient({
   baseUrl: 'https://cms.example.com',
   token: process.env.VELOOM_TOKEN,
 });
@@ -955,6 +955,6 @@ composer test
 
 ## License
 
-Veloom Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
+veloom Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
 
-Veloom Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition and [LICENSE-PREMIUM](./LICENSE-PREMIUM) for the Premium commercial license terms.
+veloom Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition and [LICENSE-PREMIUM](./LICENSE-PREMIUM) for the Premium commercial license terms.

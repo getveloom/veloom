@@ -14,7 +14,7 @@ use Veloom\Settings\SettingsRepository;
  * determine whether the SDK is still compatible. Returns a structured
  * compatibility report including any breaking changes detected.
  *
- * Consumed by GET /sdk/compatibility (X-Veloom-SDK-Version header or
+ * Consumed by GET /sdk/compatibility (X-veloom-SDK-Version header or
  * ?sdk_version= query param).
  *
  * Compatibility rules:

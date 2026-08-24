@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Veloom\Tests\Unit\Editorial;
 
 use Veloom\Editorial\ContentApprovalWorkflow;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
 /**
- * @covers \Veloom\Editorial\ContentApprovalWorkflow
+ * @covers \veloom\Editorial\ContentApprovalWorkflow
  */
-final class ContentApprovalWorkflowTest extends VeloomTestCase
+final class ContentApprovalWorkflowTest extends veloomTestCase
 {
     /** Two-step approval chain for post type 'post'. */
     private const CHAIN = [

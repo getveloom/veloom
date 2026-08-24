@@ -1,4 +1,4 @@
-# Veloom — Architecture & Hardening Notes
+# veloom — Architecture & Hardening Notes
 
 **Version:** `1.6.4`  
 **Last updated:** August 2026
@@ -11,7 +11,7 @@ This document describes key architectural decisions, security boundaries, and no
 
 ### DI Container
 
-Veloom uses a hand-rolled singleton container (`src/Support/Container.php`). Every service is registered with `$container->singleton(ClassName::class, fn ($c) => new ClassName(...))`. There are no service locators — every dependency is explicit.
+veloom uses a hand-rolled singleton container (`src/Support/Container.php`). Every service is registered with `$container->singleton(ClassName::class, fn ($c) => new ClassName(...))`. There are no service locators — every dependency is explicit.
 
 **Free / Premium split** is enforced by service composition, not feature flags. `BootstrapPremium extends BootstrapFree`. Premium re-binds specific singletons on top of the Free registrations. If `BootstrapFree` is used, Premium classes are simply never registered and their controller routes never exist.
 

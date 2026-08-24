@@ -7,7 +7,7 @@ namespace Veloom\Settings;
 use Veloom\License\LicenseManager;
 
 /**
- * License tab rendered inside Settings → Veloom (Premium edition only).
+ * License tab rendered inside Settings → veloom (Premium edition only).
  *
  * This class is instantiated exclusively by BootstrapPremium. It is never
  * loaded, registered, or referenced in the Free edition — no dead code,
@@ -65,13 +65,13 @@ final class LicenseSettingsPage
             echo '<div class="notice ' . esc_attr($class) . ' inline"><p>' . esc_html($deactivateResult['message']) . '</p></div>';
         }
 
-        echo '<h2>' . esc_html__('Veloom Premium License', 'veloom') . '</h2>';
+        echo '<h2>' . esc_html__('veloom Premium License', 'veloom') . '</h2>';
 
         // Status card.
         if ($isActive && $status !== null) {
             $this->renderStatusCard($status);
         } else {
-            echo '<p>' . esc_html__('Enter your license key to activate Veloom Premium features on this site.', 'veloom') . '</p>';
+            echo '<p>' . esc_html__('Enter your license key to activate veloom Premium features on this site.', 'veloom') . '</p>';
             echo '<p><a href="https://veloom.io/#pricing" target="_blank" rel="noopener noreferrer">';
             echo esc_html__('Get a license key at veloom.io →', 'veloom');
             echo '</a></p>';
@@ -125,7 +125,7 @@ final class LicenseSettingsPage
     public function handleActivate(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         check_admin_referer('veloom_activate_license');
@@ -142,7 +142,7 @@ final class LicenseSettingsPage
     public function handleDeactivate(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         check_admin_referer('veloom_deactivate_license');

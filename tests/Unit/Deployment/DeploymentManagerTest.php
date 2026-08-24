@@ -7,13 +7,13 @@ namespace Veloom\Tests\Unit\Deployment;
 use Veloom\Deployment\DeploymentConditionEvaluator;
 use Veloom\Deployment\DeploymentManager;
 use Veloom\Deployment\Providers\DeploymentProviderInterface;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
 /**
- * @covers \Veloom\Deployment\DeploymentManager
- * @covers \Veloom\Deployment\DeploymentConditionEvaluator
+ * @covers \veloom\Deployment\DeploymentManager
+ * @covers \veloom\Deployment\DeploymentConditionEvaluator
  */
-final class DeploymentManagerTest extends VeloomTestCase
+final class DeploymentManagerTest extends veloomTestCase
 {
     // ------------------------------------------------------------------
     // Stubs

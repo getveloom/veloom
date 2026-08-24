@@ -1,13 +1,13 @@
 <?php
 
 /**
- * Plugin Name:       Veloom
+ * Plugin Name:       veloom
  * Plugin URI:        https://veloom.io
  * Description:       The headless WordPress connector for modern frontends. Structured JSON APIs, Gutenberg block transformer, ACF + Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more — all in one plugin.
  * Version:           1.6.5
  * Requires at least: 6.8
  * Requires PHP:      8.2
- * Author:            Veloom
+ * Author:            veloom
  * Author URI:        https://veloom.io
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -39,7 +39,7 @@ define('VELOOM_EDITION',    'free');
 if (! file_exists(VELOOM_DIR . 'vendor/autoload.php')) {
     add_action('admin_notices', static function (): void {
         echo '<div class="notice notice-error"><p>';
-        echo '<strong>Veloom:</strong> Composer dependencies are missing. ';
+        echo '<strong>veloom:</strong> Composer dependencies are missing. ';
         echo 'Please run <code>composer install</code> inside the plugin directory.';
         echo '</p></div>';
     });
@@ -56,7 +56,7 @@ add_action('plugins_loaded', static function (): void {
         add_action('admin_notices', static function (): void {
             echo '<div class="notice notice-warning"><p>';
             esc_html_e(
-                'Veloom: Both the Free and Premium editions are active. Please deactivate the Free edition — Veloom Premium includes all Free features.',
+                'veloom: Both the Free and Premium editions are active. Please deactivate the Free edition — veloom Premium includes all Free features.',
                 'veloom'
             );
             echo '</p></div>';
@@ -65,7 +65,7 @@ add_action('plugins_loaded', static function (): void {
     }
 
     // Boot the Free edition.
-    (new \Veloom\BootstrapFree(VELOOM_FILE))->boot();
+    (new \veloom\BootstrapFree(VELOOM_FILE))->boot();
 }, 5);
 
 // -------------------------------------------------------------------------

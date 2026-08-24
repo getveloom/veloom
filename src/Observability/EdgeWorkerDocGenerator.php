@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Observability;
 
 /**
- * Generates documented patterns for running Veloom behind edge workers.
+ * Generates documented patterns for running veloom behind edge workers.
  *
  * Produces TypeScript/JavaScript snippet files for:
  *   - Cloudflare Workers (Cache API + KV namespace)
@@ -33,10 +33,10 @@ final class EdgeWorkerDocGenerator
 
         return <<<JS
 /**
- * Veloom × Cloudflare Workers
+ * veloom × Cloudflare Workers
  * --------------------------------
- * Cache Veloom API responses at the edge using the Cache API.
- * Deploy this as a Cloudflare Worker in front of your Veloom WordPress install.
+ * Cache veloom API responses at the edge using the Cache API.
+ * Deploy this as a Cloudflare Worker in front of your veloom WordPress install.
  *
  * Required environment variables:
  *   VELOOM_TOKEN  — Bearer token for authenticated endpoints
@@ -47,7 +47,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // Only cache GET requests to the Veloom API namespace.
+    // Only cache GET requests to the veloom API namespace.
     if (!url.pathname.startsWith('/wp-json/veloom/') || request.method !== 'GET') {
       return fetch(request);
     }
@@ -59,7 +59,7 @@ export default {
     if (cached) {
       return new Response(cached.body, {
         status:  cached.status,
-        headers: { ...Object.fromEntries(cached.headers), 'X-Veloom-Cache': 'HIT' },
+        headers: { ...Object.fromEntries(cached.headers), 'X-veloom-Cache': 'HIT' },
       });
     }
 
@@ -75,7 +75,7 @@ export default {
         headers: {
           ...Object.fromEntries(response.headers),
           'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=30',
-          'X-Veloom-Cache': 'MISS',
+          'X-veloom-Cache': 'MISS',
         },
       });
       ctx.waitUntil(cache.put(cacheKey, toCache));
@@ -93,9 +93,9 @@ JS;
 
         return <<<TS
 /**
- * Veloom × Fastly Compute
+ * veloom × Fastly Compute
  * ---------------------------
- * Cache Veloom API responses at the edge using Fastly's fetch API.
+ * Cache veloom API responses at the edge using Fastly's fetch API.
  * Requires @fastly/js-compute runtime.
  *
  * Set backend "veloom_origin" to "{$apiUrl}" in your fastly.toml.
@@ -127,7 +127,7 @@ async function handleRequest(request: Request): Promise<Response> {
     status:  response.status,
     headers: {
       ...Object.fromEntries(response.headers),
-      'X-Veloom-Cache': response.headers.get('Age') ? 'HIT' : 'MISS',
+      'X-veloom-Cache': response.headers.get('Age') ? 'HIT' : 'MISS',
     },
   });
 }

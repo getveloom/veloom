@@ -27,7 +27,7 @@ final class RestPerformanceManager
 
     public function maybeInterceptRequest(mixed $result, mixed $server, WP_REST_Request $request): mixed
     {
-        if ($result !== null || ! $this->isVeloomRequest($request)) {
+        if ($result !== null || ! $this->isveloomRequest($request)) {
             return $result;
         }
 
@@ -67,7 +67,7 @@ final class RestPerformanceManager
 
     public function filterResponse(mixed $response, mixed $handler, WP_REST_Request $request): mixed
     {
-        if (! $response instanceof WP_REST_Response || ! $this->isVeloomRequest($request)) {
+        if (! $response instanceof WP_REST_Response || ! $this->isveloomRequest($request)) {
             return $response;
         }
 
@@ -199,7 +199,7 @@ final class RestPerformanceManager
         return 'unknown';
     }
 
-    private function isVeloomRequest(WP_REST_Request $request): bool
+    private function isveloomRequest(WP_REST_Request $request): bool
     {
         return str_starts_with($request->get_route(), '/veloom/v1/');
     }

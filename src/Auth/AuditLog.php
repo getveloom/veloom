@@ -8,7 +8,7 @@ use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 
 /**
- * Tamper-evident audit log for authenticated Veloom API calls.
+ * Tamper-evident audit log for authenticated veloom API calls.
  *
  * Every authenticated request produces a log entry recording:
  *   - Token ID (hashed — never the raw token)

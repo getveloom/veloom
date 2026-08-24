@@ -11,7 +11,7 @@ use Veloom\Observability\MetricsCollector;
 /**
  * Richer admin dashboard panels for Audit Log, Metrics, and Cache health.
  *
- * Rendered as tabs inside the Veloom settings screen. Each panel
+ * Rendered as tabs inside the veloom settings screen. Each panel
  * is self-contained and relies only on the three injected services.
  */
 final class DashboardPage
@@ -49,7 +49,7 @@ final class DashboardPage
         echo '<h2>' . esc_html__('Audit Log', 'veloom') . '</h2>';
         echo '<p>';
         echo esc_html__(
-            'Every authenticated Veloom API request is recorded here with a tamper-evident HMAC integrity tag. '
+            'Every authenticated veloom API request is recorded here with a tamper-evident HMAC integrity tag. '
             . 'The Token ID column shows a SHA-256 hash of the raw token — the original token is never stored.',
             'veloom'
         );
@@ -57,7 +57,7 @@ final class DashboardPage
 
         if (! $this->settings->isEnabled('enable_audit_log')) {
             echo '<div class="notice notice-warning inline"><p>';
-            echo esc_html__('Audit logging is currently disabled. Enable it under Settings → Veloom → Access Control.', 'veloom');
+            echo esc_html__('Audit logging is currently disabled. Enable it under Settings → veloom → Access Control.', 'veloom');
             echo '</p></div>';
             return;
         }
@@ -444,7 +444,7 @@ final class DashboardPage
         wp_nonce_field('veloom_flush_cache');
         echo '<input type="hidden" name="action" value="veloom_flush_cache" />';
         echo '<p>';
-        echo '<button type="submit" class="button button-secondary" style="margin-right:12px;" onclick="return confirm(\'' . esc_js(__('Flush the entire Veloom cache? This may temporarily increase database load.', 'veloom')) . '\')">';
+        echo '<button type="submit" class="button button-secondary" style="margin-right:12px;" onclick="return confirm(\'' . esc_js(__('Flush the entire veloom cache? This may temporarily increase database load.', 'veloom')) . '\')">';
         echo esc_html__('Flush All Cache', 'veloom');
         echo '</button>';
         echo '<span style="color:#6b7280;font-size:12px;">' . esc_html__('Equivalent to: wp veloom cache flush', 'veloom') . '</span>';

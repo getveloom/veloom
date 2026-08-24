@@ -18,7 +18,7 @@ use WP_Error;
  * Stores and retrieves internal editorial notes for posts.
  * These are NOT public WordPress comments — they live in post meta
  * (_veloom_editorial_comments) and are only accessible to
- * authenticated Veloom API consumers.
+ * authenticated veloom API consumers.
  *
  * Comments are threaded, support resolved/unresolved status, and trigger
  * SSE events on the existing real-time stream so preview UIs receive

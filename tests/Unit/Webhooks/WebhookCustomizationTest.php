@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Veloom\Tests\Unit\Webhooks;
 
 use Veloom\Settings\SettingsRepository;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Webhooks\WebhookDeliveryLog;
 use Veloom\Webhooks\WebhookDispatcher;
 use Veloom\Webhooks\WebhookEventRegistry;
 use Veloom\Webhooks\WebhookPayloadFactory;
 
-final class WebhookCustomizationTest extends VeloomTestCase
+final class WebhookCustomizationTest extends veloomTestCase
 {
     public function test_webhook_event_registry_registers_custom_events(): void
     {
@@ -60,14 +60,14 @@ final class WebhookCustomizationTest extends VeloomTestCase
         $dispatcher->deliver($endpoint, 'content_updated', $payload, 1);
 
         // Check remotePost state recorded in stubs
-        $remotePosts = \Veloom\Stubs\WordPressState::$remotePosts;
+        $remotePosts = \veloom\Stubs\WordPressState::$remotePosts;
         self::assertNotEmpty($remotePosts);
 
         $lastRequest = end($remotePosts);
         $headers = $lastRequest[1]['headers'] ?? [];
 
-        self::assertSame($expectedPrimary, $headers['X-Veloom-Signature'] ?? null);
-        self::assertSame($expectedPrevious, $headers['X-Veloom-Signature-Previous'] ?? null);
+        self::assertSame($expectedPrimary, $headers['X-veloom-Signature'] ?? null);
+        self::assertSame($expectedPrevious, $headers['X-veloom-Signature-Previous'] ?? null);
     }
 
     public function test_settings_repository_rotates_endpoint_secret(): void

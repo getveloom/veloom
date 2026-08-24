@@ -10,9 +10,9 @@ use Veloom\SEO\Providers\SeoPressSeoProvider;
 use Veloom\SEO\Providers\YoastSeoProvider;
 use Veloom\SEO\SeoProviderRegistry;
 use Veloom\Stubs\WordPressState;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class SeoProviderRegistryTest extends VeloomTestCase
+final class SeoProviderRegistryTest extends veloomTestCase
 {
     public function testReturnsNullWhenNoProviderMatchesThePost(): void
     {

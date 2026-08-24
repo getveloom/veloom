@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Veloom\Tests\Unit\API;
 
 use Veloom\API\Middleware\RateLimiter;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class RateLimiterTest extends VeloomTestCase
+final class RateLimiterTest extends veloomTestCase
 {
     public function test_consume_returns_headers_for_allowed_requests(): void
     {

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Veloom\License;
 
 /**
- * Veloom Premium License Manager.
+ * veloom Premium License Manager.
  *
  * Handles license key validation, activation, deactivation, and status
- * caching against the Veloom licensing API.
+ * caching against the veloom licensing API.
  *
  * Validation flow:
- *   1. Admin enters license key in Settings → Veloom → License
+ *   1. Admin enters license key in Settings → veloom → License
  *   2. activate() sends key + site URL to the licensing API
  *   3. API response is cached as a WordPress option (LicenseStatus)
  *   4. isPremiumActive() is checked on every premium feature gate
@@ -98,7 +98,7 @@ final class LicenseManager
         if ($response === null) {
             return [
                 'success' => false,
-                'message' => __('Could not connect to the Veloom licensing server. Please try again later.', 'veloom'),
+                'message' => __('Could not connect to the veloom licensing server. Please try again later.', 'veloom'),
                 'status'  => null,
             ];
         }
@@ -118,7 +118,7 @@ final class LicenseManager
 
         return [
             'success' => true,
-            'message' => __('License activated successfully. Thank you for using Veloom Pro!', 'veloom'),
+            'message' => __('License activated successfully. Thank you for using veloom Pro!', 'veloom'),
             'status'  => $response,
         ];
     }
@@ -201,7 +201,7 @@ final class LicenseManager
                 'Content-Type' => 'application/json',
                 'Accept'       => 'application/json',
                 // P0 #9: guard against undefined constant before plugin boot.
-                'User-Agent'   => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : 'unknown') . '; ' . home_url('/'),
+                'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : 'unknown') . '; ' . home_url('/'),
             ],
             'body'      => (string) wp_json_encode($body),
         ]);

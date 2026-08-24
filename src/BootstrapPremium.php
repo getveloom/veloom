@@ -18,7 +18,7 @@ use Veloom\API\Controllers\DeveloperPortalController;
 use Veloom\API\Controllers\SyndicationController;
 use Veloom\Extensions\CapabilityAdvertisement;
 use Veloom\Extensions\ExtensionRegistry;
-use Veloom\Extensions\VeloomCompatibilityStandard;
+use Veloom\Extensions\veloomCompatibilityStandard;
 use Veloom\Developer\SdkCompatibilityChecker;
 use Veloom\Developer\WebhookSimulator;
 use Veloom\Deployment\DeploymentConditionEvaluator;
@@ -143,20 +143,20 @@ final class BootstrapPremium extends BootstrapFree
 
         // P1 #22: async unhealthy-endpoint email notification.
         add_action('veloom_send_unhealthy_endpoint_email', static function (string $adminEmail, string $url): void {
-            $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'Veloom';
+            $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'veloom';
             $subject  = "[{$siteName}] Webhook endpoint marked unhealthy";
             $message  = "The following webhook endpoint has been automatically suspended after repeated failures:\n\n"
                       . $url . "\n\n"
                       . "Deliveries will resume automatically after the back-off window expires.\n"
-                      . "Reset its health status from the Veloom Webhook dashboard.";
+                      . "Reset its health status from the veloom Webhook dashboard.";
             wp_mail($adminEmail, $subject, $message);
         }, 10, 2);
 
         // Wire the License tab into the shared SettingsPage.
         add_action('admin_init', function () use ($c): void {
-            $licenseTab = new \Veloom\Settings\LicenseSettingsPage($c->get(LicenseManager::class));
+            $licenseTab = new \veloom\Settings\LicenseSettingsPage($c->get(LicenseManager::class));
             $licenseTab->registerActions();
-            $c->get(\Veloom\Settings\SettingsPage::class)->setLicenseTab($licenseTab);
+            $c->get(\veloom\Settings\SettingsPage::class)->setLicenseTab($licenseTab);
         });
 
         // ---------------------------------------------------------------
@@ -186,11 +186,11 @@ final class BootstrapPremium extends BootstrapFree
         $c->singleton(MultiTenantManager::class,  fn ($c) => new MultiTenantManager($c->get(SettingsRepository::class)));
 
         // Override BearerTokenAuthenticator to include JWT, IP ACL and scope validation.
-        $c->singleton(\Veloom\API\Middleware\BearerTokenAuthenticator::class, fn ($c) => new \Veloom\API\Middleware\BearerTokenAuthenticator(
-            $c->get(\Veloom\Auth\TokenManager::class),
+        $c->singleton(\veloom\API\Middleware\BearerTokenAuthenticator::class, fn ($c) => new \veloom\API\Middleware\BearerTokenAuthenticator(
+            $c->get(\veloom\Auth\TokenManager::class),
             $c->get(SettingsRepository::class),
-            $c->get(\Veloom\API\Middleware\RateLimiter::class),
-            $c->get(\Veloom\API\Middleware\RestPerformanceManager::class),
+            $c->get(\veloom\API\Middleware\RateLimiter::class),
+            $c->get(\veloom\API\Middleware\RestPerformanceManager::class),
             $c->get(JwtAuthenticator::class),
             $c->get(IpAccessControl::class),
             $c->get(TokenScopeValidator::class),
@@ -232,12 +232,12 @@ final class BootstrapPremium extends BootstrapFree
 
         // Rebuild transformers that depend on the upgraded registries.
         $c->singleton(PostTransformer::class, fn ($c) => new PostTransformer(
-            $c->get(\Veloom\Transformers\BlockTransformer::class), $c->get(SEOTransformer::class),
+            $c->get(\veloom\Transformers\BlockTransformer::class), $c->get(SEOTransformer::class),
             $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
             $c->get(MultilingualProviderRegistry::class),
         ));
         $c->singleton(PageTransformer::class, fn ($c) => new PageTransformer(
-            $c->get(\Veloom\Transformers\BlockTransformer::class), $c->get(SEOTransformer::class),
+            $c->get(\veloom\Transformers\BlockTransformer::class), $c->get(SEOTransformer::class),
             $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
             $c->get(MultilingualProviderRegistry::class),
         ));
@@ -274,7 +274,7 @@ final class BootstrapPremium extends BootstrapFree
         $c->singleton(BlockPreviewRenderer::class,         static fn () => new BlockPreviewRenderer());
         $c->singleton(SdkEcosystemController::class, fn ($c) => new SdkEcosystemController(
             $c->get(SettingsRepository::class),     $c->get(CacheManager::class),
-            $c->get(\Veloom\OpenAPI\Generator::class), $c->get(ZodSchemaGenerator::class),
+            $c->get(\veloom\OpenAPI\Generator::class), $c->get(ZodSchemaGenerator::class),
             $c->get(NpmSdkPublisher::class),        $c->get(ReactHooksGenerator::class),
             $c->get(NextjsIntegrationGenerator::class), $c->get(NuxtModuleGenerator::class),
             $c->get(AstroIntegrationGenerator::class),  $c->get(BlockPreviewRenderer::class),
@@ -304,7 +304,7 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(SettingsRepository::class),    $c->get(CacheManager::class),
             $c->get(BlockPatternLibrary::class),   $c->get(ContentRelationshipGraph::class),
             $c->get(ContentDiffEngine::class),     $c->get(SchemaDriftDetector::class),
-            $c->get(PostTypeRegistrar::class),     $c->get(\Veloom\OpenAPI\Generator::class),
+            $c->get(PostTypeRegistrar::class),     $c->get(\veloom\OpenAPI\Generator::class),
         ));
 
         // ---------------------------------------------------------------
@@ -316,33 +316,33 @@ final class BootstrapPremium extends BootstrapFree
 
         // Allow the active provider to be swapped via filter:
         // add_filter('veloom/semantic_search_provider', fn () => new MyVectorProvider());
-        $c->singleton(\Veloom\AI\Providers\SemanticSearchProviderInterface::class, function ($c) {
+        $c->singleton(\veloom\AI\Providers\SemanticSearchProviderInterface::class, function ($c) {
             $provider = apply_filters(
                 'veloom/semantic_search_provider',
                 $c->get(WordPressSearchProvider::class)
             );
-            return $provider instanceof \Veloom\AI\Providers\SemanticSearchProviderInterface
+            return $provider instanceof \veloom\AI\Providers\SemanticSearchProviderInterface
                 ? $provider
                 : $c->get(WordPressSearchProvider::class);
         });
 
         $c->singleton(ContentEmbeddingManager::class, fn ($c) => new ContentEmbeddingManager(
             $c->get(SettingsRepository::class),
-            $c->get(\Veloom\AI\Providers\SemanticSearchProviderInterface::class),
+            $c->get(\veloom\AI\Providers\SemanticSearchProviderInterface::class),
             $c->get(FieldProviderRegistry::class),
         ));
 
         $c->singleton(SemanticSearchController::class, fn ($c) => new SemanticSearchController(
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
-            $c->get(\Veloom\AI\Providers\SemanticSearchProviderInterface::class),
+            $c->get(\veloom\AI\Providers\SemanticSearchProviderInterface::class),
         ));
 
         $c->singleton(AiContentController::class, fn ($c) => new AiContentController(
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
             $c->get(ContentEmbeddingManager::class),
-            $c->get(\Veloom\AI\Providers\SemanticSearchProviderInterface::class),
+            $c->get(\veloom\AI\Providers\SemanticSearchProviderInterface::class),
         ));
 
         // Register the async embedding cron handler.
@@ -355,7 +355,7 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(ContentEmbeddingManager::class)->scheduleEmbedding($postId);
             } catch (\Throwable $e) {
                 if (defined('WP_DEBUG') && WP_DEBUG) {
-                    error_log('[Veloom] Embedding schedule failed on save_post: ' . $e->getMessage());
+                    error_log('[veloom] Embedding schedule failed on save_post: ' . $e->getMessage());
                 }
             }
         });
@@ -426,14 +426,14 @@ final class BootstrapPremium extends BootstrapFree
         // ---------------------------------------------------------------
         $c->singleton(ScheduledContentManager::class, fn ($c) => new ScheduledContentManager(
             $c->get(SettingsRepository::class),
-            $c->get(\Veloom\Realtime\RealtimeManager::class),
+            $c->get(\veloom\Realtime\RealtimeManager::class),
         ));
 
         $c->singleton(ContentApprovalWorkflow::class, fn ($c) => new ContentApprovalWorkflow(
             $c->get(SettingsRepository::class),
             $c->get(AuditLog::class),
-            $c->get(\Veloom\Realtime\RealtimeManager::class),
-            $c->get(\Veloom\Webhooks\WebhookDispatcher::class),
+            $c->get(\veloom\Realtime\RealtimeManager::class),
+            $c->get(\veloom\Webhooks\WebhookDispatcher::class),
         ));
 
         $c->singleton(EditorialStateController::class, fn ($c) => new EditorialStateController(
@@ -445,7 +445,7 @@ final class BootstrapPremium extends BootstrapFree
         $c->singleton(CollaborativeCommentController::class, fn ($c) => new CollaborativeCommentController(
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
-            $c->get(\Veloom\Realtime\RealtimeManager::class),
+            $c->get(\veloom\Realtime\RealtimeManager::class),
         ));
 
         $c->singleton(ScheduledContentController::class, fn ($c) => new ScheduledContentController(
@@ -471,19 +471,19 @@ final class BootstrapPremium extends BootstrapFree
         // Developer Portal & API Explorer (Phase 24)
         // ---------------------------------------------------------------
         $c->singleton(SdkCompatibilityChecker::class, fn ($c) => new SdkCompatibilityChecker(
-            $c->get(\Veloom\OpenAPI\Generator::class),
+            $c->get(\veloom\OpenAPI\Generator::class),
             $c->get(SettingsRepository::class),
         ));
 
         $c->singleton(WebhookSimulator::class, fn ($c) => new WebhookSimulator(
             $c->get(SettingsRepository::class),
-            $c->get(\Veloom\Webhooks\WebhookDispatcher::class),
+            $c->get(\veloom\Webhooks\WebhookDispatcher::class),
         ));
 
         $c->singleton(DeveloperPortalController::class, fn ($c) => new DeveloperPortalController(
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
-            $c->get(\Veloom\OpenAPI\Generator::class),
+            $c->get(\veloom\OpenAPI\Generator::class),
             $c->get(SdkCompatibilityChecker::class),
             $c->get(WebhookSimulator::class),
         ));
@@ -530,7 +530,7 @@ final class BootstrapPremium extends BootstrapFree
         // ---------------------------------------------------------------
         $c->singleton(CapabilityAdvertisement::class, static fn () => new CapabilityAdvertisement());
 
-        $c->singleton(VeloomCompatibilityStandard::class, fn ($c) => new VeloomCompatibilityStandard(
+        $c->singleton(veloomCompatibilityStandard::class, fn ($c) => new veloomCompatibilityStandard(
             $c->get(SettingsRepository::class),
         ));
 
@@ -538,14 +538,14 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
             $c->get(CapabilityAdvertisement::class),
-            $c->get(VeloomCompatibilityStandard::class),
+            $c->get(veloomCompatibilityStandard::class),
         ));
 
         $c->singleton(ExtensionRegistryController::class, fn ($c) => new ExtensionRegistryController(
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
             $c->get(ExtensionRegistry::class),
-            $c->get(VeloomCompatibilityStandard::class),
+            $c->get(veloomCompatibilityStandard::class),
         ));
 
         // Dispatch the veloom/register_extension hook after all plugins are loaded
@@ -553,16 +553,16 @@ final class BootstrapPremium extends BootstrapFree
         add_action('plugins_loaded', fn () => $c->get(CapabilityAdvertisement::class)->dispatch(), 99);
 
         // Run compatibility audit on admin requests and store results for admin notices.
-        add_action('admin_init', fn () => $c->get(VeloomCompatibilityStandard::class)->auditAndNotify());
+        add_action('admin_init', fn () => $c->get(veloomCompatibilityStandard::class)->auditAndNotify());
 
         // Surface incompatibility notices in WP Admin.
         add_action('admin_notices', function () use ($c): void {
-            $incompatible = $c->get(VeloomCompatibilityStandard::class)->getIncompatible();
+            $incompatible = $c->get(veloomCompatibilityStandard::class)->getIncompatible();
 
             foreach ($incompatible as $slug => $item) {
                 $name   = esc_html($item['manifest']['name'] ?? $slug);
                 $reason = esc_html($item['reason']);
-                echo "<div class='notice notice-warning'><p><strong>Veloom:</strong> {$name} may not be compatible with this version of Veloom. {$reason}</p></div>";
+                echo "<div class='notice notice-warning'><p><strong>veloom:</strong> {$name} may not be compatible with this version of veloom. {$reason}</p></div>";
             }
         });
 
@@ -583,24 +583,24 @@ final class BootstrapPremium extends BootstrapFree
         // ---------------------------------------------------------------
         $c->singleton(RealtimeController::class, fn ($c) => new RealtimeController(
             $c->get(SettingsRepository::class), $c->get(CacheManager::class),
-            $c->get(\Veloom\Realtime\RealtimeManager::class),
-            $c->get(\Veloom\Auth\TokenManager::class),
-            $c->get(\Veloom\Realtime\ChannelRegistry::class),
+            $c->get(\veloom\Realtime\RealtimeManager::class),
+            $c->get(\veloom\Auth\TokenManager::class),
+            $c->get(\veloom\Realtime\ChannelRegistry::class),
         ));
 
         // Upgraded Health controller (with audit log + metrics).
-        $c->singleton(\Veloom\API\Controllers\HealthController::class, fn ($c) => new \Veloom\API\Controllers\HealthController(
+        $c->singleton(\veloom\API\Controllers\HealthController::class, fn ($c) => new \veloom\API\Controllers\HealthController(
             $c->get(SettingsRepository::class),  $c->get(CacheManager::class),
-            $c->get(\Veloom\Auth\TokenManager::class), $c->get(\Veloom\Webhooks\WebhookDeliveryLog::class),
-            $c->get(\Veloom\OpenAPI\Generator::class), $c->get(AuditLog::class),
+            $c->get(\veloom\Auth\TokenManager::class), $c->get(\veloom\Webhooks\WebhookDeliveryLog::class),
+            $c->get(\veloom\OpenAPI\Generator::class), $c->get(AuditLog::class),
             $c->get(MetricsCollector::class),
         ));
 
         // Upgraded WP-CLI (with audit + metrics + embeddings + editorial + deploy + syndication).
         $c->singleton(Commands::class, fn ($c) => new Commands(
-            $c->get(CacheManager::class), $c->get(\Veloom\Auth\TokenManager::class),
-            $c->get(\Veloom\OpenAPI\Generator::class), $c->get(\Veloom\SDK\TypeScriptSdkGenerator::class),
-            $c->get(\Veloom\Webhooks\WebhookDispatcher::class), $c->get(AuditLog::class),
+            $c->get(CacheManager::class), $c->get(\veloom\Auth\TokenManager::class),
+            $c->get(\veloom\OpenAPI\Generator::class), $c->get(\veloom\SDK\TypeScriptSdkGenerator::class),
+            $c->get(\veloom\Webhooks\WebhookDispatcher::class), $c->get(AuditLog::class),
             $c->get(MetricsCollector::class), $c->get(ContentEmbeddingManager::class),
             $c->get(ScheduledContentManager::class), $c->get(ContentApprovalWorkflow::class),
             $c->get(DeploymentManager::class), $c->get(ContentMirrorScheduler::class),
@@ -608,9 +608,9 @@ final class BootstrapPremium extends BootstrapFree
         ));
 
         // Override Routes to include premium controllers.
-        $c->singleton(\Veloom\API\Routes::class, fn ($c) => new \Veloom\API\Routes(
+        $c->singleton(\veloom\API\Routes::class, fn ($c) => new \veloom\API\Routes(
             $this->premiumControllers($c),
-            $c->get(\Veloom\API\Middleware\BearerTokenAuthenticator::class),
+            $c->get(\veloom\API\Middleware\BearerTokenAuthenticator::class),
             $c->get(LicenseManager::class),
             $c->get(TokenScopeValidator::class),
             $this->freeControllers($c),

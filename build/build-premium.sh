@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Veloom — Premium edition build script
+# veloom — Premium edition build script
 #
 # Usage:
 #   ./build/build-premium.sh [--out=<dir>]
@@ -27,7 +27,7 @@ OUT_ARG="${1:-}"
 VERSION="${VELOOM_VERSION:-1.0.0}"
 
 echo "============================================"
-echo " Veloom Premium Edition Build"
+echo " veloom Premium Edition Build"
 echo "============================================"
 
 # Verify PHP is available.
@@ -53,9 +53,9 @@ ZIP_PATH="${ROOT_DIR}/builds/veloom-premium-${VERSION}.zip"
 
 if command -v zip &> /dev/null; then
     echo ""
-    echo "[Veloom build] Creating distributable ZIP: ${ZIP_PATH}"
+    echo "[veloom build] Creating distributable ZIP: ${ZIP_PATH}"
     (cd "${ROOT_DIR}/builds" && zip -r "veloom-premium-${VERSION}.zip" veloom-premium/ -x "*.DS_Store")
-    echo "[Veloom build] ZIP created: ${ZIP_PATH}"
+    echo "[veloom build] ZIP created: ${ZIP_PATH}"
 fi
 
 echo ""

@@ -243,7 +243,7 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
     {
         if (defined('WP_DEBUG') && WP_DEBUG) {
             error_log(sprintf(
-                '[Veloom Memcached] %s failed: %s',
+                '[veloom Memcached] %s failed: %s',
                 $operation,
                 $e->getMessage()
             ));
