@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Deployment;
+namespace Veloom\Tests\Unit\Deployment;
 
-use TypeBlock\Deployment\DeploymentConditionEvaluator;
-use TypeBlock\Deployment\DeploymentManager;
-use TypeBlock\Deployment\Providers\DeploymentProviderInterface;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Deployment\DeploymentConditionEvaluator;
+use Veloom\Deployment\DeploymentManager;
+use Veloom\Deployment\Providers\DeploymentProviderInterface;
+use Veloom\Tests\Unit\veloomTestCase;
 
 /**
- * @covers \TypeBlock\Deployment\DeploymentManager
- * @covers \TypeBlock\Deployment\DeploymentConditionEvaluator
+ * @covers \veloom\Deployment\DeploymentManager
+ * @covers \veloom\Deployment\DeploymentConditionEvaluator
  */
-final class DeploymentManagerTest extends TypeBlockTestCase
+final class DeploymentManagerTest extends veloomTestCase
 {
     // ------------------------------------------------------------------
     // Stubs
@@ -201,7 +201,7 @@ final class DeploymentManagerTest extends TypeBlockTestCase
     }
 
     // ------------------------------------------------------------------
-    // P2 #37: typeblock/deployment_triggered action fires on success
+    // P2 #37: veloom/deployment_triggered action fires on success
     // ------------------------------------------------------------------
 
     public function testTriggerFiresDeploymentTriggeredAction(): void
@@ -211,17 +211,17 @@ final class DeploymentManagerTest extends TypeBlockTestCase
         $fired        = false;
         $firedProvider = null;
 
-        add_action('typeblock/deployment_triggered', static function (string $provider) use (&$fired, &$firedProvider): void {
+        add_action('veloom/deployment_triggered', static function (string $provider) use (&$fired, &$firedProvider): void {
             $fired         = true;
             $firedProvider = $provider;
         }, 10, 1);
 
         $manager->trigger('vercel', ['force' => true]);
 
-        self::assertTrue($fired, 'typeblock/deployment_triggered action was not fired.');
+        self::assertTrue($fired, 'veloom/deployment_triggered action was not fired.');
         self::assertSame('vercel', $firedProvider);
 
-        remove_all_actions('typeblock/deployment_triggered');
+        remove_all_actions('veloom/deployment_triggered');
     }
 
     public function testTriggerDoesNotFireActionWhenProviderFails(): void
@@ -229,12 +229,12 @@ final class DeploymentManagerTest extends TypeBlockTestCase
         $manager = $this->manager([$this->makeProvider('vercel', triggerSuccess: false)]);
 
         $fired = false;
-        add_action('typeblock/deployment_triggered', static function () use (&$fired): void { $fired = true; });
+        add_action('veloom/deployment_triggered', static function () use (&$fired): void { $fired = true; });
 
         $manager->trigger('vercel', ['force' => true]);
 
         self::assertFalse($fired);
 
-        remove_all_actions('typeblock/deployment_triggered');
+        remove_all_actions('veloom/deployment_triggered');
     }
 }

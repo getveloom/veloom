@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Realtime\RealtimeManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Realtime\RealtimeManager;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -17,8 +17,8 @@ use WP_Error;
  *
  * Stores and retrieves internal editorial notes for posts.
  * These are NOT public WordPress comments — they live in post meta
- * (_typeblock_editorial_comments) and are only accessible to
- * authenticated TypeBlock API consumers.
+ * (_veloom_editorial_comments) and are only accessible to
+ * authenticated veloom API consumers.
  *
  * Comments are threaded, support resolved/unresolved status, and trigger
  * SSE events on the existing real-time stream so preview UIs receive
@@ -32,7 +32,7 @@ use WP_Error;
 final class CollaborativeCommentController extends BaseController
 {
     /** Post meta key used to store editorial comments. */
-    public const META_KEY = '_typeblock_editorial_comments';
+    public const META_KEY = '_veloom_editorial_comments';
 
     public function __construct(
         SettingsRepository $settings,
@@ -44,7 +44,7 @@ final class CollaborativeCommentController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /editorial/comments/{id}
         register_rest_route($base, '/editorial/comments/(?P<id>\d+)', [[
@@ -117,7 +117,7 @@ final class CollaborativeCommentController extends BaseController
         $resolved = (string) $request->get_param('resolved');
 
         if (! get_post($postId)) {
-            return $this->error('typeblock_editorial_not_found', 'Post not found.', 404);
+            return $this->error('veloom_editorial_not_found', 'Post not found.', 404);
         }
 
         $comments = $this->loadComments($postId);
@@ -146,11 +146,11 @@ final class CollaborativeCommentController extends BaseController
 
         $post = get_post($postId);
         if (! $post instanceof WP_Post) {
-            return $this->error('typeblock_editorial_not_found', 'Post not found.', 404);
+            return $this->error('veloom_editorial_not_found', 'Post not found.', 404);
         }
 
         if ($body === '') {
-            return $this->error('typeblock_editorial_empty_comment', 'Comment body cannot be empty.', 400);
+            return $this->error('veloom_editorial_empty_comment', 'Comment body cannot be empty.', 400);
         }
 
         $currentUser = wp_get_current_user();
@@ -192,7 +192,7 @@ final class CollaborativeCommentController extends BaseController
         $commentId = (string) $request->get_param('comment_id');
 
         if (! get_post($postId)) {
-            return $this->error('typeblock_editorial_not_found', 'Post not found.', 404);
+            return $this->error('veloom_editorial_not_found', 'Post not found.', 404);
         }
 
         $comments = $this->loadComments($postId);
@@ -209,7 +209,7 @@ final class CollaborativeCommentController extends BaseController
         unset($comment);
 
         if (! $found) {
-            return $this->error('typeblock_editorial_comment_not_found', 'Comment not found.', 404);
+            return $this->error('veloom_editorial_comment_not_found', 'Comment not found.', 404);
         }
 
         $this->saveComments($postId, $comments);

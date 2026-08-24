@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Support;
+namespace Veloom\Support;
 
 use Closure;
 use RuntimeException;

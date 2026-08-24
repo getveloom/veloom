@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Cache\Adapters;
+namespace Veloom\Cache\Adapters;
 
 final class ObjectCacheAdapter implements CacheAdapterInterface
 {
-    private const CACHE_GROUP = 'typeblock';
+    private const CACHE_GROUP = 'veloom';
 
-    private const INDEX_GROUP = 'typeblock_index';
+    private const INDEX_GROUP = 'veloom_index';
 
     private const INDEX_KEY = 'cache_index';
 
@@ -120,7 +120,7 @@ final class ObjectCacheAdapter implements CacheAdapterInterface
         }
 
         // Do a real test write/read to confirm a persistent backend is connected.
-        $testKey = '__typeblock_avail_test';
+        $testKey = '__veloom_avail_test';
         wp_cache_set($testKey, 1, self::CACHE_GROUP, 10);
         $this->availabilityCache = wp_cache_get($testKey, self::CACHE_GROUP) === 1;
 

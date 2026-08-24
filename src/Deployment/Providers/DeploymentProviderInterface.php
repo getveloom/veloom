@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Deployment\Providers;
+namespace Veloom\Deployment\Providers;
 
 /**
  * Contract for deployment platform adapters — Phase 22.
  *
  * Implement this interface to integrate any CI/CD or hosting platform.
- * Four built-in providers ship with TypeBlock Premium:
+ * Four built-in providers ship with veloom Premium:
  *   - VercelDeploymentProvider
  *   - NetlifyDeploymentProvider
  *   - CloudflarePagesDeploymentProvider
  *   - GenericWebhookDeploymentProvider
  *
- * Register additional providers via the typeblock/deployment_providers filter.
+ * Register additional providers via the veloom/deployment_providers filter.
  */
 interface DeploymentProviderInterface
 {
@@ -49,7 +49,7 @@ interface DeploymentProviderInterface
      * Trigger a preview / branch deploy for draft content.
      *
      * @param  array<string, mixed> $options  Same keys as trigger() plus:
-     *                                         - 'preview_token' string  TypeBlock preview token
+     *                                         - 'preview_token' string  veloom preview token
      * @return array{triggered: bool, deploy_id: string|null, preview_url: string|null, message: string}
      */
     public function triggerPreview(array $options = []): array;

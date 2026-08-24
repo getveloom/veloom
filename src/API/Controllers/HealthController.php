@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Auth\AuditLog;
-use TypeBlock\Auth\JwtAuthenticator;
-use TypeBlock\Auth\TokenManager;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Observability\MetricsCollector;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
+use Veloom\Auth\AuditLog;
+use Veloom\Auth\JwtAuthenticator;
+use Veloom\Auth\TokenManager;
+use Veloom\Cache\CacheManager;
+use Veloom\Observability\MetricsCollector;
+use Veloom\OpenAPI\Generator;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Webhooks\WebhookDeliveryLog;
 
 final class HealthController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'health';
 
@@ -67,7 +67,7 @@ final class HealthController extends BaseController
 
         $payload = [
             'status' => 'healthy',
-            'version' => defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.5',
+            'version' => defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.5',
             'timestamp' => gmdate('Y-m-d\TH:i:sP'),
             'checks' => [
                 'redis' => [

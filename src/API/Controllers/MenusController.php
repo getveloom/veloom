@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Transformers\MenuTransformer;
+use Veloom\Transformers\MenuTransformer;
 use WP_REST_Request;
 
 final class MenusController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'menus';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \veloom\Settings\SettingsRepository $settings,
+        \veloom\Cache\CacheManager $cache,
         private readonly MenuTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

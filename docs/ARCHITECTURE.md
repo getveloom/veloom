@@ -1,4 +1,4 @@
-# TypeBlock — Architecture & Hardening Notes
+# veloom — Architecture & Hardening Notes
 
 **Version:** `1.6.4`  
 **Last updated:** August 2026
@@ -11,7 +11,7 @@ This document describes key architectural decisions, security boundaries, and no
 
 ### DI Container
 
-TypeBlock uses a hand-rolled singleton container (`src/Support/Container.php`). Every service is registered with `$container->singleton(ClassName::class, fn ($c) => new ClassName(...))`. There are no service locators — every dependency is explicit.
+veloom uses a hand-rolled singleton container (`src/Support/Container.php`). Every service is registered with `$container->singleton(ClassName::class, fn ($c) => new ClassName(...))`. There are no service locators — every dependency is explicit.
 
 **Free / Premium split** is enforced by service composition, not feature flags. `BootstrapPremium extends BootstrapFree`. Premium re-binds specific singletons on top of the Free registrations. If `BootstrapFree` is used, Premium classes are simply never registered and their controller routes never exist.
 
@@ -33,7 +33,7 @@ This ordering is critical. If all controllers are registered before the snapshot
 
 Tokens are stored sharded across 256 `wp_options` buckets using the first 2 hex characters after the `bs_` prefix as the shard key. Validation only loads the matching shard — O(N/256) bcrypt comparisons instead of O(N).
 
-**Legacy migration:** tokens created before v1.6.2 are stored in `typeblock_tokens` (single option). On first access, `maybeMigrateLegacy()` moves them into UUID-derived shards and tags each token with `_legacy_shard`. `validateToken()` falls back to scanning legacy shards when the plain-text shard yields no match, so migrated tokens continue to work without any manual intervention.
+**Legacy migration:** tokens created before v1.6.2 are stored in `veloom_tokens` (single option). On first access, `maybeMigrateLegacy()` moves them into UUID-derived shards and tags each token with `_legacy_shard`. `validateToken()` falls back to scanning legacy shards when the plain-text shard yields no match, so migrated tokens continue to work without any manual intervention.
 
 **Token entropy:** tokens use `bin2hex(random_bytes(32))` — 256-bit, not `wp_generate_password()` (alphanumeric only, reduced entropy).
 
@@ -77,7 +77,7 @@ FallbackCacheAdapter
 
 ### Redis
 
-- Key prefix: `typeblock:k:`, tag sets: `typeblock:tag:`, group sets: `typeblock:group:`
+- Key prefix: `veloom:k:`, tag sets: `veloom:tag:`, group sets: `veloom:group:`
 - `connect()` checks the return value of `auth()` — a wrong password returns an error immediately rather than silently proceeding
 - `flushAll()` uses SCAN + prefix-based deletion, never `FLUSHDB` — safe on shared Redis instances
 
@@ -89,7 +89,7 @@ FallbackCacheAdapter
 
 ## Editorial Approval Workflow
 
-The approval chain is defined per post type via the `typeblock/approval_chain` filter. Each step declares a `role` (e.g. `'editor'`, `'administrator'`). Both `approve()` and `reject()` enforce the required WordPress capability for the current step via `userHasStepCapability()`.
+The approval chain is defined per post type via the `veloom/approval_chain` filter. Each step declares a `role` (e.g. `'editor'`, `'administrator'`). Both `approve()` and `reject()` enforce the required WordPress capability for the current step via `userHasStepCapability()`.
 
 Passing `$approverId = 0` bypasses the role check — this is intentional for system-triggered transitions (CLI, cron) but should not be used for user-facing API calls.
 
@@ -111,15 +111,15 @@ The scheduler normalises both into a common item shape before calling `importIte
 
 ### Author and Term Mapping
 
-Imported posts are mapped to local authors by login name, then email address, then the `typeblock/syndication_resolve_author` filter (defaults to user ID 1). Taxonomy terms are created on-demand if they don't exist locally.
+Imported posts are mapped to local authors by login name, then email address, then the `veloom/syndication_resolve_author` filter (defaults to user ID 1). Taxonomy terms are created on-demand if they don't exist locally.
 
 ### Federation Metadata
 
 Syndicated posts carry four post-meta keys:
-- `_typeblock_fed_canonical_url` — permalink on the source instance
-- `_typeblock_fed_source_instance` — base URL of the source
-- `_typeblock_fed_last_synced` — ISO-8601 timestamp
-- `_typeblock_fed_source_id` — post ID on the source instance
+- `_veloom_fed_canonical_url` — permalink on the source instance
+- `_veloom_fed_source_instance` — base URL of the source
+- `_veloom_fed_last_synced` — ISO-8601 timestamp
+- `_veloom_fed_source_id` — post ID on the source instance
 
 These are used by `FederationManager::detectConflict()` to prevent double-imports.
 
@@ -135,7 +135,7 @@ These are used by `FederationManager::detectConflict()` to prevent double-import
 
 ### Stale Cache
 
-The license status is cached for 24 hours. On TTL expiry, a background `wp_schedule_single_event('typeblock_license_recheck_now')` is fired — distinct from `CRON_HOOK` (the daily recurring hook) to avoid duplicate cron events.
+The license status is cached for 24 hours. On TTL expiry, a background `wp_schedule_single_event('veloom_license_recheck_now')` is fired — distinct from `CRON_HOOK` (the daily recurring hook) to avoid duplicate cron events.
 
 ### Free Routes
 
@@ -172,13 +172,13 @@ Client IP in both methods respects `trust_proxy_headers` — the same resolution
 - `compatible: false` — breaking changes (removed paths or methods) confirmed
 - `compatible: null` — no snapshot exists; compatibility unknown
 
-A `null` result with a `no_snapshot` entry in `breaking_changes[]` is the correct response when a snapshot has never been captured. Run `wp typeblock openapi snapshot` to establish a baseline.
+A `null` result with a `no_snapshot` entry in `breaking_changes[]` is the correct response when a snapshot has never been captured. Run `wp veloom openapi snapshot` to establish a baseline.
 
 ---
 
 ## Extension Registry
 
-`ExtensionRegistry::marketplaceCatalog()` validates the structure of the remote JSON before using it — missing or malformed `plugin_slug` fields are silently skipped. The marketplace response is cached for 1 hour and returned gracefully when `typeblock.dev` is unreachable.
+`ExtensionRegistry::marketplaceCatalog()` validates the structure of the remote JSON before using it — missing or malformed `plugin_slug` fields are silently skipped. The marketplace response is cached for 1 hour and returned gracefully when `veloom.dev` is unreachable.
 
 `installPlugin()` buffers all output from `Plugin_Upgrader::install()` to prevent HTML leaking into REST JSON responses.
 
@@ -214,13 +214,13 @@ A third deep audit pass after v1.6.4 found 18 additional issues. All fixed in v1
 
 **Cache:** `CacheManager::remember()` TOCTOU race — key can expire between `has()` and `get()`. Fixed: if `adapter->get()` returns `false` after `has()` returned `true`, treat as miss and invoke callback.
 
-**Editorial:** `reject()` had no guard against rejecting already-completed workflows. Fixed with an explicit check and an override filter (`typeblock/approval_allow_reject_completed`). Also validates `current_step` is within chain bounds before looking up the step role.
+**Editorial:** `reject()` had no guard against rejecting already-completed workflows. Fixed with an explicit check and an override filter (`veloom/approval_allow_reject_completed`). Also validates `current_step` is within chain bounds before looking up the step role.
 
 **Syndication:** `applyTerms()` used append mode (`$append=false` is actually replace in WP — confirmed no bug there). `syncSource()` progress callback received `$postTypes` array as third arg when docs say 2 args.
 
 **AuditLog:** `clientIp()` returned `REMOTE_ADDR` in CLI/cron contexts. Fixed to return `'cli'` or `'cron'` string. `prune()` used MySQL `NOW()` instead of `UTC_TIMESTAMP()` — misaligns with UTC-stored timestamps on servers not in UTC.
 
-**AI:** `getCachedPlaintext()` wrote post meta on GET requests. Moved to object cache (group `typeblock_ai`, 1-hour TTL) to avoid write amplification.
+**AI:** `getCachedPlaintext()` wrote post meta on GET requests. Moved to object cache (group `veloom_ai`, 1-hour TTL) to avoid write amplification.
 
 **Bootstrap:** `flushContentCache()` did not skip revisions or autosaves — fired on every `wp_insert_post()` including draft auto-saves. Fixed with `wp_is_post_revision()` / `wp_is_post_autosave()` guard. `before_delete_post` invalidation now includes `developer:collection`.
 

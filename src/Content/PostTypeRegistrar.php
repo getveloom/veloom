@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Content;
+namespace Veloom\Content;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
- * Registers custom post types and taxonomies defined via the TypeBlock API.
+ * Registers custom post types and taxonomies defined via the veloom API.
  *
  * Definitions are stored in a WordPress option as JSON. This allows frontend
  * tooling to define content types without touching functions.php.
  *
  * Each definition follows the standard register_post_type() argument shape
- * with a few TypeBlock-specific additions:
+ * with a few veloom-specific additions:
  *   - `slug` (required)        — the post type key
  *   - `icon`                   — dashicons or base64 SVG
- *   - `restEnabled` (bool)     — include in TypeBlock REST API automatically
+ *   - `restEnabled` (bool)     — include in veloom REST API automatically
  *
- * Filter: `typeblock/post_type_definitions` — override or extend at runtime.
+ * Filter: `veloom/post_type_definitions` — override or extend at runtime.
  */
 final class PostTypeRegistrar
 {
-    private const OPTION_KEY = 'typeblock_custom_post_types';
+    private const OPTION_KEY = 'veloom_custom_post_types';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -99,7 +99,7 @@ final class PostTypeRegistrar
     public function loadDefinitions(): array
     {
         $raw      = get_option(self::OPTION_KEY, []);
-        $filtered = apply_filters('typeblock/post_type_definitions', is_array($raw) ? $raw : []);
+        $filtered = apply_filters('veloom/post_type_definitions', is_array($raw) ? $raw : []);
         return is_array($filtered) ? $filtered : [];
     }
 

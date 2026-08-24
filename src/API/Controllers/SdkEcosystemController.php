@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\SDK\AstroIntegrationGenerator;
-use TypeBlock\SDK\BlockPreviewRenderer;
-use TypeBlock\SDK\NextjsIntegrationGenerator;
-use TypeBlock\SDK\NpmSdkPublisher;
-use TypeBlock\SDK\NuxtModuleGenerator;
-use TypeBlock\SDK\ReactHooksGenerator;
-use TypeBlock\SDK\SdkPublishingWorkflow;
-use TypeBlock\SDK\ZodSchemaGenerator;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\OpenAPI\Generator;
+use Veloom\SDK\AstroIntegrationGenerator;
+use Veloom\SDK\BlockPreviewRenderer;
+use Veloom\SDK\NextjsIntegrationGenerator;
+use Veloom\SDK\NpmSdkPublisher;
+use Veloom\SDK\NuxtModuleGenerator;
+use Veloom\SDK\ReactHooksGenerator;
+use Veloom\SDK\SdkPublishingWorkflow;
+use Veloom\SDK\ZodSchemaGenerator;
+use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -23,16 +23,16 @@ use WP_REST_Response;
  * REST controller for the v0.10.0 SDK Ecosystem endpoints.
  *
  * Endpoints:
- *   GET /typeblock/v1/sdk/zod       — Zod schema file
- *   GET /typeblock/v1/sdk/react     — @typeblock/react hooks source + package.json
- *   GET /typeblock/v1/sdk/next      — @typeblock/next integration source + package.json
- *   GET /typeblock/v1/sdk/nuxt      — @typeblock/nuxt module source + package.json
- *   GET /typeblock/v1/sdk/astro     — @typeblock/astro integration source + package.json
- *   GET /typeblock/v1/sdk/npm       — @typeblock/sdk package.json + tsconfig + publish workflow
- *   POST /typeblock/v1/sdk/preview  — render block JSON → HTML
- *   GET /typeblock/v1/sdk/workflows/next  — Next.js publish workflow + example app
- *   GET /typeblock/v1/sdk/workflows/nuxt  — Nuxt 3 publish workflow + example app
- *   GET /typeblock/v1/sdk/workflows/astro — Astro publish workflow + example app
+ *   GET /veloom/v1/sdk/zod       — Zod schema file
+ *   GET /veloom/v1/sdk/react     — @veloom/react hooks source + package.json
+ *   GET /veloom/v1/sdk/next      — @veloom/next integration source + package.json
+ *   GET /veloom/v1/sdk/nuxt      — @veloom/nuxt module source + package.json
+ *   GET /veloom/v1/sdk/astro     — @veloom/astro integration source + package.json
+ *   GET /veloom/v1/sdk/npm       — @veloom/sdk package.json + tsconfig + publish workflow
+ *   POST /veloom/v1/sdk/preview  — render block JSON → HTML
+ *   GET /veloom/v1/sdk/workflows/next  — Next.js publish workflow + example app
+ *   GET /veloom/v1/sdk/workflows/nuxt  — Nuxt 3 publish workflow + example app
+ *   GET /veloom/v1/sdk/workflows/astro — Astro publish workflow + example app
  */
 final class SdkEcosystemController extends BaseController
 {
@@ -54,7 +54,7 @@ final class SdkEcosystemController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         register_rest_route($base, '/sdk/zod', [[
             'methods'             => 'GET',
@@ -100,7 +100,7 @@ final class SdkEcosystemController extends BaseController
                 'blocks' => [
                     'type'     => 'array',
                     'required' => true,
-                    'description' => 'Array of TypeBlock block objects to render to HTML.',
+                    'description' => 'Array of veloom block objects to render to HTML.',
                 ],
             ],
         ]]);
@@ -128,7 +128,7 @@ final class SdkEcosystemController extends BaseController
     public function zodSchema(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:zod';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_string($cached)) {
             return $this->textResponse($cached, 'application/typescript');
@@ -137,7 +137,7 @@ final class SdkEcosystemController extends BaseController
         $doc    = $this->openApiGenerator->generate();
         $output = $this->zodGenerator->generate($doc);
 
-        $this->cache->set($cacheKey, $output, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $output, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->textResponse($output, 'application/typescript');
     }
@@ -145,7 +145,7 @@ final class SdkEcosystemController extends BaseController
     public function reactSdk(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:react';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -157,7 +157,7 @@ final class SdkEcosystemController extends BaseController
             'packageJson' => $this->reactGenerator->generatePackageJson($doc),
         ];
 
-        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->respond($data);
     }
@@ -165,7 +165,7 @@ final class SdkEcosystemController extends BaseController
     public function nextSdk(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:next';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -177,7 +177,7 @@ final class SdkEcosystemController extends BaseController
             'packageJson' => $this->nextGenerator->generatePackageJson($doc),
         ];
 
-        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->respond($data);
     }
@@ -185,7 +185,7 @@ final class SdkEcosystemController extends BaseController
     public function nuxtSdk(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:nuxt';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -199,7 +199,7 @@ final class SdkEcosystemController extends BaseController
             'packageJson' => $this->nuxtGenerator->generatePackageJson($doc),
         ];
 
-        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->respond($data);
     }
@@ -207,7 +207,7 @@ final class SdkEcosystemController extends BaseController
     public function astroSdk(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:astro';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -219,7 +219,7 @@ final class SdkEcosystemController extends BaseController
             'packageJson' => $this->astroGenerator->generatePackageJson($doc),
         ];
 
-        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->respond($data);
     }
@@ -227,7 +227,7 @@ final class SdkEcosystemController extends BaseController
     public function npmPackage(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:npm';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -241,7 +241,7 @@ final class SdkEcosystemController extends BaseController
             'readme'          => $this->npmPublisher->generatePackageReadme($doc),
         ];
 
-        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->respond($data);
     }
@@ -251,7 +251,7 @@ final class SdkEcosystemController extends BaseController
         $blocks = $request->get_param('blocks');
 
         if (! is_array($blocks)) {
-            return $this->error('typeblock_invalid_blocks', 'blocks must be a JSON array of block objects.', 422);
+            return $this->error('veloom_invalid_blocks', 'blocks must be a JSON array of block objects.', 422);
         }
 
         $html = $this->previewRenderer->render($blocks);
@@ -262,7 +262,7 @@ final class SdkEcosystemController extends BaseController
     public function nextWorkflow(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:workflow:next';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -274,7 +274,7 @@ final class SdkEcosystemController extends BaseController
             'exampleApp'  => $this->publishingWorkflow->generateNextjsExampleApp($doc),
         ];
 
-        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->respond($data);
     }
@@ -282,7 +282,7 @@ final class SdkEcosystemController extends BaseController
     public function nuxtWorkflow(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:workflow:nuxt';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -294,7 +294,7 @@ final class SdkEcosystemController extends BaseController
             'exampleApp'  => $this->publishingWorkflow->generateNuxtExampleApp($doc),
         ];
 
-        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->respond($data);
     }
@@ -302,7 +302,7 @@ final class SdkEcosystemController extends BaseController
     public function astroWorkflow(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'sdk:workflow:astro';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_sdk');
+        $cached   = $this->cache->get($cacheKey, 'veloom_sdk');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -314,7 +314,7 @@ final class SdkEcosystemController extends BaseController
             'exampleApp'  => $this->publishingWorkflow->generateAstroExampleApp($doc),
         ];
 
-        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'typeblock_sdk', ['sdk:collection']);
+        $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
 
         return $this->respond($data);
     }

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Auth;
+namespace Veloom\Auth;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Multi-tenant namespace isolation for WordPress Multisite.
  *
  * On a Multisite network each sub-site can carry its own independent
- * TypeBlock configuration: token pool, CORS policy, rate limits, and
+ * veloom configuration: token pool, CORS policy, rate limits, and
  * enabled features. This manager resolves the correct SettingsRepository
  * for the current site and provides helpers for cross-site token validation.
  *
@@ -20,7 +20,7 @@ use TypeBlock\Settings\SettingsRepository;
  * Namespace isolation strategy
  * ----------------------------
  *  - Tokens are scoped per site via a site-ID prefix: `<siteId>:<tokenHash>`
- *  - Option keys are prefixed with `typeblock_<siteId>_` when accessed
+ *  - Option keys are prefixed with `veloom_<siteId>_` when accessed
  *    via get_blog_option() on networks
  *  - Rate limit buckets include the site ID so sub-sites cannot exhaust
  *    each other's quotas
@@ -36,7 +36,7 @@ final class MultiTenantManager
 
     /**
      * Returns true when running on a WordPress Multisite network with
-     * multi-tenant isolation enabled in TypeBlock settings.
+     * multi-tenant isolation enabled in veloom settings.
      */
     public function isMultiTenantActive(): bool
     {
@@ -105,16 +105,16 @@ final class MultiTenantManager
 
     /**
      * Get the per-site REST namespace for multi-tenant installs.
-     * Returns `typeblock/v1` for site 1 (main site or single-site),
-     * `typeblock-<siteId>/v1` for sub-sites.
+     * Returns `veloom/v1` for site 1 (main site or single-site),
+     * `veloom-<siteId>/v1` for sub-sites.
      */
     public function restNamespace(): string
     {
         if (! $this->isMultiTenantActive() || $this->currentSiteId() === 1) {
-            return 'typeblock/v1';
+            return 'veloom/v1';
         }
 
-        return 'typeblock-' . $this->currentSiteId() . '/v1';
+        return 'veloom-' . $this->currentSiteId() . '/v1';
     }
 
     /**

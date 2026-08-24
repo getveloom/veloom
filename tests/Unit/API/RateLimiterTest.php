@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\API;
+namespace Veloom\Tests\Unit\API;
 
-use TypeBlock\API\Middleware\RateLimiter;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\API\Middleware\RateLimiter;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class RateLimiterTest extends TypeBlockTestCase
+final class RateLimiterTest extends veloomTestCase
 {
     public function test_consume_returns_headers_for_allowed_requests(): void
     {
         $limiter = new RateLimiter();
 
-        $result = $limiter->consume('anonymous', '127.0.0.1', '/typeblock/v1/posts', 2, 60);
+        $result = $limiter->consume('anonymous', '127.0.0.1', '/veloom/v1/posts', 2, 60);
 
         self::assertTrue($result['allowed']);
         self::assertSame(2, $result['limit']);
@@ -31,8 +31,8 @@ final class RateLimiterTest extends TypeBlockTestCase
     {
         $limiter = new RateLimiter();
 
-        $limiter->consume('token', 'token-1', '/typeblock/v1/openapi', 1, 60);
-        $result = $limiter->consume('token', 'token-1', '/typeblock/v1/openapi', 1, 60);
+        $limiter->consume('token', 'token-1', '/veloom/v1/openapi', 1, 60);
+        $result = $limiter->consume('token', 'token-1', '/veloom/v1/openapi', 1, 60);
 
         self::assertFalse($result['allowed']);
         self::assertSame(0, $result['remaining']);

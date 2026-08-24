@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Preview;
+namespace Veloom\Tests\Unit\Preview;
 
-use TypeBlock\Preview\PreviewManager;
-use TypeBlock\Preview\PreviewTokenCodec;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Preview\PreviewManager;
+use Veloom\Preview\PreviewTokenCodec;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class PreviewManagerTest extends TypeBlockTestCase
+final class PreviewManagerTest extends veloomTestCase
 {
     // ------------------------------------------------------------------
     // Token creation

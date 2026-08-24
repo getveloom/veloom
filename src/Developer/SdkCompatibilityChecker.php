@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Developer;
+namespace Veloom\Developer;
 
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\OpenAPI\Generator;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * SDK Compatibility Checker — Phase 24.
@@ -14,7 +14,7 @@ use TypeBlock\Settings\SettingsRepository;
  * determine whether the SDK is still compatible. Returns a structured
  * compatibility report including any breaking changes detected.
  *
- * Consumed by GET /sdk/compatibility (X-TypeBlock-SDK-Version header or
+ * Consumed by GET /sdk/compatibility (X-veloom-SDK-Version header or
  * ?sdk_version= query param).
  *
  * Compatibility rules:
@@ -137,7 +137,7 @@ final class SdkCompatibilityChecker
      */
     private function detectBreakingChanges(string $clientVersion, array $liveSpec): array
     {
-        $snapshotKey = 'typeblock_openapi_snapshot_' . str_replace('.', '_', $clientVersion);
+        $snapshotKey = 'veloom_openapi_snapshot_' . str_replace('.', '_', $clientVersion);
         $snapshot    = get_option($snapshotKey, []);
 
         if (empty($snapshot) || ! isset($snapshot['paths'])) {
@@ -149,7 +149,7 @@ final class SdkCompatibilityChecker
                     'type'        => 'no_snapshot',
                     'path'        => '*',
                     'description' => "No OpenAPI snapshot found for SDK version {$clientVersion}. "
-                        . "Run `wp typeblock openapi snapshot` to capture a baseline. "
+                        . "Run `wp veloom openapi snapshot` to capture a baseline. "
                         . "SDK may be compatible — regenerate against the current API (version "
                         . ($liveSpec['info']['version'] ?? 'unknown') . ") to be certain.",
                 ],

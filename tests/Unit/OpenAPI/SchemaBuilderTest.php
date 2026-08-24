@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\OpenAPI;
+namespace Veloom\Tests\Unit\OpenAPI;
 
 use PHPUnit\Framework\TestCase;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\OpenAPI\SchemaBuilder;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\OpenAPI\Generator;
+use Veloom\OpenAPI\SchemaBuilder;
+use Veloom\Settings\SettingsRepository;
 
 final class SchemaBuilderTest extends TestCase
 {

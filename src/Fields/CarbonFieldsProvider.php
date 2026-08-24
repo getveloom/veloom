@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Fields;
+namespace Veloom\Fields;
 
-use TypeBlock\Contracts\CustomFieldProviderInterface;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Contracts\CustomFieldProviderInterface;
+use Veloom\Settings\SettingsRepository;
 
 final class CarbonFieldsProvider implements CustomFieldProviderInterface
 {
@@ -60,7 +60,7 @@ final class CarbonFieldsProvider implements CustomFieldProviderInterface
             return true;
         }
 
-        $registered = apply_filters('typeblock/carbon_field_keys', []);
+        $registered = apply_filters('veloom/carbon_field_keys', []);
 
         if (! is_array($registered)) {
             return false;

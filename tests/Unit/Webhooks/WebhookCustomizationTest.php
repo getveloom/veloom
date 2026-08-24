@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Webhooks;
+namespace Veloom\Tests\Unit\Webhooks;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
-use TypeBlock\Webhooks\WebhookDispatcher;
-use TypeBlock\Webhooks\WebhookEventRegistry;
-use TypeBlock\Webhooks\WebhookPayloadFactory;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
+use Veloom\Webhooks\WebhookDeliveryLog;
+use Veloom\Webhooks\WebhookDispatcher;
+use Veloom\Webhooks\WebhookEventRegistry;
+use Veloom\Webhooks\WebhookPayloadFactory;
 
-final class WebhookCustomizationTest extends TypeBlockTestCase
+final class WebhookCustomizationTest extends veloomTestCase
 {
     public function test_webhook_event_registry_registers_custom_events(): void
     {
@@ -60,14 +60,14 @@ final class WebhookCustomizationTest extends TypeBlockTestCase
         $dispatcher->deliver($endpoint, 'content_updated', $payload, 1);
 
         // Check remotePost state recorded in stubs
-        $remotePosts = \TypeBlock\Stubs\WordPressState::$remotePosts;
+        $remotePosts = \veloom\Stubs\WordPressState::$remotePosts;
         self::assertNotEmpty($remotePosts);
 
         $lastRequest = end($remotePosts);
         $headers = $lastRequest[1]['headers'] ?? [];
 
-        self::assertSame($expectedPrimary, $headers['X-TypeBlock-Signature'] ?? null);
-        self::assertSame($expectedPrevious, $headers['X-TypeBlock-Signature-Previous'] ?? null);
+        self::assertSame($expectedPrimary, $headers['X-veloom-Signature'] ?? null);
+        self::assertSame($expectedPrevious, $headers['X-veloom-Signature-Previous'] ?? null);
     }
 
     public function test_settings_repository_rotates_endpoint_secret(): void

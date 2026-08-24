@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Fields;
+namespace Veloom\Fields;
 
-use TypeBlock\Contracts\CustomFieldProviderInterface;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Contracts\CustomFieldProviderInterface;
+use Veloom\Settings\SettingsRepository;
 
 final class MetaBoxProvider implements CustomFieldProviderInterface
 {
@@ -63,6 +63,6 @@ final class MetaBoxProvider implements CustomFieldProviderInterface
      */
     private function reservedKeys(): array
     {
-        return apply_filters('typeblock/metabox_reserved_keys', []);
+        return apply_filters('veloom/metabox_reserved_keys', []);
     }
 }

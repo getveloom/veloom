@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Transformers;
+namespace Veloom\Tests\Unit\Transformers;
 
-use TypeBlock\SEO\Providers\AioSeoProvider;
-use TypeBlock\SEO\Providers\RankMathSeoProvider;
-use TypeBlock\SEO\Providers\YoastSeoProvider;
-use TypeBlock\SEO\SeoProviderRegistry;
-use TypeBlock\Stubs\WordPressState;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Transformers\SEOTransformer;
+use Veloom\SEO\Providers\AioSeoProvider;
+use Veloom\SEO\Providers\RankMathSeoProvider;
+use Veloom\SEO\Providers\YoastSeoProvider;
+use Veloom\SEO\SeoProviderRegistry;
+use Veloom\Stubs\WordPressState;
+use Veloom\Tests\Unit\veloomTestCase;
+use Veloom\Transformers\SEOTransformer;
 
-final class SEOTransformerTest extends TypeBlockTestCase
+final class SEOTransformerTest extends veloomTestCase
 {
     public function testReturnsNullWhenSeoIsDisabled(): void
     {

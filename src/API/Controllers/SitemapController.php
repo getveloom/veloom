@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Multilingual\MultilingualProviderRegistry;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Multilingual\MultilingualProviderRegistry;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 
 final class SitemapController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'sitemap';
 

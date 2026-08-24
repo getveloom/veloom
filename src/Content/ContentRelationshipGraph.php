@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Content;
+namespace Veloom\Content;
 
 /**
  * Resolves post-to-post, post-to-term, and post-to-media relationships
@@ -75,7 +75,7 @@ final class ContentRelationshipGraph
         $edges = array_merge($edges, $this->galleryEdges($post->post_content ?? ''));
 
         // Allow third-party relationships.
-        $edges = (array) apply_filters('typeblock/content_relationship_edges', $edges, $postId, $post);
+        $edges = (array) apply_filters('veloom/content_relationship_edges', $edges, $postId, $post);
 
         return [
             'postId' => $postId,

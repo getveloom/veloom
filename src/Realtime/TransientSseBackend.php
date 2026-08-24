@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Realtime;
+namespace Veloom\Realtime;
 
 /**
  * Default SSE backend using WordPress transients.
@@ -11,15 +11,15 @@ namespace TypeBlock\Realtime;
  * Latency is bounded by the poll interval in RealtimeManager (≤1 s).
  *
  * Data model:
- *   typeblock_sse_queue_{md5(channel)}   → array of event data  (TTL 60 s)
- *   typeblock_sse_conn_{md5(channel)}    → array of connection IDs  (TTL 120 s)
- *   typeblock_sse_conn_count             → int total active connections (TTL 120 s)
+ *   veloom_sse_queue_{md5(channel)}   → array of event data  (TTL 60 s)
+ *   veloom_sse_conn_{md5(channel)}    → array of connection IDs  (TTL 120 s)
+ *   veloom_sse_conn_count             → int total active connections (TTL 120 s)
  */
 final class TransientSseBackend implements SseBackendInterface
 {
-    private const QUEUE_PREFIX = 'typeblock_sse_queue_';
-    private const CONN_PREFIX  = 'typeblock_sse_conn_';
-    private const COUNT_KEY    = 'typeblock_sse_conn_count';
+    private const QUEUE_PREFIX = 'veloom_sse_queue_';
+    private const CONN_PREFIX  = 'veloom_sse_conn_';
+    private const COUNT_KEY    = 'veloom_sse_conn_count';
 
     public function publish(string $channelKey, RealtimeEvent $event): void
     {

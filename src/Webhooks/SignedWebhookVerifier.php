@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Webhooks;
+namespace Veloom\Webhooks;
 
 /**
- * Verifies the HMAC signature on an incoming TypeBlock webhook request.
+ * Verifies the HMAC signature on an incoming veloom webhook request.
  *
- * TypeBlock signs outgoing webhook requests with a SHA-256 HMAC digest of
+ * veloom signs outgoing webhook requests with a SHA-256 HMAC digest of
  * the raw request body, using the endpoint's configured secret. The digest
- * is sent in the `X-TypeBlock-Signature` header as `sha256=<hex>`.
+ * is sent in the `X-veloom-Signature` header as `sha256=<hex>`.
  *
- * During secret rotation, a second header `X-TypeBlock-Signature-Previous`
+ * During secret rotation, a second header `X-veloom-Signature-Previous`
  * carries the digest computed with the previous (transition) secret. This
  * allows zero-downtime rotation: a receiver that accepts either header as
  * valid will keep working throughout the rotation window.
@@ -29,8 +29,8 @@ namespace TypeBlock\Webhooks;
  */
 final class SignedWebhookVerifier
 {
-    public const HEADER_SIGNATURE          = 'X-TypeBlock-Signature';
-    public const HEADER_SIGNATURE_PREVIOUS = 'X-TypeBlock-Signature-Previous';
+    public const HEADER_SIGNATURE          = 'X-veloom-Signature';
+    public const HEADER_SIGNATURE_PREVIOUS = 'X-veloom-Signature-Previous';
 
     /**
      * Verify a raw webhook body against the configured secret.
@@ -92,13 +92,13 @@ final class SignedWebhookVerifier
 
     /**
      * Extract a header value from a $_SERVER-like array.
-     * Handles both `HTTP_X_TYPEBLOCK_SIGNATURE` and plain header-name formats.
+     * Handles both `HTTP_X_VELOOM_SIGNATURE` and plain header-name formats.
      *
      * @param array<string, mixed> $serverVars
      */
     private function extractHeader(array $serverVars, string $headerName): ?string
     {
-        // Normalise: "X-TypeBlock-Signature" → "HTTP_X_TYPEBLOCK_SIGNATURE"
+        // Normalise: "X-veloom-Signature" → "HTTP_X_VELOOM_SIGNATURE"
         $serverKey = 'HTTP_' . strtoupper(str_replace('-', '_', $headerName));
 
         if (isset($serverVars[$serverKey])) {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Media;
+namespace Veloom\Media;
 
 /**
  * Value object representing an image transformation request.

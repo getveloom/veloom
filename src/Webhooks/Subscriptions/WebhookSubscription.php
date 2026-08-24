@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Webhooks\Subscriptions;
+namespace Veloom\Webhooks\Subscriptions;
 
 /**
  * Value object representing a webhook subscription.

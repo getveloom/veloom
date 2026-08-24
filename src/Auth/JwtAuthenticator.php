@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Auth;
+namespace Veloom\Auth;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
- * Optional JWT authentication layer for TypeBlock.
+ * Optional JWT authentication layer for veloom.
  *
- * When enabled via Settings → TypeBlock → Enable JWT Auth, this authenticator
+ * When enabled via Settings → veloom → Enable JWT Auth, this authenticator
  * accepts JWTs signed with HMAC-SHA256 (HS256) alongside the existing bearer
- * token system. The JWT secret is stored in the typeblock settings.
+ * token system. The JWT secret is stored in the veloom settings.
  *
  * JWT structure expected:
  *   Header:  { "alg": "HS256", "typ": "JWT" }

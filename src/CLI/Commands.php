@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\CLI;
+namespace Veloom\CLI;
 
-use TypeBlock\AI\ContentEmbeddingManager;
-use TypeBlock\Auth\AuditLog;
-use TypeBlock\Auth\TokenManager;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Deployment\DeploymentManager;
-use TypeBlock\Editorial\ContentApprovalWorkflow;
-use TypeBlock\Editorial\ScheduledContentManager;
-use TypeBlock\Syndication\ContentMirrorScheduler;
-use TypeBlock\Syndication\SyndicationPusher;
-use TypeBlock\Observability\MetricsCollector;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\SDK\TypeScriptSdkGenerator;
-use TypeBlock\Webhooks\WebhookDispatcher;
+use Veloom\AI\ContentEmbeddingManager;
+use Veloom\Auth\AuditLog;
+use Veloom\Auth\TokenManager;
+use Veloom\Cache\CacheManager;
+use Veloom\Deployment\DeploymentManager;
+use Veloom\Editorial\ContentApprovalWorkflow;
+use Veloom\Editorial\ScheduledContentManager;
+use Veloom\Syndication\ContentMirrorScheduler;
+use Veloom\Syndication\SyndicationPusher;
+use Veloom\Observability\MetricsCollector;
+use Veloom\OpenAPI\Generator;
+use Veloom\SDK\TypeScriptSdkGenerator;
+use Veloom\Webhooks\WebhookDispatcher;
 
 final class Commands
 {
@@ -38,7 +38,7 @@ final class Commands
     }
 
     /**
-     * Clear or purge the TypeBlock cache.
+     * Clear or purge the veloom cache.
      *
      * ## OPTIONS
      *
@@ -47,8 +47,8 @@ final class Commands
      *
      * ## EXAMPLES
      *
-     *     wp typeblock cache clear
-     *     wp typeblock cache clear posts
+     *     wp veloom cache clear
+     *     wp veloom cache clear posts
      *
      * @param array<int, string> $args
      * @param array<string, mixed> $assocArgs
@@ -64,7 +64,7 @@ final class Commands
                 $this->logSuccess("Flushed cache group/tag '{$group}'.");
             } else {
                 $this->cache->flushAll();
-                $this->logSuccess('Flushed all TypeBlock caches.');
+                $this->logSuccess('Flushed all veloom caches.');
             }
         } else {
             $this->logError("Unknown cache command '{$action}'. Use 'clear' or 'purge'.");
@@ -72,7 +72,7 @@ final class Commands
     }
 
     /**
-     * Manage TypeBlock API bearer tokens.
+     * Manage veloom API bearer tokens.
      *
      * ## OPTIONS
      *
@@ -226,7 +226,7 @@ final class Commands
     public function audit(array $args, array $assocArgs): void
     {
         if ($this->auditLog === null) {
-            $this->logError('Audit log requires TypeBlock Premium.');
+            $this->logError('Audit log requires veloom Premium.');
             return;
         }
 
@@ -262,7 +262,7 @@ final class Commands
     public function metrics(array $args, array $assocArgs): void
     {
         if ($this->metrics === null) {
-            $this->logError('Metrics require TypeBlock Premium.');
+            $this->logError('Metrics require veloom Premium.');
             return;
         }
 
@@ -270,7 +270,7 @@ final class Commands
     }
 
     /**
-     * Reindex or refresh TypeBlock API routes.
+     * Reindex or refresh veloom API routes.
      *
      * @param array<int, string> $args
      * @param array<string, mixed> $assocArgs
@@ -278,7 +278,7 @@ final class Commands
     public function routes(array $args, array $assocArgs): void
     {
         $this->cache->invalidateTags(['routes:collection', 'openapi:collection']);
-        $this->logSuccess('Reindexed TypeBlock API routes.');
+        $this->logSuccess('Reindexed veloom API routes.');
     }
 
     /**
@@ -294,8 +294,8 @@ final class Commands
      *
      * ## EXAMPLES
      *
-     *     wp typeblock embeddings sync
-     *     wp typeblock embeddings sync --post-type=post,product
+     *     wp veloom embeddings sync
+     *     wp veloom embeddings sync --post-type=post,product
      *
      * @param array<int, string>   $args
      * @param array<string, mixed> $assocArgs
@@ -303,7 +303,7 @@ final class Commands
     public function embeddings(array $args, array $assocArgs): void
     {
         if ($this->embeddingManager === null) {
-            $this->logError('Embeddings require TypeBlock Premium.');
+            $this->logError('Embeddings require veloom Premium.');
             return;
         }
 
@@ -352,8 +352,8 @@ final class Commands
      *
      * ## EXAMPLES
      *
-     *     wp typeblock scheduled list
-     *     wp typeblock scheduled list --post-type=post --limit=20
+     *     wp veloom scheduled list
+     *     wp veloom scheduled list --post-type=post --limit=20
      *
      * @param array<int, string>   $args
      * @param array<string, mixed> $assocArgs
@@ -361,7 +361,7 @@ final class Commands
     public function scheduled(array $args, array $assocArgs): void
     {
         if ($this->scheduledManager === null) {
-            $this->logError('Scheduled content commands require TypeBlock Premium.');
+            $this->logError('Scheduled content commands require veloom Premium.');
             return;
         }
 
@@ -414,9 +414,9 @@ final class Commands
      *
      * ## EXAMPLES
      *
-     *     wp typeblock editorial status --post-id=42
-     *     wp typeblock editorial approve --post-id=42
-     *     wp typeblock editorial reject --post-id=42 --reason="Needs more detail."
+     *     wp veloom editorial status --post-id=42
+     *     wp veloom editorial approve --post-id=42
+     *     wp veloom editorial reject --post-id=42 --reason="Needs more detail."
      *
      * @param array<int, string>   $args
      * @param array<string, mixed> $assocArgs
@@ -424,7 +424,7 @@ final class Commands
     public function editorial(array $args, array $assocArgs): void
     {
         if ($this->approvalWorkflow === null) {
-            $this->logError('Editorial workflow commands require TypeBlock Premium.');
+            $this->logError('Editorial workflow commands require veloom Premium.');
             return;
         }
 
@@ -504,11 +504,11 @@ final class Commands
      *
      * ## EXAMPLES
      *
-     *     wp typeblock deploy targets
-     *     wp typeblock deploy trigger --target=vercel
-     *     wp typeblock deploy trigger --target=all --force
-     *     wp typeblock deploy status --target=vercel
-     *     wp typeblock deploy status --target=vercel --deploy-id=dpl_xxx
+     *     wp veloom deploy targets
+     *     wp veloom deploy trigger --target=vercel
+     *     wp veloom deploy trigger --target=all --force
+     *     wp veloom deploy status --target=vercel
+     *     wp veloom deploy status --target=vercel --deploy-id=dpl_xxx
      *
      * @param array<int, string>   $args
      * @param array<string, mixed> $assocArgs
@@ -516,7 +516,7 @@ final class Commands
     public function deploy(array $args, array $assocArgs): void
     {
         if ($this->deploymentManager === null) {
-            $this->logError('Deployment commands require TypeBlock Premium.');
+            $this->logError('Deployment commands require veloom Premium.');
             return;
         }
 
@@ -588,7 +588,7 @@ final class Commands
      * : Action: sync, push, log.
      *
      * [--source=<url>]
-     * : Remote TypeBlock instance URL for sync.
+     * : Remote veloom instance URL for sync.
      *
      * [--token=<token>]
      * : Bearer token for the remote instance.
@@ -607,12 +607,12 @@ final class Commands
      *
      * ## EXAMPLES
      *
-     *     wp typeblock syndication sync --source=https://cms.example.com --token=abc
-     *     wp typeblock syndication sync --source=https://cms.example.com --post-type=post,product
-     *     wp typeblock syndication push --post-id=42
-     *     wp typeblock syndication push --post-id=42 --target=https://partner.example.com
-     *     wp typeblock syndication log
-     *     wp typeblock syndication log --limit=50
+     *     wp veloom syndication sync --source=https://cms.example.com --token=abc
+     *     wp veloom syndication sync --source=https://cms.example.com --post-type=post,product
+     *     wp veloom syndication push --post-id=42
+     *     wp veloom syndication push --post-id=42 --target=https://partner.example.com
+     *     wp veloom syndication log
+     *     wp veloom syndication log --limit=50
      *
      * @param array<int, string>   $args
      * @param array<string, mixed> $assocArgs
@@ -620,7 +620,7 @@ final class Commands
     public function syndication(array $args, array $assocArgs): void
     {
         if ($this->mirrorScheduler === null) {
-            $this->logError('Syndication commands require TypeBlock Premium.');
+            $this->logError('Syndication commands require veloom Premium.');
             return;
         }
 
@@ -654,7 +654,7 @@ final class Commands
             });
 
             if (empty($results)) {
-                $this->logLine('No mirror sources configured. Add syndication_mirror_sources in TypeBlock settings.');
+                $this->logLine('No mirror sources configured. Add syndication_mirror_sources in veloom settings.');
                 return;
             }
 
@@ -697,7 +697,7 @@ final class Commands
             }
 
             if (empty($results)) {
-                $this->logLine('No syndication targets configured. Add syndication_targets in TypeBlock settings.');
+                $this->logLine('No syndication targets configured. Add syndication_targets in veloom settings.');
                 return;
             }
 
@@ -722,7 +722,7 @@ final class Commands
             // We access it through mirrorScheduler's own log property would require
             // exposing it; instead read via the WordPress option directly.
             $limit   = max(1, (int) ($assocArgs['limit'] ?? 20));
-            $entries = get_option('typeblock_syndication_log', []);
+            $entries = get_option('veloom_syndication_log', []);
 
             if (! is_array($entries) || empty($entries)) {
                 $this->logLine('Syndication log is empty.');

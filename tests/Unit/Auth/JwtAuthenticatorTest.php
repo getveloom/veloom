@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Auth;
+namespace Veloom\Tests\Unit\Auth;
 
-use TypeBlock\Auth\JwtAuthenticator;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Auth\JwtAuthenticator;
+use Veloom\Tests\Unit\veloomTestCase;
 
 /**
- * @covers \TypeBlock\Auth\JwtAuthenticator
+ * @covers \veloom\Auth\JwtAuthenticator
  */
-final class JwtAuthenticatorTest extends TypeBlockTestCase
+final class JwtAuthenticatorTest extends veloomTestCase
 {
     private const SECRET = 'test-jwt-secret-key-minimum-32-chars';
 

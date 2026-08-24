@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Middleware;
+namespace Veloom\API\Middleware;
 
 final class RateLimiter
 {
@@ -78,6 +78,6 @@ final class RateLimiter
 
     private function bucketKey(string $scope, string $identity, string $route): string
     {
-        return 'typeblock_rate_limit_' . sha1($scope . '|' . $identity . '|' . $route);
+        return 'veloom_rate_limit_' . sha1($scope . '|' . $identity . '|' . $route);
     }
 }

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Fields;
+namespace Veloom\Tests\Unit\Fields;
 
-use TypeBlock\Fields\FieldValueNormalizer;
+use Veloom\Fields\FieldValueNormalizer;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 

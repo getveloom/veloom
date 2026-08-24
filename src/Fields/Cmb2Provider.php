@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Fields;
+namespace Veloom\Fields;
 
-use TypeBlock\Contracts\CustomFieldProviderInterface;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Contracts\CustomFieldProviderInterface;
+use Veloom\Settings\SettingsRepository;
 
 final class Cmb2Provider implements CustomFieldProviderInterface
 {
@@ -61,7 +61,7 @@ final class Cmb2Provider implements CustomFieldProviderInterface
 
     private function isRegisteredCmb2Key(string $key): bool
     {
-        $registered = apply_filters('typeblock/cmb2_field_keys', []);
+        $registered = apply_filters('veloom/cmb2_field_keys', []);
 
         if (! is_array($registered)) {
             return false;

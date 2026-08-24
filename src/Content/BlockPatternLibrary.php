@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Content;
+namespace Veloom\Content;
 
 /**
  * Exposes registered WordPress block patterns as structured JSON.

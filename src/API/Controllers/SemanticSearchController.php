@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\AI\Providers\SemanticSearchProviderInterface;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\AI\Providers\SemanticSearchProviderInterface;
+use Veloom\Cache\CacheManager;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
@@ -30,7 +30,7 @@ final class SemanticSearchController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /content/search
         register_rest_route($base, '/content/search', [[
@@ -107,12 +107,12 @@ final class SemanticSearchController extends BaseController
         $postType = (string) ($request->get_param('post_type') ?? '');
 
         if ($query === '') {
-            return $this->error('typeblock_search_empty_query', 'The q parameter is required.', 400);
+            return $this->error('veloom_search_empty_query', 'The q parameter is required.', 400);
         }
 
         // Cache key includes query hash so different queries don't collide.
         $cacheKey = 'ai:search:' . md5($query . ':' . $postType . ':' . $limit);
-        $cached   = $this->cache->get($cacheKey, 'typeblock_ai');
+        $cached   = $this->cache->get($cacheKey, 'veloom_ai');
         if (is_array($cached)) {
             return $this->respond($cached);
         }
@@ -135,7 +135,7 @@ final class SemanticSearchController extends BaseController
         ];
 
         // Short TTL for search results — content changes should surface quickly.
-        $this->cache->set($cacheKey, $payload, min($this->ttl(), 60), 'typeblock_ai', ['ai:collection']);
+        $this->cache->set($cacheKey, $payload, min($this->ttl(), 60), 'veloom_ai', ['ai:collection']);
 
         return $this->respond($payload);
     }
@@ -156,11 +156,11 @@ final class SemanticSearchController extends BaseController
         $post = get_post($postId);
 
         if (! $post || $post->post_status !== 'publish') {
-            return $this->error('typeblock_search_not_found', 'Post not found.', 404);
+            return $this->error('veloom_search_not_found', 'Post not found.', 404);
         }
 
         $cacheKey = "ai:related:{$postId}:{$limit}:" . md5($postType);
-        $cached   = $this->cache->get($cacheKey, 'typeblock_ai');
+        $cached   = $this->cache->get($cacheKey, 'veloom_ai');
         if (is_array($cached)) {
             return $this->respond($cached);
         }
@@ -182,7 +182,7 @@ final class SemanticSearchController extends BaseController
             'items'    => $results,
         ];
 
-        $this->cache->set($cacheKey, $payload, $this->ttl(), 'typeblock_ai', [
+        $this->cache->set($cacheKey, $payload, $this->ttl(), 'veloom_ai', [
             'ai:collection',
             'ai:item:' . $postId,
         ]);

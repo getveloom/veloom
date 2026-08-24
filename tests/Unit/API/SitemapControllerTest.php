@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\API;
+namespace Veloom\Tests\Unit\API;
 
-use TypeBlock\API\Controllers\SitemapController;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Multilingual\MultilingualProviderRegistry;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\API\Controllers\SitemapController;
+use Veloom\Cache\CacheManager;
+use Veloom\Multilingual\MultilingualProviderRegistry;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 
-final class SitemapControllerTest extends TypeBlockTestCase
+final class SitemapControllerTest extends veloomTestCase
 {
     private SitemapController $controller;
 
@@ -28,7 +28,7 @@ final class SitemapControllerTest extends TypeBlockTestCase
 
     public function testGetJsonSitemap(): void
     {
-        $request = new WP_REST_Request('GET', '/typeblock/v1/sitemap.json');
+        $request = new WP_REST_Request('GET', '/veloom/v1/sitemap.json');
 
         $response = $this->controller->getJsonSitemap($request);
 
@@ -40,7 +40,7 @@ final class SitemapControllerTest extends TypeBlockTestCase
 
     public function testGetXmlSitemap(): void
     {
-        $request = new WP_REST_Request('GET', '/typeblock/v1/sitemap.xml');
+        $request = new WP_REST_Request('GET', '/veloom/v1/sitemap.xml');
 
         $response = $this->controller->getXmlSitemap($request);
 

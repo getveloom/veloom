@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\License;
+namespace Veloom\License;
 
-use TypeBlock\Helpers\ApiResponse;
+use Veloom\Helpers\ApiResponse;
 use WP_REST_Response;
 
 /**
@@ -39,14 +39,14 @@ trait RequiresPremiumTrait
         }
 
         return new \WP_Error(
-            'typeblock_premium_required',
+            'veloom_premium_required',
             __(
-                'This feature requires an active TypeBlock Premium license. Visit https://typeblock.io to upgrade.',
-                'typeblock'
+                'This feature requires an active veloom Premium license. Visit https://veloom.io to upgrade.',
+                'veloom'
             ),
             [
                 'status'     => 402,
-                'upgrade_url' => 'https://typeblock.io/#pricing',
+                'upgrade_url' => 'https://veloom.io/#pricing',
             ]
         );
     }

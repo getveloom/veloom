@@ -1,20 +1,20 @@
 <?php
 
 /**
- * Plugin Name:       TypeBlock
- * Plugin URI:        https://typeblock.io
+ * Plugin Name:       veloom
+ * Plugin URI:        https://veloom.io
  * Description:       The headless WordPress connector for modern frontends. Structured JSON APIs, Gutenberg block transformer, ACF + Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more — all in one plugin.
  * Version:           1.6.5
  * Requires at least: 6.8
  * Requires PHP:      8.2
- * Author:            TypeBlock
- * Author URI:        https://typeblock.io
+ * Author:            veloom
+ * Author URI:        https://veloom.io
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       typeblock
+ * Text Domain:       veloom
  * Domain Path:       /languages
  *
- * @package TypeBlock
+ * @package Veloom
  */
 
 declare(strict_types=1);
@@ -27,37 +27,37 @@ if (! defined('ABSPATH')) {
 // -------------------------------------------------------------------------
 // Constants
 // -------------------------------------------------------------------------
-define('TYPEBLOCK_VERSION',    '1.6.5');
-define('TYPEBLOCK_FILE',       __FILE__);
-define('TYPEBLOCK_DIR',        plugin_dir_path(__FILE__));
-define('TYPEBLOCK_URL',        plugin_dir_url(__FILE__));
-define('TYPEBLOCK_EDITION',    'free');
+define('VELOOM_VERSION',    '1.6.5');
+define('VELOOM_FILE',       __FILE__);
+define('VELOOM_DIR',        plugin_dir_path(__FILE__));
+define('VELOOM_URL',        plugin_dir_url(__FILE__));
+define('VELOOM_EDITION',    'free');
 
 // -------------------------------------------------------------------------
 // Autoloader
 // -------------------------------------------------------------------------
-if (! file_exists(TYPEBLOCK_DIR . 'vendor/autoload.php')) {
+if (! file_exists(VELOOM_DIR . 'vendor/autoload.php')) {
     add_action('admin_notices', static function (): void {
         echo '<div class="notice notice-error"><p>';
-        echo '<strong>TypeBlock:</strong> Composer dependencies are missing. ';
+        echo '<strong>veloom:</strong> Composer dependencies are missing. ';
         echo 'Please run <code>composer install</code> inside the plugin directory.';
         echo '</p></div>';
     });
     return;
 }
 
-require_once TYPEBLOCK_DIR . 'vendor/autoload.php';
+require_once VELOOM_DIR . 'vendor/autoload.php';
 
 // -------------------------------------------------------------------------
 // Conflict guard: prevent Free + Premium running simultaneously
 // -------------------------------------------------------------------------
 add_action('plugins_loaded', static function (): void {
-    if (defined('TYPEBLOCK_PREMIUM_LOADED')) {
+    if (defined('VELOOM_PREMIUM_LOADED')) {
         add_action('admin_notices', static function (): void {
             echo '<div class="notice notice-warning"><p>';
             esc_html_e(
-                'TypeBlock: Both the Free and Premium editions are active. Please deactivate the Free edition — TypeBlock Premium includes all Free features.',
-                'typeblock'
+                'veloom: Both the Free and Premium editions are active. Please deactivate the Free edition — veloom Premium includes all Free features.',
+                'veloom'
             );
             echo '</p></div>';
         });
@@ -65,7 +65,7 @@ add_action('plugins_loaded', static function (): void {
     }
 
     // Boot the Free edition.
-    (new \TypeBlock\BootstrapFree(TYPEBLOCK_FILE))->boot();
+    (new \veloom\BootstrapFree(VELOOM_FILE))->boot();
 }, 5);
 
 // -------------------------------------------------------------------------
