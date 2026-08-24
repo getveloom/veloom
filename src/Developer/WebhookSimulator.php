@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Developer;
+namespace Veloom\Developer;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Webhooks\WebhookDispatcher;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Webhooks\WebhookDispatcher;
 
 /**
  * Webhook Simulator — Phase 24.
@@ -18,7 +18,7 @@ use TypeBlock\Webhooks\WebhookDispatcher;
  */
 final class WebhookSimulator
 {
-    /** Built-in test event payloads for common TypeBlock events. */
+    /** Built-in test event payloads for common veloom events. */
     private const TEST_PAYLOADS = [
         'content_published' => [
             'event'      => 'content_published',
@@ -94,14 +94,14 @@ final class WebhookSimulator
 
         $requestHeaders = [
             'Content-Type'          => 'application/json',
-            'User-Agent'            => 'TypeBlock-Simulator/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.5.0'),
-            'X-TypeBlock-Event'     => $event,
-            'X-TypeBlock-Simulated' => '1',
-            'X-TypeBlock-Delivery'  => bin2hex(random_bytes(8)),
+            'User-Agent'            => 'veloom-Simulator/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.5.0'),
+            'X-veloom-Event'     => $event,
+            'X-veloom-Simulated' => '1',
+            'X-veloom-Delivery'  => bin2hex(random_bytes(8)),
         ];
 
         if ($secret !== '') {
-            $requestHeaders['X-TypeBlock-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
+            $requestHeaders['X-veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
         }
 
         $startMs  = (int) round(microtime(true) * 1000);

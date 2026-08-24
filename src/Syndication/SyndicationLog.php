@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Syndication;
+namespace Veloom\Syndication;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Syndication Log — Phase 23.
@@ -16,7 +16,7 @@ use TypeBlock\Settings\SettingsRepository;
  */
 final class SyndicationLog
 {
-    private const OPTION_KEY = 'typeblock_syndication_log';
+    private const OPTION_KEY = 'veloom_syndication_log';
     private const MAX_ENTRIES = 200;
 
     public function __construct(

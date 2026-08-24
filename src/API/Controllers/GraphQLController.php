@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\GraphQL\GraphQLManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\GraphQL\GraphQLManager;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 
 final class GraphQLController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'graphql';
 
@@ -41,7 +41,7 @@ final class GraphQLController extends BaseController
     public function handleQuery(WP_REST_Request $request)
     {
         if (! $this->settings->isEnabled('enable_graphql')) {
-            return $this->error('graphql_disabled', __('GraphQL support is currently disabled.', 'typeblock'), 403);
+            return $this->error('graphql_disabled', __('GraphQL support is currently disabled.', 'veloom'), 403);
         }
 
         $jsonParams = $request->get_json_params();

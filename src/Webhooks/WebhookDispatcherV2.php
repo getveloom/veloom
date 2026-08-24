@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Webhooks;
+namespace Veloom\Webhooks;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Webhooks\Subscriptions\SubscriptionFilter;
-use TypeBlock\Webhooks\Subscriptions\WebhookSubscription;
-use TypeBlock\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Webhooks\Subscriptions\SubscriptionFilter;
+use Veloom\Webhooks\Subscriptions\WebhookSubscription;
+use Veloom\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
 
 /**
  * Webhook Dispatcher v2 — subscription-aware, conditional, deduplicated.
@@ -63,7 +63,7 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
         foreach ($candidates as $subscription) {
             // Skip unhealthy endpoints during back-off.
             if ($this->healthMonitor->isUnhealthy($subscription->endpointUrl)) {
-                do_action('typeblock/webhook_delivery_skipped_unhealthy', $subscription->endpointUrl, $event);
+                do_action('veloom/webhook_delivery_skipped_unhealthy', $subscription->endpointUrl, $event);
                 continue;
             }
 
@@ -74,7 +74,7 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
 
             // Deduplicate — suppress if same event+endpoint+resource fired recently.
             if ($this->deduplicator->isDuplicate($event, $subscription->endpointUrl, $context)) {
-                do_action('typeblock/webhook_delivery_deduplicated', $subscription->endpointUrl, $event);
+                do_action('veloom/webhook_delivery_deduplicated', $subscription->endpointUrl, $event);
                 continue;
             }
 
@@ -136,7 +136,7 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
             return;
         }
 
-        $shouldNotify = (bool) apply_filters('typeblock/webhook_notify_admin_unhealthy', true, $url);
+        $shouldNotify = (bool) apply_filters('veloom/webhook_notify_admin_unhealthy', true, $url);
 
         if (! $shouldNotify) {
             return;
@@ -145,6 +145,6 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
         // P1 #22: send email asynchronously to avoid blocking the cron delivery job.
         // wp_mail() can block for several seconds on slow SMTP; doing it inline risks
         // cron timeout and unlogged failures.
-        wp_schedule_single_event(time(), 'typeblock_send_unhealthy_endpoint_email', [$adminEmail, $url]);
+        wp_schedule_single_event(time(), 'veloom_send_unhealthy_endpoint_email', [$adminEmail, $url]);
     }
 }

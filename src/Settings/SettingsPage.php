@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Settings;
+namespace Veloom\Settings;
 
-use TypeBlock\Auth\TokenManager;
-use TypeBlock\Preview\PreviewManager;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
-use TypeBlock\Webhooks\WebhookDispatcher;
+use Veloom\Auth\TokenManager;
+use Veloom\Preview\PreviewManager;
+use Veloom\Webhooks\WebhookDeliveryLog;
+use Veloom\Webhooks\WebhookDispatcher;
 
 final class SettingsPage
 {
@@ -53,10 +53,10 @@ final class SettingsPage
     public function registerMenu(): void
     {
         add_options_page(
-            __('TypeBlock', 'typeblock'),
-            __('TypeBlock', 'typeblock'),
+            __('veloom', 'veloom'),
+            __('veloom', 'veloom'),
             'manage_options',
-            'typeblock',
+            'veloom',
             [$this, 'render']
         );
     }
@@ -64,7 +64,7 @@ final class SettingsPage
     public function registerSettings(): void
     {
         register_setting(
-            'typeblock',
+            'veloom',
             SettingsRepository::OPTION_NAME,
             [
                 'type' => 'array',
@@ -74,34 +74,34 @@ final class SettingsPage
         );
 
         add_settings_section(
-            'typeblock_general',
-            __('API Features', 'typeblock'),
+            'veloom_general',
+            __('API Features', 'veloom'),
             static function (): void {
-                echo '<p>' . esc_html__('Configure exposed content, authentication, and cache settings.', 'typeblock') . '</p>';
+                echo '<p>' . esc_html__('Configure exposed content, authentication, and cache settings.', 'veloom') . '</p>';
             },
-            'typeblock'
+            'veloom'
         );
 
         $checkboxFields = [
-            'enable_posts' => $this->settings->flagDefinitions()['enable_posts'] ?? ['label' => __('Enable Posts', 'typeblock'), 'description' => ''],
-            'enable_pages' => $this->settings->flagDefinitions()['enable_pages'] ?? ['label' => __('Enable Pages', 'typeblock'), 'description' => ''],
-            'enable_custom_post_types' => $this->settings->flagDefinitions()['enable_custom_post_types'] ?? ['label' => __('Enable Custom Post Types', 'typeblock'), 'description' => ''],
-            'enable_taxonomies' => $this->settings->flagDefinitions()['enable_taxonomies'] ?? ['label' => __('Enable Taxonomies', 'typeblock'), 'description' => ''],
-            'enable_menus' => $this->settings->flagDefinitions()['enable_menus'] ?? ['label' => __('Enable Menus', 'typeblock'), 'description' => ''],
-            'enable_seo' => $this->settings->flagDefinitions()['enable_seo'] ?? ['label' => __('Enable SEO', 'typeblock'), 'description' => ''],
-            'enable_acf' => $this->settings->flagDefinitions()['enable_acf'] ?? ['label' => __('Enable ACF Integration', 'typeblock'), 'description' => ''],
-            'enable_metabox' => $this->settings->flagDefinitions()['enable_metabox'] ?? ['label' => __('Enable Meta Box Integration', 'typeblock'), 'description' => ''],
-            'enable_cmb2' => $this->settings->flagDefinitions()['enable_cmb2'] ?? ['label' => __('Enable CMB2 Integration', 'typeblock'), 'description' => ''],
-            'enable_carbon_fields' => $this->settings->flagDefinitions()['enable_carbon_fields'] ?? ['label' => __('Enable Carbon Fields Integration', 'typeblock'), 'description' => ''],
-            'enable_preview' => $this->settings->flagDefinitions()['enable_preview'] ?? ['label' => __('Enable Preview Mode', 'typeblock'), 'description' => ''],
-            'enable_webhooks' => $this->settings->flagDefinitions()['enable_webhooks'] ?? ['label' => __('Enable Webhooks', 'typeblock'), 'description' => ''],
-            'enable_webhook_log' => $this->settings->flagDefinitions()['enable_webhook_log'] ?? ['label' => __('Enable Webhook Delivery Log', 'typeblock'), 'description' => ''],
-            'enable_openapi' => $this->settings->flagDefinitions()['enable_openapi'] ?? ['label' => __('Enable OpenAPI', 'typeblock'), 'description' => ''],
-            'enable_typescript_sdk' => $this->settings->flagDefinitions()['enable_typescript_sdk'] ?? ['label' => __('Enable TypeScript SDK', 'typeblock'), 'description' => ''],
-            'enable_authentication' => $this->settings->flagDefinitions()['enable_authentication'] ?? ['label' => __('Enable Authentication', 'typeblock'), 'description' => ''],
-            'enable_cors' => $this->settings->flagDefinitions()['enable_cors'] ?? ['label' => __('Enable CORS Policy', 'typeblock'), 'description' => ''],
-            'cors_allow_credentials' => ['label' => __('Allow CORS Credentials', 'typeblock'), 'description' => __('Allow credentialed browser requests for authenticated cross-origin access.', 'typeblock')],
-            'enable_anonymous_rate_limit' => $this->settings->flagDefinitions()['enable_anonymous_rate_limit'] ?? ['label' => __('Enable Anonymous Rate Limiting', 'typeblock'), 'description' => ''],
+            'enable_posts' => $this->settings->flagDefinitions()['enable_posts'] ?? ['label' => __('Enable Posts', 'veloom'), 'description' => ''],
+            'enable_pages' => $this->settings->flagDefinitions()['enable_pages'] ?? ['label' => __('Enable Pages', 'veloom'), 'description' => ''],
+            'enable_custom_post_types' => $this->settings->flagDefinitions()['enable_custom_post_types'] ?? ['label' => __('Enable Custom Post Types', 'veloom'), 'description' => ''],
+            'enable_taxonomies' => $this->settings->flagDefinitions()['enable_taxonomies'] ?? ['label' => __('Enable Taxonomies', 'veloom'), 'description' => ''],
+            'enable_menus' => $this->settings->flagDefinitions()['enable_menus'] ?? ['label' => __('Enable Menus', 'veloom'), 'description' => ''],
+            'enable_seo' => $this->settings->flagDefinitions()['enable_seo'] ?? ['label' => __('Enable SEO', 'veloom'), 'description' => ''],
+            'enable_acf' => $this->settings->flagDefinitions()['enable_acf'] ?? ['label' => __('Enable ACF Integration', 'veloom'), 'description' => ''],
+            'enable_metabox' => $this->settings->flagDefinitions()['enable_metabox'] ?? ['label' => __('Enable Meta Box Integration', 'veloom'), 'description' => ''],
+            'enable_cmb2' => $this->settings->flagDefinitions()['enable_cmb2'] ?? ['label' => __('Enable CMB2 Integration', 'veloom'), 'description' => ''],
+            'enable_carbon_fields' => $this->settings->flagDefinitions()['enable_carbon_fields'] ?? ['label' => __('Enable Carbon Fields Integration', 'veloom'), 'description' => ''],
+            'enable_preview' => $this->settings->flagDefinitions()['enable_preview'] ?? ['label' => __('Enable Preview Mode', 'veloom'), 'description' => ''],
+            'enable_webhooks' => $this->settings->flagDefinitions()['enable_webhooks'] ?? ['label' => __('Enable Webhooks', 'veloom'), 'description' => ''],
+            'enable_webhook_log' => $this->settings->flagDefinitions()['enable_webhook_log'] ?? ['label' => __('Enable Webhook Delivery Log', 'veloom'), 'description' => ''],
+            'enable_openapi' => $this->settings->flagDefinitions()['enable_openapi'] ?? ['label' => __('Enable OpenAPI', 'veloom'), 'description' => ''],
+            'enable_typescript_sdk' => $this->settings->flagDefinitions()['enable_typescript_sdk'] ?? ['label' => __('Enable TypeScript SDK', 'veloom'), 'description' => ''],
+            'enable_authentication' => $this->settings->flagDefinitions()['enable_authentication'] ?? ['label' => __('Enable Authentication', 'veloom'), 'description' => ''],
+            'enable_cors' => $this->settings->flagDefinitions()['enable_cors'] ?? ['label' => __('Enable CORS Policy', 'veloom'), 'description' => ''],
+            'cors_allow_credentials' => ['label' => __('Allow CORS Credentials', 'veloom'), 'description' => __('Allow credentialed browser requests for authenticated cross-origin access.', 'veloom')],
+            'enable_anonymous_rate_limit' => $this->settings->flagDefinitions()['enable_anonymous_rate_limit'] ?? ['label' => __('Enable Anonymous Rate Limiting', 'veloom'), 'description' => ''],
         ];
 
         foreach ($checkboxFields as $key => $definition) {
@@ -109,345 +109,345 @@ final class SettingsPage
                 $key,
                 $definition['label'],
                 [$this, 'renderCheckboxField'],
-                'typeblock',
-                'typeblock_general',
+                'veloom',
+                'veloom_general',
                 ['key' => $key, 'description' => $definition['description'] ?? '']
             );
         }
 
         add_settings_field(
             'cache_ttl',
-            __('Cache TTL (seconds)', 'typeblock'),
+            __('Cache TTL (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cache_ttl', 'min' => 60, 'step' => 60]
         );
 
         add_settings_field(
             'cache_driver',
-            __('Cache Backend Driver', 'typeblock'),
+            __('Cache Backend Driver', 'veloom'),
             [$this, 'renderSelectField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             [
                 'key' => 'cache_driver',
                 'options' => [
-                    'transient' => __('Transient (Default)', 'typeblock'),
-                    'object_cache' => __('WordPress Object Cache', 'typeblock'),
-                    'redis' => __('Native Redis', 'typeblock'),
-                    'memcached' => __('Native Memcached', 'typeblock'),
+                    'transient' => __('Transient (Default)', 'veloom'),
+                    'object_cache' => __('WordPress Object Cache', 'veloom'),
+                    'redis' => __('Native Redis', 'veloom'),
+                    'memcached' => __('Native Memcached', 'veloom'),
                 ],
             ]
         );
 
         add_settings_field(
             'enable_cache_fallback',
-            __('Enable Cache Fallback', 'typeblock'),
+            __('Enable Cache Fallback', 'veloom'),
             [$this, 'renderCheckboxField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'enable_cache_fallback']
         );
 
         add_settings_field(
             'redis_host',
-            __('Redis Host', 'typeblock'),
+            __('Redis Host', 'veloom'),
             [$this, 'renderTextField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'redis_host']
         );
 
         add_settings_field(
             'redis_port',
-            __('Redis Port', 'typeblock'),
+            __('Redis Port', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'redis_port', 'min' => 1]
         );
 
         add_settings_field(
             'memcached_host',
-            __('Memcached Host', 'typeblock'),
+            __('Memcached Host', 'veloom'),
             [$this, 'renderTextField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'memcached_host']
         );
 
         add_settings_field(
             'memcached_port',
-            __('Memcached Port', 'typeblock'),
+            __('Memcached Port', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'memcached_port', 'min' => 1]
         );
 
         add_settings_field(
             'enable_cdn_purge',
-            __('Enable Edge CDN Purge Integration', 'typeblock'),
+            __('Enable Edge CDN Purge Integration', 'veloom'),
             [$this, 'renderCheckboxField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'enable_cdn_purge']
         );
 
         add_settings_field(
             'enable_cdn_headers',
-            __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'typeblock'),
+            __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'veloom'),
             [$this, 'renderCheckboxField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'enable_cdn_headers']
         );
 
         add_settings_field(
             'cdn_provider',
-            __('CDN Provider', 'typeblock'),
+            __('CDN Provider', 'veloom'),
             [$this, 'renderSelectField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             [
                 'key' => 'cdn_provider',
                 'options' => [
-                    'none' => __('None', 'typeblock'),
-                    'cloudflare' => __('Cloudflare', 'typeblock'),
-                    'fastly' => __('Fastly', 'typeblock'),
-                    'bunny' => __('Bunny.net', 'typeblock'),
-                    'vercel' => __('Vercel Edge Cache', 'typeblock'),
+                    'none' => __('None', 'veloom'),
+                    'cloudflare' => __('Cloudflare', 'veloom'),
+                    'fastly' => __('Fastly', 'veloom'),
+                    'bunny' => __('Bunny.net', 'veloom'),
+                    'vercel' => __('Vercel Edge Cache', 'veloom'),
                 ],
             ]
         );
 
         add_settings_field(
             'cdn_api_key',
-            __('CDN API Key / Token', 'typeblock'),
+            __('CDN API Key / Token', 'veloom'),
             [$this, 'renderTextField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cdn_api_key', 'type' => 'password']
         );
 
         add_settings_field(
             'cdn_zone_id',
-            __('CDN Zone ID (Cloudflare)', 'typeblock'),
+            __('CDN Zone ID (Cloudflare)', 'veloom'),
             [$this, 'renderTextField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cdn_zone_id']
         );
 
         add_settings_field(
             'cdn_service_id',
-            __('CDN Service ID (Fastly)', 'typeblock'),
+            __('CDN Service ID (Fastly)', 'veloom'),
             [$this, 'renderTextField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cdn_service_id']
         );
 
         add_settings_field(
             'cdn_custom_purge_url',
-            __('CDN Custom Purge / Revalidate URL', 'typeblock'),
+            __('CDN Custom Purge / Revalidate URL', 'veloom'),
             [$this, 'renderTextField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cdn_custom_purge_url', 'type' => 'url', 'placeholder' => 'https://frontend.example.com/api/revalidate']
         );
 
         add_settings_field(
             'preview_token_ttl',
-            __('Preview Token TTL (seconds)', 'typeblock'),
+            __('Preview Token TTL (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'preview_token_ttl', 'min' => 60, 'step' => 60]
         );
 
         add_settings_field(
             'webhook_url',
-            __('Default Webhook URL', 'typeblock'),
+            __('Default Webhook URL', 'veloom'),
             [$this, 'renderTextField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'webhook_url', 'type' => 'url', 'placeholder' => 'https://frontend.example.com/api/revalidate']
         );
 
         add_settings_field(
             'webhook_secret',
-            __('Default Webhook Secret', 'typeblock'),
+            __('Default Webhook Secret', 'veloom'),
             [$this, 'renderTextField'],
-            'typeblock',
-            'typeblock_general',
-            ['key' => 'webhook_secret', 'type' => 'password', 'placeholder' => __('Shared secret for request signatures', 'typeblock')]
+            'veloom',
+            'veloom_general',
+            ['key' => 'webhook_secret', 'type' => 'password', 'placeholder' => __('Shared secret for request signatures', 'veloom')]
         );
 
         add_settings_field(
             'webhook_timeout',
-            __('Webhook Timeout (seconds)', 'typeblock'),
+            __('Webhook Timeout (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'webhook_timeout', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'webhook_retry_max_attempts',
-            __('Webhook Retry Attempts', 'typeblock'),
+            __('Webhook Retry Attempts', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'webhook_retry_max_attempts', 'min' => 0, 'step' => 1]
         );
 
         add_settings_field(
             'webhook_retry_base_delay',
-            __('Webhook Retry Base Delay (seconds)', 'typeblock'),
+            __('Webhook Retry Base Delay (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'webhook_retry_base_delay', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'webhook_log_retention',
-            __('Webhook Log Retention (days)', 'typeblock'),
+            __('Webhook Log Retention (days)', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'webhook_log_retention', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'webhook_endpoints',
-            __('Additional Webhook Endpoints', 'typeblock'),
+            __('Additional Webhook Endpoints', 'veloom'),
             [$this, 'renderWebhookEndpointsField'],
-            'typeblock',
-            'typeblock_general'
+            'veloom',
+            'veloom_general'
         );
 
         add_settings_field(
             'rate_limit_max_requests',
-            __('Rate Limit Max Requests', 'typeblock'),
+            __('Rate Limit Max Requests', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'rate_limit_max_requests', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'rate_limit_window',
-            __('Rate Limit Window (seconds)', 'typeblock'),
+            __('Rate Limit Window (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'rate_limit_window', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'anonymous_rate_limit_max_requests',
-            __('Anonymous Rate Limit Max Requests', 'typeblock'),
+            __('Anonymous Rate Limit Max Requests', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'anonymous_rate_limit_max_requests', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'anonymous_rate_limit_window',
-            __('Anonymous Rate Limit Window (seconds)', 'typeblock'),
+            __('Anonymous Rate Limit Window (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'anonymous_rate_limit_window', 'min' => 1, 'step' => 1]
         );
 
         add_settings_field(
             'cors_allowed_origins',
-            __('CORS Allowed Origins', 'typeblock'),
+            __('CORS Allowed Origins', 'veloom'),
             [$this, 'renderTextareaField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cors_allowed_origins', 'placeholder' => "https://app.example.com\nhttps://preview.example.com\n*"]
         );
 
         add_settings_field(
             'cors_allowed_methods',
-            __('CORS Allowed Methods', 'typeblock'),
+            __('CORS Allowed Methods', 'veloom'),
             [$this, 'renderTextareaField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cors_allowed_methods', 'placeholder' => "GET\nHEAD\nOPTIONS"]
         );
 
         add_settings_field(
             'cors_allowed_headers',
-            __('CORS Allowed Headers', 'typeblock'),
+            __('CORS Allowed Headers', 'veloom'),
             [$this, 'renderTextareaField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cors_allowed_headers', 'placeholder' => "Authorization\nContent-Type\nIf-None-Match\nIf-Modified-Since"]
         );
 
         add_settings_field(
             'cors_exposed_headers',
-            __('CORS Exposed Headers', 'typeblock'),
+            __('CORS Exposed Headers', 'veloom'),
             [$this, 'renderTextareaField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cors_exposed_headers', 'placeholder' => "ETag\nLast-Modified\nX-RateLimit-Limit\nX-RateLimit-Remaining\nX-RateLimit-Reset\nRetry-After"]
         );
 
         add_settings_field(
             'cors_max_age',
-            __('CORS Max Age (seconds)', 'typeblock'),
+            __('CORS Max Age (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
-            'typeblock',
-            'typeblock_general',
+            'veloom',
+            'veloom_general',
             ['key' => 'cors_max_age', 'min' => 0, 'step' => 1]
         );
 
         add_settings_field(
             'exposed_post_types',
-            __('Exposed Post Types', 'typeblock'),
+            __('Exposed Post Types', 'veloom'),
             [$this, 'renderPostTypeField'],
-            'typeblock',
-            'typeblock_general'
+            'veloom',
+            'veloom_general'
         );
 
         add_settings_field(
             'exposed_taxonomies',
-            __('Exposed Taxonomies', 'typeblock'),
+            __('Exposed Taxonomies', 'veloom'),
             [$this, 'renderTaxonomyField'],
-            'typeblock',
-            'typeblock_general'
+            'veloom',
+            'veloom_general'
         );
 
         add_settings_field(
             'exposed_menu_locations',
-            __('Exposed Menu Locations', 'typeblock'),
+            __('Exposed Menu Locations', 'veloom'),
             [$this, 'renderMenuLocationField'],
-            'typeblock',
-            'typeblock_general'
+            'veloom',
+            'veloom_general'
         );
 
         add_settings_field(
             'protected_endpoints',
-            __('Protected Endpoints', 'typeblock'),
+            __('Protected Endpoints', 'veloom'),
             [$this, 'renderProtectedEndpointsField'],
-            'typeblock',
-            'typeblock_general'
+            'veloom',
+            'veloom_general'
         );
 
         add_settings_field(
             'webhook_events',
-            __('Webhook Events', 'typeblock'),
+            __('Webhook Events', 'veloom'),
             [$this, 'renderWebhookEventsField'],
-            'typeblock',
-            'typeblock_general'
+            'veloom',
+            'veloom_general'
         );
     }
 
@@ -471,7 +471,7 @@ final class SettingsPage
         // Delegate license tab entirely to LicenseSettingsPage.
         if ($activeTab === 'license' && $this->licenseTab !== null) {
             echo '<div class="wrap">';
-            echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
+            echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
             $this->renderTabNav($activeTab);
             $this->licenseTab->renderTab();
             echo '</div>';
@@ -481,7 +481,7 @@ final class SettingsPage
         // Delegate dashboard tabs to DashboardPage.
         if (in_array($activeTab, ['audit', 'metrics', 'cache'], true) && $this->dashboardPage !== null) {
             echo '<div class="wrap">';
-            echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
+            echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
             $this->renderTabNav($activeTab);
             $this->dashboardPage->renderTab($activeTab);
             echo '</div>';
@@ -500,18 +500,18 @@ final class SettingsPage
         $endpoints = $this->webhookDispatcher->endpoints();
 
         echo '<div class="wrap">';
-        echo '<h1>' . esc_html__('TypeBlock', 'typeblock') . '</h1>';
+        echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
         $this->renderTabNav($activeTab);
 
         if ($createdToken !== null) {
             echo '<div class="notice notice-success"><p>';
-            echo esc_html__('Copy this token now. It will not be shown again:', 'typeblock') . ' ';
+            echo esc_html__('Copy this token now. It will not be shown again:', 'veloom') . ' ';
             echo '<code>' . esc_html($createdToken) . '</code>';
             echo '</p></div>';
         }
 
         if ($cleared) {
-            echo '<div class="notice notice-success"><p>' . esc_html__('Webhook delivery log cleared.', 'typeblock') . '</p></div>';
+            echo '<div class="notice notice-success"><p>' . esc_html__('Webhook delivery log cleared.', 'veloom') . '</p></div>';
         }
 
         if ($testResult !== null) {
@@ -520,59 +520,59 @@ final class SettingsPage
         }
 
         echo '<form method="post" action="options.php">';
-        settings_fields('typeblock');
-        do_settings_sections('typeblock');
-        submit_button(__('Save Settings', 'typeblock'));
+        settings_fields('veloom');
+        do_settings_sections('veloom');
+        submit_button(__('Save Settings', 'veloom'));
         echo '</form>';
 
         echo '<hr />';
-        echo '<h2>' . esc_html__('Preview Mode', 'typeblock') . '</h2>';
-        echo '<p>' . esc_html__('Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'typeblock') . '</p>';
-        echo '<p><strong>' . esc_html__('Secret status:', 'typeblock') . '</strong> ' . esc_html($this->previewManager->hasSecret() ? __('Configured', 'typeblock') : __('Not generated yet', 'typeblock')) . '</p>';
+        echo '<h2>' . esc_html__('Preview Mode', 'veloom') . '</h2>';
+        echo '<p>' . esc_html__('Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'veloom') . '</p>';
+        echo '<p><strong>' . esc_html__('Secret status:', 'veloom') . '</strong> ' . esc_html($this->previewManager->hasSecret() ? __('Configured', 'veloom') : __('Not generated yet', 'veloom')) . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-        wp_nonce_field('typeblock_regenerate_preview_secret');
-        echo '<input type="hidden" name="action" value="typeblock_regenerate_preview_secret" />';
-        submit_button(__('Regenerate Preview Secret', 'typeblock'), 'secondary', 'submit', false);
+        wp_nonce_field('veloom_regenerate_preview_secret');
+        echo '<input type="hidden" name="action" value="veloom_regenerate_preview_secret" />';
+        submit_button(__('Regenerate Preview Secret', 'veloom'), 'secondary', 'submit', false);
         echo '</form>';
 
         echo '<hr />';
-        echo '<h2>' . esc_html__('Webhooks & Revalidation', 'typeblock') . '</h2>';
-        echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'typeblock') . '</p>';
-        echo '<p><code>X-TypeBlock-Event</code> / <code>X-TypeBlock-Signature</code> / <code>X-TypeBlock-Attempt</code></p>';
+        echo '<h2>' . esc_html__('Webhooks & Revalidation', 'veloom') . '</h2>';
+        echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'veloom') . '</p>';
+        echo '<p><code>X-veloom-Event</code> / <code>X-veloom-Signature</code> / <code>X-veloom-Attempt</code></p>';
 
         if ($endpoints !== []) {
-            echo '<h3>' . esc_html__('Configured Endpoints', 'typeblock') . '</h3>';
+            echo '<h3>' . esc_html__('Configured Endpoints', 'veloom') . '</h3>';
             echo '<table class="widefat striped" style="max-width: 960px;">';
             echo '<thead><tr>';
-            echo '<th>' . esc_html__('Label', 'typeblock') . '</th>';
-            echo '<th>' . esc_html__('URL', 'typeblock') . '</th>';
-            echo '<th>' . esc_html__('Action', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Label', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('URL', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Action', 'veloom') . '</th>';
             echo '</tr></thead><tbody>';
             foreach ($endpoints as $index => $endpoint) {
                 echo '<tr>';
-                echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(__('Endpoint #%d', 'typeblock'), $index + 1))) . '</td>';
+                echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(__('Endpoint #%d', 'veloom'), $index + 1))) . '</td>';
                 echo '<td><code>' . esc_html((string) $endpoint['url']) . '</code></td>';
                 echo '<td>';
                 echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-                wp_nonce_field('typeblock_send_test_webhook');
-                echo '<input type="hidden" name="action" value="typeblock_send_test_webhook" />';
+                wp_nonce_field('veloom_send_test_webhook');
+                echo '<input type="hidden" name="action" value="veloom_send_test_webhook" />';
                 echo '<input type="hidden" name="endpoint_index" value="' . esc_attr((string) $index) . '" />';
-                submit_button(__('Send Test Ping', 'typeblock'), 'secondary', 'submit', false);
+                submit_button(__('Send Test Ping', 'veloom'), 'secondary', 'submit', false);
                 echo '</form>';
                 echo '</td>';
                 echo '</tr>';
             }
             echo '</tbody></table>';
         } else {
-            echo '<p><em>' . esc_html__('No webhook endpoints configured yet.', 'typeblock') . '</em></p>';
+            echo '<p><em>' . esc_html__('No webhook endpoints configured yet.', 'veloom') . '</em></p>';
         }
 
-        echo '<h3>' . esc_html__('Delivery Log', 'typeblock') . '</h3>';
+        echo '<h3>' . esc_html__('Delivery Log', 'veloom') . '</h3>';
         echo '<p>';
         echo esc_html(
             sprintf(
                 /* translators: %1$d delivered, %2$d failed, %3$d total */
-                __('Showing the most recent deliveries — %1$d delivered, %2$d failed, %3$d total stored.', 'typeblock'),
+                __('Showing the most recent deliveries — %1$d delivered, %2$d failed, %3$d total stored.', 'veloom'),
                 (int) $deliveryCounts['delivered'],
                 (int) $deliveryCounts['failed'],
                 (int) $deliveryCounts['total']
@@ -581,16 +581,16 @@ final class SettingsPage
         echo '</p>';
 
         if ($deliveryLog === []) {
-            echo '<p><em>' . esc_html__('No webhook deliveries have been recorded yet.', 'typeblock') . '</em></p>';
+            echo '<p><em>' . esc_html__('No webhook deliveries have been recorded yet.', 'veloom') . '</em></p>';
         } else {
             echo '<table class="widefat striped" style="max-width: 1080px;">';
             echo '<thead><tr>';
-            echo '<th>' . esc_html__('Occurred', 'typeblock') . '</th>';
-            echo '<th>' . esc_html__('Event', 'typeblock') . '</th>';
-            echo '<th>' . esc_html__('Status', 'typeblock') . '</th>';
-            echo '<th>' . esc_html__('Attempt', 'typeblock') . '</th>';
-            echo '<th>' . esc_html__('Response', 'typeblock') . '</th>';
-            echo '<th>' . esc_html__('Endpoint', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Occurred', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Event', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Status', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Attempt', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Response', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Endpoint', 'veloom') . '</th>';
             echo '</tr></thead><tbody>';
             foreach ($deliveryLog as $entry) {
                 $status = (string) ($entry['status'] ?? '');
@@ -608,28 +608,28 @@ final class SettingsPage
         }
 
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top: 12px;">';
-        wp_nonce_field('typeblock_clear_webhook_log');
-        echo '<input type="hidden" name="action" value="typeblock_clear_webhook_log" />';
-        submit_button(__('Clear Delivery Log', 'typeblock'), 'delete', 'submit', false);
+        wp_nonce_field('veloom_clear_webhook_log');
+        echo '<input type="hidden" name="action" value="veloom_clear_webhook_log" />';
+        submit_button(__('Clear Delivery Log', 'veloom'), 'delete', 'submit', false);
         echo '</form>';
 
         echo '<hr />';
-        echo '<h2>' . esc_html__('TypeScript SDK', 'typeblock') . '</h2>';
-        echo '<p>' . esc_html__('Generate a typed TypeScript client directly from the TypeBlock OpenAPI document for frontend integrations and tooling.', 'typeblock') . '</p>';
-        echo '<p><code>' . esc_html(rest_url('typeblock/v1/sdk/typescript')) . '</code></p>';
+        echo '<h2>' . esc_html__('TypeScript SDK', 'veloom') . '</h2>';
+        echo '<p>' . esc_html__('Generate a typed TypeScript client directly from the veloom OpenAPI document for frontend integrations and tooling.', 'veloom') . '</p>';
+        echo '<p><code>' . esc_html(rest_url('veloom/v1/sdk/typescript')) . '</code></p>';
 
         echo '<hr />';
-        echo '<h2>' . esc_html__('API Tokens', 'typeblock') . '</h2>';
+        echo '<h2>' . esc_html__('API Tokens', 'veloom') . '</h2>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-        wp_nonce_field('typeblock_create_token');
-        echo '<input type="hidden" name="action" value="typeblock_create_token" />';
-        echo '<label for="typeblock-token-name" class="screen-reader-text">' . esc_html__('Token name', 'typeblock') . '</label>';
-        echo '<input id="typeblock-token-name" name="token_name" type="text" class="regular-text" placeholder="' . esc_attr__('Production frontend', 'typeblock') . '" required />';
-        submit_button(__('Generate Token', 'typeblock'), 'secondary', 'submit', false);
+        wp_nonce_field('veloom_create_token');
+        echo '<input type="hidden" name="action" value="veloom_create_token" />';
+        echo '<label for="veloom-token-name" class="screen-reader-text">' . esc_html__('Token name', 'veloom') . '</label>';
+        echo '<input id="veloom-token-name" name="token_name" type="text" class="regular-text" placeholder="' . esc_attr__('Production frontend', 'veloom') . '" required />';
+        submit_button(__('Generate Token', 'veloom'), 'secondary', 'submit', false);
         echo '</form>';
 
         if ($tokens === []) {
-            echo '<p>' . esc_html__('No tokens have been created yet.', 'typeblock') . '</p>';
+            echo '<p>' . esc_html__('No tokens have been created yet.', 'veloom') . '</p>';
             echo '</div>';
 
             return;
@@ -637,25 +637,25 @@ final class SettingsPage
 
         echo '<table class="widefat striped" style="max-width: 960px;">';
         echo '<thead><tr>';
-        echo '<th>' . esc_html__('Name', 'typeblock') . '</th>';
-        echo '<th>' . esc_html__('Created', 'typeblock') . '</th>';
-        echo '<th>' . esc_html__('Last Used', 'typeblock') . '</th>';
-        echo '<th>' . esc_html__('Token ID', 'typeblock') . '</th>';
-        echo '<th>' . esc_html__('Actions', 'typeblock') . '</th>';
+        echo '<th>' . esc_html__('Name', 'veloom') . '</th>';
+        echo '<th>' . esc_html__('Created', 'veloom') . '</th>';
+        echo '<th>' . esc_html__('Last Used', 'veloom') . '</th>';
+        echo '<th>' . esc_html__('Token ID', 'veloom') . '</th>';
+        echo '<th>' . esc_html__('Actions', 'veloom') . '</th>';
         echo '</tr></thead><tbody>';
 
         foreach ($tokens as $token) {
             echo '<tr>';
             echo '<td>' . esc_html($token['name']) . '</td>';
             echo '<td>' . esc_html($token['created_at']) . '</td>';
-            echo '<td>' . esc_html($token['last_used'] ?? __('Never', 'typeblock')) . '</td>';
+            echo '<td>' . esc_html($token['last_used'] ?? __('Never', 'veloom')) . '</td>';
             echo '<td><code>' . esc_html($token['id']) . '</code></td>';
             echo '<td>';
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-            wp_nonce_field('typeblock_revoke_token_' . $token['id']);
-            echo '<input type="hidden" name="action" value="typeblock_revoke_token" />';
+            wp_nonce_field('veloom_revoke_token_' . $token['id']);
+            echo '<input type="hidden" name="action" value="veloom_revoke_token" />';
             echo '<input type="hidden" name="token_id" value="' . esc_attr($token['id']) . '" />';
-            submit_button(__('Revoke', 'typeblock'), 'delete', 'submit', false);
+            submit_button(__('Revoke', 'veloom'), 'delete', 'submit', false);
             echo '</form>';
             echo '</td>';
             echo '</tr>';
@@ -668,10 +668,10 @@ final class SettingsPage
     public function handleCreateToken(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
-        check_admin_referer('typeblock_create_token');
+        check_admin_referer('veloom_create_token');
 
         $name = sanitize_text_field(wp_unslash($_POST['token_name'] ?? ''));
 
@@ -680,82 +680,82 @@ final class SettingsPage
             set_transient($this->createdTokenTransientKey(), $token['plain_text'], MINUTE_IN_SECONDS * 10);
         }
 
-        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
+        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
         exit;
     }
 
     public function handleRegeneratePreviewSecret(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
-        check_admin_referer('typeblock_regenerate_preview_secret');
+        check_admin_referer('veloom_regenerate_preview_secret');
         $this->previewManager->regenerateSecret();
 
-        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
+        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
         exit;
     }
 
     public function handleRevokeToken(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         $tokenId = sanitize_text_field(wp_unslash($_POST['token_id'] ?? ''));
 
-        check_admin_referer('typeblock_revoke_token_' . $tokenId);
+        check_admin_referer('veloom_revoke_token_' . $tokenId);
 
         if ($tokenId !== '') {
             $this->tokenManager->revokeToken($tokenId);
         }
 
-        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
+        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
         exit;
     }
 
     public function handleSendTestWebhook(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
-        check_admin_referer('typeblock_send_test_webhook');
+        check_admin_referer('veloom_send_test_webhook');
 
         $index = max(0, (int) ($_POST['endpoint_index'] ?? 0));
         $endpoints = $this->webhookDispatcher->endpoints();
         $endpoint = $endpoints[$index] ?? null;
 
-        $result = ['success' => false, 'message' => __('No endpoint selected.', 'typeblock')];
+        $result = ['success' => false, 'message' => __('No endpoint selected.', 'veloom')];
 
         if (is_array($endpoint)) {
             $success = $this->webhookDispatcher->ping($endpoint);
             $result = [
                 'success' => $success,
                 'message' => $success
-                    ? __('Test ping delivered successfully.', 'typeblock')
-                    : __('Test ping failed. Check the delivery log for details.', 'typeblock'),
+                    ? __('Test ping delivered successfully.', 'veloom')
+                    : __('Test ping failed. Check the delivery log for details.', 'veloom'),
             ];
         }
 
         set_transient($this->testResultTransientKey(), $result, MINUTE_IN_SECONDS * 5);
 
-        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
+        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
         exit;
     }
 
     public function handleClearWebhookLog(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
-        check_admin_referer('typeblock_clear_webhook_log');
+        check_admin_referer('veloom_clear_webhook_log');
         $this->deliveryLog->clear();
         set_transient($this->clearedFlagTransientKey(), 1, MINUTE_IN_SECONDS);
 
-        wp_safe_redirect(admin_url('options-general.php?page=typeblock'));
+        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
         exit;
     }
 
@@ -806,7 +806,7 @@ final class SettingsPage
             esc_attr(SettingsRepository::OPTION_NAME),
             esc_attr($args['key']),
             checked($checked, true, false),
-            esc_html__('Enabled', 'typeblock')
+            esc_html__('Enabled', 'veloom')
         );
 
         if ($description !== '') {
@@ -830,7 +830,7 @@ final class SettingsPage
             esc_textarea($rows)
         );
 
-        echo '<p class="description">' . esc_html__('Enter one value per line. Comma-separated values are also supported.', 'typeblock') . '</p>';
+        echo '<p class="description">' . esc_html__('Enter one value per line. Comma-separated values are also supported.', 'veloom') . '</p>';
     }
 
     public function renderPostTypeField(): void
@@ -878,7 +878,7 @@ final class SettingsPage
         $endpoints = $this->settings->get('webhook_endpoints', []);
         $endpoints = is_array($endpoints) ? $endpoints : [];
 
-        echo '<div id="typeblock-endpoints" data-typeblock-endpoints>';
+        echo '<div id="veloom-endpoints" data-veloom-endpoints>';
         if ($endpoints === []) {
             $this->renderEndpointRow(0, ['url' => '', 'secret' => '', 'label' => '']);
         } else {
@@ -898,7 +898,7 @@ final class SettingsPage
 
         printf(
             '<p class="description">%s</p>',
-            esc_html__('Add one or more webhook endpoints with optional per-endpoint secrets. The default webhook URL above is always used in addition to these endpoints.', 'typeblock')
+            esc_html__('Add one or more webhook endpoints with optional per-endpoint secrets. The default webhook URL above is always used in addition to these endpoints.', 'veloom')
         );
     }
 
@@ -909,36 +909,36 @@ final class SettingsPage
     {
         $name = SettingsRepository::OPTION_NAME . '[webhook_endpoints]';
         $nameIndex = $name . '[' . $index . ']';
-        $idPrefix = 'typeblock-endpoint-' . $index;
+        $idPrefix = 'veloom-endpoint-' . $index;
 
-        echo '<div class="typeblock-endpoint-row" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">';
+        echo '<div class="veloom-endpoint-row" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">';
         printf(
             '<input id="%1$s-label" type="text" name="%2$s[label]" value="%3$s" placeholder="%4$s" class="regular-text" />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['label'] ?? '')),
-            esc_attr__('Label (optional)', 'typeblock')
+            esc_attr__('Label (optional)', 'veloom')
         );
         printf(
             '<input id="%1$s-url" type="url" name="%2$s[url]" value="%3$s" placeholder="%4$s" class="regular-text" required />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['url'] ?? '')),
-            esc_attr__('https://frontend.example.com/hooks/typeblock', 'typeblock')
+            esc_attr__('https://frontend.example.com/hooks/veloom', 'veloom')
         );
         printf(
             '<input id="%1$s-secret" type="text" name="%2$s[secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['secret'] ?? '')),
-            esc_attr__('Per-endpoint primary secret', 'typeblock')
+            esc_attr__('Per-endpoint primary secret', 'veloom')
         );
         printf(
             '<input id="%1$s-previous-secret" type="text" name="%2$s[previous_secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['previous_secret'] ?? '')),
-            esc_attr__('Transition secret (rotation)', 'typeblock')
+            esc_attr__('Transition secret (rotation)', 'veloom')
         );
         echo '</div>';
     }
@@ -967,7 +967,7 @@ final class SettingsPage
         }
 
         echo '</select>';
-        echo '<p class="description">' . esc_html__('Hold Command to select multiple items.', 'typeblock') . '</p>';
+        echo '<p class="description">' . esc_html__('Hold Command to select multiple items.', 'veloom') . '</p>';
     }
 
     /**
@@ -980,7 +980,7 @@ final class SettingsPage
         $currentValue = (string) $this->settings->get($key, '');
 
         printf(
-            '<select id="typeblock-%1$s" name="%2$s[%1$s]">',
+            '<select id="veloom-%1$s" name="%2$s[%1$s]">',
             esc_attr($key),
             esc_attr(SettingsRepository::OPTION_NAME)
         );
@@ -999,7 +999,7 @@ final class SettingsPage
 
     private function createdTokenTransientKey(): string
     {
-        return 'typeblock_created_token_' . get_current_user_id();
+        return 'veloom_created_token_' . get_current_user_id();
     }
 
     private function consumeCreatedToken(): ?string
@@ -1018,7 +1018,7 @@ final class SettingsPage
 
     private function testResultTransientKey(): string
     {
-        return 'typeblock_webhook_test_result_' . get_current_user_id();
+        return 'veloom_webhook_test_result_' . get_current_user_id();
     }
 
     /**
@@ -1043,7 +1043,7 @@ final class SettingsPage
 
     private function clearedFlagTransientKey(): string
     {
-        return 'typeblock_webhook_log_cleared_' . get_current_user_id();
+        return 'veloom_webhook_log_cleared_' . get_current_user_id();
     }
 
     private function consumeClearedFlag(): bool
@@ -1068,17 +1068,17 @@ final class SettingsPage
     private function renderTabNav(string $activeTab): void
     {
         $tabs = [
-            'settings' => __('Settings', 'typeblock'),
+            'settings' => __('Settings', 'veloom'),
         ];
 
         if ($this->dashboardPage !== null) {
-            $tabs['audit']   = __('Audit Log', 'typeblock');
-            $tabs['metrics'] = __('Metrics', 'typeblock');
-            $tabs['cache']   = __('Cache Health', 'typeblock');
+            $tabs['audit']   = __('Audit Log', 'veloom');
+            $tabs['metrics'] = __('Metrics', 'veloom');
+            $tabs['cache']   = __('Cache Health', 'veloom');
         }
 
         if ($this->licenseTab !== null) {
-            $tabs['license'] = __('License', 'typeblock');
+            $tabs['license'] = __('License', 'veloom');
         }
 
         if (count($tabs) < 2) {
@@ -1088,7 +1088,7 @@ final class SettingsPage
 
         echo '<nav class="nav-tab-wrapper" style="margin-bottom:20px;">';
         foreach ($tabs as $slug => $label) {
-            $url    = admin_url('options-general.php?page=typeblock&tab=' . $slug);
+            $url    = admin_url('options-general.php?page=veloom&tab=' . $slug);
             $active = $activeTab === $slug ? ' nav-tab-active' : '';
             echo '<a href="' . esc_url($url) . '" class="nav-tab' . esc_attr($active) . '">';
             echo esc_html($label);

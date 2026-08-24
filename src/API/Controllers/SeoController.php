@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Transformers\SEOTransformer;
+use Veloom\Transformers\SEOTransformer;
 use WP_REST_Request;
 
 final class SeoController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'seo';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \veloom\Settings\SettingsRepository $settings,
+        \veloom\Cache\CacheManager $cache,
         private readonly SEOTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

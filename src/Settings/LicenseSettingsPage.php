@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Settings;
+namespace Veloom\Settings;
 
-use TypeBlock\License\LicenseManager;
+use Veloom\License\LicenseManager;
 
 /**
- * License tab rendered inside Settings → TypeBlock (Premium edition only).
+ * License tab rendered inside Settings → veloom (Premium edition only).
  *
  * This class is instantiated exclusively by BootstrapPremium. It is never
  * loaded, registered, or referenced in the Free edition — no dead code,
  * no stub.
  *
  * The tab handles three form actions via admin-post.php:
- *   typeblock_activate_license    — activate a license key
- *   typeblock_deactivate_license  — deactivate the current key
+ *   veloom_activate_license    — activate a license key
+ *   veloom_deactivate_license  — deactivate the current key
  *
  * Status display:
  *   - License key (masked: first 4 chars visible, rest as ••••)
@@ -37,8 +37,8 @@ final class LicenseSettingsPage
      */
     public function registerActions(): void
     {
-        add_action('admin_post_typeblock_activate_license',   [$this, 'handleActivate']);
-        add_action('admin_post_typeblock_deactivate_license', [$this, 'handleDeactivate']);
+        add_action('admin_post_veloom_activate_license',   [$this, 'handleActivate']);
+        add_action('admin_post_veloom_deactivate_license', [$this, 'handleDeactivate']);
     }
 
     /**
@@ -50,10 +50,10 @@ final class LicenseSettingsPage
         $status     = $this->licenseManager->getStatus();
         $isActive   = $this->licenseManager->isPremiumActive();
         $maskedKey  = $this->maskedKey();
-        $activateResult = $this->consumeTransient('typeblock_license_activate_result');
-        $deactivateResult = $this->consumeTransient('typeblock_license_deactivate_result');
+        $activateResult = $this->consumeTransient('veloom_license_activate_result');
+        $deactivateResult = $this->consumeTransient('veloom_license_deactivate_result');
 
-        echo '<div class="typeblock-license-tab" style="max-width:680px;">';
+        echo '<div class="veloom-license-tab" style="max-width:680px;">';
 
         // Feedback notices.
         if ($activateResult !== null) {
@@ -65,15 +65,15 @@ final class LicenseSettingsPage
             echo '<div class="notice ' . esc_attr($class) . ' inline"><p>' . esc_html($deactivateResult['message']) . '</p></div>';
         }
 
-        echo '<h2>' . esc_html__('TypeBlock Premium License', 'typeblock') . '</h2>';
+        echo '<h2>' . esc_html__('veloom Premium License', 'veloom') . '</h2>';
 
         // Status card.
         if ($isActive && $status !== null) {
             $this->renderStatusCard($status);
         } else {
-            echo '<p>' . esc_html__('Enter your license key to activate TypeBlock Premium features on this site.', 'typeblock') . '</p>';
-            echo '<p><a href="https://typeblock.io/#pricing" target="_blank" rel="noopener noreferrer">';
-            echo esc_html__('Get a license key at typeblock.io →', 'typeblock');
+            echo '<p>' . esc_html__('Enter your license key to activate veloom Premium features on this site.', 'veloom') . '</p>';
+            echo '<p><a href="https://veloom.io/#pricing" target="_blank" rel="noopener noreferrer">';
+            echo esc_html__('Get a license key at veloom.io →', 'veloom');
             echo '</a></p>';
         }
 
@@ -81,37 +81,37 @@ final class LicenseSettingsPage
 
         // Activate form.
         if (! $isActive) {
-            echo '<h3>' . esc_html__('Activate License', 'typeblock') . '</h3>';
+            echo '<h3>' . esc_html__('Activate License', 'veloom') . '</h3>';
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-            wp_nonce_field('typeblock_activate_license');
-            echo '<input type="hidden" name="action" value="typeblock_activate_license" />';
+            wp_nonce_field('veloom_activate_license');
+            echo '<input type="hidden" name="action" value="veloom_activate_license" />';
             echo '<table class="form-table" role="presentation"><tbody>';
             echo '<tr>';
-            echo '<th scope="row"><label for="typeblock_license_key">' . esc_html__('License Key', 'typeblock') . '</label></th>';
+            echo '<th scope="row"><label for="veloom_license_key">' . esc_html__('License Key', 'veloom') . '</label></th>';
             echo '<td>';
-            echo '<input id="typeblock_license_key" name="license_key" type="text" class="regular-text" ';
+            echo '<input id="veloom_license_key" name="license_key" type="text" class="regular-text" ';
             echo 'placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" required />';
-            echo '<p class="description">' . esc_html__('Find your key in your typeblock.io account dashboard.', 'typeblock') . '</p>';
+            echo '<p class="description">' . esc_html__('Find your key in your veloom.io account dashboard.', 'veloom') . '</p>';
             echo '</td>';
             echo '</tr>';
             echo '</tbody></table>';
-            submit_button(__('Activate License', 'typeblock'), 'primary', 'submit', false);
+            submit_button(__('Activate License', 'veloom'), 'primary', 'submit', false);
             echo '</form>';
         } else {
             // Deactivate form.
-            echo '<h3>' . esc_html__('Deactivate License', 'typeblock') . '</h3>';
+            echo '<h3>' . esc_html__('Deactivate License', 'veloom') . '</h3>';
             echo '<p>';
             printf(
                 /* translators: %s = masked license key */
-                esc_html__('Active key: %s', 'typeblock'),
+                esc_html__('Active key: %s', 'veloom'),
                 '<code>' . esc_html($maskedKey) . '</code>'
             );
             echo '</p>';
-            echo '<p class="description">' . esc_html__('Deactivating frees up one activation slot so you can use the key on a different site.', 'typeblock') . '</p>';
+            echo '<p class="description">' . esc_html__('Deactivating frees up one activation slot so you can use the key on a different site.', 'veloom') . '</p>';
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-            wp_nonce_field('typeblock_deactivate_license');
-            echo '<input type="hidden" name="action" value="typeblock_deactivate_license" />';
-            submit_button(__('Deactivate License', 'typeblock'), 'secondary delete', 'submit', false);
+            wp_nonce_field('veloom_deactivate_license');
+            echo '<input type="hidden" name="action" value="veloom_deactivate_license" />';
+            submit_button(__('Deactivate License', 'veloom'), 'secondary delete', 'submit', false);
             echo '</form>';
         }
 
@@ -125,33 +125,33 @@ final class LicenseSettingsPage
     public function handleActivate(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
-        check_admin_referer('typeblock_activate_license');
+        check_admin_referer('veloom_activate_license');
 
         $key    = sanitize_text_field(wp_unslash($_POST['license_key'] ?? ''));
         $result = $this->licenseManager->activate($key);
 
-        set_transient('typeblock_license_activate_result', $result, MINUTE_IN_SECONDS * 5);
+        set_transient('veloom_license_activate_result', $result, MINUTE_IN_SECONDS * 5);
 
-        wp_safe_redirect(admin_url('options-general.php?page=typeblock&tab=license'));
+        wp_safe_redirect(admin_url('options-general.php?page=veloom&tab=license'));
         exit;
     }
 
     public function handleDeactivate(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage TypeBlock.', 'typeblock'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
-        check_admin_referer('typeblock_deactivate_license');
+        check_admin_referer('veloom_deactivate_license');
 
         $result = $this->licenseManager->deactivate();
 
-        set_transient('typeblock_license_deactivate_result', $result, MINUTE_IN_SECONDS * 5);
+        set_transient('veloom_license_deactivate_result', $result, MINUTE_IN_SECONDS * 5);
 
-        wp_safe_redirect(admin_url('options-general.php?page=typeblock&tab=license'));
+        wp_safe_redirect(admin_url('options-general.php?page=veloom&tab=license'));
         exit;
     }
 
@@ -176,24 +176,24 @@ final class LicenseSettingsPage
         echo '<tbody>';
 
         echo '<tr>';
-        echo '<th scope="row" style="width:160px;">' . esc_html__('Status', 'typeblock') . '</th>';
-        echo '<td><span style="' . esc_attr($badgeStyle) . '">' . esc_html__('Active', 'typeblock') . '</span></td>';
+        echo '<th scope="row" style="width:160px;">' . esc_html__('Status', 'veloom') . '</th>';
+        echo '<td><span style="' . esc_attr($badgeStyle) . '">' . esc_html__('Active', 'veloom') . '</span></td>';
         echo '</tr>';
 
         echo '<tr>';
-        echo '<th scope="row">' . esc_html__('Plan', 'typeblock') . '</th>';
+        echo '<th scope="row">' . esc_html__('Plan', 'veloom') . '</th>';
         echo '<td>' . esc_html($plan) . '</td>';
         echo '</tr>';
 
         if ($validUntil !== '') {
             echo '<tr>';
-            echo '<th scope="row">' . esc_html__('Expires', 'typeblock') . '</th>';
+            echo '<th scope="row">' . esc_html__('Expires', 'veloom') . '</th>';
             echo '<td>' . esc_html($validUntil) . '</td>';
             echo '</tr>';
         }
 
         echo '<tr>';
-        echo '<th scope="row">' . esc_html__('Activations', 'typeblock') . '</th>';
+        echo '<th scope="row">' . esc_html__('Activations', 'veloom') . '</th>';
         echo '<td>' . esc_html($activations . ' / ' . $allowedAct) . '</td>';
         echo '</tr>';
 

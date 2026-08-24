@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Syndication;
+namespace Veloom\Syndication;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 
 /**
  * Federation Manager — Phase 23.
  *
  * Handles cross-instance content references and conflict detection for
- * syndicated content across multiple TypeBlock instances.
+ * syndicated content across multiple veloom instances.
  *
  * Responsibilities:
  *  - Store federation metadata (canonical URL, source instance, last_synced)
@@ -20,17 +20,17 @@ use WP_Post;
  *  - Expose federation metadata via GET /content/{id}/federation
  *
  * Meta keys used:
- *  - _typeblock_fed_canonical_url   string  Canonical permalink on the source instance
- *  - _typeblock_fed_source_instance string  Base URL of the source TypeBlock instance
- *  - _typeblock_fed_last_synced     string  ISO-8601 timestamp of last successful sync
- *  - _typeblock_fed_source_id       int     Post ID on the source instance
+ *  - _veloom_fed_canonical_url   string  Canonical permalink on the source instance
+ *  - _veloom_fed_source_instance string  Base URL of the source veloom instance
+ *  - _veloom_fed_last_synced     string  ISO-8601 timestamp of last successful sync
+ *  - _veloom_fed_source_id       int     Post ID on the source instance
  */
 final class FederationManager
 {
-    public const META_CANONICAL  = '_typeblock_fed_canonical_url';
-    public const META_SOURCE     = '_typeblock_fed_source_instance';
-    public const META_SYNCED     = '_typeblock_fed_last_synced';
-    public const META_SOURCE_ID  = '_typeblock_fed_source_id';
+    public const META_CANONICAL  = '_veloom_fed_canonical_url';
+    public const META_SOURCE     = '_veloom_fed_source_instance';
+    public const META_SYNCED     = '_veloom_fed_last_synced';
+    public const META_SOURCE_ID  = '_veloom_fed_source_id';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -114,7 +114,7 @@ final class FederationManager
          * @param int    $existingId  ID of the conflicting local post.
          */
         $strategy = (string) apply_filters(
-            'typeblock/syndication_conflict_strategy',
+            'veloom/syndication_conflict_strategy',
             $this->settings->get('syndication_conflict_strategy', 'skip'),
             $slug,
             $postType,

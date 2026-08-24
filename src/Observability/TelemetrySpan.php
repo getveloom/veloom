@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Observability;
+namespace Veloom\Observability;
 
 /**
  * Represents a single OpenTelemetry-compatible trace span.
  *
- * TypeBlock uses its own lightweight span implementation that does not
+ * veloom uses its own lightweight span implementation that does not
  * require the OTel PHP SDK to be installed. When the SDK is present,
- * spans are forwarded via the `typeblock/telemetry_span_end` action.
+ * spans are forwarded via the `veloom/telemetry_span_end` action.
  *
  * Compatible with the OTLP trace spec: name, attributes, start/end times,
  * parent span ID, and status.
@@ -68,7 +68,7 @@ final class TelemetrySpan
         $this->endNs = hrtime(true);
 
         if (function_exists('do_action')) {
-            do_action('typeblock/telemetry_span_end', $this->toArray());
+            do_action('veloom/telemetry_span_end', $this->toArray());
         }
     }
 

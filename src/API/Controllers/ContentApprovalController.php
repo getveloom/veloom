@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Editorial\ContentApprovalWorkflow;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Editorial\ContentApprovalWorkflow;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
@@ -33,7 +33,7 @@ final class ContentApprovalController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /editorial/approval/{id}
         register_rest_route($base, '/editorial/approval/(?P<id>\d+)', [[
@@ -89,7 +89,7 @@ final class ContentApprovalController extends BaseController
         $state  = $this->workflow->getState($postId);
 
         if (isset($state['error'])) {
-            return $this->error('typeblock_editorial_not_found', $state['error'], 404);
+            return $this->error('veloom_editorial_not_found', $state['error'], 404);
         }
 
         return $this->respond($state);
@@ -107,7 +107,7 @@ final class ContentApprovalController extends BaseController
         $state = $this->workflow->approve($postId, $approverId);
 
         if (isset($state['error'])) {
-            return $this->error('typeblock_editorial_approval_failed', $state['error'], 422);
+            return $this->error('veloom_editorial_approval_failed', $state['error'], 422);
         }
 
         $this->cache->invalidateTags(['editorial:collection']);
@@ -128,7 +128,7 @@ final class ContentApprovalController extends BaseController
         $state = $this->workflow->reject($postId, $reason, $rejectorId);
 
         if (isset($state['error'])) {
-            return $this->error('typeblock_editorial_rejection_failed', $state['error'], 422);
+            return $this->error('veloom_editorial_rejection_failed', $state['error'], 422);
         }
 
         $this->cache->invalidateTags(['editorial:collection']);

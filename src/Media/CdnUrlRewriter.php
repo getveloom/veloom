@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Media;
+namespace Veloom\Media;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Rewrites WordPress media URLs to external CDN image optimization endpoints.
  *
- * Supported providers (configured in WP Admin → TypeBlock → Media):
+ * Supported providers (configured in WP Admin → veloom → Media):
  *   - Cloudflare Images  (account hash + image ID lookup not applicable here;
  *                         uses the /cdn-cgi/image/ transformation URL format)
  *   - Imgix              (subdomain rewrite)
@@ -42,7 +42,7 @@ final class CdnUrlRewriter
         };
 
         // Always allow custom overrides via filter.
-        return (string) apply_filters('typeblock/media_cdn_url', $rewritten, $url, $provider);
+        return (string) apply_filters('veloom/media_cdn_url', $rewritten, $url, $provider);
     }
 
     private function rewriteCloudflare(string $url): string

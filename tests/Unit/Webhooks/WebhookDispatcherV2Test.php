@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Webhooks;
+namespace Veloom\Tests\Unit\Webhooks;
 
-use TypeBlock\Stubs\WordPressState;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Webhooks\ConditionalDeliveryEvaluator;
-use TypeBlock\Webhooks\EventDeduplicator;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
-use TypeBlock\Webhooks\WebhookDispatcherV2;
-use TypeBlock\Webhooks\WebhookEndpointHealthMonitor;
-use TypeBlock\Webhooks\WebhookPayloadFactory;
-use TypeBlock\Webhooks\Subscriptions\SubscriptionFilter;
-use TypeBlock\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
+use Veloom\Stubs\WordPressState;
+use Veloom\Tests\Unit\veloomTestCase;
+use Veloom\Webhooks\ConditionalDeliveryEvaluator;
+use Veloom\Webhooks\EventDeduplicator;
+use Veloom\Webhooks\WebhookDeliveryLog;
+use Veloom\Webhooks\WebhookDispatcherV2;
+use Veloom\Webhooks\WebhookEndpointHealthMonitor;
+use Veloom\Webhooks\WebhookPayloadFactory;
+use Veloom\Webhooks\Subscriptions\SubscriptionFilter;
+use Veloom\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
 
-final class WebhookDispatcherV2Test extends TypeBlockTestCase
+final class WebhookDispatcherV2Test extends veloomTestCase
 {
     // ------------------------------------------------------------------
     // dispatch() — basic scheduling
@@ -38,7 +38,7 @@ final class WebhookDispatcherV2Test extends TypeBlockTestCase
             'resource' => ['type' => 'post', 'id' => 1],
         ]);
 
-        $this->assertContains('typeblock/webhook_deliver', WordPressState::$cron);
+        $this->assertContains('veloom/webhook_deliver', WordPressState::$cron);
     }
 
     public function testDispatchIsNoOpWhenWebhooksDisabled(): void
@@ -117,14 +117,14 @@ final class WebhookDispatcherV2Test extends TypeBlockTestCase
         $dispatcher->dispatch('content_updated', $context);
         $firstCount = count(array_filter(
             WordPressState::$cron,
-            static fn (string $h): bool => $h === 'typeblock/webhook_deliver'
+            static fn (string $h): bool => $h === 'veloom/webhook_deliver'
         ));
 
         // Second dispatch for the same resource within the deduplication window
         $dispatcher->dispatch('content_updated', $context);
         $secondCount = count(array_filter(
             WordPressState::$cron,
-            static fn (string $h): bool => $h === 'typeblock/webhook_deliver'
+            static fn (string $h): bool => $h === 'veloom/webhook_deliver'
         ));
 
         // The second call must not add more cron entries than the first
@@ -155,7 +155,7 @@ final class WebhookDispatcherV2Test extends TypeBlockTestCase
         $dispatcher->dispatch('content_published', ['resource' => ['type' => 'post', 'id' => 1]]);
 
         // No delivery should be scheduled for the unhealthy endpoint
-        $this->assertNotContains('typeblock/webhook_deliver', WordPressState::$cron);
+        $this->assertNotContains('veloom/webhook_deliver', WordPressState::$cron);
     }
 
     // ------------------------------------------------------------------
@@ -182,7 +182,7 @@ final class WebhookDispatcherV2Test extends TypeBlockTestCase
         WordPressState::$cron = [];
         $dispatcher->dispatch('content_published', ['resource' => ['type' => 'post', 'id' => 9]]);
 
-        $this->assertNotContains('typeblock/webhook_deliver', WordPressState::$cron);
+        $this->assertNotContains('veloom/webhook_deliver', WordPressState::$cron);
     }
 
     // ------------------------------------------------------------------
@@ -190,7 +190,7 @@ final class WebhookDispatcherV2Test extends TypeBlockTestCase
     // ------------------------------------------------------------------
 
     private function makeDispatcher(
-        \TypeBlock\Settings\SettingsRepository $settings,
+        \veloom\Settings\SettingsRepository $settings,
         ?WebhookEndpointHealthMonitor $monitor = null,
         ?EventDeduplicator $deduplicator = null,
         ?ConditionalDeliveryEvaluator $conditionEvaluator = null,

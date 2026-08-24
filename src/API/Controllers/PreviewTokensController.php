@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Preview\PreviewManager;
+use Veloom\Preview\PreviewManager;
 use WP_Post;
 use WP_REST_Request;
 
 final class PreviewTokensController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'preview-tokens';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \veloom\Settings\SettingsRepository $settings,
+        \veloom\Cache\CacheManager $cache,
         private readonly PreviewManager $previewManager
     ) {
         parent::__construct($settings, $cache);
@@ -65,7 +65,7 @@ final class PreviewTokensController extends BaseController
             [
                 'token' => $token['token'],
                 'expiresAt' => $token['expiresAt'],
-                'endpoint' => rest_url(sprintf('typeblock/v1/preview/%d', (int) $post->ID)),
+                'endpoint' => rest_url(sprintf('veloom/v1/preview/%d', (int) $post->ID)),
             ],
             201
         );

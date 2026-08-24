@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Helpers;
+namespace Veloom\Helpers;
 
 use WP_Error;
 use WP_REST_Response;

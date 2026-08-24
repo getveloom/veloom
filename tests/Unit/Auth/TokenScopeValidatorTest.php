@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Auth;
+namespace Veloom\Tests\Unit\Auth;
 
-use TypeBlock\Auth\TokenScope;
-use TypeBlock\Auth\TokenScopeValidator;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Auth\TokenScope;
+use Veloom\Auth\TokenScopeValidator;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 
 /**
- * @covers \TypeBlock\Auth\TokenScopeValidator
+ * @covers \veloom\Auth\TokenScopeValidator
  */
-final class TokenScopeValidatorTest extends TypeBlockTestCase
+final class TokenScopeValidatorTest extends veloomTestCase
 {
     private function makeRequest(array $scopes): WP_REST_Request
     {
-        $request = new WP_REST_Request('GET', '/typeblock/v1/posts');
+        $request = new WP_REST_Request('GET', '/veloom/v1/posts');
         $attributes = $request->get_attributes();
         $attributes[TokenScopeValidator::REQUEST_ATTR_SCOPES] = $scopes;
         $request->set_attributes($attributes);
@@ -66,7 +66,7 @@ final class TokenScopeValidatorTest extends TypeBlockTestCase
         $result = $validator->require($request, TokenScope::READ_POSTS);
 
         self::assertInstanceOf(\WP_Error::class, $result);
-        self::assertSame('typeblock_insufficient_scope', $result->get_error_code());
+        self::assertSame('veloom_insufficient_scope', $result->get_error_code());
     }
 
     public function testRequireAllowsAnyOfMultipleScopes(): void
@@ -101,7 +101,7 @@ final class TokenScopeValidatorTest extends TypeBlockTestCase
     {
         // No default_token_scopes configured → wildcard fallback (legacy compat).
         $validator = $this->validator(scopedEnabled: true);
-        $request   = new WP_REST_Request('GET', '/typeblock/v1/posts');
+        $request   = new WP_REST_Request('GET', '/veloom/v1/posts');
         // No scopes attribute written — resolveGrantedScopes returns WILDCARD.
 
         self::assertTrue($validator->require($request, TokenScope::READ_POSTS));

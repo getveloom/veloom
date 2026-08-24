@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Auth;
+namespace Veloom\Tests\Unit\Auth;
 
-use TypeBlock\Auth\AuditLog;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Auth\AuditLog;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class AuditLogTest extends TypeBlockTestCase
+final class AuditLogTest extends veloomTestCase
 {
     public function testCreateTableRegistersAuditTableSql(): void
     {
@@ -19,6 +19,6 @@ final class AuditLogTest extends TypeBlockTestCase
 
         $this->assertNotEmpty($wpdb->queries);
         $this->assertStringContainsString('CREATE TABLE IF NOT EXISTS', $wpdb->queries[0]);
-        $this->assertStringContainsString('typeblock_audit_log', $wpdb->queries[0]);
+        $this->assertStringContainsString('veloom_audit_log', $wpdb->queries[0]);
     }
 }

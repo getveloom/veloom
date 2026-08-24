@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Auth;
+namespace Veloom\Auth;
 
 /**
- * Defines all available permission scopes for TypeBlock API tokens.
+ * Defines all available permission scopes for veloom API tokens.
  *
  * Scopes follow a resource:action convention. Tokens carry a list of
  * granted scopes; routes declare which scope(s) they require.

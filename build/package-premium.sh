@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# TypeBlock — Premium edition packager
+# veloom — Premium edition packager
 #
 # Builds the Premium plugin, creates a distributable .zip artefact, and
 # verifies the result with a SHA-256 checksum file.
@@ -9,16 +9,16 @@
 #   ./build/package-premium.sh [OPTIONS]
 #
 # Options:
-#   --version=<ver>   Override version string  (default: read from typeblock-premium.php)
-#   --out=<dir>       Override output directory (default: builds/typeblock-premium)
+#   --version=<ver>   Override version string  (default: read from veloom-premium.php)
+#   --out=<dir>       Override output directory (default: builds/veloom-premium)
 #   --zip-dir=<dir>   Directory for the final .zip (default: builds/)
-#   --skip-build      Skip the PHP build step (use existing builds/typeblock-premium/)
+#   --skip-build      Skip the PHP build step (use existing builds/veloom-premium/)
 #   --no-checksum     Skip SHA-256 checksum generation
 #
 # Outputs:
-#   builds/typeblock-premium/              — Unpacked Premium plugin tree
-#   builds/typeblock-premium-<ver>.zip     — Distributable ZIP
-#   builds/typeblock-premium-<ver>.zip.sha256 — SHA-256 checksum
+#   builds/veloom-premium/              — Unpacked Premium plugin tree
+#   builds/veloom-premium-<ver>.zip     — Distributable ZIP
+#   builds/veloom-premium-<ver>.zip.sha256 — SHA-256 checksum
 #
 # Requirements:
 #   php, composer, zip
@@ -36,7 +36,7 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 # Defaults
 # --------------------------------------------------------------------------
 VERSION=""
-OUT_DIR="${ROOT_DIR}/builds/typeblock-premium"
+OUT_DIR="${ROOT_DIR}/builds/veloom-premium"
 ZIP_DIR="${ROOT_DIR}/builds"
 SKIP_BUILD=false
 NO_CHECKSUM=false
@@ -59,9 +59,9 @@ done
 # Resolve version from plugin header if not supplied
 # --------------------------------------------------------------------------
 if [[ -z "$VERSION" ]]; then
-    ENTRY_FILE="${ROOT_DIR}/typeblock-premium.php"
+    ENTRY_FILE="${ROOT_DIR}/veloom-premium.php"
     if [[ ! -f "$ENTRY_FILE" ]]; then
-        ENTRY_FILE="${ROOT_DIR}/typeblock.php"
+        ENTRY_FILE="${ROOT_DIR}/veloom.php"
     fi
     if [[ -f "$ENTRY_FILE" ]]; then
         VERSION=$(grep -m1 'Version:' "$ENTRY_FILE" | sed 's/.*Version:[[:space:]]*//' | tr -d '[:space:]')
@@ -72,7 +72,7 @@ if [[ -z "$VERSION" ]]; then
     fi
 fi
 
-ZIP_FILENAME="typeblock-premium-${VERSION}.zip"
+ZIP_FILENAME="veloom-premium-${VERSION}.zip"
 ZIP_PATH="${ZIP_DIR}/${ZIP_FILENAME}"
 CHECKSUM_PATH="${ZIP_PATH}.sha256"
 
@@ -81,7 +81,7 @@ CHECKSUM_PATH="${ZIP_PATH}.sha256"
 # --------------------------------------------------------------------------
 echo ""
 echo "============================================================"
-echo "  TypeBlock — Premium Edition Packager"
+echo "  veloom — Premium Edition Packager"
 echo "============================================================"
 echo "  Version    : ${VERSION}"
 echo "  Build dir  : ${OUT_DIR}"
@@ -124,7 +124,7 @@ echo ""
 echo "[2/4] Verifying build artefact..."
 
 REQUIRED_FILES=(
-    "typeblock.php"
+    "veloom.php"
     "composer.json"
     "vendor/autoload.php"
     "src/BootstrapPremium.php"
@@ -154,8 +154,8 @@ echo "[3/4] Creating ZIP: ${ZIP_PATH}"
 # Remove stale ZIP if present
 [[ -f "$ZIP_PATH" ]] && rm "$ZIP_PATH"
 
-# The plugin folder inside the ZIP must be named 'typeblock-premium' so WP
-# extracts it into the correct wp-content/plugins/typeblock-premium/ path.
+# The plugin folder inside the ZIP must be named 'veloom-premium' so WP
+# extracts it into the correct wp-content/plugins/veloom-premium/ path.
 BUILD_PARENT="$(dirname "$OUT_DIR")"
 BUILD_DIRNAME="$(basename "$OUT_DIR")"
 
@@ -214,6 +214,6 @@ echo "============================================================"
 echo ""
 echo "  Next steps:"
 echo "    1. Test the ZIP by installing it on a staging WordPress site."
-echo "    2. Upload builds/${ZIP_FILENAME} to typeblock.io distribution."
+echo "    2. Upload builds/${ZIP_FILENAME} to veloom.io distribution."
 echo "    3. Update the update server version record to ${VERSION}."
 echo ""

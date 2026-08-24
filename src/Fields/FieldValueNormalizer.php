@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Fields;
+namespace Veloom\Fields;
 
 use DateTimeInterface;
 

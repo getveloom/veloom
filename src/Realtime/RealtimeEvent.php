@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Realtime;
+namespace Veloom\Realtime;
 
 /**
  * Value object representing a single real-time event to be broadcast.

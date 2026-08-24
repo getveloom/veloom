@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Extensions;
+namespace Veloom\Extensions;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Extension Registry — Phase 25.
  *
  * Central service that combines:
  *  1. Advertised capabilities (from CapabilityAdvertisement — runtime hook)
- *  2. Scanned typeblock-extension.json manifests (from TypeBlockCompatibilityStandard)
- *  3. Marketplace catalog (from typeblock.dev/api/extensions — remote, cached)
+ *  2. Scanned veloom-extension.json manifests (from veloomCompatibilityStandard)
+ *  3. Marketplace catalog (from veloom.dev/api/extensions — remote, cached)
  *
  * Used by ExtensionRegistryController to serve the /extensions endpoints.
  */
@@ -23,13 +23,13 @@ final class ExtensionRegistry
     private const MARKETPLACE_TTL = 3600;
 
     /** Remote marketplace catalog URL. */
-    private const MARKETPLACE_URL = 'https://typeblock.dev/api/extensions';
+    private const MARKETPLACE_URL = 'https://veloom.dev/api/extensions';
 
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly CacheManager $cache,
         private readonly CapabilityAdvertisement $advertisement,
-        private readonly TypeBlockCompatibilityStandard $standard,
+        private readonly veloomCompatibilityStandard $standard,
     ) {}
 
     // ------------------------------------------------------------------
@@ -37,11 +37,11 @@ final class ExtensionRegistry
     // ------------------------------------------------------------------
 
     /**
-     * Returns all TypeBlock-compatible extensions installed on this instance.
+     * Returns all veloom-compatible extensions installed on this instance.
      *
      * Merges:
-     *  - Extensions that called typeblock/register_extension (runtime hook)
-     *  - Extensions discovered via typeblock-extension.json scan
+     *  - Extensions that called veloom/register_extension (runtime hook)
+     *  - Extensions discovered via veloom-extension.json scan
      *
      * @return array<int, array<string, mixed>>
      */
@@ -76,9 +76,9 @@ final class ExtensionRegistry
     }
 
     /**
-     * Returns the curated TypeBlock extension marketplace catalog.
+     * Returns the curated veloom extension marketplace catalog.
      *
-     * Fetched from typeblock.dev/api/extensions, cached for 1 hour.
+     * Fetched from veloom.dev/api/extensions, cached for 1 hour.
      * Returns the cached version gracefully when the remote is unreachable.
      *
      * @return array{extensions: array<int, array<string, mixed>>, total: int, cached: bool}
@@ -86,7 +86,7 @@ final class ExtensionRegistry
     public function marketplaceCatalog(): array
     {
         // P0 #8: corrected argument order — group first, key fragment second.
-        $cached = $this->cache->get('typeblock_extensions', 'marketplace');
+        $cached = $this->cache->get('veloom_extensions', 'marketplace');
 
         if (is_array($cached)) {
             return array_merge($cached, ['cached' => true]);
@@ -94,7 +94,7 @@ final class ExtensionRegistry
 
         $response = wp_remote_get(self::MARKETPLACE_URL, [
             'timeout'    => 10,
-            'user-agent' => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.6.3'),
+            'user-agent' => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.3'),
         ]);
 
         if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
@@ -141,7 +141,7 @@ final class ExtensionRegistry
         ];
 
         // P0 #8: corrected argument order — group, key, value, ttl, tags.
-        $this->cache->set('typeblock_extensions', 'marketplace', $payload, self::MARKETPLACE_TTL, ['extensions:collection']);
+        $this->cache->set('veloom_extensions', 'marketplace', $payload, self::MARKETPLACE_TTL, ['extensions:collection']);
 
         return array_merge($payload, ['cached' => false]);
     }

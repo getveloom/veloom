@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
-use TypeBlock\Webhooks\WebhookDispatcher;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Webhooks\WebhookDeliveryLog;
+use Veloom\Webhooks\WebhookDispatcher;
 use WP_REST_Request;
 
 final class WebhookController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'webhooks';
 
     public function __construct(
         SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \veloom\Cache\CacheManager $cache,
         private readonly WebhookDeliveryLog $deliveryLog,
         private readonly WebhookDispatcher $dispatcher
     ) {

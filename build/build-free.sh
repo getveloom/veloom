@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# TypeBlock — Free edition build script
+# veloom — Free edition build script
 #
 # Usage:
 #   ./build/build-free.sh [--out=<dir>]
 #
 # Output:
-#   builds/typeblock/          — sanitized Free edition, ready for WP.org SVN
+#   builds/veloom/          — sanitized Free edition, ready for WP.org SVN
 #
 # The output directory contains:
-#   typeblock.php              — GPL-licensed plugin entry point
+#   veloom.php              — GPL-licensed plugin entry point
 #   src/                       — Free-only PHP source (Premium classes stripped)
 #   vendor/                    — Composer production dependencies
 #   assets/                    — Plugin SVG assets
 #   languages/                 — Translation files (if present)
 #   readme.txt                 — WordPress.org directory readme
 #
-# After this script runs, commit builds/typeblock/ to the WP.org SVN trunk:
-#   svn co https://plugins.svn.wordpress.org/typeblock ./svn
-#   rsync -a --delete builds/typeblock/ ./svn/trunk/
+# After this script runs, commit builds/veloom/ to the WP.org SVN trunk:
+#   svn co https://plugins.svn.wordpress.org/veloom ./svn
+#   rsync -a --delete builds/veloom/ ./svn/trunk/
 #   svn add --force ./svn/trunk
 #   svn ci ./svn/trunk -m "Release 1.0.0"
 # ---------------------------------------------------------------------------
@@ -30,7 +30,7 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 OUT_ARG="${1:-}"
 
 echo "============================================"
-echo " TypeBlock Free Edition Build"
+echo " veloom Free Edition Build"
 echo "============================================"
 
 # Verify PHP is available.
@@ -53,5 +53,5 @@ php build/build.php free ${OUT_ARG:+"$OUT_ARG"}
 echo ""
 echo "============================================"
 echo " Free edition build complete."
-echo " Output: ${ROOT_DIR}/builds/typeblock"
+echo " Output: ${ROOT_DIR}/builds/veloom"
 echo "============================================"

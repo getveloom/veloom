@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit;
+namespace Veloom\Tests\Unit;
 
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Stubs\WordPressState;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Stubs\WordPressState;
 use PHPUnit\Framework\TestCase as PhpunitTestCase;
 
-abstract class TypeBlockTestCase extends PhpunitTestCase
+abstract class VeloomTestCase extends PhpunitTestCase
 {
     protected function setUp(): void
     {

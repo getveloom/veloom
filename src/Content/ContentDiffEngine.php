@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Content;
+namespace Veloom\Content;
 
 /**
  * Produces a structured diff between two revision snapshots.
@@ -18,7 +18,7 @@ namespace TypeBlock\Content;
 final class ContentDiffEngine
 {
     /**
-     * Diff two post data arrays (as returned by the TypeBlock Posts endpoint).
+     * Diff two post data arrays (as returned by the veloom Posts endpoint).
      *
      * @param  array<string, mixed> $before
      * @param  array<string, mixed> $after

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Fields;
+namespace Veloom\Fields;
 
-use TypeBlock\Contracts\CustomFieldProviderInterface;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Contracts\CustomFieldProviderInterface;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Field provider adapter for the Pods Framework plugin.
@@ -79,7 +79,7 @@ final class PodsFieldProvider implements CustomFieldProviderInterface
             }
 
             // Skip fields explicitly excluded via filter.
-            $excluded = apply_filters('typeblock/pods_excluded_fields', []);
+            $excluded = apply_filters('veloom/pods_excluded_fields', []);
 
             if (is_array($excluded) && in_array($fieldName, array_map('strval', $excluded), true)) {
                 continue;

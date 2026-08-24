@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\CDN;
+namespace Veloom\CDN;
 
 interface CdnProviderInterface
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Content;
+namespace Veloom\Content;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Detects schema drift — structural changes to the OpenAPI spec between
@@ -12,7 +12,7 @@ use TypeBlock\Settings\SettingsRepository;
  *
  * The detector takes a snapshot of the current OpenAPI spec's component
  * schemas and compares it to the previously stored snapshot. When drift
- * is detected it fires the `typeblock/schema_drift_detected` action so
+ * is detected it fires the `veloom/schema_drift_detected` action so
  * teams can alert via email, Slack webhook, or any other channel.
  *
  * Snapshots are stored as a WordPress transient keyed by a deterministic
@@ -25,7 +25,7 @@ use TypeBlock\Settings\SettingsRepository;
  */
 final class SchemaDriftDetector
 {
-    private const SNAPSHOT_OPTION = 'typeblock_schema_snapshot';
+    private const SNAPSHOT_OPTION = 'veloom_schema_snapshot';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -62,7 +62,7 @@ final class SchemaDriftDetector
         $hasDrift = $added !== [] || $removed !== [] || $changed !== [];
 
         if ($hasDrift) {
-            do_action('typeblock/schema_drift_detected', compact('added', 'removed', 'changed'));
+            do_action('veloom/schema_drift_detected', compact('added', 'removed', 'changed'));
 
             if ($this->settings->isEnabled('schema_drift_email_alert')) {
                 $this->sendAlert($added, $removed, $changed);
@@ -118,9 +118,9 @@ final class SchemaDriftDetector
             return;
         }
 
-        $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'TypeBlock';
-        $subject  = "[{$siteName}] TypeBlock API schema drift detected";
-        $lines    = ["Schema drift has been detected in your TypeBlock OpenAPI spec:\n"];
+        $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'veloom';
+        $subject  = "[{$siteName}] veloom API schema drift detected";
+        $lines    = ["Schema drift has been detected in your veloom OpenAPI spec:\n"];
 
         if ($added !== [])   $lines[] = 'Added schemas:   ' . implode(', ', $added);
         if ($removed !== []) $lines[] = 'Removed schemas: ' . implode(', ', $removed);

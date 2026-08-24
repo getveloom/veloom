@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\CLI;
+namespace Veloom\Tests\Unit\CLI;
 
-use TypeBlock\Auth\AuditLog;
-use TypeBlock\Auth\TokenManager;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\CLI\Commands;
-use TypeBlock\Observability\MetricsCollector;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\OpenAPI\SchemaBuilder;
-use TypeBlock\SDK\TypeScriptSdkGenerator;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
-use TypeBlock\Webhooks\WebhookDispatcher;
-use TypeBlock\Webhooks\WebhookPayloadFactory;
+use Veloom\Auth\AuditLog;
+use Veloom\Auth\TokenManager;
+use Veloom\Cache\CacheManager;
+use Veloom\CLI\Commands;
+use Veloom\Observability\MetricsCollector;
+use Veloom\OpenAPI\Generator;
+use Veloom\OpenAPI\SchemaBuilder;
+use Veloom\SDK\TypeScriptSdkGenerator;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
+use Veloom\Webhooks\WebhookDeliveryLog;
+use Veloom\Webhooks\WebhookDispatcher;
+use Veloom\Webhooks\WebhookPayloadFactory;
 
-final class CommandsTest extends TypeBlockTestCase
+final class CommandsTest extends veloomTestCase
 {
     private Commands $commands;
 
@@ -45,7 +45,7 @@ final class CommandsTest extends TypeBlockTestCase
         $this->commands->cache(['clear'], []);
         $output = ob_get_clean();
 
-        $this->assertStringContainsString('SUCCESS: Flushed all TypeBlock caches.', $output);
+        $this->assertStringContainsString('SUCCESS: Flushed all veloom caches.', $output);
     }
 
     public function testTokenCreateAndList(): void
@@ -69,12 +69,12 @@ final class CommandsTest extends TypeBlockTestCase
         $this->commands->openapi([], []);
         $output = ob_get_clean();
 
-        $this->assertStringContainsString('TypeBlock API', $output);
+        $this->assertStringContainsString('veloom API', $output);
     }
 
     public function testAuditExportCommand(): void
     {
-        $path = sys_get_temp_dir() . '/typeblock-audit-test.json';
+        $path = sys_get_temp_dir() . '/veloom-audit-test.json';
         $this->commands->audit(['export'], ['file' => $path, 'limit' => 5]);
 
         $this->assertFileExists($path);

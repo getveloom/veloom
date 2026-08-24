@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\CDN\Providers;
+namespace Veloom\CDN\Providers;
 
-use TypeBlock\CDN\CdnProviderInterface;
+use Veloom\CDN\CdnProviderInterface;
 
 final class BunnyCdnProvider implements CdnProviderInterface
 {
