@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Editorial;
+namespace Veloom\Editorial;
 
-use TypeBlock\Realtime\RealtimeManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Realtime\RealtimeManager;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 use WP_Query;
 
@@ -15,7 +15,7 @@ use WP_Query;
  * Responsibilities:
  *  - Return upcoming scheduled posts with countdown and ISR revalidation hints
  *  - Emit post.scheduled SSE event when a post enters "future" status
- *  - Provide the data behind GET /content/scheduled and wp typeblock scheduled list
+ *  - Provide the data behind GET /content/scheduled and wp veloom scheduled list
  */
 final class ScheduledContentManager
 {
@@ -140,7 +140,7 @@ final class ScheduledContentManager
          * @param string[] $paths  Paths to revalidate.
          * @param WP_Post  $post   The scheduled post.
          */
-        $paths = (array) apply_filters('typeblock/scheduled_revalidate_paths', $paths, $post);
+        $paths = (array) apply_filters('veloom/scheduled_revalidate_paths', $paths, $post);
 
         return array_values(array_unique($paths));
     }

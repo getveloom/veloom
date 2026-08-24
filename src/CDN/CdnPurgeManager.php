@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\CDN;
+namespace Veloom\CDN;
 
-use TypeBlock\CDN\Providers\BunnyCdnProvider;
-use TypeBlock\CDN\Providers\CloudflareCdnProvider;
-use TypeBlock\CDN\Providers\FastlyCdnProvider;
-use TypeBlock\CDN\Providers\VercelCdnProvider;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\CDN\Providers\BunnyCdnProvider;
+use Veloom\CDN\Providers\CloudflareCdnProvider;
+use Veloom\CDN\Providers\FastlyCdnProvider;
+use Veloom\CDN\Providers\VercelCdnProvider;
+use Veloom\Settings\SettingsRepository;
 
 final class CdnPurgeManager
 {
@@ -33,7 +33,7 @@ final class CdnPurgeManager
         $result = $this->provider->purgeTags($tags);
 
         if (function_exists('do_action')) {
-            do_action('typeblock/cdn_purged', $tags, $this->provider->getName(), $result);
+            do_action('veloom/cdn_purged', $tags, $this->provider->getName(), $result);
         }
 
         return $result;
@@ -48,7 +48,7 @@ final class CdnPurgeManager
         $result = $this->provider->purgeAll();
 
         if (function_exists('do_action')) {
-            do_action('typeblock/cdn_purged', ['*'], $this->provider->getName(), $result);
+            do_action('veloom/cdn_purged', ['*'], $this->provider->getName(), $result);
         }
 
         return $result;

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/TypeBlock_wo_Background.svg" alt="TypeBlock Logo" width="120" />
+  <img src="assets/veloom_frost.svg" alt="Veloom Logo" width="120" />
 </p>
 
-<h1 align="center">TypeBlock</h1>
+<h1 align="center">Veloom</h1>
 
 <p align="center">
   <strong>The gold-standard headless WordPress connector.</strong><br/>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#why-typeblock">Why TypeBlock</a> •
+  <a href="#why-veloom">Why Veloom</a> •
   <a href="#feature-overview">Features</a> •
   <a href="#requirements">Requirements</a> •
   <a href="#installation">Installation</a> •
@@ -32,13 +32,13 @@
 
 ---
 
-## Why TypeBlock
+## Why Veloom
 
 WordPress powers over 40 % of the web. But the default REST API was designed for the Classic Editor era — it returns raw HTML, exposes internal WordPress structure, and forces frontend teams to stitch together multiple round-trips just to render a single page.
 
-**TypeBlock changes that.** It replaces the raw WordPress REST surface with a developer-first, component-ready API that speaks the language of modern frontends — typed JSON objects that map directly to your UI components, not raw `post_content` blobs.
+**Veloom changes that.** It replaces the raw WordPress REST surface with a developer-first, component-ready API that speaks the language of modern frontends — typed JSON objects that map directly to your UI components, not raw `post_content` blobs.
 
-Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit rely on TypeBlock as the single source of truth between WordPress and their frontend. One plugin, one authenticated endpoint, and your frontend has everything it needs: structured blocks, SEO metadata, navigation menus, taxonomy trees, media assets, multilingual data, live previews, real-time draft notifications, and a fully-typed SDK generated from your live schema.
+Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit rely on Veloom as the single source of truth between WordPress and their frontend. One plugin, one authenticated endpoint, and your frontend has everything it needs: structured blocks, SEO metadata, navigation menus, taxonomy trees, media assets, multilingual data, live previews, real-time draft notifications, and a fully-typed SDK generated from your live schema.
 
 ---
 
@@ -64,18 +64,18 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Universal deployment adapters | ❌ Not included | ✅ Vercel, Netlify, Cloudflare Pages, generic webhook — deploy control plane with condition gating |
 | Content syndication & federation | ❌ Not included | ✅ Cross-instance push/pull, conflict detection, mirror scheduler, delivery log |
 | Developer portal & API explorer | ❌ Not included | ✅ Self-hosted portal, interactive explorer, changelog API, SDK compatibility checker, webhook simulator |
-| Extension registry & marketplace | ❌ Not included | ✅ Installed extension discovery, marketplace catalog, typeblock-extension.json standard, capability advertisement |
+| Extension registry & marketplace | ❌ Not included | ✅ Installed extension discovery, marketplace catalog, veloom-extension.json standard, capability advertisement |
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
 
-> TypeBlock Free is released under GPLv2 or later for WordPress.org distribution. TypeBlock Premium is distributed under a proprietary commercial license.
+> Veloom Free is released under GPLv2 or later for WordPress.org distribution. Veloom Premium is distributed under a proprietary commercial license.
 
 ### 🧩 Component-Ready Gutenberg Engine
 Converts Gutenberg's raw block HTML into clean, typed component objects. Every block becomes a `{ type, component, attrs, children }` JSON node — ready to `switch` on in your renderer.
 
 - Native transformers for all core blocks
-- Custom block mapping registry via `typeblock/custom_block_mappings` filter
+- Custom block mapping registry via `veloom/custom_block_mappings` filter
 - Dynamic block support with prop extraction
 
 ### 🔌 Extensible Provider Architecture
@@ -89,7 +89,7 @@ Converts Gutenberg's raw block HTML into clean, typed component objects. Every b
 ### ⚡ Real-Time Draft Previews (SSE)
 Frontend preview environments receive instant notifications when a WordPress author saves a draft.
 
-- Server-Sent Events stream at `/wp-json/typeblock/v1/realtime/stream`
+- Server-Sent Events stream at `/wp-json/veloom/v1/realtime/stream`
 - Per-post channels (`?post_id=123`) and a global activity channel
 - Automatic heartbeat and client reconnect (SSE spec)
 - Works with the browser's native `EventSource` API — no WebSocket server needed
@@ -110,14 +110,14 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - Conditional delivery rules (`category = news`, `author_id = 5`)
 - Event deduplication (5 s window) prevents WordPress multi-hook duplicate deliveries
 - Automatic endpoint circuit-breaking with admin email notification
-- Signed webhook verification SDK — PHP `SignedWebhookVerifier` + TypeScript `verifyTypeBlockWebhook()` for Node.js, Next.js, Vercel Edge, Cloudflare Workers
+- Signed webhook verification SDK — PHP `SignedWebhookVerifier` + TypeScript `verifyVeloomWebhook()` for Node.js, Next.js, Vercel Edge, Cloudflare Workers
 
 ### 🔐 Access Control & Multi-Tenant Auth
 - **Scoped tokens**: `read:posts`, `read:drafts`, `read:media`, `admin`, `export:sdk` — frontend apps get read-only tokens, CI pipelines get export tokens
 - **JWT authentication**: optional HS256 JWT alongside bearer tokens (zero-dependency PHP implementation)
-- **Per-route permission policies**: map route patterns → scopes via `typeblock/route_permissions` filter
+- **Per-route permission policies**: map route patterns → scopes via `veloom/route_permissions` filter
 - **IP allowlist / blocklist**: IPv4 and IPv6 CIDR ranges with proxy header support
-- **Audit log**: tamper-evident `{prefix}typeblock_audit_log` DB table with HMAC integrity per row
+- **Audit log**: tamper-evident `{prefix}veloom_audit_log` DB table with HMAC integrity per row
 - **Multi-tenant Multisite isolation**: per-site token pools, rate-limit buckets, and REST namespaces
 
 ### 🚀 Edge CDN & Enterprise Caching
@@ -130,23 +130,23 @@ Frontend preview environments receive instant notifications when a WordPress aut
 
 ### 📊 Observability Platform
 - **Prometheus metrics** at `/metrics` — cache hit/miss counters, API request counters, response time histogram, active SSE connections gauge
-- **OpenTelemetry-compatible tracing** — spans for cache lookups, block transforms, field providers, webhook dispatch; forwards via `typeblock/telemetry_span_end` action
+- **OpenTelemetry-compatible tracing** — spans for cache lookups, block transforms, field providers, webhook dispatch; forwards via `veloom/telemetry_span_end` action
 - **Edge worker patterns** — ready-to-use Cloudflare Workers and Fastly Compute code snippets at `/metrics/edge-patterns`
 
 ### 🤖 AI-Native Content API
-TypeBlock becomes the only WordPress plugin that serves clean, embedding-ready content without custom scrapers.
+Veloom becomes the only WordPress plugin that serves clean, embedding-ready content without custom scrapers.
 
 - `GET /ai/context/{id}` — LLM-optimised plaintext for any post: Gutenberg blocks flattened to readable prose, images replaced by alt text, ACF/meta fields appended as key-value lines. Drop directly into a RAG pipeline or AI prompt context window
 - `GET /ai/sitemap-embeddings` — paginated bulk export of all published content as `{id, slug, title, type, plaintext, tokens_approx}` — feed each page to your embedding model of choice
 - `POST /ai/prompt-context` — accepts a natural language query, returns the top-N most relevant posts as structured LLM context blocks with `score` and `tokens_approx`
 - `GET /content/search` — full-text / vector search via the active `SemanticSearchProvider`; built-in `WordPressSearchProvider` uses standard `WP_Query` and requires zero extra infrastructure
 - `GET /content/related/{id}` — semantically related posts: shared taxonomy term overlap with built-in provider; cosine similarity with a vector backend
-- `ContentEmbeddingManager` — incremental async re-embedding on post save via `wp_cron`; `typeblock/ai_context_transform` filter for per-site plaintext enrichment or redaction
-- `SemanticSearchProviderInterface` — swap in pgvector, Pinecone, Weaviate, or any other vector store via `typeblock/semantic_search_provider` filter
-- `wp typeblock embeddings sync --post-type=post,page` — WP-CLI bulk backfill command
+- `ContentEmbeddingManager` — incremental async re-embedding on post save via `wp_cron`; `veloom/ai_context_transform` filter for per-site plaintext enrichment or redaction
+- `SemanticSearchProviderInterface` — swap in pgvector, Pinecone, Weaviate, or any other vector store via `veloom/semantic_search_provider` filter
+- `wp veloom embeddings sync --post-type=post,page` — WP-CLI bulk backfill command
 
 ### 🚀 Universal Deployment Adapters
-TypeBlock becomes the deployment control plane — one plugin drives the full content → deploy pipeline across any hosting provider.
+Veloom becomes the deployment control plane — one plugin drives the full content → deploy pipeline across any hosting provider.
 
 - `GET /deploy/targets` — all configured deployment targets with configuration status
 - `POST /deploy/trigger` — fire a production deployment on one or all providers; respects debounce windows, maintenance windows, and post-type allowlists
@@ -157,77 +157,77 @@ TypeBlock becomes the deployment control plane — one plugin drives the full co
 - `CloudflarePagesDeploymentProvider` — Cloudflare Pages API deployments and status
 - `GenericWebhookDeploymentProvider` — HTTP POST/GET to any URL with HMAC-SHA256 signature; compatible with GitHub Actions, CircleCI, Jenkins, Render, AWS Amplify
 - `DeploymentConditionEvaluator` — skip draft-only changes, enforce post-type allowlists, configurable debounce (default 30 s), maintenance window support
-- `DeploymentManager` — orchestrates all providers; `typeblock/deployment_providers` filter; fires `typeblock/deployment_triggered` action
+- `DeploymentManager` — orchestrates all providers; `veloom/deployment_providers` filter; fires `veloom/deployment_triggered` action
 - Auto-trigger on publish: enable `deploy_auto_trigger` in settings, set `deploy_auto_target` to provider name
 
 ### 🧩 Extension Registry & Marketplace
-WooCommerce won its market through extensions. TypeBlock ships the same platform flywheel — more extensions → more adoption → more extensions. No other headless WordPress plugin has this.
+WooCommerce won its market through extensions. Veloom ships the same platform flywheel — more extensions → more adoption → more extensions. No other headless WordPress plugin has this.
 
-- `GET /extensions` — all TypeBlock-compatible plugins installed on this WordPress instance; merges hook-registered extensions (`typeblock/register_extension`) and manifest-scanned plugins (`typeblock-extension.json`); includes capability list, compatibility status, and source; filterable by `?capability=field_provider`
-- `GET /extensions/marketplace` — curated marketplace catalog from `typeblock.dev/api/extensions`; cached 1 hour; gracefully offline-safe; annotates each entry with local install status
+- `GET /extensions` — all Veloom-compatible plugins installed on this WordPress instance; merges hook-registered extensions (`veloom/register_extension`) and manifest-scanned plugins (`veloom-extension.json`); includes capability list, compatibility status, and source; filterable by `?capability=field_provider`
+- `GET /extensions/marketplace` — curated marketplace catalog from `veloom.dev/api/extensions`; cached 1 hour; gracefully offline-safe; annotates each entry with local install status
 - `POST /extensions/install` — initiates a WordPress plugin install via `Plugin_Upgrader`; requires `install_plugins` capability
-- `CapabilityAdvertisement` — third-party plugins call `$adv->register([...])` inside `typeblock/register_extension` to declare capabilities (`field_provider`, `cdn_provider`, `deployment_provider`, `search_provider`, `cache_adapter`, `block_transformer`, `webhook_handler`)
-- `TypeBlockCompatibilityStandard` — parses `typeblock-extension.json` manifests from active plugins; enforces `min_typeblock` / `max_typeblock` version ranges; surfaces incompatible extensions as WP Admin notices
+- `CapabilityAdvertisement` — third-party plugins call `$adv->register([...])` inside `veloom/register_extension` to declare capabilities (`field_provider`, `cdn_provider`, `deployment_provider`, `search_provider`, `cache_adapter`, `block_transformer`, `webhook_handler`)
+- `VeloomCompatibilityStandard` — parses `veloom-extension.json` manifests from active plugins; enforces `min_veloom` / `max_veloom` version ranges; surfaces incompatible extensions as WP Admin notices
 - `ExtensionRegistry` — merges advertised + scanned extensions; annotates marketplace catalog with local install status; handles `Plugin_Upgrader` install flow
 
 ### 🛠 Developer Portal & API Explorer
-Sanity, Contentful, and Storyblok all have polished developer portals. TypeBlock ships one self-hosted — zero external dependencies, white-labelable, always in sync with the live API.
+Sanity, Contentful, and Storyblok all have polished developer portals. Veloom ships one self-hosted — zero external dependencies, white-labelable, always in sync with the live API.
 
-- `GET /developer/portal` — complete, self-contained HTML developer portal; interactive API explorer (try-it-now); SDK download buttons; embedded changelog; no external CDN; fully CSP-safe; `typeblock/portal_theme` filter for dark/light branding
+- `GET /developer/portal` — complete, self-contained HTML developer portal; interactive API explorer (try-it-now); SDK download buttons; embedded changelog; no external CDN; fully CSP-safe; `veloom/portal_theme` filter for dark/light branding
 - `GET /developer/changelog` — machine-readable changelog as structured JSON `{versions: [{version, entries[]}]}`; parsed from `readme.txt`; consumed by the portal and by SDK consumers for automated compatibility checks
 - `GET /developer/status` — public status page: `{status, version, site_url, api_base, last_deploy, php_version, wp_version}`; embeddable in frontend dashboards
-- `GET /sdk/compatibility` — compares a client SDK version (via `X-TypeBlock-SDK-Version` header or `?sdk_version=`) against the live OpenAPI spec; returns `{compatible, breaking_changes[], summary}`; detects major version mismatches and removed paths/methods
+- `GET /sdk/compatibility` — compares a client SDK version (via `X-Veloom-SDK-Version` header or `?sdk_version=`) against the live OpenAPI spec; returns `{compatible, breaking_changes[], summary}`; detects major version mismatches and removed paths/methods
 - `POST /developer/webhook-simulate` — sends a test event payload to any endpoint and returns the full HTTP exchange (request headers, body, response status, latency); built-in payloads for `content_published`, `content_updated`, `content_deleted`, `editorial_approved`, `editorial_rejected`
 - `SdkCompatibilityChecker` — major/minor/patch comparison; path-level and method-level breaking change detection against stored OpenAPI snapshots
 - `WebhookSimulator` — HMAC-SHA256 signed test payloads; response body capped at 4 KB
 
 ### 🔗 Content Syndication & Federation
-TypeBlock becomes the content distribution hub for multi-site, multi-brand, and multi-language setups. Enterprise publishers managing multiple WordPress instances currently build this manually — TypeBlock ships it out of the box.
+Veloom becomes the content distribution hub for multi-site, multi-brand, and multi-language setups. Enterprise publishers managing multiple WordPress instances currently build this manually — Veloom ships it out of the box.
 
-- `GET /syndication/feed` — paginated structured JSON feed of all published content; `typeblock/syndication_include` filter for field-level control; designed for partner sites, CDNs, and aggregators
-- `POST /syndication/push/{id}` — push a post to one or all configured downstream TypeBlock instances via signed HTTP (HMAC-SHA256); supports full or partial payloads
+- `GET /syndication/feed` — paginated structured JSON feed of all published content; `veloom/syndication_include` filter for field-level control; designed for partner sites, CDNs, and aggregators
+- `POST /syndication/push/{id}` — push a post to one or all configured downstream Veloom instances via signed HTTP (HMAC-SHA256); supports full or partial payloads
 - `GET /syndication/log` — delivery log for all push attempts with status code, duration, and retry count
 - `GET /content/{id}/federation` — federation metadata for a syndicated post: `canonical_url`, `source_instance`, `last_synced`, `source_id`
-- `POST /syndication/receive` — inbound push receiver; conflict strategy (`overwrite` / `skip` / `fork`) configurable via `typeblock/syndication_conflict_strategy` filter
+- `POST /syndication/receive` — inbound push receiver; conflict strategy (`overwrite` / `skip` / `fork`) configurable via `veloom/syndication_conflict_strategy` filter
 - `FederationManager` — slug conflict detection with configurable strategy; fork slug generation; sync metadata stored in post meta (no extra DB table)
-- `SyndicationPusher` — signed HTTP push to downstream instances; `typeblock/syndication_transform` filter for per-instance payload mutation
-- `ContentMirrorScheduler` — hourly `wp_cron` background pull sync from configured remote TypeBlock instances; manual sync via WP-CLI
+- `SyndicationPusher` — signed HTTP push to downstream instances; `veloom/syndication_transform` filter for per-instance payload mutation
+- `ContentMirrorScheduler` — hourly `wp_cron` background pull sync from configured remote Veloom instances; manual sync via WP-CLI
 - `SyndicationLog` — lightweight ring-buffer delivery log (last 200 entries) in a WP option
 
 ### 🗂 Collaborative Workflow & Editorial API
-TypeBlock surfaces the full WordPress editorial lifecycle as a typed REST API — frontend preview UIs, external dashboards, and CI pipelines can drive content workflow without touching wp-admin.
+Veloom surfaces the full WordPress editorial lifecycle as a typed REST API — frontend preview UIs, external dashboards, and CI pipelines can drive content workflow without touching wp-admin.
 
 - `GET /editorial/queue` — all posts in `draft`, `pending`, or `future` status with assignee, last-edited-by user, and scheduled publish time; filterable by post type and status
 - `GET /editorial/locks/{id}` — active WordPress heartbeat edit lock: lock owner, `expires`, and `expires_in` seconds; prevents frontend preview UIs from showing stale drafts being actively edited
-- `POST /editorial/transition/{id}` — API-driven status transition (`draft → pending → publish → future`); fires `typeblock/editorial_transition` action and writes a tamper-evident audit log entry
+- `POST /editorial/transition/{id}` — API-driven status transition (`draft → pending → publish → future`); fires `veloom/editorial_transition` action and writes a tamper-evident audit log entry
 - `GET /editorial/comments/{id}` — internal editorial notes stored in post meta (not public `wp_comments`); supports thread structure, `resolved`/`unresolved` filter, and author attribution
 - `POST /editorial/comments/{id}` — add a comment entry; triggers `editorial.comment` SSE event on the existing real-time stream so preview UIs receive instant notifications
 - `POST /editorial/comments/{id}/{comment_id}/resolve` — mark a comment thread as resolved
 - `GET /content/scheduled` — upcoming scheduled posts with `publish_at`, `seconds_until` countdown, and ISR revalidation hints (`revalidate_at`, `revalidate_paths`)
 - `GET /editorial/approval/{id}` — current multi-step approval workflow state
-- `POST /editorial/approve/{id}` — approve the current step; auto-publishes when the final step is reached and fires `typeblock/approval_completed`
-- `POST /editorial/reject/{id}` — reject and reset to draft; fires `typeblock/approval_rejected` action
-- `ContentApprovalWorkflow` — configurable multi-step approval chain per post type via `typeblock/approval_chain` filter; state stored in post meta; all actions audit-logged
-- `ScheduledContentManager` — emits `post.scheduled` SSE event when a post enters `future` status; ISR path hints customizable via `typeblock/scheduled_revalidate_paths` filter
+- `POST /editorial/approve/{id}` — approve the current step; auto-publishes when the final step is reached and fires `veloom/approval_completed`
+- `POST /editorial/reject/{id}` — reject and reset to draft; fires `veloom/approval_rejected` action
+- `ContentApprovalWorkflow` — configurable multi-step approval chain per post type via `veloom/approval_chain` filter; state stored in post meta; all actions audit-logged
+- `ScheduledContentManager` — emits `post.scheduled` SSE event when a post enters `future` status; ISR path hints customizable via `veloom/scheduled_revalidate_paths` filter
 
 ### �📐 Content Modeling & Schema Management
-- **Schema drift detection** — compares current OpenAPI spec against stored snapshot; fires `typeblock/schema_drift_detected` action + optional admin email
+- **Schema drift detection** — compares current OpenAPI spec against stored snapshot; fires `veloom/schema_drift_detected` action + optional admin email
 - **Content relationship graph** — post-to-post, post-to-term, post-to-media, post-to-author edges as structured JSON
 - **Block pattern library** — all registered WordPress block patterns and categories as structured JSON
 - **Content diff API** — structured field-level and block-level diff between any two revisions
 - **Custom post type registration via API** — define content types from the frontend without touching `functions.php`
 
 ### 📦 SDK Ecosystem
-TypeBlock generates production-ready packages for every major frontend framework, served directly from the REST API.
+Veloom generates production-ready packages for every major frontend framework, served directly from the REST API.
 
 | Endpoint | Output |
 | :--- | :--- |
 | `GET /sdk/typescript` | Full TypeScript client with typed interfaces |
-| `GET /sdk/zod` | Zod schema file with inferred types + `typeblockSchemas` map |
-| `GET /sdk/react` | `@typeblock/react` — `usePost`, `usePosts`, `useSite`, `useMenu`, `useLiveSync` |
-| `GET /sdk/next` | `@typeblock/next` — `generateStaticParams`, `typeblockMetadata()`, ISR helpers |
-| `GET /sdk/nuxt` | `@typeblock/nuxt` — Nuxt 3 module + `$typeblock` plugin + composables |
-| `GET /sdk/astro` | `@typeblock/astro` — Content Collections loader |
+| `GET /sdk/zod` | Zod schema file with inferred types + `veloomSchemas` map |
+| `GET /sdk/react` | `@veloom/react` — `usePost`, `usePosts`, `useSite`, `useMenu`, `useLiveSync` |
+| `GET /sdk/next` | `@veloom/next` — `generateStaticParams`, `veloomMetadata()`, ISR helpers |
+| `GET /sdk/nuxt` | `@veloom/nuxt` — Nuxt 3 module + `$veloom` plugin + composables |
+| `GET /sdk/astro` | `@veloom/astro` — Content Collections loader |
 | `GET /sdk/npm` | `package.json` + `tsconfig.json` + GitHub Actions publish workflow |
 | `POST /sdk/preview` | Render block JSON → HTML server-side (20+ block types) |
 | `GET /sdk/workflows/next` | Next.js App Router example app scaffold + CI publish workflow |
@@ -240,7 +240,7 @@ TypeBlock generates production-ready packages for every major frontend framework
 - **Validated OpenAPI generation** with built-in schema and path checks before export or consumption
 - **Live OpenAPI 3.1** schema at `/openapi`
 - **Generated TypeScript SDK** at `/sdk/typescript`
-- **WP-CLI suite** (`wp typeblock`) for cache, tokens, OpenAPI, SDK, webhooks, audit, and metrics
+- **WP-CLI suite** (`wp veloom`) for cache, tokens, OpenAPI, SDK, webhooks, audit, and metrics
 - **Batch API** at `/batch` — multiple reads in one HTTP request
 - **XML & JSON sitemaps** with multilingual alternates at `/sitemap.xml` and `/sitemap.json`
 - **Admin health dashboard** at `/health`
@@ -248,7 +248,7 @@ TypeBlock generates production-ready packages for every major frontend framework
 - **Full schema conformance test suite** — 60 PHPUnit tests verify every REST endpoint response shape against its declared OpenAPI schema
 
 ### 📱 SDK Publishing Workflows & Example Apps
-TypeBlock generates complete, deployable CI/CD pipelines and example apps for all major frontend frameworks — served directly from the REST API and pre-configured for Vercel.
+Veloom generates complete, deployable CI/CD pipelines and example apps for all major frontend frameworks — served directly from the REST API and pre-configured for Vercel.
 
 | Endpoint | Output |
 | :--- | :--- |
@@ -275,21 +275,21 @@ Internal optimisations that take effect without any configuration:
 
 ## v1.6.1 — Production Hardening
 
-The full TypeBlock audit identified and fixed 9 systematic gaps. This release addresses all of them:
+The full Veloom audit identified and fixed 9 systematic gaps. This release addresses all of them:
 
 | # | Fix | Impact |
 | :--- | :--- | :--- |
 | 1 | **JWT auth is now actually enforced** — BearerTokenAuthenticator detects `eyJ.` tokens and routes them through JwtAuthenticator | JWTs were registered but never called |
 | 2 | **IP ACL + scope validation auto-applied** — `maybeRequire($endpoint, $scope)` now wires IP access control and scope enforcement automatically | Premium auth features were opt-in per controller |
-| 3 | **`blockshift:` → `typeblock:` Redis/Memcached prefixes** — all cache key prefixes and admin slugs updated | Cache isolation and brand consistency |
+| 3 | **`blockshift:` → `veloom:` Redis/Memcached prefixes** — all cache key prefixes and admin slugs updated | Cache isolation and brand consistency |
 | 4 | **Premium test coverage** — PHPUnit tests for `ContentApprovalWorkflow`, `JwtAuthenticator`, `TokenScopeValidator`, `DeploymentManager` | No tests existed for any premium feature |
 | 5 | **SettingsRepository covers all premium keys** — 30+ previously unsanitized settings keys now go through `sanitize()` | Settings passed through forms bypassed validation |
-| 6 | **Bootstrap.php removed from entry point** — `typeblock.php` now boots `BootstrapFree` directly | Legacy monolith was loading all premium features regardless of license |
+| 6 | **Bootstrap.php removed from entry point** — `veloom.php` now boots `BootstrapFree` directly | Legacy monolith was loading all premium features regardless of license |
 | 7 | **Syndication: author + taxonomy mapping** — imported posts now resolve local author by login/email; taxonomy terms synced and created on-demand; per-source sync intervals respected | Syndicated posts had no author and lost all taxonomy context |
 | 8 | **Token expiry + scopes** — `createToken()` accepts `scopes[]` and `expiresInDays`; expired tokens rejected at request time; WP-CLI: `--scopes` and `--expires-in-days` flags | Tokens lived forever with no scope enforcement |
 | 9 | **Redis/Memcached error logging** — `Throwable` catches now call `error_log()` under `WP_DEBUG` | Cache failures were completely invisible |
 
-> **Cache note:** The Redis/Memcached key prefix change from `blockshift:` to `typeblock:` means your cache will be cold after upgrading to `v1.6.1`. There is no data loss — just a one-time cache miss spike while the new keys warm up.
+> **Cache note:** The Redis/Memcached key prefix change from `blockshift:` to `veloom:` means your cache will be cold after upgrading to `v1.6.1`. There is no data loss — just a one-time cache miss spike while the new keys warm up.
 
 ---
 
@@ -307,19 +307,19 @@ The full TypeBlock audit identified and fixed 9 systematic gaps. This release ad
 
 ```bash
 cd wp-content/plugins/
-git clone https://github.com/typeblock/typeblock.git typeblock
-cd typeblock
+git clone https://github.com/veloom/veloom.git veloom
+cd veloom
 composer install --no-dev --optimize-autoloader
-wp plugin activate typeblock
+wp plugin activate veloom
 ```
 
-Configure your first bearer token, CORS origins, and enabled providers under **Settings → TypeBlock** in WP Admin.
+Configure your first bearer token, CORS origins, and enabled providers under **Settings → Veloom** in WP Admin.
 
 ---
 
 ## API Reference
 
-All endpoints are served under `/wp-json/typeblock/v1`.
+All endpoints are served under `/wp-json/veloom/v1`.
 
 ### Content
 
@@ -385,8 +385,8 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
-| `/extensions` | `GET` | All installed TypeBlock-compatible extensions with capabilities and compat status |
-| `/extensions/marketplace` | `GET` | Curated marketplace catalog from typeblock.dev |
+| `/extensions` | `GET` | All installed Veloom-compatible extensions with capabilities and compat status |
+| `/extensions/marketplace` | `GET` | Curated marketplace catalog from veloom.dev |
 | `/extensions/install` | `POST` | Install a marketplace extension via WP Plugin_Upgrader |
 
 ### Developer Portal
@@ -404,7 +404,7 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
 | `/syndication/feed` | `GET` | Paginated JSON feed of all published content for downstream consumers |
-| `/syndication/push/{id}` | `POST` | Push a post to configured downstream TypeBlock instances |
+| `/syndication/push/{id}` | `POST` | Push a post to configured downstream Veloom instances |
 | `/syndication/log` | `GET` | Delivery log for all syndication push attempts |
 | `/syndication/receive` | `POST` | Inbound push receiver from a remote instance |
 | `/content/{id}/federation` | `GET` | Federation metadata for a syndicated post |
@@ -446,10 +446,10 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 | :--- | :--- | :--- |
 | `/sdk/typescript` | `GET` | Generated TypeScript SDK |
 | `/sdk/zod` | `GET` | Zod schema file for runtime validation |
-| `/sdk/react` | `GET` | `@typeblock/react` hooks source + package.json |
-| `/sdk/next` | `GET` | `@typeblock/next` integration source + package.json |
-| `/sdk/nuxt` | `GET` | `@typeblock/nuxt` module source + package.json |
-| `/sdk/astro` | `GET` | `@typeblock/astro` integration source + package.json |
+| `/sdk/react` | `GET` | `@veloom/react` hooks source + package.json |
+| `/sdk/next` | `GET` | `@veloom/next` integration source + package.json |
+| `/sdk/nuxt` | `GET` | `@veloom/nuxt` module source + package.json |
+| `/sdk/astro` | `GET` | `@veloom/astro` integration source + package.json |
 | `/sdk/npm` | `GET` | npm package.json + tsconfig + publish workflow |
 | `/sdk/preview` | `POST` | Render block JSON → HTML server-side |
 
@@ -469,7 +469,7 @@ All endpoints are served under `/wp-json/typeblock/v1`.
 ### Custom Block Mappings
 
 ```php
-add_filter('typeblock/custom_block_mappings', function (array $mappings): array {
+add_filter('veloom/custom_block_mappings', function (array $mappings): array {
     $mappings['acf/hero-banner'] = [
         'type'      => 'hero',
         'component' => 'HeroBanner',
@@ -485,7 +485,7 @@ add_filter('typeblock/custom_block_mappings', function (array $mappings): array 
 ### Fieldmanager Field Keys
 
 ```php
-add_filter('typeblock/fieldmanager_field_keys', function (array $keys, int $postId): array {
+add_filter('veloom/fieldmanager_field_keys', function (array $keys, int $postId): array {
     $keys[] = 'hero_title';
     $keys[] = 'featured_links';
     return $keys;
@@ -495,7 +495,7 @@ add_filter('typeblock/fieldmanager_field_keys', function (array $keys, int $post
 ### Pods Excluded Fields
 
 ```php
-add_filter('typeblock/pods_excluded_fields', function (array $excluded): array {
+add_filter('veloom/pods_excluded_fields', function (array $excluded): array {
     $excluded[] = 'internal_notes';
     return $excluded;
 });
@@ -504,7 +504,7 @@ add_filter('typeblock/pods_excluded_fields', function (array $excluded): array {
 ### Webhook Subscriptions
 
 ```php
-add_filter('typeblock/webhook_subscriptions', function (array $subs): array {
+add_filter('veloom/webhook_subscriptions', function (array $subs): array {
     $subs[] = [
         'id'             => 'news-hook',
         'url'            => 'https://frontend.example.com/api/revalidate',
@@ -522,9 +522,9 @@ add_filter('typeblock/webhook_subscriptions', function (array $subs): array {
 
 ```php
 // Map REST routes to required token scopes
-add_filter('typeblock/route_permissions', function (array $map): array {
-    $map['/typeblock/v1/sdk'] = ['export:sdk'];
-    $map['/typeblock/v1/users'] = ['read:users'];
+add_filter('veloom/route_permissions', function (array $map): array {
+    $map['/veloom/v1/sdk'] = ['export:sdk'];
+    $map['/veloom/v1/users'] = ['read:users'];
     return $map;
 });
 ```
@@ -532,11 +532,11 @@ add_filter('typeblock/route_permissions', function (array $map): array {
 ### Schema Drift Alerts
 
 ```php
-// React when TypeBlock detects API schema drift
-add_action('typeblock/schema_drift_detected', function (array $drift): void {
+// React when Veloom detects API schema drift
+add_action('veloom/schema_drift_detected', function (array $drift): void {
     // $drift = ['added' => [...], 'removed' => [...], 'changed' => [...]]
     // Send to Slack, trigger CI alert, etc.
-    error_log('TypeBlock schema drift: ' . json_encode($drift));
+    error_log('Veloom schema drift: ' . json_encode($drift));
 });
 ```
 
@@ -546,7 +546,7 @@ add_action('typeblock/schema_drift_detected', function (array $drift): void {
 // Enrich or redact the LLM plaintext before it leaves the API.
 // Runs for /ai/context/{id}, /ai/sitemap-embeddings, /ai/prompt-context,
 // and before every embedding upsert.
-add_filter('typeblock/ai_context_transform', function (string $plaintext, WP_Post $post): string {
+add_filter('veloom/ai_context_transform', function (string $plaintext, WP_Post $post): string {
     // Strip internal review notes from AI context.
     $plaintext = preg_replace('/\[INTERNAL:.*?\]/s', '', $plaintext) ?? $plaintext;
     return $plaintext;
@@ -556,31 +556,31 @@ add_filter('typeblock/ai_context_transform', function (string $plaintext, WP_Pos
 ### Advertise Extension Capabilities
 
 ```php
-// In your plugin's main file — declare TypeBlock integration capabilities.
-add_action('typeblock/register_extension', function (\TypeBlock\Extensions\CapabilityAdvertisement $adv): void {
+// In your plugin's main file — declare Veloom integration capabilities.
+add_action('veloom/register_extension', function (\Veloom\Extensions\CapabilityAdvertisement $adv): void {
     $adv->register([
-        'plugin_slug'   => 'my-typeblock-acf-integration',
+        'plugin_slug'   => 'my-veloom-acf-integration',
         'name'          => 'My ACF Integration',
         'version'       => MY_PLUGIN_VERSION,
         'capabilities'  => ['field_provider'],
-        'min_typeblock' => '1.5.0',
+        'min_veloom' => '1.5.0',
         'author'        => 'My Name',
         'url'           => 'https://example.com/my-plugin',
     ]);
 });
 ```
 
-### typeblock-extension.json Manifest
+### veloom-extension.json Manifest
 
 Place this file in your plugin's root directory to enable automatic discovery:
 
 ```json
 {
-  "plugin_slug":   "my-typeblock-cdn-integration",
+  "plugin_slug":   "my-veloom-cdn-integration",
   "name":          "My CDN Integration",
   "version":       "1.0.0",
   "capabilities":  ["cdn_provider"],
-  "min_typeblock": "1.6.0",
+  "min_veloom": "1.6.0",
   "author":        "My Name",
   "url":           "https://example.com"
 }
@@ -590,25 +590,25 @@ Place this file in your plugin's root directory to enable automatic discovery:
 
 ```php
 // Switch the self-hosted developer portal to light mode.
-add_filter('typeblock/portal_theme', fn (): string => 'light');
+add_filter('veloom/portal_theme', fn (): string => 'light');
 ```
 
 ### SDK Compatibility Check
 
 ```typescript
 // Check if your installed SDK is still compatible before deploying.
-const res = await fetch('/wp-json/typeblock/v1/sdk/compatibility', {
-  headers: { 'X-TypeBlock-SDK-Version': '1.3.0' },
+const res = await fetch('/wp-json/veloom/v1/sdk/compatibility', {
+  headers: { 'X-Veloom-SDK-Version': '1.3.0' },
 });
 const { compatible, breaking_changes, summary } = await res.json();
-if (!compatible) console.warn('TypeBlock SDK update required:', summary);
+if (!compatible) console.warn('Veloom SDK update required:', summary);
 ```
 
 ### Webhook Simulator (local development)
 
 ```bash
 # Test that your Next.js revalidation handler receives correct payloads.
-curl -s -X POST /wp-json/typeblock/v1/developer/webhook-simulate \
+curl -s -X POST /wp-json/veloom/v1/developer/webhook-simulate \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"target_url":"http://localhost:3000/api/revalidate","event":"content_published","secret":"your-secret"}'
@@ -618,7 +618,7 @@ curl -s -X POST /wp-json/typeblock/v1/developer/webhook-simulate \
 
 ```php
 // Control which fields appear in the syndication feed.
-add_filter('typeblock/syndication_include', function (array $item, WP_Post $post): array {
+add_filter('veloom/syndication_include', function (array $item, WP_Post $post): array {
     $item['author'] = get_the_author_meta('display_name', $post->post_author);
     unset($item['excerpt']); // Remove excerpt from feed.
     return $item;
@@ -629,7 +629,7 @@ add_filter('typeblock/syndication_include', function (array $item, WP_Post $post
 
 ```php
 // Mutate the payload before it is pushed to a downstream instance.
-add_filter('typeblock/syndication_transform', function (array $payload, WP_Post $post): array {
+add_filter('veloom/syndication_transform', function (array $payload, WP_Post $post): array {
     $payload['brand'] = 'my-brand'; // Append brand metadata.
     return $payload;
 }, 10, 2);
@@ -639,7 +639,7 @@ add_filter('typeblock/syndication_transform', function (array $payload, WP_Post 
 
 ```php
 // Change the default conflict resolution strategy globally.
-add_filter('typeblock/syndication_conflict_strategy', function (string $strategy, string $slug): string {
+add_filter('veloom/syndication_conflict_strategy', function (string $strategy, string $slug): string {
     return 'fork'; // Always fork instead of skipping conflicts.
 }, 10, 2);
 ```
@@ -648,7 +648,7 @@ add_filter('typeblock/syndication_conflict_strategy', function (string $strategy
 
 ```php
 // Register a custom deployment provider (e.g. Render, AWS Amplify).
-add_filter('typeblock/deployment_providers', function (array $providers): array {
+add_filter('veloom/deployment_providers', function (array $providers): array {
     $providers[] = new MyRenderDeploymentProvider(
         hookUrl: defined('RENDER_DEPLOY_HOOK') ? RENDER_DEPLOY_HOOK : '',
     );
@@ -660,8 +660,8 @@ add_filter('typeblock/deployment_providers', function (array $providers): array 
 
 ```php
 // Log or notify after every successful deployment trigger.
-add_action('typeblock/deployment_triggered', function (string $provider, array $result, ?WP_Post $post): void {
-    error_log("TypeBlock deployed via {$provider}: " . json_encode($result));
+add_action('veloom/deployment_triggered', function (string $provider, array $result, ?WP_Post $post): void {
+    error_log("Veloom deployed via {$provider}: " . json_encode($result));
 }, 10, 3);
 ```
 
@@ -669,7 +669,7 @@ add_action('typeblock/deployment_triggered', function (string $provider, array $
 
 ```php
 // Define a two-step approval chain for posts, with auto-publish at the end.
-add_filter('typeblock/approval_chain', function (array $chains): array {
+add_filter('veloom/approval_chain', function (array $chains): array {
     $chains['post'] = [
         'steps' => [
             ['role' => 'editor',        'label' => 'Editor Review'],
@@ -685,7 +685,7 @@ add_filter('typeblock/approval_chain', function (array $chains): array {
 
 ```php
 // Add custom paths to ISR revalidation hints for scheduled posts.
-add_filter('typeblock/scheduled_revalidate_paths', function (array $paths, WP_Post $post): array {
+add_filter('veloom/scheduled_revalidate_paths', function (array $paths, WP_Post $post): array {
     $paths[] = '/news';          // news archive
     $paths[] = '/sitemap.xml';   // static sitemap
     return $paths;
@@ -696,7 +696,7 @@ add_filter('typeblock/scheduled_revalidate_paths', function (array $paths, WP_Po
 
 ```php
 // React to API-driven status transitions — e.g. notify Slack.
-add_action('typeblock/editorial_transition', function (int $postId, string $from, string $to): void {
+add_action('veloom/editorial_transition', function (int $postId, string $from, string $to): void {
     if ($to === 'pending') {
         // Notify editors that a post is awaiting review.
         wp_mail('editors@example.com', 'Post pending review', get_the_title($postId));
@@ -708,10 +708,10 @@ add_action('typeblock/editorial_transition', function (int $postId, string $from
 
 ```php
 // Register a vector backend (Pinecone, Weaviate, pgvector, etc.)
-add_filter('typeblock/semantic_search_provider', function (): \TypeBlock\AI\Providers\SemanticSearchProviderInterface {
+add_filter('veloom/semantic_search_provider', function (): \Veloom\AI\Providers\SemanticSearchProviderInterface {
     return new MyVectorSearchProvider(
         apiKey: defined('PINECONE_API_KEY') ? PINECONE_API_KEY : '',
-        index: 'typeblock-content',
+        index: 'veloom-content',
     );
 });
 ```
@@ -719,8 +719,8 @@ add_filter('typeblock/semantic_search_provider', function (): \TypeBlock\AI\Prov
 ### Custom Telemetry Span Export
 
 ```php
-// Forward TypeBlock spans to your OTel collector
-add_action('typeblock/telemetry_span_end', function (array $span): void {
+// Forward Veloom spans to your OTel collector
+add_action('veloom/telemetry_span_end', function (array $span): void {
     // $span = ['name', 'traceId', 'spanId', 'durationMs', 'attributes', 'status']
     // Forward to OpenTelemetry PHP SDK, Datadog, New Relic, etc.
 });
@@ -733,15 +733,15 @@ add_action('typeblock/telemetry_span_end', function (array $span): void {
 ### Configure Redis Backend (optional)
 
 ```php
-// In wp-config.php or via Settings → TypeBlock → Real-Time
+// In wp-config.php or via Settings → Veloom → Real-Time
 define('WP_REDIS_URL', 'redis://127.0.0.1:6379');
-// Then set realtime_backend = 'redis' in TypeBlock settings
-// TypeBlock will automatically fall back to transient polling if Redis is unreachable
+// Then set realtime_backend = 'redis' in Veloom settings
+// Veloom will automatically fall back to transient polling if Redis is unreachable
 ```
 
 ```javascript
 const stream = new EventSource(
-  '/wp-json/typeblock/v1/realtime/stream?post_id=42&token=YOUR_TOKEN'
+  '/wp-json/veloom/v1/realtime/stream?post_id=42&token=YOUR_TOKEN'
 );
 
 stream.addEventListener('draft.saved', (e) => {
@@ -764,7 +764,7 @@ export function LiveSync({ postId, token, onUpdate }: {
   postId: number; token: string; onUpdate: () => void;
 }) {
   useEffect(() => {
-    const url = `${process.env.NEXT_PUBLIC_WP_URL}/wp-json/typeblock/v1/realtime/stream`
+    const url = `${process.env.NEXT_PUBLIC_WP_URL}/wp-json/veloom/v1/realtime/stream`
               + `?post_id=${postId}&token=${token}`;
     const es = new EventSource(url);
     es.addEventListener('draft.saved',    onUpdate);
@@ -790,15 +790,15 @@ export function LiveSync({ postId, token, onUpdate }: {
 
 ```bash
 # Resize to 800 px wide WebP at quality 85
-GET /wp-json/typeblock/v1/media/42/transform?width=800&format=webp&quality=85
+GET /wp-json/veloom/v1/media/42/transform?width=800&format=webp&quality=85
 
 # With blurhash + srcset in one request
-GET /wp-json/typeblock/v1/media/42/transform?width=400&height=300&format=webp&blurhash=true&srcset=true
+GET /wp-json/veloom/v1/media/42/transform?width=400&height=300&format=webp&blurhash=true&srcset=true
 ```
 
 ```javascript
 const { srcset, sizes } = await fetch(
-  '/wp-json/typeblock/v1/media/42/srcset'
+  '/wp-json/veloom/v1/media/42/srcset'
 ).then(r => r.json());
 
 // Build <img srcset="..." sizes="...">
@@ -812,7 +812,7 @@ const srcsetAttr = srcset.map(s => `${s.url} ${s.width}w`).join(', ');
 ### Scoped Tokens
 
 ```php
-// Enable scoped tokens in Settings → TypeBlock → Access Control
+// Enable scoped tokens in Settings → Veloom → Access Control
 // Then assign scopes when creating tokens, e.g.:
 // Frontend app token: read:posts, read:pages, read:media, read:site
 // CI pipeline token:  export:sdk, export:openapi
@@ -822,14 +822,14 @@ const srcsetAttr = srcset.map(s => `${s.url} ${s.width}w`).join(', ');
 
 ```bash
 # Issue a JWT via WP-CLI (when enable_jwt_auth is active)
-wp typeblock tokens issue --scopes=read:posts,read:pages --ttl=3600
+wp veloom tokens issue --scopes=read:posts,read:pages --ttl=3600
 ```
 
 ### IP Access Control
 
 ```php
 // Extend the allowlist at runtime
-add_filter('typeblock/ip_allowlist', function (array $list): array {
+add_filter('veloom/ip_allowlist', function (array $list): array {
     $list[] = '203.0.113.0/24';   // your Vercel deployment range
     $list[] = '2001:db8::/32';    // IPv6 example
     return $list;
@@ -843,18 +843,18 @@ add_filter('typeblock/ip_allowlist', function (array $list): array {
 ### Prometheus Metrics
 
 ```bash
-# Scrape TypeBlock metrics (requires enable_prometheus_metrics setting)
+# Scrape Veloom metrics (requires enable_prometheus_metrics setting)
 curl -H "Authorization: Bearer YOUR_TOKEN" \
-  https://cms.example.com/wp-json/typeblock/v1/metrics
+  https://cms.example.com/wp-json/veloom/v1/metrics
 ```
 
 ```
-# HELP typeblock_cache_hits_total Total cache hits
-# TYPE typeblock_cache_hits_total counter
-typeblock_cache_hits_total 1842
-# HELP typeblock_api_response_time_ms API response time in milliseconds
-# TYPE typeblock_api_response_time_ms histogram
-typeblock_api_response_time_ms_bucket{le="10"} 412
+# HELP veloom_cache_hits_total Total cache hits
+# TYPE veloom_cache_hits_total counter
+veloom_cache_hits_total 1842
+# HELP veloom_api_response_time_ms API response time in milliseconds
+# TYPE veloom_api_response_time_ms histogram
+veloom_api_response_time_ms_bucket{le="10"} 412
 ...
 ```
 
@@ -862,7 +862,7 @@ typeblock_api_response_time_ms_bucket{le="10"} 412
 
 ```bash
 # Get ready-to-deploy Cloudflare Workers / Fastly Compute snippets
-GET /wp-json/typeblock/v1/metrics/edge-patterns
+GET /wp-json/veloom/v1/metrics/edge-patterns
 ```
 
 ---
@@ -871,11 +871,11 @@ GET /wp-json/typeblock/v1/metrics/edge-patterns
 
 ```typescript
 // Next.js App Router — verify incoming webhook
-import { verifyTypeBlockWebhook } from './typeblock-webhook-verifier';
+import { verifyVeloomWebhook } from './veloom-webhook-verifier';
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  const valid = await verifyTypeBlockWebhook(
+  const valid = await verifyVeloomWebhook(
     rawBody, request.headers, process.env.WEBHOOK_SECRET!
   );
   if (!valid) return new Response('Unauthorized', { status: 401 });
@@ -890,19 +890,19 @@ export async function POST(request: Request) {
 
 ```bash
 # Download the TypeScript SDK
-curl -s https://cms.example.com/wp-json/typeblock/v1/sdk/typescript > typeblock-sdk.ts
+curl -s https://cms.example.com/wp-json/veloom/v1/sdk/typescript > veloom-sdk.ts
 
 # Download the Zod schemas
-curl -s https://cms.example.com/wp-json/typeblock/v1/sdk/zod > typeblock-schemas.ts
+curl -s https://cms.example.com/wp-json/veloom/v1/sdk/zod > veloom-schemas.ts
 ```
 
 ```typescript
-import { TypeBlockClient } from './typeblock-sdk';
-import { PostSchema } from './typeblock-schemas';
+import { VeloomClient } from './veloom-sdk';
+import { PostSchema } from './veloom-schemas';
 
-const client = new TypeBlockClient({
+const client = new VeloomClient({
   baseUrl: 'https://cms.example.com',
-  token: process.env.TYPEBLOCK_TOKEN,
+  token: process.env.VELOOM_TOKEN,
 });
 
 const posts = await client.getPosts();
@@ -914,33 +914,33 @@ const validated = posts.map(p => PostSchema.parse(p)); // runtime validation
 ## WP-CLI
 
 ```bash
-wp typeblock cache flush
-wp typeblock cache flush --tag=posts:collection
-wp typeblock openapi generate --output=openapi.json
-wp typeblock sdk export --output=src/lib/typeblock.ts
-wp typeblock sdk export --format=zod --output=src/lib/typeblock-schemas.ts
-wp typeblock tokens list
-wp typeblock tokens create --scopes=read:posts,read:pages --label="Frontend App"
-wp typeblock tokens create --scopes=read:posts --expires-in-days=30 --name="Short-lived token"
-wp typeblock webhook test --endpoint=https://frontend.example.com/revalidate
-wp typeblock embeddings sync
-wp typeblock embeddings sync --post-type=post,product
-wp typeblock scheduled list
-wp typeblock scheduled list --post-type=post --limit=20
-wp typeblock editorial status --post-id=42
-wp typeblock editorial approve --post-id=42
-wp typeblock editorial reject --post-id=42 --reason="Needs more detail."
-wp typeblock deploy targets
-wp typeblock deploy trigger --target=vercel
-wp typeblock deploy trigger --target=all --force
-wp typeblock deploy status --target=vercel
-wp typeblock deploy status --target=netlify --deploy-id=abc123
-wp typeblock syndication sync --source=https://cms.example.com --token=abc
-wp typeblock syndication sync --post-type=post,product
-wp typeblock syndication push --post-id=42
-wp typeblock syndication push --post-id=42 --target=https://partner.example.com
-wp typeblock syndication log
-wp typeblock syndication log --limit=50
+wp veloom cache flush
+wp veloom cache flush --tag=posts:collection
+wp veloom openapi generate --output=openapi.json
+wp veloom sdk export --output=src/lib/veloom.ts
+wp veloom sdk export --format=zod --output=src/lib/veloom-schemas.ts
+wp veloom tokens list
+wp veloom tokens create --scopes=read:posts,read:pages --label="Frontend App"
+wp veloom tokens create --scopes=read:posts --expires-in-days=30 --name="Short-lived token"
+wp veloom webhook test --endpoint=https://frontend.example.com/revalidate
+wp veloom embeddings sync
+wp veloom embeddings sync --post-type=post,product
+wp veloom scheduled list
+wp veloom scheduled list --post-type=post --limit=20
+wp veloom editorial status --post-id=42
+wp veloom editorial approve --post-id=42
+wp veloom editorial reject --post-id=42 --reason="Needs more detail."
+wp veloom deploy targets
+wp veloom deploy trigger --target=vercel
+wp veloom deploy trigger --target=all --force
+wp veloom deploy status --target=vercel
+wp veloom deploy status --target=netlify --deploy-id=abc123
+wp veloom syndication sync --source=https://cms.example.com --token=abc
+wp veloom syndication sync --post-type=post,product
+wp veloom syndication push --post-id=42
+wp veloom syndication push --post-id=42 --target=https://partner.example.com
+wp veloom syndication log
+wp veloom syndication log --limit=50
 ```
 
 ---
@@ -955,6 +955,6 @@ composer test
 
 ## License
 
-TypeBlock Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
+Veloom Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
 
-TypeBlock Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition and [LICENSE-PREMIUM](./LICENSE-PREMIUM) for the Premium commercial license terms.
+Veloom Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition and [LICENSE-PREMIUM](./LICENSE-PREMIUM) for the Premium commercial license terms.

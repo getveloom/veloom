@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# TypeBlock — Premium edition build script
+# Veloom — Premium edition build script
 #
 # Usage:
 #   ./build/build-premium.sh [--out=<dir>]
 #
 # Output:
-#   builds/typeblock-premium/  — full Premium plugin, ready for distribution
+#   builds/veloom-premium/  — full Premium plugin, ready for distribution
 #
 # The output directory contains:
-#   typeblock.php              — Premium entry point
+#   veloom.php              — Premium entry point
 #   src/                       — Full source including all Premium classes
 #   vendor/                    — Composer production dependencies
 #   assets/                    — Plugin SVG assets
 #   languages/                 — Translation files (if present)
 #
-# Distribution: zip the output directory and upload to typeblock.io.
-#   zip -r builds/typeblock-premium-1.0.0.zip builds/typeblock-premium/
+# Distribution: zip the output directory and upload to veloom.io.
+#   zip -r builds/veloom-premium-1.0.0.zip builds/veloom-premium/
 # ---------------------------------------------------------------------------
 
 set -euo pipefail
@@ -24,10 +24,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 OUT_ARG="${1:-}"
-VERSION="${TYPEBLOCK_VERSION:-1.0.0}"
+VERSION="${VELOOM_VERSION:-1.0.0}"
 
 echo "============================================"
-echo " TypeBlock Premium Edition Build"
+echo " Veloom Premium Edition Build"
 echo "============================================"
 
 # Verify PHP is available.
@@ -48,14 +48,14 @@ cd "$ROOT_DIR"
 php build/build.php premium ${OUT_ARG:+"$OUT_ARG"}
 
 # Optionally create a distributable ZIP.
-OUT_DIR="${ROOT_DIR}/builds/typeblock-premium"
-ZIP_PATH="${ROOT_DIR}/builds/typeblock-premium-${VERSION}.zip"
+OUT_DIR="${ROOT_DIR}/builds/veloom-premium"
+ZIP_PATH="${ROOT_DIR}/builds/veloom-premium-${VERSION}.zip"
 
 if command -v zip &> /dev/null; then
     echo ""
-    echo "[TypeBlock build] Creating distributable ZIP: ${ZIP_PATH}"
-    (cd "${ROOT_DIR}/builds" && zip -r "typeblock-premium-${VERSION}.zip" typeblock-premium/ -x "*.DS_Store")
-    echo "[TypeBlock build] ZIP created: ${ZIP_PATH}"
+    echo "[Veloom build] Creating distributable ZIP: ${ZIP_PATH}"
+    (cd "${ROOT_DIR}/builds" && zip -r "veloom-premium-${VERSION}.zip" veloom-premium/ -x "*.DS_Store")
+    echo "[Veloom build] ZIP created: ${ZIP_PATH}"
 fi
 
 echo ""

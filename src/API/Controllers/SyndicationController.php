@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Syndication\FederationManager;
-use TypeBlock\Syndication\SyndicationLog;
-use TypeBlock\Syndication\SyndicationPusher;
+use Veloom\Cache\CacheManager;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Syndication\FederationManager;
+use Veloom\Syndication\SyndicationLog;
+use Veloom\Syndication\SyndicationPusher;
 use WP_Post;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -40,7 +40,7 @@ final class SyndicationController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /syndication/feed
         register_rest_route($base, '/syndication/feed', [[
@@ -117,7 +117,7 @@ final class SyndicationController extends BaseController
      * GET /syndication/feed
      *
      * Returns a paginated, structured JSON feed of all published content —
-     * designed for consumption by partner sites, CDNs, or downstream TypeBlock instances.
+     * designed for consumption by partner sites, CDNs, or downstream Veloom instances.
      */
     public function feed(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
@@ -130,7 +130,7 @@ final class SyndicationController extends BaseController
             : $this->exposedPostTypes();
 
         $cacheKey = 'syndication:feed:' . md5(implode(',', $types) . ":{$page}:{$perPage}");
-        $cached   = $this->cache->get($cacheKey, 'typeblock_syndication');
+        $cached   = $this->cache->get($cacheKey, 'veloom_syndication');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -168,7 +168,7 @@ final class SyndicationController extends BaseController
              * @param array<string, mixed> $item  The feed item.
              * @param WP_Post              $post  The post object.
              */
-            $item    = (array) apply_filters('typeblock/syndication_include', $item, $post);
+            $item    = (array) apply_filters('veloom/syndication_include', $item, $post);
             $items[] = $item;
         }
 
@@ -182,7 +182,7 @@ final class SyndicationController extends BaseController
             'source'      => home_url(),
         ];
 
-        $this->cache->set($cacheKey, $payload, $this->ttl(), 'typeblock_syndication', ['syndication:collection']);
+        $this->cache->set($cacheKey, $payload, $this->ttl(), 'veloom_syndication', ['syndication:collection']);
 
         return $this->respond($payload);
     }
@@ -201,7 +201,7 @@ final class SyndicationController extends BaseController
         $post = get_post($postId);
 
         if (! $post instanceof WP_Post) {
-            return $this->error('typeblock_syndication_not_found', 'Post not found.', 404);
+            return $this->error('veloom_syndication_not_found', 'Post not found.', 404);
         }
 
         $options = ['full' => $full];
@@ -253,7 +253,7 @@ final class SyndicationController extends BaseController
         $post = get_post($postId);
 
         if (! $post instanceof WP_Post) {
-            return $this->error('typeblock_syndication_not_found', 'Post not found.', 404);
+            return $this->error('veloom_syndication_not_found', 'Post not found.', 404);
         }
 
         $meta = $this->federation->getMetadata($postId);
@@ -268,7 +268,7 @@ final class SyndicationController extends BaseController
     /**
      * POST /syndication/receive
      *
-     * Receives an inbound syndication push from a remote TypeBlock instance.
+     * Receives an inbound syndication push from a remote Veloom instance.
      * Creates or updates a local post based on conflict strategy.
      */
     public function receive(WP_REST_Request $request): WP_REST_Response|WP_Error
@@ -283,7 +283,7 @@ final class SyndicationController extends BaseController
         $canonicalUrl   = (string) ($body['canonical_url']   ?? '');
 
         if ($slug === '' || $title === '' || $sourceInstance === '') {
-            return $this->error('typeblock_syndication_invalid_payload', 'Missing required fields: source_instance, slug, title.', 400);
+            return $this->error('veloom_syndication_invalid_payload', 'Missing required fields: source_instance, slug, title.', 400);
         }
 
         $conflict = $this->federation->detectConflict($slug, $postType);
@@ -301,7 +301,7 @@ final class SyndicationController extends BaseController
             $slug = $this->federation->forkSlug($slug, $postType);
         }
 
-        $body = (array) apply_filters('typeblock/syndication_transform', $body, $sourceInstance);
+        $body = (array) apply_filters('veloom/syndication_transform', $body, $sourceInstance);
 
         $postId = wp_insert_post([
             'post_title'   => $title,
@@ -313,7 +313,7 @@ final class SyndicationController extends BaseController
         ], true);
 
         if (is_wp_error($postId)) {
-            return $this->error('typeblock_syndication_insert_failed', $postId->get_error_message(), 500);
+            return $this->error('veloom_syndication_insert_failed', $postId->get_error_message(), 500);
         }
 
         $this->federation->recordSync((int) $postId, $sourceInstance, $canonicalUrl, $sourceId);

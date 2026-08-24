@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Observability\EdgeWorkerDocGenerator;
-use TypeBlock\Observability\MetricsCollector;
-use TypeBlock\Observability\Tracer;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Observability\EdgeWorkerDocGenerator;
+use Veloom\Observability\MetricsCollector;
+use Veloom\Observability\Tracer;
+use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -16,10 +16,10 @@ use WP_REST_Response;
 /**
  * REST controller for the v0.13.0 Performance & Observability Platform.
  *
- * GET /typeblock/v1/metrics                — Prometheus text metrics
- * GET /typeblock/v1/metrics/snapshot       — JSON metrics snapshot
- * GET /typeblock/v1/metrics/trace          — current request trace spans (admin)
- * GET /typeblock/v1/metrics/edge-patterns  — Cloudflare/Fastly edge worker code snippets
+ * GET /veloom/v1/metrics                — Prometheus text metrics
+ * GET /veloom/v1/metrics/snapshot       — JSON metrics snapshot
+ * GET /veloom/v1/metrics/trace          — current request trace spans (admin)
+ * GET /veloom/v1/metrics/edge-patterns  — Cloudflare/Fastly edge worker code snippets
  */
 final class ObservabilityController extends BaseController
 {
@@ -35,7 +35,7 @@ final class ObservabilityController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         register_rest_route($base, '/metrics', [[
             'methods'             => 'GET',

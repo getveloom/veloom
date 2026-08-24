@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Editorial;
+namespace Veloom\Tests\Unit\Editorial;
 
-use TypeBlock\Editorial\ContentApprovalWorkflow;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Editorial\ContentApprovalWorkflow;
+use Veloom\Tests\Unit\VeloomTestCase;
 
 /**
- * @covers \TypeBlock\Editorial\ContentApprovalWorkflow
+ * @covers \Veloom\Editorial\ContentApprovalWorkflow
  */
-final class ContentApprovalWorkflowTest extends TypeBlockTestCase
+final class ContentApprovalWorkflowTest extends VeloomTestCase
 {
     /** Two-step approval chain for post type 'post'. */
     private const CHAIN = [
@@ -31,7 +31,7 @@ final class ContentApprovalWorkflowTest extends TypeBlockTestCase
 
     private function registerChainFilter(): void
     {
-        add_filter('typeblock/approval_chain', fn () => self::CHAIN);
+        add_filter('veloom/approval_chain', fn () => self::CHAIN);
     }
 
     /**

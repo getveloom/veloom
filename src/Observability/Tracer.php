@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Observability;
+namespace Veloom\Observability;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
- * Lightweight OpenTelemetry-compatible tracer for TypeBlock.
+ * Lightweight OpenTelemetry-compatible tracer for Veloom.
  *
  * Creates and tracks spans for key operations:
  *   - Cache lookups (hit/miss)
@@ -17,7 +17,7 @@ use TypeBlock\Settings\SettingsRepository;
  *   - REST request lifecycle
  *
  * When the OpenTelemetry PHP SDK is installed, spans are forwarded
- * automatically via the `typeblock/telemetry_span_end` action hook.
+ * automatically via the `veloom/telemetry_span_end` action hook.
  * Without the SDK, spans are collected in memory for the current request
  * and exposed via the `/metrics/trace` debug endpoint (admin-only).
  *
@@ -57,7 +57,7 @@ final class Tracer
 
         $this->activeSpanId = $spanId;
 
-        add_action('typeblock/telemetry_span_end', function (array $data) use (&$span): void {
+        add_action('veloom/telemetry_span_end', function (array $data) use (&$span): void {
             if ($data['spanId'] === $span->spanId) {
                 $this->spans[] = $data;
             }

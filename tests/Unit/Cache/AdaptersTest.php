@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Cache;
+namespace Veloom\Tests\Unit\Cache;
 
-use TypeBlock\Cache\Adapters\FallbackCacheAdapter;
-use TypeBlock\Cache\Adapters\MemcachedCacheAdapter;
-use TypeBlock\Cache\Adapters\ObjectCacheAdapter;
-use TypeBlock\Cache\Adapters\RedisCacheAdapter;
-use TypeBlock\Cache\Adapters\TransientCacheAdapter;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Stubs\WordPressState;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Cache\Adapters\FallbackCacheAdapter;
+use Veloom\Cache\Adapters\MemcachedCacheAdapter;
+use Veloom\Cache\Adapters\ObjectCacheAdapter;
+use Veloom\Cache\Adapters\RedisCacheAdapter;
+use Veloom\Cache\Adapters\TransientCacheAdapter;
+use Veloom\Cache\CacheManager;
+use Veloom\Stubs\WordPressState;
+use Veloom\Tests\Unit\VeloomTestCase;
 
-final class AdaptersTest extends TypeBlockTestCase
+final class AdaptersTest extends VeloomTestCase
 {
     public function test_transient_cache_adapter_operates_correctly(): void
     {

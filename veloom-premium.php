@@ -1,21 +1,21 @@
 <?php
 
 /**
- * Plugin Name:       TypeBlock Premium
- * Plugin URI:        https://typeblock.io
+ * Plugin Name:       Veloom Premium
+ * Plugin URI:        https://veloom.io
  * Description:       The gold-standard headless WordPress connector. Production-grade JSON APIs, real-time previews, enterprise caching, Redis/Memcached, CDN integration, full SDK ecosystem (React, Next.js, Nuxt, Astro), JWT auth, scoped tokens, IP access control, audit log, Prometheus metrics, OpenTelemetry tracing, GraphQL, and more.
  * Version:           1.6.5
  * Requires at least: 6.8
  * Requires PHP:      8.2
- * Author:            TypeBlock
- * Author URI:        https://typeblock.io
+ * Author:            Veloom
+ * Author URI:        https://veloom.io
  * License:           Proprietary
- * License URI:       https://typeblock.io/license
- * Text Domain:       typeblock
+ * License URI:       https://veloom.io/license
+ * Text Domain:       veloom
  * Domain Path:       /languages
- * Update URI:        https://typeblock.io/api/updates
+ * Update URI:        https://veloom.io/api/updates
  *
- * @package TypeBlock
+ * @package Veloom
  */
 
 declare(strict_types=1);
@@ -28,45 +28,45 @@ if (! defined('ABSPATH')) {
 // -------------------------------------------------------------------------
 // Constants
 // -------------------------------------------------------------------------
-define('TYPEBLOCK_VERSION',        '1.6.5');
-define('TYPEBLOCK_FILE',           __FILE__);
-define('TYPEBLOCK_DIR',            plugin_dir_path(__FILE__));
-define('TYPEBLOCK_URL',            plugin_dir_url(__FILE__));
-define('TYPEBLOCK_EDITION',        'premium');
-define('TYPEBLOCK_PREMIUM_LOADED', true);
+define('VELOOM_VERSION',        '1.6.5');
+define('VELOOM_FILE',           __FILE__);
+define('VELOOM_DIR',            plugin_dir_path(__FILE__));
+define('VELOOM_URL',            plugin_dir_url(__FILE__));
+define('VELOOM_EDITION',        'premium');
+define('VELOOM_PREMIUM_LOADED', true);
 
 // -------------------------------------------------------------------------
 // Autoloader
 // -------------------------------------------------------------------------
-if (! file_exists(TYPEBLOCK_DIR . 'vendor/autoload.php')) {
+if (! file_exists(VELOOM_DIR . 'vendor/autoload.php')) {
     add_action('admin_notices', static function (): void {
         echo '<div class="notice notice-error"><p>';
-        echo '<strong>TypeBlock Premium:</strong> Composer dependencies are missing. ';
+        echo '<strong>Veloom Premium:</strong> Composer dependencies are missing. ';
         echo 'Please run <code>composer install</code> inside the plugin directory.';
         echo '</p></div>';
     });
     return;
 }
 
-require_once TYPEBLOCK_DIR . 'vendor/autoload.php';
+require_once VELOOM_DIR . 'vendor/autoload.php';
 
 // -------------------------------------------------------------------------
 // License gate
 // -------------------------------------------------------------------------
 add_action('plugins_loaded', static function (): void {
 
-    $licenseManager = new \TypeBlock\License\LicenseManager();
+    $licenseManager = new \Veloom\License\LicenseManager();
 
     if (! $licenseManager->isPremiumActive()) {
         // Show a non-fatal admin notice but still boot in degraded mode
         // so the settings page (including the License tab) remains accessible.
         add_action('admin_notices', static function (): void {
-            $activateUrl = esc_url(admin_url('options-general.php?page=typeblock&tab=license'));
+            $activateUrl = esc_url(admin_url('options-general.php?page=veloom&tab=license'));
             echo '<div class="notice notice-warning is-dismissible"><p>';
             printf(
                 /* translators: %s = link to license activation page */
-                esc_html__('TypeBlock Premium: No active license found. %s', 'typeblock'),
-                '<a href="' . $activateUrl . '">' . esc_html__('Activate your license key', 'typeblock') . '</a>'
+                esc_html__('Veloom Premium: No active license found. %s', 'veloom'),
+                '<a href="' . $activateUrl . '">' . esc_html__('Activate your license key', 'veloom') . '</a>'
             );
             echo '</p></div>';
         });
@@ -74,7 +74,7 @@ add_action('plugins_loaded', static function (): void {
 
     // Always boot Premium — the license gate is enforced per-feature
     // via RequiresPremiumTrait inside individual controllers.
-    (new \TypeBlock\BootstrapPremium(TYPEBLOCK_FILE))->boot();
+    (new \Veloom\BootstrapPremium(VELOOM_FILE))->boot();
 
     // Schedule daily re-validation if not yet scheduled.
     $licenseManager->scheduleDailyCheck();
@@ -88,7 +88,7 @@ register_activation_hook(__FILE__, static function (): void {
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
     // Audit log table.
-    \TypeBlock\Auth\AuditLog::createTable();
+    \Veloom\Auth\AuditLog::createTable();
 
     flush_rewrite_rules();
 });
@@ -97,24 +97,24 @@ register_activation_hook(__FILE__, static function (): void {
 // Deactivation hook
 // -------------------------------------------------------------------------
 register_deactivation_hook(__FILE__, static function (): void {
-    wp_clear_scheduled_hook(\TypeBlock\License\LicenseManager::CRON_HOOK);
+    wp_clear_scheduled_hook(\Veloom\License\LicenseManager::CRON_HOOK);
     flush_rewrite_rules();
 });
 
 // -------------------------------------------------------------------------
-// Update checker — pulls update metadata from typeblock.io
+// Update checker — pulls update metadata from veloom.io
 // -------------------------------------------------------------------------
-add_filter('update_plugins_typeblock.io', static function (array|false $update, array $pluginData, string $url): array|false {
+add_filter('update_plugins_veloom.io', static function (array|false $update, array $pluginData, string $url): array|false {
     if ($update !== false) {
         return $update;
     }
 
-    $response = wp_remote_get('https://typeblock.io/api/updates/typeblock-premium', [
+    $response = wp_remote_get('https://veloom.io/api/updates/veloom-premium', [
         'timeout'   => 5,
         'sslverify' => true,
         'headers'   => [
             'Accept'     => 'application/json',
-            'User-Agent' => 'TypeBlock/' . TYPEBLOCK_VERSION . '; ' . home_url('/'),
+            'User-Agent' => 'Veloom/' . VELOOM_VERSION . '; ' . home_url('/'),
         ],
     ]);
 
@@ -128,18 +128,18 @@ add_filter('update_plugins_typeblock.io', static function (array|false $update, 
         return false;
     }
 
-    if (version_compare((string) $data['version'], TYPEBLOCK_VERSION, '<=')) {
+    if (version_compare((string) $data['version'], VELOOM_VERSION, '<=')) {
         return false;
     }
 
     return [
         'version'     => (string) $data['version'],
-        'url'         => (string) ($data['details_url'] ?? 'https://typeblock.io/changelog'),
+        'url'         => (string) ($data['details_url'] ?? 'https://veloom.io/changelog'),
         'package'     => (string) ($data['download_url'] ?? ''),
         'requires'    => '6.8',
         'requires_php' => '8.2',
         'tested'      => (string) ($data['tested_up_to'] ?? ''),
-        'icons'       => ['1x' => TYPEBLOCK_URL . 'assets/TypeBlock_wo_Background.svg'],
+        'icons'       => ['1x' => VELOOM_URL . 'assets/veloom_frost.svg'],
         'banners'     => [],
     ];
 }, 10, 3);

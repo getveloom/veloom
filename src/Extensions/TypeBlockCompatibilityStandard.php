@@ -2,35 +2,35 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Extensions;
+namespace Veloom\Extensions;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
- * TypeBlock Compatibility Standard — Phase 25.
+ * Veloom Compatibility Standard — Phase 25.
  *
- * Parses and validates typeblock-extension.json manifests found in installed
+ * Parses and validates veloom-extension.json manifests found in installed
  * WordPress plugins. Performs version compatibility checks and surfaces
  * incompatible extensions as WP Admin notices.
  *
- * The formal typeblock-extension.json schema:
+ * The formal veloom-extension.json schema:
  *
  * {
- *   "plugin_slug":   "my-typeblock-integration",   // required — matches WP plugin slug
+ *   "plugin_slug":   "my-veloom-integration",   // required — matches WP plugin slug
  *   "name":          "My Integration",              // required
  *   "version":       "1.0.0",                       // required
  *   "capabilities":  ["field_provider"],             // required — array of capability IDs
- *   "min_typeblock": "1.5.0",                       // optional — minimum TypeBlock version
- *   "max_typeblock": "2.0.0",                       // optional — maximum TypeBlock version
+ *   "min_veloom": "1.5.0",                       // optional — minimum Veloom version
+ *   "max_veloom": "2.0.0",                       // optional — maximum Veloom version
  *   "author":        "Author Name",                  // optional
  *   "url":           "https://example.com",          // optional
  *   "settings_key":  "my_plugin_settings"           // optional — WP option key
  * }
  */
-final class TypeBlockCompatibilityStandard
+final class VeloomCompatibilityStandard
 {
     /** Admin notice transient key. */
-    private const NOTICE_OPTION = 'typeblock_incompatible_extensions';
+    private const NOTICE_OPTION = 'veloom_incompatible_extensions';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -41,7 +41,7 @@ final class TypeBlockCompatibilityStandard
     // ------------------------------------------------------------------
 
     /**
-     * Scan all active plugins for typeblock-extension.json manifests and
+     * Scan all active plugins for veloom-extension.json manifests and
      * return the parsed, validated manifests.
      *
      * @return array<string, array<string, mixed>>  Keyed by plugin_slug.
@@ -58,7 +58,7 @@ final class TypeBlockCompatibilityStandard
 
         foreach ($activePlugins as $pluginFile) {
             $pluginDir      = dirname($pluginsDir . '/' . $pluginFile);
-            $manifestPath   = $pluginDir . '/typeblock-extension.json';
+            $manifestPath   = $pluginDir . '/veloom-extension.json';
 
             if (! file_exists($manifestPath)) {
                 continue;
@@ -88,29 +88,29 @@ final class TypeBlockCompatibilityStandard
 
     /**
      * Check whether a single manifest is compatible with the running
-     * TypeBlock version.
+     * Veloom version.
      *
      * @param  array<string, mixed> $manifest
      * @return array{compatible: bool, reason: string}
      */
     public function checkCompatibility(array $manifest): array
     {
-        $current = defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.6.0';
+        $current = defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.6.0';
 
-        $min = (string) ($manifest['min_typeblock'] ?? '');
-        $max = (string) ($manifest['max_typeblock'] ?? '');
+        $min = (string) ($manifest['min_veloom'] ?? '');
+        $max = (string) ($manifest['max_veloom'] ?? '');
 
         if ($min !== '' && version_compare($current, $min, '<')) {
             return [
                 'compatible' => false,
-                'reason'     => "Requires TypeBlock ≥ {$min}; current version is {$current}.",
+                'reason'     => "Requires Veloom ≥ {$min}; current version is {$current}.",
             ];
         }
 
         if ($max !== '' && version_compare($current, $max, '>')) {
             return [
                 'compatible' => false,
-                'reason'     => "Requires TypeBlock ≤ {$max}; current version is {$current}.",
+                'reason'     => "Requires Veloom ≤ {$max}; current version is {$current}.",
             ];
         }
 
@@ -182,8 +182,8 @@ final class TypeBlockCompatibilityStandard
             'name'          => $name,
             'version'       => (string) ($raw['version']       ?? ''),
             'capabilities'  => (array)  ($raw['capabilities']  ?? []),
-            'min_typeblock' => (string) ($raw['min_typeblock']  ?? ''),
-            'max_typeblock' => (string) ($raw['max_typeblock']  ?? ''),
+            'min_veloom' => (string) ($raw['min_veloom']  ?? ''),
+            'max_veloom' => (string) ($raw['max_veloom']  ?? ''),
             'author'        => (string) ($raw['author']         ?? ''),
             'url'           => (string) ($raw['url']            ?? ''),
             'settings_key'  => (string) ($raw['settings_key']   ?? ''),

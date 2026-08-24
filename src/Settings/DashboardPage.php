@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Settings;
+namespace Veloom\Settings;
 
-use TypeBlock\Auth\AuditLog;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Observability\MetricsCollector;
+use Veloom\Auth\AuditLog;
+use Veloom\Cache\CacheManager;
+use Veloom\Observability\MetricsCollector;
 
 /**
  * Richer admin dashboard panels for Audit Log, Metrics, and Cache health.
  *
- * Rendered as tabs inside the TypeBlock settings screen. Each panel
+ * Rendered as tabs inside the Veloom settings screen. Each panel
  * is self-contained and relies only on the three injected services.
  */
 final class DashboardPage
@@ -46,24 +46,24 @@ final class DashboardPage
     {
         $entries = $this->auditLog->recent(50);
 
-        echo '<h2>' . esc_html__('Audit Log', 'typeblock') . '</h2>';
+        echo '<h2>' . esc_html__('Audit Log', 'veloom') . '</h2>';
         echo '<p>';
         echo esc_html__(
-            'Every authenticated TypeBlock API request is recorded here with a tamper-evident HMAC integrity tag. '
+            'Every authenticated Veloom API request is recorded here with a tamper-evident HMAC integrity tag. '
             . 'The Token ID column shows a SHA-256 hash of the raw token — the original token is never stored.',
-            'typeblock'
+            'veloom'
         );
         echo '</p>';
 
         if (! $this->settings->isEnabled('enable_audit_log')) {
             echo '<div class="notice notice-warning inline"><p>';
-            echo esc_html__('Audit logging is currently disabled. Enable it under Settings → TypeBlock → Access Control.', 'typeblock');
+            echo esc_html__('Audit logging is currently disabled. Enable it under Settings → Veloom → Access Control.', 'veloom');
             echo '</p></div>';
             return;
         }
 
         if ($entries === []) {
-            echo '<p><em>' . esc_html__('No audit log entries recorded yet.', 'typeblock') . '</em></p>';
+            echo '<p><em>' . esc_html__('No audit log entries recorded yet.', 'veloom') . '</em></p>';
             return;
         }
 
@@ -73,23 +73,23 @@ final class DashboardPage
         $ok       = $total - $errors;
 
         echo '<div style="display:flex;gap:24px;margin-bottom:16px;">';
-        $this->renderStatCard(__('Total Requests', 'typeblock'), (string) $total, '#1d4ed8');
-        $this->renderStatCard(__('Successful (2xx/3xx)', 'typeblock'), (string) $ok, '#15803d');
-        $this->renderStatCard(__('Errors (4xx/5xx)', 'typeblock'), (string) $errors, $errors > 0 ? '#b91c1c' : '#6b7280');
+        $this->renderStatCard(__('Total Requests', 'veloom'), (string) $total, '#1d4ed8');
+        $this->renderStatCard(__('Successful (2xx/3xx)', 'veloom'), (string) $ok, '#15803d');
+        $this->renderStatCard(__('Errors (4xx/5xx)', 'veloom'), (string) $errors, $errors > 0 ? '#b91c1c' : '#6b7280');
         echo '</div>';
 
         echo '<table class="widefat striped" style="max-width:1200px;font-size:13px;">';
         echo '<thead><tr>';
         foreach ([
-            __('Time (UTC)', 'typeblock'),
-            __('Request ID', 'typeblock'),
-            __('Token ID (SHA-256)', 'typeblock'),
-            __('Scopes', 'typeblock'),
-            __('Method', 'typeblock'),
-            __('Route', 'typeblock'),
-            __('Status', 'typeblock'),
-            __('IP', 'typeblock'),
-            __('Integrity', 'typeblock'),
+            __('Time (UTC)', 'veloom'),
+            __('Request ID', 'veloom'),
+            __('Token ID (SHA-256)', 'veloom'),
+            __('Scopes', 'veloom'),
+            __('Method', 'veloom'),
+            __('Route', 'veloom'),
+            __('Status', 'veloom'),
+            __('IP', 'veloom'),
+            __('Integrity', 'veloom'),
         ] as $heading) {
             echo '<th>' . esc_html($heading) . '</th>';
         }
@@ -127,7 +127,7 @@ final class DashboardPage
         echo '<p style="margin-top:12px;color:#6b7280;font-size:12px;">';
         echo esc_html(sprintf(
             /* translators: %d = number of entries shown */
-            __('Showing the %d most recent entries. Use WP-CLI to export or tail the full log: wp typeblock audit export', 'typeblock'),
+            __('Showing the %d most recent entries. Use WP-CLI to export or tail the full log: wp veloom audit export', 'veloom'),
             $total
         ));
         echo '</p>';
@@ -142,13 +142,13 @@ final class DashboardPage
         $snapshot = $this->metrics->snapshot();
         $series   = $this->metrics->hitRateSeries();
 
-        echo '<h2>' . esc_html__('API Metrics', 'typeblock') . '</h2>';
+        echo '<h2>' . esc_html__('API Metrics', 'veloom') . '</h2>';
         echo '<p>';
         echo esc_html__(
             'Live metrics counters from the current WordPress process. Values are stored as transients and reset after '
             . 'the TTL window (1 hour). For persistent metrics scraping, use the Prometheus endpoint at '
-            . '/wp-json/typeblock/v1/metrics.',
-            'typeblock'
+            . '/wp-json/veloom/v1/metrics.',
+            'veloom'
         );
         echo '</p>';
 
@@ -156,45 +156,45 @@ final class DashboardPage
             echo '<div class="notice notice-info inline" style="margin-bottom:16px;"><p>';
             echo esc_html__(
                 'Prometheus metrics are disabled. Enable the enable_prometheus_metrics setting to activate the /metrics endpoint.',
-                'typeblock'
+                'veloom'
             );
             echo '</p></div>';
         }
 
         // Cache stats
-        echo '<h3 style="margin-top:24px;">' . esc_html__('Cache', 'typeblock') . '</h3>';
+        echo '<h3 style="margin-top:24px;">' . esc_html__('Cache', 'veloom') . '</h3>';
         echo '<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:16px;">';
-        $this->renderStatCard(__('Cache Hits', 'typeblock'), (string) ($snapshot['cacheHits'] ?? 0), '#1d4ed8');
-        $this->renderStatCard(__('Cache Misses', 'typeblock'), (string) ($snapshot['cacheMisses'] ?? 0), '#92400e');
+        $this->renderStatCard(__('Cache Hits', 'veloom'), (string) ($snapshot['cacheHits'] ?? 0), '#1d4ed8');
+        $this->renderStatCard(__('Cache Misses', 'veloom'), (string) ($snapshot['cacheMisses'] ?? 0), '#92400e');
 
         $hits   = (int) ($snapshot['cacheHits'] ?? 0);
         $misses = (int) ($snapshot['cacheMisses'] ?? 0);
         $total  = $hits + $misses;
         $ratio  = $total > 0 ? round(($hits / $total) * 100, 1) : 0.0;
-        $this->renderStatCard(__('Hit Rate', 'typeblock'), $ratio . ' %', $ratio >= 80 ? '#15803d' : ($ratio >= 50 ? '#92400e' : '#b91c1c'));
+        $this->renderStatCard(__('Hit Rate', 'veloom'), $ratio . ' %', $ratio >= 80 ? '#15803d' : ($ratio >= 50 ? '#92400e' : '#b91c1c'));
         echo '</div>';
 
         // Hit-rate trend chart
         $this->renderHitRateChart($series);
 
         // API stats
-        echo '<h3>' . esc_html__('API', 'typeblock') . '</h3>';
+        echo '<h3>' . esc_html__('API', 'veloom') . '</h3>';
         echo '<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:16px;">';
         $samples = (int) ($snapshot['apiResponseTimeSamples'] ?? 0);
-        $this->renderStatCard(__('Response Time Samples', 'typeblock'), (string) $samples, '#1d4ed8');
-        $this->renderStatCard(__('Block Transforms', 'typeblock'), (string) ($snapshot['blockTransformsTotal'] ?? 0), '#6d28d9');
+        $this->renderStatCard(__('Response Time Samples', 'veloom'), (string) $samples, '#1d4ed8');
+        $this->renderStatCard(__('Block Transforms', 'veloom'), (string) ($snapshot['blockTransformsTotal'] ?? 0), '#6d28d9');
         echo '</div>';
 
         // Realtime
-        echo '<h3>' . esc_html__('Real-Time SSE', 'typeblock') . '</h3>';
+        echo '<h3>' . esc_html__('Real-Time SSE', 'veloom') . '</h3>';
         echo '<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:16px;">';
-        $this->renderStatCard(__('Active SSE Connections', 'typeblock'), (string) ($snapshot['activeSseConnections'] ?? 0), '#0369a1');
+        $this->renderStatCard(__('Active SSE Connections', 'veloom'), (string) ($snapshot['activeSseConnections'] ?? 0), '#0369a1');
         echo '</div>';
 
         // Raw Prometheus output (collapsed)
         echo '<details style="margin-top:24px;">';
         echo '<summary style="cursor:pointer;font-weight:600;">'
-            . esc_html__('Prometheus text output (raw)', 'typeblock')
+            . esc_html__('Prometheus text output (raw)', 'veloom')
             . '</summary>';
         echo '<pre style="background:#f4f4f4;padding:16px;overflow:auto;font-size:12px;max-height:400px;margin-top:8px;">';
         echo esc_html($this->metrics->renderPrometheusText());
@@ -212,11 +212,11 @@ final class DashboardPage
      */
     private function renderHitRateChart(array $series): void
     {
-        echo '<h3 style="margin-top:8px;">' . esc_html__('Cache Hit Rate — Last 60 Minutes', 'typeblock') . '</h3>';
+        echo '<h3 style="margin-top:8px;">' . esc_html__('Cache Hit Rate — Last 60 Minutes', 'veloom') . '</h3>';
 
         if (count($series) < 2) {
             echo '<p style="color:#6b7280;font-size:13px;margin-bottom:24px;">';
-            echo esc_html__('Not enough data yet. Hit-rate datapoints are recorded every minute once traffic starts flowing.', 'typeblock');
+            echo esc_html__('Not enough data yet. Hit-rate datapoints are recorded every minute once traffic starts flowing.', 'veloom');
             echo '</p>';
             return;
         }
@@ -281,7 +281,7 @@ final class DashboardPage
         echo '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:12px 16px;display:inline-block;max-width:100%;margin-bottom:24px;">';
         echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $w . ' ' . $h . '" '
             . 'style="width:100%;max-width:' . $w . 'px;height:auto;display:block;" '
-            . 'role="img" aria-label="' . esc_attr__('Cache hit rate trend chart', 'typeblock') . '">';
+            . 'role="img" aria-label="' . esc_attr__('Cache hit rate trend chart', 'veloom') . '">';
 
         // Grid lines + Y labels
         foreach ($yLabels as $pct) {
@@ -335,7 +335,7 @@ final class DashboardPage
 
         echo '</svg>';
         echo '<p style="font-size:11px;color:#9ca3af;margin:6px 0 0;">'
-            . esc_html__('Dashed green line = 80 % hit-rate target. One datapoint per minute.', 'typeblock')
+            . esc_html__('Dashed green line = 80 % hit-rate target. One datapoint per minute.', 'veloom')
             . '</p>';
         echo '</div>';
     }
@@ -353,28 +353,28 @@ final class DashboardPage
         $cdnHeaders = $this->settings->isEnabled('enable_cdn_headers');
         $cdnProvider = (string) $this->settings->get('cdn_provider', 'none');
 
-        echo '<h2>' . esc_html__('Cache Health', 'typeblock') . '</h2>';
+        echo '<h2>' . esc_html__('Cache Health', 'veloom') . '</h2>';
         echo '<p>';
         echo esc_html__(
             'Current cache backend status, TTL configuration, and CDN edge integration summary.',
-            'typeblock'
+            'veloom'
         );
         echo '</p>';
 
         // Status bar
         echo '<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:16px;">';
         $this->renderStatCard(
-            __('Backend Driver', 'typeblock'),
+            __('Backend Driver', 'veloom'),
             ucfirst($driver),
             '#1d4ed8'
         );
         $this->renderStatCard(
-            __('Backend Status', 'typeblock'),
-            $available ? __('Available', 'typeblock') : __('Unavailable', 'typeblock'),
+            __('Backend Status', 'veloom'),
+            $available ? __('Available', 'veloom') : __('Unavailable', 'veloom'),
             $available ? '#15803d' : '#b91c1c'
         );
         $this->renderStatCard(
-            __('Default TTL', 'typeblock'),
+            __('Default TTL', 'veloom'),
             $ttl . ' s',
             '#6d28d9'
         );
@@ -382,24 +382,24 @@ final class DashboardPage
 
         // Driver details table
         echo '<table class="widefat" style="max-width:720px;margin-bottom:24px;">';
-        echo '<thead><tr><th>' . esc_html__('Setting', 'typeblock') . '</th><th>' . esc_html__('Value', 'typeblock') . '</th></tr></thead><tbody>';
+        echo '<thead><tr><th>' . esc_html__('Setting', 'veloom') . '</th><th>' . esc_html__('Value', 'veloom') . '</th></tr></thead><tbody>';
 
         $rows = [
-            [__('Cache Driver', 'typeblock'), ucfirst($driver)],
-            [__('Cache Available', 'typeblock'), $available ? '✓ Yes' : '✗ No'],
-            [__('Default TTL (seconds)', 'typeblock'), (string) $ttl],
-            [__('Fallback Enabled', 'typeblock'), $this->settings->isEnabled('enable_cache_fallback') ? '✓ Yes' : 'No'],
+            [__('Cache Driver', 'veloom'), ucfirst($driver)],
+            [__('Cache Available', 'veloom'), $available ? '✓ Yes' : '✗ No'],
+            [__('Default TTL (seconds)', 'veloom'), (string) $ttl],
+            [__('Fallback Enabled', 'veloom'), $this->settings->isEnabled('enable_cache_fallback') ? '✓ Yes' : 'No'],
         ];
 
         if (in_array($driver, ['redis', 'memcached'], true)) {
             $hostKey = $driver . '_host';
             $portKey = $driver . '_port';
             $rows[]  = [
-                sprintf(__('%s Host', 'typeblock'), ucfirst($driver)),
+                sprintf(__('%s Host', 'veloom'), ucfirst($driver)),
                 (string) $this->settings->get($hostKey, '127.0.0.1'),
             ];
             $rows[] = [
-                sprintf(__('%s Port', 'typeblock'), ucfirst($driver)),
+                sprintf(__('%s Port', 'veloom'), ucfirst($driver)),
                 (string) $this->settings->get($portKey, $driver === 'redis' ? 6379 : 11211),
             ];
         }
@@ -413,21 +413,21 @@ final class DashboardPage
         echo '</tbody></table>';
 
         // CDN integration
-        echo '<h3>' . esc_html__('Edge CDN Integration', 'typeblock') . '</h3>';
+        echo '<h3>' . esc_html__('Edge CDN Integration', 'veloom') . '</h3>';
         echo '<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:16px;">';
         $this->renderStatCard(
-            __('CDN Provider', 'typeblock'),
-            $cdnProvider === 'none' ? __('Disabled', 'typeblock') : ucfirst($cdnProvider),
+            __('CDN Provider', 'veloom'),
+            $cdnProvider === 'none' ? __('Disabled', 'veloom') : ucfirst($cdnProvider),
             $cdnProvider === 'none' ? '#6b7280' : '#1d4ed8'
         );
         $this->renderStatCard(
-            __('Cache Purge', 'typeblock'),
-            $cdnPurge ? __('Enabled', 'typeblock') : __('Disabled', 'typeblock'),
+            __('Cache Purge', 'veloom'),
+            $cdnPurge ? __('Enabled', 'veloom') : __('Disabled', 'veloom'),
             $cdnPurge ? '#15803d' : '#6b7280'
         );
         $this->renderStatCard(
-            __('Surrogate-Key Headers', 'typeblock'),
-            $cdnHeaders ? __('Enabled', 'typeblock') : __('Disabled', 'typeblock'),
+            __('Surrogate-Key Headers', 'veloom'),
+            $cdnHeaders ? __('Enabled', 'veloom') : __('Disabled', 'veloom'),
             $cdnHeaders ? '#15803d' : '#6b7280'
         );
         echo '</div>';
@@ -439,15 +439,15 @@ final class DashboardPage
 
         // Manual flush button
         echo '<hr />';
-        echo '<h3>' . esc_html__('Actions', 'typeblock') . '</h3>';
+        echo '<h3>' . esc_html__('Actions', 'veloom') . '</h3>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-        wp_nonce_field('typeblock_flush_cache');
-        echo '<input type="hidden" name="action" value="typeblock_flush_cache" />';
+        wp_nonce_field('veloom_flush_cache');
+        echo '<input type="hidden" name="action" value="veloom_flush_cache" />';
         echo '<p>';
-        echo '<button type="submit" class="button button-secondary" style="margin-right:12px;" onclick="return confirm(\'' . esc_js(__('Flush the entire TypeBlock cache? This may temporarily increase database load.', 'typeblock')) . '\')">';
-        echo esc_html__('Flush All Cache', 'typeblock');
+        echo '<button type="submit" class="button button-secondary" style="margin-right:12px;" onclick="return confirm(\'' . esc_js(__('Flush the entire Veloom cache? This may temporarily increase database load.', 'veloom')) . '\')">';
+        echo esc_html__('Flush All Cache', 'veloom');
         echo '</button>';
-        echo '<span style="color:#6b7280;font-size:12px;">' . esc_html__('Equivalent to: wp typeblock cache flush', 'typeblock') . '</span>';
+        echo '<span style="color:#6b7280;font-size:12px;">' . esc_html__('Equivalent to: wp veloom cache flush', 'veloom') . '</span>';
         echo '</p>';
         echo '</form>';
     }
@@ -458,7 +458,7 @@ final class DashboardPage
 
     private function renderCacheIndexSummary(): void
     {
-        $index = get_option('typeblock_cache_index', []);
+        $index = get_option('veloom_cache_index', []);
 
         if (! is_array($index)) {
             return;
@@ -476,18 +476,18 @@ final class DashboardPage
             $totalKeys += count((array) $keys);
         }
 
-        echo '<h3>' . esc_html__('Cache Index (Transient Adapter)', 'typeblock') . '</h3>';
+        echo '<h3>' . esc_html__('Cache Index (Transient Adapter)', 'veloom') . '</h3>';
         echo '<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:16px;">';
-        $this->renderStatCard(__('Cached Groups', 'typeblock'), (string) count($groups), '#1d4ed8');
-        $this->renderStatCard(__('Registered Tags', 'typeblock'), (string) count($tags), '#6d28d9');
-        $this->renderStatCard(__('Total Cached Keys', 'typeblock'), (string) $totalKeys, '#0369a1');
+        $this->renderStatCard(__('Cached Groups', 'veloom'), (string) count($groups), '#1d4ed8');
+        $this->renderStatCard(__('Registered Tags', 'veloom'), (string) count($tags), '#6d28d9');
+        $this->renderStatCard(__('Total Cached Keys', 'veloom'), (string) $totalKeys, '#0369a1');
         echo '</div>';
 
         if ($groups !== []) {
             echo '<table class="widefat striped" style="max-width:640px;">';
             echo '<thead><tr>';
-            echo '<th>' . esc_html__('Group', 'typeblock') . '</th>';
-            echo '<th>' . esc_html__('Keys', 'typeblock') . '</th>';
+            echo '<th>' . esc_html__('Group', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Keys', 'veloom') . '</th>';
             echo '</tr></thead><tbody>';
             foreach ($groups as $group => $keys) {
                 echo '<tr>';

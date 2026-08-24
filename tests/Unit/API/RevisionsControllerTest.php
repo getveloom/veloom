@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\API;
+namespace Veloom\Tests\Unit\API;
 
-use TypeBlock\API\Controllers\RevisionsController;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Fields\FieldProviderRegistry;
-use TypeBlock\SEO\Providers\YoastSeoProvider;
-use TypeBlock\SEO\SeoProviderRegistry;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Stubs\WordPressState;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Transformers\BlockTransformer;
-use TypeBlock\Transformers\CustomBlockMappingRegistry;
-use TypeBlock\Transformers\PostTransformer;
-use TypeBlock\Transformers\SEOTransformer;
-use TypeBlock\Transformers\UserTransformer;
+use Veloom\API\Controllers\RevisionsController;
+use Veloom\Cache\CacheManager;
+use Veloom\Fields\FieldProviderRegistry;
+use Veloom\SEO\Providers\YoastSeoProvider;
+use Veloom\SEO\SeoProviderRegistry;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Stubs\WordPressState;
+use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Transformers\BlockTransformer;
+use Veloom\Transformers\CustomBlockMappingRegistry;
+use Veloom\Transformers\PostTransformer;
+use Veloom\Transformers\SEOTransformer;
+use Veloom\Transformers\UserTransformer;
 use WP_Post;
 use WP_REST_Request;
 
-final class RevisionsControllerTest extends TypeBlockTestCase
+final class RevisionsControllerTest extends VeloomTestCase
 {
     private RevisionsController $controller;
 
@@ -41,7 +41,7 @@ final class RevisionsControllerTest extends TypeBlockTestCase
 
     public function testGetRevisionsPostNotFound(): void
     {
-        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/999/revisions');
+        $request = new WP_REST_Request('GET', '/veloom/v1/posts/999/revisions');
         $request->set_params(['id' => 999]);
 
         $response = $this->controller->getRevisions($request);
@@ -67,7 +67,7 @@ final class RevisionsControllerTest extends TypeBlockTestCase
         WordPressState::$posts[10] = $post;
         WordPressState::$revisions[10] = [$revision];
 
-        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/10/revisions');
+        $request = new WP_REST_Request('GET', '/veloom/v1/posts/10/revisions');
         $request->set_params(['id' => 10]);
 
         $response = $this->controller->getRevisions($request);
@@ -95,7 +95,7 @@ final class RevisionsControllerTest extends TypeBlockTestCase
         WordPressState::$posts[10] = $post;
         WordPressState::$revisions[10] = [$revision];
 
-        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/10/revisions/101');
+        $request = new WP_REST_Request('GET', '/veloom/v1/posts/10/revisions/101');
         $request->set_params(['id' => 10, 'revision_id' => 101]);
 
         $response = $this->controller->getRevisionDetail($request);

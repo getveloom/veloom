@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Middleware;
+namespace Veloom\API\Middleware;
 
-use TypeBlock\Auth\IpAccessControl;
-use TypeBlock\Auth\JwtAuthenticator;
-use TypeBlock\Auth\TokenManager;
-use TypeBlock\Auth\TokenScopeValidator;
-use TypeBlock\Helpers\ApiResponse;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Auth\IpAccessControl;
+use Veloom\Auth\JwtAuthenticator;
+use Veloom\Auth\TokenManager;
+use Veloom\Auth\TokenScopeValidator;
+use Veloom\Helpers\ApiResponse;
+use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\SEO;
+namespace Veloom\Tests\Unit\SEO;
 
-use TypeBlock\SEO\Providers\AioSeoProvider;
-use TypeBlock\SEO\Providers\RankMathSeoProvider;
-use TypeBlock\SEO\Providers\SeoPressSeoProvider;
-use TypeBlock\SEO\Providers\YoastSeoProvider;
-use TypeBlock\SEO\SeoProviderRegistry;
-use TypeBlock\Stubs\WordPressState;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\SEO\Providers\AioSeoProvider;
+use Veloom\SEO\Providers\RankMathSeoProvider;
+use Veloom\SEO\Providers\SeoPressSeoProvider;
+use Veloom\SEO\Providers\YoastSeoProvider;
+use Veloom\SEO\SeoProviderRegistry;
+use Veloom\Stubs\WordPressState;
+use Veloom\Tests\Unit\VeloomTestCase;
 
-final class SeoProviderRegistryTest extends TypeBlockTestCase
+final class SeoProviderRegistryTest extends VeloomTestCase
 {
     public function testReturnsNullWhenNoProviderMatchesThePost(): void
     {

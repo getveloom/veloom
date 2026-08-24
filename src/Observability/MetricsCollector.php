@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Observability;
+namespace Veloom\Observability;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
- * Collects Prometheus-compatible metrics for TypeBlock.
+ * Collects Prometheus-compatible metrics for Veloom.
  *
  * Metrics are stored as WordPress transients (no persistent schema needed)
- * and exposed via the `/typeblock/v1/metrics` endpoint in Prometheus
+ * and exposed via the `/veloom/v1/metrics` endpoint in Prometheus
  * text exposition format.
  *
  * Collected metrics:
- *   - typeblock_cache_hits_total          Counter
- *   - typeblock_cache_misses_total        Counter
- *   - typeblock_api_requests_total        Counter  (labels: route, method, status)
- *   - typeblock_api_response_time_ms      Histogram buckets
- *   - typeblock_sse_active_connections    Gauge
- *   - typeblock_webhook_deliveries_total  Counter  (labels: status)
- *   - typeblock_block_transforms_total    Counter
+ *   - veloom_cache_hits_total          Counter
+ *   - veloom_cache_misses_total        Counter
+ *   - veloom_api_requests_total        Counter  (labels: route, method, status)
+ *   - veloom_api_response_time_ms      Histogram buckets
+ *   - veloom_sse_active_connections    Gauge
+ *   - veloom_webhook_deliveries_total  Counter  (labels: status)
+ *   - veloom_block_transforms_total    Counter
  */
 final class MetricsCollector
 {
-    private const TRANSIENT_PREFIX = 'typeblock_metric_';
+    private const TRANSIENT_PREFIX = 'veloom_metric_';
     private const TTL              = 3600;
 
     public function __construct(
@@ -76,18 +76,18 @@ final class MetricsCollector
     public function renderPrometheusText(): string
     {
         $lines = [
-            '# HELP typeblock_cache_hits_total Total cache hits',
-            '# TYPE typeblock_cache_hits_total counter',
-            'typeblock_cache_hits_total ' . $this->get('cache_hits_total'),
-            '# HELP typeblock_cache_misses_total Total cache misses',
-            '# TYPE typeblock_cache_misses_total counter',
-            'typeblock_cache_misses_total ' . $this->get('cache_misses_total'),
-            '# HELP typeblock_sse_active_connections Active SSE connections',
-            '# TYPE typeblock_sse_active_connections gauge',
-            'typeblock_sse_active_connections ' . $this->get('sse_active_connections'),
-            '# HELP typeblock_block_transforms_total Total block transformations',
-            '# TYPE typeblock_block_transforms_total counter',
-            'typeblock_block_transforms_total ' . $this->get('block_transforms_total'),
+            '# HELP veloom_cache_hits_total Total cache hits',
+            '# TYPE veloom_cache_hits_total counter',
+            'veloom_cache_hits_total ' . $this->get('cache_hits_total'),
+            '# HELP veloom_cache_misses_total Total cache misses',
+            '# TYPE veloom_cache_misses_total counter',
+            'veloom_cache_misses_total ' . $this->get('cache_misses_total'),
+            '# HELP veloom_sse_active_connections Active SSE connections',
+            '# TYPE veloom_sse_active_connections gauge',
+            'veloom_sse_active_connections ' . $this->get('sse_active_connections'),
+            '# HELP veloom_block_transforms_total Total block transformations',
+            '# TYPE veloom_block_transforms_total counter',
+            'veloom_block_transforms_total ' . $this->get('block_transforms_total'),
         ];
 
         // Response time histogram.
@@ -95,18 +95,18 @@ final class MetricsCollector
 
         if ($observations !== []) {
             $buckets   = [5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
-            $lines[]   = '# HELP typeblock_api_response_time_ms API response time in milliseconds';
-            $lines[]   = '# TYPE typeblock_api_response_time_ms histogram';
+            $lines[]   = '# HELP veloom_api_response_time_ms API response time in milliseconds';
+            $lines[]   = '# TYPE veloom_api_response_time_ms histogram';
             $cumCount  = 0;
 
             foreach ($buckets as $le) {
                 $count = count(array_filter($observations, static fn (float $v): bool => $v <= $le));
-                $lines[] = sprintf('typeblock_api_response_time_ms_bucket{le="%s"} %d', $le, $count);
+                $lines[] = sprintf('veloom_api_response_time_ms_bucket{le="%s"} %d', $le, $count);
             }
 
-            $lines[] = sprintf('typeblock_api_response_time_ms_bucket{le="+Inf"} %d', count($observations));
-            $lines[] = sprintf('typeblock_api_response_time_ms_sum %.3f', array_sum($observations));
-            $lines[] = sprintf('typeblock_api_response_time_ms_count %d', count($observations));
+            $lines[] = sprintf('veloom_api_response_time_ms_bucket{le="+Inf"} %d', count($observations));
+            $lines[] = sprintf('veloom_api_response_time_ms_sum %.3f', array_sum($observations));
+            $lines[] = sprintf('veloom_api_response_time_ms_count %d', count($observations));
         }
 
         return implode("\n", $lines) . "\n";

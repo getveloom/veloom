@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Preview\PreviewManager;
-use TypeBlock\Transformers\PageTransformer;
-use TypeBlock\Transformers\PostTransformer;
+use Veloom\Preview\PreviewManager;
+use Veloom\Transformers\PageTransformer;
+use Veloom\Transformers\PostTransformer;
 use WP_Post;
 use WP_REST_Request;
 
 final class PreviewController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'preview';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly PreviewManager $previewManager,
         private readonly PostTransformer $postTransformer,
         private readonly PageTransformer $pageTransformer

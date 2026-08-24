@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 /**
  * Lightweight stubs for the WordPress runtime functions used by the
- * TypeBlock unit test suite. The real plugin runs inside WordPress, but
+ * Veloom unit test suite. The real plugin runs inside WordPress, but
  * the unit tests intentionally avoid booting it. Instead, these helpers
  * provide a tiny in-memory replacement for the subset of the API that
  * the unit tests need to exercise.
  */
 
-namespace TypeBlock\Stubs {
+namespace Veloom\Stubs {
     final class WordPressState
     {
         /** @var array<string, mixed> */
@@ -120,7 +120,7 @@ namespace {
     }
 
     if (! class_exists('WP_Error')) {
-        class_alias(\TypeBlock\Stubs\WP_Error::class, 'WP_Error');
+        class_alias(\Veloom\Stubs\WP_Error::class, 'WP_Error');
     }
 
     if (! class_exists('wpdb')) {
@@ -374,14 +374,14 @@ namespace {
     if (! function_exists('get_option')) {
         function get_option(string $name, mixed $default = false): mixed
         {
-            return \TypeBlock\Stubs\WordPressState::$options[$name] ?? $default;
+            return \Veloom\Stubs\WordPressState::$options[$name] ?? $default;
         }
     }
 
     if (! function_exists('update_option')) {
         function update_option(string $name, mixed $value, bool $autoload = true): bool
         {
-            \TypeBlock\Stubs\WordPressState::$options[$name] = $value;
+            \Veloom\Stubs\WordPressState::$options[$name] = $value;
 
             return true;
         }
@@ -390,7 +390,7 @@ namespace {
     if (! function_exists('delete_option')) {
         function delete_option(string $name): bool
         {
-            unset(\TypeBlock\Stubs\WordPressState::$options[$name]);
+            unset(\Veloom\Stubs\WordPressState::$options[$name]);
 
             return true;
         }
@@ -399,21 +399,21 @@ namespace {
     if (! function_exists('add_action')) {
         function add_action(string $hook, callable $callback, int $priority = 10, int $acceptedArgs = 1): void
         {
-            \TypeBlock\Stubs\WordPressState::$actions[] = $hook;
+            \Veloom\Stubs\WordPressState::$actions[] = $hook;
         }
     }
 
     if (! function_exists('do_action')) {
         function do_action(string $hook, mixed ...$args): void
         {
-            \TypeBlock\Stubs\WordPressState::$actions[] = $hook;
+            \Veloom\Stubs\WordPressState::$actions[] = $hook;
         }
     }
 
     if (! function_exists('apply_filters')) {
         function apply_filters(string $hook, mixed $value, mixed ...$args): mixed
         {
-            $callbacks = \TypeBlock\Stubs\WordPressState::$filters[$hook] ?? [];
+            $callbacks = \Veloom\Stubs\WordPressState::$filters[$hook] ?? [];
 
             foreach ($callbacks as $callback) {
                 $value = $callback($value, ...$args);
@@ -426,7 +426,7 @@ namespace {
     if (! function_exists('add_filter')) {
         function add_filter(string $hook, callable $callback, int $priority = 10, int $acceptedArgs = 1): bool
         {
-            \TypeBlock\Stubs\WordPressState::$filters[$hook][] = $callback;
+            \Veloom\Stubs\WordPressState::$filters[$hook][] = $callback;
 
             return true;
         }
@@ -435,7 +435,7 @@ namespace {
     if (! function_exists('remove_all_filters')) {
         function remove_all_filters(string $hook, bool $alsoRemovePriorities = true): bool
         {
-            unset(\TypeBlock\Stubs\WordPressState::$filters[$hook]);
+            unset(\Veloom\Stubs\WordPressState::$filters[$hook]);
 
             return true;
         }
@@ -444,8 +444,8 @@ namespace {
     if (! function_exists('wp_schedule_single_event')) {
         function wp_schedule_single_event(int $timestamp, string $hook, array $args = []): bool
         {
-            \TypeBlock\Stubs\WordPressState::$cron[] = $hook;
-            \TypeBlock\Stubs\WordPressState::$cronArgs[] = [$hook, $args];
+            \Veloom\Stubs\WordPressState::$cron[] = $hook;
+            \Veloom\Stubs\WordPressState::$cronArgs[] = [$hook, $args];
 
             return true;
         }
@@ -454,7 +454,7 @@ namespace {
     if (! function_exists('wp_next_scheduled')) {
         function wp_next_scheduled(string $hook, array $args = []): int|false
         {
-            foreach (\TypeBlock\Stubs\WordPressState::$cronArgs as $entry) {
+            foreach (\Veloom\Stubs\WordPressState::$cronArgs as $entry) {
                 if ($entry[0] === $hook && $entry[1] === $args) {
                     return time() + 1;
                 }
@@ -467,15 +467,15 @@ namespace {
     if (! function_exists('wp_remote_post')) {
         function wp_remote_post(string $url, array $args = [])
         {
-            \TypeBlock\Stubs\WordPressState::$remotePosts[] = [$url, $args];
+            \Veloom\Stubs\WordPressState::$remotePosts[] = [$url, $args];
 
-            $payload = \TypeBlock\Stubs\WordPressState::$remotePosts[$url] ?? [
+            $payload = \Veloom\Stubs\WordPressState::$remotePosts[$url] ?? [
                 'code' => 200,
                 'error' => null,
             ];
 
             if (isset($payload['error']) && $payload['error'] !== null) {
-                return new \TypeBlock\Stubs\WP_Error('http_error', (string) $payload['error']);
+                return new \Veloom\Stubs\WP_Error('http_error', (string) $payload['error']);
             }
 
             return [
@@ -504,7 +504,7 @@ namespace {
     if (! function_exists('is_wp_error')) {
         function is_wp_error(mixed $thing): bool
         {
-            return $thing instanceof \TypeBlock\Stubs\WP_Error;
+            return $thing instanceof \Veloom\Stubs\WP_Error;
         }
     }
 
@@ -518,7 +518,7 @@ namespace {
     if (! function_exists('get_post_meta')) {
         function get_post_meta(int $postId, string $key = '', bool $single = false): mixed
         {
-            $meta = \TypeBlock\Stubs\WordPressState::$postMeta[$postId] ?? [];
+            $meta = \Veloom\Stubs\WordPressState::$postMeta[$postId] ?? [];
 
             if ($key === '') {
                 return $meta;
@@ -625,7 +625,7 @@ namespace {
     if (! function_exists('get_bloginfo')) {
         function get_bloginfo(string $key = ''): string
         {
-            return $key === 'name' ? 'TypeBlock Demo' : '';
+            return $key === 'name' ? 'Veloom Demo' : '';
         }
     }
 
@@ -772,7 +772,7 @@ namespace {
     if (! function_exists('set_transient')) {
         function set_transient(string $transient, mixed $value, int $expiration = 0): bool
         {
-            \TypeBlock\Stubs\WordPressState::$transients[$transient] = $value;
+            \Veloom\Stubs\WordPressState::$transients[$transient] = $value;
 
             return true;
         }
@@ -781,14 +781,14 @@ namespace {
     if (! function_exists('get_transient')) {
         function get_transient(string $transient): mixed
         {
-            return \TypeBlock\Stubs\WordPressState::$transients[$transient] ?? false;
+            return \Veloom\Stubs\WordPressState::$transients[$transient] ?? false;
         }
     }
 
     if (! function_exists('delete_transient')) {
         function delete_transient(string $transient): bool
         {
-            unset(\TypeBlock\Stubs\WordPressState::$transients[$transient]);
+            unset(\Veloom\Stubs\WordPressState::$transients[$transient]);
 
             return true;
         }
@@ -934,21 +934,21 @@ namespace {
 
             $id = (int) $post;
 
-            return \TypeBlock\Stubs\WordPressState::$posts[$id] ?? null;
+            return \Veloom\Stubs\WordPressState::$posts[$id] ?? null;
         }
     }
 
     if (! function_exists('wp_get_post_revisions')) {
         function wp_get_post_revisions(int $postId): array
         {
-            return \TypeBlock\Stubs\WordPressState::$revisions[$postId] ?? [];
+            return \Veloom\Stubs\WordPressState::$revisions[$postId] ?? [];
         }
     }
 
     if (! function_exists('wp_get_post_revision')) {
         function wp_get_post_revision(int $revisionId): ?\WP_Post
         {
-            foreach (\TypeBlock\Stubs\WordPressState::$revisions as $list) {
+            foreach (\Veloom\Stubs\WordPressState::$revisions as $list) {
                 foreach ($list as $rev) {
                     if ($rev instanceof \WP_Post && (int) $rev->ID === $revisionId) {
                         return $rev;
@@ -956,7 +956,7 @@ namespace {
                 }
             }
 
-            return \TypeBlock\Stubs\WordPressState::$posts[$revisionId] ?? null;
+            return \Veloom\Stubs\WordPressState::$posts[$revisionId] ?? null;
         }
     }
 
@@ -994,10 +994,10 @@ namespace {
         {
             $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
 
-            if (array_key_exists($compositeKey, \TypeBlock\Stubs\WordPressState::$objectCache)) {
+            if (array_key_exists($compositeKey, \Veloom\Stubs\WordPressState::$objectCache)) {
                 $found = true;
 
-                return \TypeBlock\Stubs\WordPressState::$objectCache[$compositeKey];
+                return \Veloom\Stubs\WordPressState::$objectCache[$compositeKey];
             }
 
             $found = false;
@@ -1010,7 +1010,7 @@ namespace {
         function wp_cache_set(string|int $key, mixed $data, string $group = '', int $expire = 0): bool
         {
             $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
-            \TypeBlock\Stubs\WordPressState::$objectCache[$compositeKey] = $data;
+            \Veloom\Stubs\WordPressState::$objectCache[$compositeKey] = $data;
 
             return true;
         }
@@ -1020,7 +1020,7 @@ namespace {
         function wp_cache_delete(string|int $key, string $group = ''): bool
         {
             $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
-            unset(\TypeBlock\Stubs\WordPressState::$objectCache[$compositeKey]);
+            unset(\Veloom\Stubs\WordPressState::$objectCache[$compositeKey]);
 
             return true;
         }
@@ -1029,7 +1029,7 @@ namespace {
     if (! function_exists('wp_cache_flush')) {
         function wp_cache_flush(): bool
         {
-            \TypeBlock\Stubs\WordPressState::$objectCache = [];
+            \Veloom\Stubs\WordPressState::$objectCache = [];
 
             return true;
         }
@@ -1039,10 +1039,10 @@ namespace {
         function wp_using_ext_object_cache(?bool $using = null): bool
         {
             if ($using !== null) {
-                \TypeBlock\Stubs\WordPressState::$usingExtObjectCache = $using;
+                \Veloom\Stubs\WordPressState::$usingExtObjectCache = $using;
             }
 
-            return \TypeBlock\Stubs\WordPressState::$usingExtObjectCache;
+            return \Veloom\Stubs\WordPressState::$usingExtObjectCache;
         }
     }
 }
