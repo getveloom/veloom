@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Veloom — Free edition WP.org SVN deployer
+# veloom — Free edition WP.org SVN deployer
 #
 # Builds the Free plugin (or reuses an existing build), checks out the
 # WordPress.org SVN repository, syncs the new code into trunk and the
@@ -106,7 +106,7 @@ fi
 # --------------------------------------------------------------------------
 echo ""
 echo "============================================================"
-echo "  Veloom — Free Edition WP.org SVN Deployer"
+echo "  veloom — Free Edition WP.org SVN Deployer"
 echo "============================================================"
 echo "  Version    : ${VERSION}"
 echo "  SVN URL    : ${SVN_URL}"

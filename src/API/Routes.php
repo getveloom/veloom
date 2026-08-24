@@ -109,7 +109,7 @@ final class Routes
         $licenseManager = $this->licenseManager;
 
         foreach ($endpoints as $route => &$handlers) {
-            // Only wrap Veloom routes.
+            // Only wrap veloom routes.
             if (! str_starts_with((string) $route, '/veloom/v1/')) {
                 continue;
             }
@@ -134,7 +134,7 @@ final class Routes
                     if ($licenseManager === null || ! $licenseManager->isPremiumActive()) {
                         return new \WP_Error(
                             'veloom_license_required',
-                            'This endpoint requires an active Veloom Premium license.',
+                            'This endpoint requires an active veloom Premium license.',
                             ['status' => 402]
                         );
                     }

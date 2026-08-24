@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Veloom\Tests\Unit\API;
 
 use Veloom\API\Controllers\BatchController;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 
-final class BatchControllerTest extends VeloomTestCase
+final class BatchControllerTest extends veloomTestCase
 {
     public function test_rejects_invalid_payloads_and_enforces_request_limits(): void
     {
-        $controller = new BatchController($this->settings(), new \Veloom\Cache\CacheManager());
+        $controller = new BatchController($this->settings(), new \veloom\Cache\CacheManager());
 
         $invalidRequest = new WP_REST_Request('POST');
         $invalidRequest->set_body('{"requests":"nope"}');
@@ -33,7 +33,7 @@ final class BatchControllerTest extends VeloomTestCase
 
     public function test_accepts_a_batch_payload_and_returns_normalized_items(): void
     {
-        $controller = new BatchController($this->settings(), new \Veloom\Cache\CacheManager());
+        $controller = new BatchController($this->settings(), new \veloom\Cache\CacheManager());
 
         $request = new WP_REST_Request('POST');
         $request->set_body(json_encode([

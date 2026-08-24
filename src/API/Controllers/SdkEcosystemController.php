@@ -100,7 +100,7 @@ final class SdkEcosystemController extends BaseController
                 'blocks' => [
                     'type'     => 'array',
                     'required' => true,
-                    'description' => 'Array of Veloom block objects to render to HTML.',
+                    'description' => 'Array of veloom block objects to render to HTML.',
                 ],
             ],
         ]]);

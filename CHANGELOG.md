@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Veloom are documented here.
+All notable changes to veloom are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
@@ -47,7 +47,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added — Freemium Architecture
 
 **Free / Premium split**
-- Dual-edition plugin architecture: `Veloom Free` (GPL-2.0-or-later) and `Veloom Premium` (Proprietary)
+- Dual-edition plugin architecture: `veloom Free` (GPL-2.0-or-later) and `veloom Premium` (Proprietary)
 - `BootstrapFree`: registers only Free-tier services — ACF, Yoast SEO, Transient + ObjectCache, basic single-endpoint webhooks, Transient SSE backend, core content API, OpenAPI, TypeScript SDK
 - `BootstrapPremium`: extends `BootstrapFree` with all Premium services — all field providers, all SEO providers, WPML/Polylang, Redis/Memcached cache, CDN purge, full media optimization, JWT auth, scoped tokens, IP ACL, audit log, multisite isolation, Redis SSE, Webhook Platform v2, full SDK ecosystem, Observability, Content Modeling, GraphQL
 - Conflict guard prevents Free and Premium running simultaneously; admin notice guides deactivation
@@ -67,7 +67,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `package.json`: `pnpm` + Node 24 with `build:free`, `build:premium`, `build:all`, `clean` scripts
 
 **Settings UI**
-- License tab added to the Veloom settings page (Premium only): activate / deactivate license key, display license status (plan, expiry, activation count), upgrade CTA for Free edition
+- License tab added to the veloom settings page (Premium only): activate / deactivate license key, display license status (plan, expiry, activation count), upgrade CTA for Free edition
 
 ---
 
@@ -116,7 +116,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added — Richer Admin Dashboards
 
 **`DashboardPage`** (`src/Settings/DashboardPage.php`)
-- Three new tabs in the Veloom WP Admin settings screen, wired via `SettingsPage::setDashboardPage()`
+- Three new tabs in the veloom WP Admin settings screen, wired via `SettingsPage::setDashboardPage()`
 
 **Audit Log tab**
 - Stat cards: total requests, successful (2xx/3xx), errors (4xx/5xx) with colour coding
@@ -204,7 +204,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Tracer` + `TelemetrySpan`: OTel-compatible span tracking for cache lookups, block transforms, field providers, webhooks; `veloom/telemetry_span_end` action; W3C TraceContext compatible
 - `MetricsCollector`: Prometheus text exposition format at `/metrics`; counters for cache hits/misses, API requests, webhook deliveries, block transforms; response time histogram; SSE connection gauge
 - `RequestCoalescer`: thundering herd prevention via transient-based distributed lock; `coalesce()` convenience wrapper; works on standard PHP hosting without Redis
-- `EdgeWorkerDocGenerator`: generates Cloudflare Workers and Fastly Compute TypeScript/JavaScript snippets for edge caching in front of Veloom
+- `EdgeWorkerDocGenerator`: generates Cloudflare Workers and Fastly Compute TypeScript/JavaScript snippets for edge caching in front of veloom
 - `ObservabilityController`: 4 REST endpoints — `GET /metrics` (Prometheus text), `GET /metrics/snapshot` (JSON), `GET /metrics/trace` (request spans, admin), `GET /metrics/edge-patterns` (edge worker code)
 
 ---
@@ -240,10 +240,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `ZodSchemaGenerator`: generates a Zod schema file from the live OpenAPI spec; exports `z.object()` schemas, inferred TypeScript types, and a `veloomSchemas` runtime validation map
 - `NpmSdkPublisher`: generates `package.json`, `tsconfig.json`, GitHub Actions publish workflow (`sdk-v*` tag trigger + npm provenance), and README for the `@veloom/sdk` npm package
 - `ReactHooksGenerator`: generates `@veloom/react` — `usePost`, `usePosts`, `usePage`, `useMenu`, `useSite` (SWR-powered with deduplicated fetching) + `useLiveSync` (SSE real-time sync hook with automatic reconnect and event filtering)
-- `NextjsIntegrationGenerator`: generates `@veloom/next` — `generatePostStaticParams`, `generatePageStaticParams`, `generateRouteStaticParams`, `veloomMetadata()` (converts Veloom SEO → Next.js Metadata), `revalidateVeloom()` (on-demand ISR), `VeloomJsonLd` component
+- `NextjsIntegrationGenerator`: generates `@veloom/next` — `generatePostStaticParams`, `generatePageStaticParams`, `generateRouteStaticParams`, `veloomMetadata()` (converts veloom SEO → Next.js Metadata), `revalidateveloom()` (on-demand ISR), `veloomJsonLd` component
 - `NuxtModuleGenerator`: generates `@veloom/nuxt` — Nuxt 3 module (`defineNuxtModule`) with `$veloom` plugin, auto-imported `usePost`, `usePosts`, `usePage`, `useMenu`, `useSite` composables via `useAsyncData`
-- `AstroIntegrationGenerator`: generates `@veloom/astro` — Astro integration (`defineIntegration` pattern with `vite.define`) + `veloomLoader()` Content Collections loader that sources entries from Veloom at build time
-- `BlockPreviewRenderer`: renders Veloom block JSON → HTML server-side; supports 20+ core block types (heading, paragraph, image, list, quote, code, button, cover, video, audio, table, embed, SVG); extensible via `veloom/block_preview_renderers` filter
+- `AstroIntegrationGenerator`: generates `@veloom/astro` — Astro integration (`defineIntegration` pattern with `vite.define`) + `veloomLoader()` Content Collections loader that sources entries from veloom at build time
+- `BlockPreviewRenderer`: renders veloom block JSON → HTML server-side; supports 20+ core block types (heading, paragraph, image, list, quote, code, button, cover, video, audio, table, embed, SVG); extensible via `veloom/block_preview_renderers` filter
 - `SdkEcosystemController`: 7 new REST endpoints — `GET /sdk/zod`, `GET /sdk/react`, `GET /sdk/next`, `GET /sdk/nuxt`, `GET /sdk/astro`, `GET /sdk/npm`, `POST /sdk/preview`; all GET responses cached with `sdk:collection` tag
 
 ---
@@ -251,13 +251,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [0.9.0] — 2026-08-02
 
 ### Changed — Project Rebrand
-- **Project renamed from Blockshift to Veloom** across all PHP namespaces (`Veloom\`), text domains (`veloom`), hooks, filters, REST namespace (`veloom/v1`), WP-CLI commands (`wp veloom`), option keys, transient keys, and documentation
+- **Project renamed from Blockshift to veloom** across all PHP namespaces (`veloom\`), text domains (`veloom`), hooks, filters, REST namespace (`veloom/v1`), WP-CLI commands (`wp veloom`), option keys, transient keys, and documentation
 - Plugin entry file renamed `veloom.php`
 - Composer package renamed `mayrhofer-dev/veloom`
 - All `BLOCKSHIFT_*` constants renamed to `VELOOM_*`
-- New brand identity: Veloom SVG logo (hexagonal icon + emerald accent block)
+- New brand identity: veloom SVG logo (hexagonal icon + emerald accent block)
 - REST API base updated: `/wp-json/veloom/v1/`
-- README and ROADMAP fully rewritten under Veloom branding
+- README and ROADMAP fully rewritten under veloom branding
 
 ---
 

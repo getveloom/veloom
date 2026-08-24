@@ -7,9 +7,9 @@ namespace Veloom\Tests\Unit\Multilingual;
 use Veloom\Multilingual\MultilingualProviderRegistry;
 use Veloom\Multilingual\Providers\PolylangProvider;
 use Veloom\Multilingual\Providers\WpmlProvider;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class MultilingualProviderRegistryTest extends VeloomTestCase
+final class MultilingualProviderRegistryTest extends veloomTestCase
 {
     public function testFallbackWhenNoActiveProviders(): void
     {

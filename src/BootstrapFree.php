@@ -254,7 +254,7 @@ class BootstrapFree
     public function handleFlushCache(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         check_admin_referer('veloom_flush_cache');

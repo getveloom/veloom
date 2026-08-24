@@ -13,12 +13,12 @@ use Veloom\OpenAPI\Generator;
 use Veloom\OpenAPI\SchemaBuilder;
 use Veloom\SDK\TypeScriptSdkGenerator;
 use Veloom\Settings\SettingsRepository;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Webhooks\WebhookDeliveryLog;
 use Veloom\Webhooks\WebhookDispatcher;
 use Veloom\Webhooks\WebhookPayloadFactory;
 
-final class CommandsTest extends VeloomTestCase
+final class CommandsTest extends veloomTestCase
 {
     private Commands $commands;
 
@@ -45,7 +45,7 @@ final class CommandsTest extends VeloomTestCase
         $this->commands->cache(['clear'], []);
         $output = ob_get_clean();
 
-        $this->assertStringContainsString('SUCCESS: Flushed all Veloom caches.', $output);
+        $this->assertStringContainsString('SUCCESS: Flushed all veloom caches.', $output);
     }
 
     public function testTokenCreateAndList(): void
@@ -69,7 +69,7 @@ final class CommandsTest extends VeloomTestCase
         $this->commands->openapi([], []);
         $output = ob_get_clean();
 
-        $this->assertStringContainsString('Veloom API', $output);
+        $this->assertStringContainsString('veloom API', $output);
     }
 
     public function testAuditExportCommand(): void

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Veloom\Tests\Unit\Cache;
 
 use Veloom\Cache\CacheManager;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class CacheManagerTest extends VeloomTestCase
+final class CacheManagerTest extends veloomTestCase
 {
     public function test_invalidate_removes_the_specific_cache_entry_without_flushing_the_entire_group(): void
     {

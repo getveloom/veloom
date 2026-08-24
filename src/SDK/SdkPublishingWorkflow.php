@@ -9,12 +9,12 @@ namespace Veloom\SDK;
  *
  * Produces complete, ready-to-deploy CI/CD publishing pipelines and
  * example app scaffolds for Next.js, Nuxt 3, and Astro — generated
- * from the live Veloom OpenAPI document and served via REST.
+ * from the live veloom OpenAPI document and served via REST.
  *
  * Each workflow artifact includes:
  *  - GitHub Actions pipeline (build → typecheck → publish to npm with provenance)
  *  - Framework-specific env variable template (.env.local.example)
- *  - Veloom webhook handler for ISR/revalidation
+ *  - veloom webhook handler for ISR/revalidation
  *  - Deployment configuration (vercel.json / nuxt.config / astro.config)
  *  - README with step-by-step setup instructions
  */
@@ -121,7 +121,7 @@ YAML;
     {
         $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
-        $siteName = function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'Veloom Demo';
+        $siteName = function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'veloom Demo';
 
         return [
             'package.json' => json_encode([
@@ -176,10 +176,10 @@ TS,
 
             'app/layout.tsx' => <<<TS
 import type { Metadata } from 'next';
-import { createVeloomClient } from '@veloom/next';
+import { createveloomClient } from '@veloom/next';
 import { veloomMetadata } from '@veloom/next';
 
-const client = createVeloomClient();
+const client = createveloomClient();
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await client.getSite().catch(() => null);
@@ -198,9 +198,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 TS,
 
             'app/page.tsx' => <<<'TS'
-import { createVeloomClient } from '@veloom/next';
+import { createveloomClient } from '@veloom/next';
 
-const client = createVeloomClient();
+const client = createveloomClient();
 
 export const revalidate = 60;
 
@@ -216,7 +216,7 @@ export default async function HomePage() {
 
   return (
     <main>
-      <h1>{site?.meta?.name ?? 'Veloom Demo'}</h1>
+      <h1>{site?.meta?.name ?? 'veloom Demo'}</h1>
       <p>{site?.meta?.description}</p>
       <ul>
         {posts.map((post: { id: number; slug: string; title: string }) => (
@@ -231,13 +231,13 @@ export default async function HomePage() {
 TS,
 
             'app/posts/[slug]/page.tsx' => <<<'TS'
-import { generatePostStaticParams, createVeloomClient, veloomMetadata } from '@veloom/next';
+import { generatePostStaticParams, createveloomClient, veloomMetadata } from '@veloom/next';
 import type { Metadata } from 'next';
 
 export { generatePostStaticParams as generateStaticParams };
 export const revalidate = 60;
 
-const client = createVeloomClient();
+const client = createveloomClient();
 
 interface Props { params: Promise<{ slug: string }> }
 
@@ -271,7 +271,7 @@ export default async function PostPage({ params }: Props) {
 TS,
 
             'app/api/revalidate/route.ts' => <<<'TS'
-import { revalidateVeloom } from '@veloom/next';
+import { revalidateveloom } from '@veloom/next';
 import { revalidatePath } from 'next/cache';
 import type { NextRequest } from 'next/server';
 
@@ -281,7 +281,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'missing slug' }, { status: 400 });
   }
 
-  await revalidateVeloom(body.resource.slug, undefined, revalidatePath);
+  await revalidateveloom(body.resource.slug, undefined, revalidatePath);
 
   return Response.json({ revalidated: true, slug: body.resource.slug });
 }
@@ -600,9 +600,9 @@ import { getCollection } from 'astro:content';
 const posts = await getCollection('posts');
 ---
 <html lang="en">
-  <head><meta charset="utf-8" /><title>Veloom + Astro</title></head>
+  <head><meta charset="utf-8" /><title>veloom + Astro</title></head>
   <body>
-    <h1>Veloom + Astro</h1>
+    <h1>veloom + Astro</h1>
     <ul>
       {posts.map(post => (
         <li><a href={`/posts/${post.data.slug}`}>{post.data.title}</a></li>
@@ -656,11 +656,11 @@ ASTRO,
         $frameworkLower = strtolower($framework);
 
         return <<<MARKDOWN
-# Veloom + {$framework} Example App
+# veloom + {$framework} Example App
 
-A complete, production-ready {$framework} example app powered by the Veloom headless WordPress API.
+A complete, production-ready {$framework} example app powered by the veloom headless WordPress API.
 
-**Veloom API version:** `{$version}`  
+**veloom API version:** `{$version}`  
 **CMS endpoint:** `{$siteUrl}`
 
 ## Quick start
@@ -677,7 +677,7 @@ npm run dev
 | Variable | Description |
 |---|---|
 | `VELOOM_API_URL` | Your WordPress site URL |
-| `VELOOM_TOKEN` | Veloom bearer token |
+| `VELOOM_TOKEN` | veloom bearer token |
 
 ## Re-generate the SDK
 
@@ -694,8 +694,8 @@ settings and run `vercel --prod`.
 
 ## Learn more
 
-- [Veloom documentation](https://veloom.dev/docs)
-- [Veloom API reference](https://veloom.dev/docs/api)
+- [veloom documentation](https://veloom.dev/docs)
+- [veloom API reference](https://veloom.dev/docs/api)
 MARKDOWN;
     }
 }

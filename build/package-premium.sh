@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Veloom — Premium edition packager
+# veloom — Premium edition packager
 #
 # Builds the Premium plugin, creates a distributable .zip artefact, and
 # verifies the result with a SHA-256 checksum file.
@@ -81,7 +81,7 @@ CHECKSUM_PATH="${ZIP_PATH}.sha256"
 # --------------------------------------------------------------------------
 echo ""
 echo "============================================================"
-echo "  Veloom — Premium Edition Packager"
+echo "  veloom — Premium Edition Packager"
 echo "============================================================"
 echo "  Version    : ${VERSION}"
 echo "  Build dir  : ${OUT_DIR}"

@@ -255,7 +255,7 @@ final class RedisCacheAdapter implements CacheAdapterInterface
     {
         if (defined('WP_DEBUG') && WP_DEBUG) {
             error_log(sprintf(
-                '[Veloom Redis] %s failed: %s in %s:%d',
+                '[veloom Redis] %s failed: %s in %s:%d',
                 $operation,
                 $e->getMessage(),
                 $e->getFile(),

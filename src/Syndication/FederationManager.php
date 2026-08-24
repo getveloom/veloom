@@ -11,7 +11,7 @@ use WP_Post;
  * Federation Manager — Phase 23.
  *
  * Handles cross-instance content references and conflict detection for
- * syndicated content across multiple Veloom instances.
+ * syndicated content across multiple veloom instances.
  *
  * Responsibilities:
  *  - Store federation metadata (canonical URL, source instance, last_synced)
@@ -21,7 +21,7 @@ use WP_Post;
  *
  * Meta keys used:
  *  - _veloom_fed_canonical_url   string  Canonical permalink on the source instance
- *  - _veloom_fed_source_instance string  Base URL of the source Veloom instance
+ *  - _veloom_fed_source_instance string  Base URL of the source veloom instance
  *  - _veloom_fed_last_synced     string  ISO-8601 timestamp of last successful sync
  *  - _veloom_fed_source_id       int     Post ID on the source instance
  */

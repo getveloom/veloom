@@ -10,7 +10,7 @@ use Veloom\Settings\SettingsRepository;
  * Multi-tenant namespace isolation for WordPress Multisite.
  *
  * On a Multisite network each sub-site can carry its own independent
- * Veloom configuration: token pool, CORS policy, rate limits, and
+ * veloom configuration: token pool, CORS policy, rate limits, and
  * enabled features. This manager resolves the correct SettingsRepository
  * for the current site and provides helpers for cross-site token validation.
  *
@@ -36,7 +36,7 @@ final class MultiTenantManager
 
     /**
      * Returns true when running on a WordPress Multisite network with
-     * multi-tenant isolation enabled in Veloom settings.
+     * multi-tenant isolation enabled in veloom settings.
      */
     public function isMultiTenantActive(): bool
     {

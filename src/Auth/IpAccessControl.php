@@ -8,13 +8,13 @@ use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 
 /**
- * IP-based allowlist / blocklist for the Veloom REST API.
+ * IP-based allowlist / blocklist for the veloom REST API.
  *
  * When enabled, every authenticated API request is checked against:
  *   - An allowlist (CIDR ranges or exact IPs) — if set, only matching IPs pass
  *   - A blocklist (CIDR ranges or exact IPs) — matching IPs are always rejected
  *
- * Lists are configured in Settings → Veloom → IP Access Control.
+ * Lists are configured in Settings → veloom → IP Access Control.
  * Both IPv4 and IPv6 are supported via PHP's ip2long / inet_pton.
  *
  * Filters:

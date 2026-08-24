@@ -9,7 +9,7 @@ use Veloom\Settings\SettingsRepository;
 /**
  * Rewrites WordPress media URLs to external CDN image optimization endpoints.
  *
- * Supported providers (configured in WP Admin → Veloom → Media):
+ * Supported providers (configured in WP Admin → veloom → Media):
  *   - Cloudflare Images  (account hash + image ID lookup not applicable here;
  *                         uses the /cdn-cgi/image/ transformation URL format)
  *   - Imgix              (subdomain rewrite)

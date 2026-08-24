@@ -6,7 +6,7 @@ namespace Veloom\API\Controllers;
 
 use Veloom\Cache\CacheManager;
 use Veloom\Extensions\ExtensionRegistry;
-use Veloom\Extensions\VeloomCompatibilityStandard;
+use Veloom\Extensions\veloomCompatibilityStandard;
 use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -15,12 +15,12 @@ use WP_Error;
 /**
  * Extension Registry Controller — Phase 25.
  *
- * Exposes the Veloom extension ecosystem as a REST API, creating a
+ * Exposes the veloom extension ecosystem as a REST API, creating a
  * platform flywheel: more extensions → more adoption → more extensions.
  *
  * Endpoints:
- *   GET  /extensions               — all Veloom-compatible plugins installed on this instance
- *   GET  /extensions/marketplace   — curated Veloom extension marketplace catalog
+ *   GET  /extensions               — all veloom-compatible plugins installed on this instance
+ *   GET  /extensions/marketplace   — curated veloom extension marketplace catalog
  *   POST /extensions/install       — initiate a WordPress plugin install from the marketplace
  */
 final class ExtensionRegistryController extends BaseController
@@ -29,7 +29,7 @@ final class ExtensionRegistryController extends BaseController
         SettingsRepository $settings,
         CacheManager $cache,
         private readonly ExtensionRegistry $registry,
-        private readonly VeloomCompatibilityStandard $standard,
+        private readonly veloomCompatibilityStandard $standard,
     ) {
         parent::__construct($settings, $cache);
     }
@@ -83,10 +83,10 @@ final class ExtensionRegistryController extends BaseController
     /**
      * GET /extensions
      *
-     * Returns all Veloom-compatible plugins installed on this WordPress
+     * Returns all veloom-compatible plugins installed on this WordPress
      * instance — both hook-registered (veloom/register_extension) and
      * manifest-scanned (veloom-extension.json). Includes compatibility
-     * status against the current Veloom version.
+     * status against the current veloom version.
      */
     public function installed(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
@@ -110,7 +110,7 @@ final class ExtensionRegistryController extends BaseController
     /**
      * GET /extensions/marketplace
      *
-     * Returns the curated Veloom extension marketplace catalog fetched
+     * Returns the curated veloom extension marketplace catalog fetched
      * from veloom.dev/api/extensions. Cached for 1 hour. Gracefully
      * offline-safe — returns an empty list with offline:true when the
      * remote is unreachable.

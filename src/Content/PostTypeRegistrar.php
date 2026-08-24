@@ -7,16 +7,16 @@ namespace Veloom\Content;
 use Veloom\Settings\SettingsRepository;
 
 /**
- * Registers custom post types and taxonomies defined via the Veloom API.
+ * Registers custom post types and taxonomies defined via the veloom API.
  *
  * Definitions are stored in a WordPress option as JSON. This allows frontend
  * tooling to define content types without touching functions.php.
  *
  * Each definition follows the standard register_post_type() argument shape
- * with a few Veloom-specific additions:
+ * with a few veloom-specific additions:
  *   - `slug` (required)        — the post type key
  *   - `icon`                   — dashicons or base64 SVG
- *   - `restEnabled` (bool)     — include in Veloom REST API automatically
+ *   - `restEnabled` (bool)     — include in veloom REST API automatically
  *
  * Filter: `veloom/post_type_definitions` — override or extend at runtime.
  */

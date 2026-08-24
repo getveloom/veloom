@@ -10,7 +10,7 @@ use Veloom\Cache\CacheManager;
 /**
  * Content Mirror Scheduler — Phase 23.
  *
- * Schedules and executes background pull syncs from a remote Veloom instance.
+ * Schedules and executes background pull syncs from a remote veloom instance.
  * Uses wp_cron for scheduling — no extra infrastructure required.
  *
  * Settings keys:
@@ -50,7 +50,7 @@ final class ContentMirrorScheduler
             if (! isset($schedules['veloom_five_minutes'])) {
                 $schedules['veloom_five_minutes'] = [
                     'interval' => 300,
-                    'display'  => 'Every 5 Minutes (Veloom)',
+                    'display'  => 'Every 5 Minutes (veloom)',
                 ];
             }
             return $schedules;
@@ -106,9 +106,9 @@ final class ContentMirrorScheduler
     }
 
     /**
-     * Pull and import all published posts from a single remote Veloom instance.
+     * Pull and import all published posts from a single remote veloom instance.
      *
-     * @param  string   $sourceUrl  Base URL of the remote Veloom instance.
+     * @param  string   $sourceUrl  Base URL of the remote veloom instance.
      * @param  string   $token      Bearer token for authentication.
      * @param  string[] $postTypes  Post types to import.
      * @param  callable|null $progress
@@ -142,7 +142,7 @@ final class ContentMirrorScheduler
                 'timeout' => 30,
                 'headers' => array_filter([
                     'Authorization' => $token !== '' ? "Bearer {$token}" : '',
-                    'User-Agent'    => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.3'),
+                    'User-Agent'    => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.3'),
                 ]),
             ]);
 
@@ -322,7 +322,7 @@ final class ContentMirrorScheduler
     }
 
     /**
-     * Fetch a single post's full payload from a remote Veloom instance.
+     * Fetch a single post's full payload from a remote veloom instance.
      *
      * @return array<string, mixed>|null
      */

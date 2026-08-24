@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Veloom\SDK;
 
 /**
- * Generates the npm package scaffold for publishing the Veloom TypeScript SDK.
+ * Generates the npm package scaffold for publishing the veloom TypeScript SDK.
  *
  * Produces:
  *   - package.json  (name, version, exports, types, peerDependencies)
@@ -30,7 +30,7 @@ final class NpmSdkPublisher
         $package = [
             'name'        => '@veloom/sdk',
             'version'     => $version,
-            'description' => 'Auto-generated TypeScript SDK for the Veloom headless WordPress API.',
+            'description' => 'Auto-generated TypeScript SDK for the veloom headless WordPress API.',
             'keywords'    => ['veloom', 'wordpress', 'headless', 'sdk', 'typescript'],
             'homepage'    => 'https://veloom.dev',
             'repository'  => ['type' => 'git', 'url' => 'https://github.com/veloom/veloom'],
@@ -155,7 +155,7 @@ YAML;
         return <<<MARKDOWN
 # @veloom/sdk
 
-Auto-generated TypeScript SDK for the [Veloom](https://veloom.dev) headless WordPress API.
+Auto-generated TypeScript SDK for the [veloom](https://veloom.dev) headless WordPress API.
 
 **API version:** `{$version}`
 
@@ -170,9 +170,9 @@ pnpm add @veloom/sdk
 ## Usage
 
 ```typescript
-import { VeloomClient } from '@veloom/sdk';
+import { veloomClient } from '@veloom/sdk';
 
-const client = new VeloomClient({
+const client = new veloomClient({
   baseUrl: '{$siteUrl}',
   token: process.env.VELOOM_TOKEN,
 });

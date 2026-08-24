@@ -7,12 +7,12 @@ namespace Veloom\Tests\Unit\API;
 use Veloom\API\Middleware\CorsPolicy;
 use Veloom\API\Middleware\RateLimiter;
 use Veloom\API\Middleware\RestPerformanceManager;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 
-final class RestPerformanceManagerTest extends VeloomTestCase
+final class RestPerformanceManagerTest extends veloomTestCase
 {
     public function test_preflight_requests_return_cors_headers(): void
     {

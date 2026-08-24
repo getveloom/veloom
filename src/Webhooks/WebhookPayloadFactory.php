@@ -67,6 +67,6 @@ final class WebhookPayloadFactory
             return $this->siteName;
         }
 
-        return function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'Veloom';
+        return function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'veloom';
     }
 }

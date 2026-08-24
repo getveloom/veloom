@@ -6,19 +6,19 @@ namespace Veloom\Tests\Unit\OpenAPI;
 
 use Veloom\OpenAPI\SchemaBuilder;
 use Veloom\OpenAPI\SchemaConformanceChecker;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
 /**
  * Full REST endpoint response conformance — CI gate.
  *
- * Covers every response shape that a Veloom endpoint produces:
+ * Covers every response shape that a veloom endpoint produces:
  * Site, Menus, Routes, Taxonomies, Terms, Users, Media, Content,
  * Previews, Webhooks, Sitemaps, and Error envelopes.
  *
  * A test failure here means an actual endpoint response no longer
  * matches its declared OpenAPI schema — a breaking API change.
  */
-final class EndpointConformanceTest extends VeloomTestCase
+final class EndpointConformanceTest extends veloomTestCase
 {
     private SchemaConformanceChecker $checker;
 
@@ -409,7 +409,7 @@ final class EndpointConformanceTest extends VeloomTestCase
     {
         return [
             'meta' => [
-                'name'        => 'Veloom Demo',
+                'name'        => 'veloom Demo',
                 'description' => 'Headless WordPress.',
                 'url'         => 'https://example.com/',
                 'language'    => 'en-US',
@@ -442,7 +442,7 @@ final class EndpointConformanceTest extends VeloomTestCase
             'taxonomies'    => [],
             'menuLocations' => [],
             'seoDefaults'   => [
-                'title'          => 'Veloom Demo',
+                'title'          => 'veloom Demo',
                 'description'    => 'Headless WordPress.',
                 'canonical'      => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/og.jpg',

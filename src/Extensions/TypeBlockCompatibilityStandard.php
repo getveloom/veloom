@@ -7,7 +7,7 @@ namespace Veloom\Extensions;
 use Veloom\Settings\SettingsRepository;
 
 /**
- * Veloom Compatibility Standard — Phase 25.
+ * veloom Compatibility Standard — Phase 25.
  *
  * Parses and validates veloom-extension.json manifests found in installed
  * WordPress plugins. Performs version compatibility checks and surfaces
@@ -20,8 +20,8 @@ use Veloom\Settings\SettingsRepository;
  *   "name":          "My Integration",              // required
  *   "version":       "1.0.0",                       // required
  *   "capabilities":  ["field_provider"],             // required — array of capability IDs
- *   "min_veloom": "1.5.0",                       // optional — minimum Veloom version
- *   "max_veloom": "2.0.0",                       // optional — maximum Veloom version
+ *   "min_veloom": "1.5.0",                       // optional — minimum veloom version
+ *   "max_veloom": "2.0.0",                       // optional — maximum veloom version
  *   "author":        "Author Name",                  // optional
  *   "url":           "https://example.com",          // optional
  *   "settings_key":  "my_plugin_settings"           // optional — WP option key
@@ -88,7 +88,7 @@ final class VeloomCompatibilityStandard
 
     /**
      * Check whether a single manifest is compatible with the running
-     * Veloom version.
+     * veloom version.
      *
      * @param  array<string, mixed> $manifest
      * @return array{compatible: bool, reason: string}
@@ -103,14 +103,14 @@ final class VeloomCompatibilityStandard
         if ($min !== '' && version_compare($current, $min, '<')) {
             return [
                 'compatible' => false,
-                'reason'     => "Requires Veloom ≥ {$min}; current version is {$current}.",
+                'reason'     => "Requires veloom ≥ {$min}; current version is {$current}.",
             ];
         }
 
         if ($max !== '' && version_compare($current, $max, '>')) {
             return [
                 'compatible' => false,
-                'reason'     => "Requires Veloom ≤ {$max}; current version is {$current}.",
+                'reason'     => "Requires veloom ≤ {$max}; current version is {$current}.",
             ];
         }
 

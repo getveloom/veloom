@@ -12,11 +12,11 @@ use Veloom\Observability\MetricsCollector;
 use Veloom\OpenAPI\Generator;
 use Veloom\OpenAPI\SchemaBuilder;
 use Veloom\Settings\SettingsRepository;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use Veloom\Webhooks\WebhookDeliveryLog;
 use WP_REST_Request;
 
-final class HealthControllerTest extends VeloomTestCase
+final class HealthControllerTest extends veloomTestCase
 {
     private HealthController $controller;
 

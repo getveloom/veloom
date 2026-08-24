@@ -53,8 +53,8 @@ final class SettingsPage
     public function registerMenu(): void
     {
         add_options_page(
-            __('Veloom', 'veloom'),
-            __('Veloom', 'veloom'),
+            __('veloom', 'veloom'),
+            __('veloom', 'veloom'),
             'manage_options',
             'veloom',
             [$this, 'render']
@@ -471,7 +471,7 @@ final class SettingsPage
         // Delegate license tab entirely to LicenseSettingsPage.
         if ($activeTab === 'license' && $this->licenseTab !== null) {
             echo '<div class="wrap">';
-            echo '<h1>' . esc_html__('Veloom', 'veloom') . '</h1>';
+            echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
             $this->renderTabNav($activeTab);
             $this->licenseTab->renderTab();
             echo '</div>';
@@ -481,7 +481,7 @@ final class SettingsPage
         // Delegate dashboard tabs to DashboardPage.
         if (in_array($activeTab, ['audit', 'metrics', 'cache'], true) && $this->dashboardPage !== null) {
             echo '<div class="wrap">';
-            echo '<h1>' . esc_html__('Veloom', 'veloom') . '</h1>';
+            echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
             $this->renderTabNav($activeTab);
             $this->dashboardPage->renderTab($activeTab);
             echo '</div>';
@@ -500,7 +500,7 @@ final class SettingsPage
         $endpoints = $this->webhookDispatcher->endpoints();
 
         echo '<div class="wrap">';
-        echo '<h1>' . esc_html__('Veloom', 'veloom') . '</h1>';
+        echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
         $this->renderTabNav($activeTab);
 
         if ($createdToken !== null) {
@@ -538,7 +538,7 @@ final class SettingsPage
         echo '<hr />';
         echo '<h2>' . esc_html__('Webhooks & Revalidation', 'veloom') . '</h2>';
         echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'veloom') . '</p>';
-        echo '<p><code>X-Veloom-Event</code> / <code>X-Veloom-Signature</code> / <code>X-Veloom-Attempt</code></p>';
+        echo '<p><code>X-veloom-Event</code> / <code>X-veloom-Signature</code> / <code>X-veloom-Attempt</code></p>';
 
         if ($endpoints !== []) {
             echo '<h3>' . esc_html__('Configured Endpoints', 'veloom') . '</h3>';
@@ -615,7 +615,7 @@ final class SettingsPage
 
         echo '<hr />';
         echo '<h2>' . esc_html__('TypeScript SDK', 'veloom') . '</h2>';
-        echo '<p>' . esc_html__('Generate a typed TypeScript client directly from the Veloom OpenAPI document for frontend integrations and tooling.', 'veloom') . '</p>';
+        echo '<p>' . esc_html__('Generate a typed TypeScript client directly from the veloom OpenAPI document for frontend integrations and tooling.', 'veloom') . '</p>';
         echo '<p><code>' . esc_html(rest_url('veloom/v1/sdk/typescript')) . '</code></p>';
 
         echo '<hr />';
@@ -668,7 +668,7 @@ final class SettingsPage
     public function handleCreateToken(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         check_admin_referer('veloom_create_token');
@@ -687,7 +687,7 @@ final class SettingsPage
     public function handleRegeneratePreviewSecret(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         check_admin_referer('veloom_regenerate_preview_secret');
@@ -700,7 +700,7 @@ final class SettingsPage
     public function handleRevokeToken(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         $tokenId = sanitize_text_field(wp_unslash($_POST['token_id'] ?? ''));
@@ -718,7 +718,7 @@ final class SettingsPage
     public function handleSendTestWebhook(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         check_admin_referer('veloom_send_test_webhook');
@@ -748,7 +748,7 @@ final class SettingsPage
     public function handleClearWebhookLog(): void
     {
         if (! current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to manage Veloom.', 'veloom'));
+            wp_die(esc_html__('You are not allowed to manage veloom.', 'veloom'));
         }
 
         check_admin_referer('veloom_clear_webhook_log');

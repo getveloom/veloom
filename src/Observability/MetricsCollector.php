@@ -7,7 +7,7 @@ namespace Veloom\Observability;
 use Veloom\Settings\SettingsRepository;
 
 /**
- * Collects Prometheus-compatible metrics for Veloom.
+ * Collects Prometheus-compatible metrics for veloom.
  *
  * Metrics are stored as WordPress transients (no persistent schema needed)
  * and exposed via the `/veloom/v1/metrics` endpoint in Prometheus

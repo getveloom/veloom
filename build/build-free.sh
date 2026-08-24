@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Veloom — Free edition build script
+# veloom — Free edition build script
 #
 # Usage:
 #   ./build/build-free.sh [--out=<dir>]
@@ -30,7 +30,7 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 OUT_ARG="${1:-}"
 
 echo "============================================"
-echo " Veloom Free Edition Build"
+echo " veloom Free Edition Build"
 echo "============================================"
 
 # Verify PHP is available.

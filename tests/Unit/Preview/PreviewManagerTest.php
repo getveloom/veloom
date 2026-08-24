@@ -6,9 +6,9 @@ namespace Veloom\Tests\Unit\Preview;
 
 use Veloom\Preview\PreviewManager;
 use Veloom\Preview\PreviewTokenCodec;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class PreviewManagerTest extends VeloomTestCase
+final class PreviewManagerTest extends veloomTestCase
 {
     // ------------------------------------------------------------------
     // Token creation

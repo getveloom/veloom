@@ -8,10 +8,10 @@ use Veloom\API\Controllers\SitemapController;
 use Veloom\Cache\CacheManager;
 use Veloom\Multilingual\MultilingualProviderRegistry;
 use Veloom\Settings\SettingsRepository;
-use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 
-final class SitemapControllerTest extends VeloomTestCase
+final class SitemapControllerTest extends veloomTestCase
 {
     private SitemapController $controller;
 

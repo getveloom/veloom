@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 /**
- * Veloom build pipeline — PHP CLI script.
+ * veloom build pipeline — PHP CLI script.
  *
  * Usage:
  *   php build/build.php free    [--out=builds/veloom]
@@ -90,9 +90,9 @@ $root    = dirname(__DIR__);
 $outDir  = $outDir ?? ($root . '/builds/veloom' . ($edition === 'premium' ? '-premium' : ''));
 $outDir  = rtrim($outDir, '/');
 
-echo "[Veloom build] Edition  : {$edition}\n";
-echo "[Veloom build] Source   : {$root}\n";
-echo "[Veloom build] Output   : {$outDir}\n\n";
+echo "[veloom build] Edition  : {$edition}\n";
+echo "[veloom build] Source   : {$root}\n";
+echo "[veloom build] Output   : {$outDir}\n\n";
 
 // ---------------------------------------------------------------------------
 // Premium-only paths to strip when building Free
@@ -239,7 +239,7 @@ function rcopy(string $src, string $dst, array $excludeRel = []): void
 
 // 1. Clean output directory.
 if (is_dir($outDir)) {
-    echo "[Veloom build] Cleaning existing output directory...\n";
+    echo "[veloom build] Cleaning existing output directory...\n";
     rrmdir($outDir);
 }
 mkdir($outDir, 0755, true);
@@ -254,7 +254,7 @@ if ($edition === 'free') {
 }
 
 // 3. Copy source tree.
-echo "[Veloom build] Copying source files...\n";
+echo "[veloom build] Copying source files...\n";
 rcopy($root, $outDir, $excludes);
 
 // 4. For Free: rename entry point to veloom.php (WP.org slug).
@@ -263,7 +263,7 @@ if ($edition === 'free') {
     $canonicalEntry = $outDir . '/veloom.php';
     if (file_exists($freeEntry)) {
         rename($freeEntry, $canonicalEntry);
-        echo "[Veloom build] Renamed veloom-free.php -> veloom.php\n";
+        echo "[veloom build] Renamed veloom-free.php -> veloom.php\n";
     }
 } else {
     // For Premium: rename premium entry point to veloom.php.
@@ -273,16 +273,16 @@ if ($edition === 'free') {
         rename($premiumEntry, $canonicalEntry);
         // Remove free entry from premium build.
         @unlink($outDir . '/veloom-free.php');
-        echo "[Veloom build] Renamed veloom-premium.php -> veloom.php\n";
+        echo "[veloom build] Renamed veloom-premium.php -> veloom.php\n";
     }
 }
 
 // 5. Write edition-specific composer.json.
-echo "[Veloom build] Writing composer.json...\n";
+echo "[veloom build] Writing composer.json...\n";
 writeComposerJson($outDir, $edition);
 
 // 6. Run composer install.
-echo "[Veloom build] Running composer install...\n";
+echo "[veloom build] Running composer install...\n";
 $composerCmd = 'composer install --no-dev --optimize-autoloader --no-interaction 2>&1';
 $composerOut = shell_exec('cd ' . escapeshellarg($outDir) . ' && ' . $composerCmd);
 echo $composerOut . "\n";
@@ -290,7 +290,7 @@ echo $composerOut . "\n";
 // 7. Remove leftover composer artifacts.
 @unlink($outDir . '/composer.lock');
 
-echo "[Veloom build] Done! Output: {$outDir}\n";
+echo "[veloom build] Done! Output: {$outDir}\n";
 
 // ---------------------------------------------------------------------------
 // Writer helpers
@@ -305,17 +305,17 @@ function writeComposerJson(string $outDir, string $edition): void
             'type'        => 'wordpress-plugin',
             'license'     => 'GPL-2.0-or-later',
             'require'     => ['php' => '^8.2'],
-            'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
+            'autoload'    => ['psr-4' => ['veloom\\' => 'src/']],
             'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
         ];
     } else {
         $data = [
             'name'        => 'veloom/veloom-premium',
-            'description' => 'Veloom Premium — enterprise headless WordPress connector.',
+            'description' => 'veloom Premium — enterprise headless WordPress connector.',
             'type'        => 'wordpress-plugin',
             'license'     => 'proprietary',
             'require'     => ['php' => '^8.2'],
-            'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
+            'autoload'    => ['psr-4' => ['veloom\\' => 'src/']],
             'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
         ];
     }
