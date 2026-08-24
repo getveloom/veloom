@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Transformers;
+namespace Veloom\Transformers;
 
 use WP_Term;
 
@@ -39,7 +39,7 @@ final class TermTransformer
         }
 
         return \apply_filters(
-            'typeblock/transform_term',
+            'veloom/transform_term',
             [
                 'id' => (int) $termObject->term_id,
                 'taxonomy' => (string) $termObject->taxonomy,

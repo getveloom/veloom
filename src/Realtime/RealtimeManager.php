@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Realtime;
+namespace Veloom\Realtime;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Manages the real-time event stream session.

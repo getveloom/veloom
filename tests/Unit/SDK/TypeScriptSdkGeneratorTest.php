@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\SDK;
+namespace Veloom\Tests\Unit\SDK;
 
-use TypeBlock\SDK\TypeScriptSdkGenerator;
+use Veloom\SDK\TypeScriptSdkGenerator;
 use PHPUnit\Framework\TestCase;
 
 final class TypeScriptSdkGeneratorTest extends TestCase
@@ -263,9 +263,9 @@ final class TypeScriptSdkGeneratorTest extends TestCase
                         'SiteResponse' => [
                             'type' => 'object',
                             'properties' => [
-                                'typeblockVersion' => ['type' => 'string'],
+                                'veloomVersion' => ['type' => 'string'],
                             ],
-                            'required' => ['typeblockVersion'],
+                            'required' => ['veloomVersion'],
                         ],
                         'UsersCollectionResponse' => [
                             'type' => 'object',
@@ -327,29 +327,29 @@ final class TypeScriptSdkGeneratorTest extends TestCase
         self::assertStringContainsString('export interface ContentItem {', $sdk);
         self::assertStringContainsString('export interface ListPostsParams {', $sdk);
         self::assertStringContainsString('per_page?: number;', $sdk);
-        self::assertStringContainsString('async listPosts(params: ListPostsParams = {}, options: TypeBlockRequestOptions = {}): Promise<ContentCollectionResponse> {', $sdk);
+        self::assertStringContainsString('async listPosts(params: ListPostsParams = {}, options: veloomRequestOptions = {}): Promise<ContentCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<ContentCollectionResponse>(\'/posts\', \'GET\', options, query);', $sdk);
-        self::assertStringContainsString('async getSite(options: TypeBlockRequestOptions = {}): Promise<SiteResponse> {', $sdk);
+        self::assertStringContainsString('async getSite(options: veloomRequestOptions = {}): Promise<SiteResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<SiteResponse>(\'/site\', \'GET\', options);', $sdk);
-        self::assertStringContainsString('async listUsers(options: TypeBlockRequestOptions = {}): Promise<UsersCollectionResponse> {', $sdk);
+        self::assertStringContainsString('async listUsers(options: veloomRequestOptions = {}): Promise<UsersCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<UsersCollectionResponse>(\'/users\', \'GET\', options);', $sdk);
-        self::assertStringContainsString('async getUser(params: GetUserParams, options: TypeBlockRequestOptions = {}): Promise<UserSingleResponse> {', $sdk);
+        self::assertStringContainsString('async getUser(params: GetUserParams, options: veloomRequestOptions = {}): Promise<UserSingleResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<UserSingleResponse>(`/users/${encodeURIComponent(String(params.id))}`, \'GET\', options);', $sdk);
-        self::assertStringContainsString('async listTaxonomies(options: TypeBlockRequestOptions = {}): Promise<TaxonomiesResponse> {', $sdk);
+        self::assertStringContainsString('async listTaxonomies(options: veloomRequestOptions = {}): Promise<TaxonomiesResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<TaxonomiesResponse>(\'/taxonomies\', \'GET\', options);', $sdk);
-        self::assertStringContainsString('async listTerms(params: ListTermsParams, options: TypeBlockRequestOptions = {}): Promise<TermsCollectionResponse> {', $sdk);
+        self::assertStringContainsString('async listTerms(params: ListTermsParams, options: veloomRequestOptions = {}): Promise<TermsCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<TermsCollectionResponse>(`/taxonomies/${encodeURIComponent(String(params.taxonomy))}`, \'GET\', options, query);', $sdk);
         self::assertStringContainsString('export interface ListTermsParams {', $sdk);
         self::assertStringContainsString('taxonomy: string;', $sdk);
         self::assertStringContainsString('page?: number;', $sdk);
-        self::assertStringContainsString('async getTerm(params: GetTermParams, options: TypeBlockRequestOptions = {}): Promise<TermSingleResponse> {', $sdk);
+        self::assertStringContainsString('async getTerm(params: GetTermParams, options: veloomRequestOptions = {}): Promise<TermSingleResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<TermSingleResponse>(`/taxonomies/${encodeURIComponent(String(params.taxonomy))}/${encodeURIComponent(String(params.id))}`, \'GET\', options);', $sdk);
-        self::assertStringContainsString('async listMedia(params: ListMediaParams = {}, options: TypeBlockRequestOptions = {}): Promise<MediaCollectionResponse> {', $sdk);
+        self::assertStringContainsString('async listMedia(params: ListMediaParams = {}, options: veloomRequestOptions = {}): Promise<MediaCollectionResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<MediaCollectionResponse>(\'/media\', \'GET\', options, query);', $sdk);
         self::assertStringContainsString('mime_type?: string;', $sdk);
-        self::assertStringContainsString('async getMedia(params: GetMediaParams, options: TypeBlockRequestOptions = {}): Promise<MediaSingleResponse> {', $sdk);
+        self::assertStringContainsString('async getMedia(params: GetMediaParams, options: veloomRequestOptions = {}): Promise<MediaSingleResponse> {', $sdk);
         self::assertStringContainsString('return this.requestJson<MediaSingleResponse>(`/media/${encodeURIComponent(String(params.id))}`, \'GET\', options);', $sdk);
-        self::assertStringContainsString('async getTypeScriptSdk(options: TypeBlockRequestOptions = {}): Promise<string> {', $sdk);
+        self::assertStringContainsString('async getTypeScriptSdk(options: veloomRequestOptions = {}): Promise<string> {', $sdk);
         self::assertStringContainsString('return this.requestText(\'/sdk/typescript\', \'GET\', options);', $sdk);
     }
 

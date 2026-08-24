@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\SDK;
+namespace Veloom\SDK;
 
 /**
- * Renders TypeBlock block JSON back to HTML server-side.
+ * Renders veloom block JSON back to HTML server-side.
  *
  * Useful for environments that need server-side HTML from the structured
- * block JSON returned by the TypeBlock API — e.g. email templates, PDF
+ * block JSON returned by the veloom API — e.g. email templates, PDF
  * generation, or RSS feed body content.
  *
  * Each block type has a dedicated renderer. Unknown block types fall back
  * to rendering their children recursively. Custom renderers can be
- * registered via the `typeblock/block_preview_renderers` filter.
+ * registered via the `veloom/block_preview_renderers` filter.
  */
 final class BlockPreviewRenderer
 {
@@ -39,7 +39,7 @@ final class BlockPreviewRenderer
         $children = is_array($block['children'] ?? null) ? $block['children'] : (is_array($block['innerBlocks'] ?? null) ? $block['innerBlocks'] : []);
 
         // Allow third-party renderers.
-        $custom = apply_filters('typeblock/block_preview_renderers', [], $type, $block);
+        $custom = apply_filters('veloom/block_preview_renderers', [], $type, $block);
 
         if (is_array($custom) && isset($custom[$type]) && is_callable($custom[$type])) {
             return (string) $custom[$type]($block, $attrs, $children);

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Multilingual;
+namespace Veloom\Multilingual;
 
-use TypeBlock\Multilingual\Contracts\MultilingualProviderInterface;
+use Veloom\Multilingual\Contracts\MultilingualProviderInterface;
 
 final class MultilingualProviderRegistry
 {

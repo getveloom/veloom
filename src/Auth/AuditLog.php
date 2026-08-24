@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Auth;
+namespace Veloom\Auth;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 
 /**
- * Tamper-evident audit log for authenticated TypeBlock API calls.
+ * Tamper-evident audit log for authenticated veloom API calls.
  *
  * Every authenticated request produces a log entry recording:
  *   - Token ID (hashed — never the raw token)
@@ -18,7 +18,7 @@ use WP_REST_Request;
  *   - UTC timestamp
  *   - Request UUID
  *
- * Entries are stored in a custom database table `{prefix}typeblock_audit_log`
+ * Entries are stored in a custom database table `{prefix}veloom_audit_log`
  * and pruned automatically based on the configured retention period.
  *
  * Tamper-evidence: each row includes an HMAC-SHA256 integrity tag computed
@@ -26,7 +26,7 @@ use WP_REST_Request;
  */
 final class AuditLog
 {
-    private const TABLE_NAME      = 'typeblock_audit_log';
+    private const TABLE_NAME      = 'veloom_audit_log';
     private const DEFAULT_MAX_AGE = 90; // days
 
     public function __construct(

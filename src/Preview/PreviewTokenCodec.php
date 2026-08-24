@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Preview;
+namespace Veloom\Preview;
 
 final class PreviewTokenCodec
 {

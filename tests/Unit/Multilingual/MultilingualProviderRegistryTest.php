@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Multilingual;
+namespace Veloom\Tests\Unit\Multilingual;
 
-use TypeBlock\Multilingual\MultilingualProviderRegistry;
-use TypeBlock\Multilingual\Providers\PolylangProvider;
-use TypeBlock\Multilingual\Providers\WpmlProvider;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Multilingual\MultilingualProviderRegistry;
+use Veloom\Multilingual\Providers\PolylangProvider;
+use Veloom\Multilingual\Providers\WpmlProvider;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class MultilingualProviderRegistryTest extends TypeBlockTestCase
+final class MultilingualProviderRegistryTest extends veloomTestCase
 {
     public function testFallbackWhenNoActiveProviders(): void
     {

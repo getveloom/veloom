@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Cache;
+namespace Veloom\Tests\Unit\Cache;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Cache\CacheManager;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class CacheManagerTest extends TypeBlockTestCase
+final class CacheManagerTest extends veloomTestCase
 {
     public function test_invalidate_removes_the_specific_cache_entry_without_flushing_the_entire_group(): void
     {
@@ -18,7 +18,7 @@ final class CacheManagerTest extends TypeBlockTestCase
 
         $manager->invalidate('posts', ['id' => 42]);
 
-        self::assertFalse(get_transient('typeblock_posts_' . sha1(wp_json_encode(['id' => 42]))));
+        self::assertFalse(get_transient('veloom_posts_' . sha1(wp_json_encode(['id' => 42]))));
         self::assertSame(['item' => ['id' => 43]], $manager->get('posts', ['id' => 43]));
     }
 
@@ -31,7 +31,7 @@ final class CacheManagerTest extends TypeBlockTestCase
 
         $manager->invalidateTags(['posts:item:42']);
 
-        self::assertFalse(get_transient('typeblock_posts_' . sha1(wp_json_encode(['id' => 42]))));
+        self::assertFalse(get_transient('veloom_posts_' . sha1(wp_json_encode(['id' => 42]))));
         self::assertSame(['item' => ['id' => 43]], $manager->get('posts', ['id' => 43]));
     }
 }

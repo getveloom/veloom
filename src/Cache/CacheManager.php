@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Cache;
+namespace Veloom\Cache;
 
-use TypeBlock\Cache\Adapters\CacheAdapterInterface;
-use TypeBlock\Cache\Adapters\FallbackCacheAdapter;
-use TypeBlock\Cache\Adapters\MemcachedCacheAdapter;
-use TypeBlock\Cache\Adapters\ObjectCacheAdapter;
-use TypeBlock\Cache\Adapters\RedisCacheAdapter;
-use TypeBlock\Cache\Adapters\TransientCacheAdapter;
-use TypeBlock\CDN\CdnPurgeManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\Adapters\CacheAdapterInterface;
+use Veloom\Cache\Adapters\FallbackCacheAdapter;
+use Veloom\Cache\Adapters\MemcachedCacheAdapter;
+use Veloom\Cache\Adapters\ObjectCacheAdapter;
+use Veloom\Cache\Adapters\RedisCacheAdapter;
+use Veloom\Cache\Adapters\TransientCacheAdapter;
+use Veloom\CDN\CdnPurgeManager;
+use Veloom\Settings\SettingsRepository;
 
 final class CacheManager
 {
@@ -148,7 +148,7 @@ final class CacheManager
     {
         $normalized = is_array($parts) ? wp_json_encode($parts) : (string) $parts;
 
-        return 'typeblock_' . $group . '_' . sha1((string) $normalized);
+        return 'veloom_' . $group . '_' . sha1((string) $normalized);
     }
 
     public function getAdapter(): CacheAdapterInterface
@@ -169,8 +169,8 @@ final class CacheManager
             ? $settingsRepository->all()
             : (new SettingsRepository())->defaults();
 
-        $driver = defined('TYPEBLOCK_CACHE_DRIVER')
-            ? (string) TYPEBLOCK_CACHE_DRIVER
+        $driver = defined('VELOOM_CACHE_DRIVER')
+            ? (string) VELOOM_CACHE_DRIVER
             : (string) ($settings['cache_driver'] ?? 'transient');
 
         $enableFallback = ! empty($settings['enable_cache_fallback'] ?? 1);

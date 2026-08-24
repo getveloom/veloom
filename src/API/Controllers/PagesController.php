@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Transformers\PageTransformer;
+use Veloom\Transformers\PageTransformer;
 use WP_Post;
 use WP_Query;
 use WP_REST_Request;
 
 final class PagesController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'pages';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \veloom\Settings\SettingsRepository $settings,
+        \veloom\Cache\CacheManager $cache,
         private readonly PageTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

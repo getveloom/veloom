@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\SEO\Providers;
+namespace Veloom\SEO\Providers;
 
-use TypeBlock\SEO\Contracts\SeoProviderInterface;
+use Veloom\SEO\Contracts\SeoProviderInterface;
 use WP_Post;
 
 abstract class AbstractMetaSeoProvider implements SeoProviderInterface

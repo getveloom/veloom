@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\CDN;
+namespace Veloom\Tests\Unit\CDN;
 
-use TypeBlock\CDN\CdnHeaderMiddleware;
-use TypeBlock\CDN\CdnPurgeManager;
-use TypeBlock\CDN\Providers\BunnyCdnProvider;
-use TypeBlock\CDN\Providers\CloudflareCdnProvider;
-use TypeBlock\CDN\Providers\FastlyCdnProvider;
-use TypeBlock\CDN\Providers\VercelCdnProvider;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\CDN\CdnHeaderMiddleware;
+use Veloom\CDN\CdnPurgeManager;
+use Veloom\CDN\Providers\BunnyCdnProvider;
+use Veloom\CDN\Providers\CloudflareCdnProvider;
+use Veloom\CDN\Providers\FastlyCdnProvider;
+use Veloom\CDN\Providers\VercelCdnProvider;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 use WP_REST_Response;
 
-final class CdnTest extends TypeBlockTestCase
+final class CdnTest extends veloomTestCase
 {
     public function test_cloudflare_provider_dispatches_tag_purge(): void
     {
@@ -99,7 +99,7 @@ final class CdnTest extends TypeBlockTestCase
         $settings = $this->settings(['enable_cdn_headers' => 1]);
         $middleware = new CdnHeaderMiddleware($settings);
 
-        $request = new WP_REST_Request('GET', '/typeblock/v1/posts/42');
+        $request = new WP_REST_Request('GET', '/veloom/v1/posts/42');
         $response = new WP_REST_Response(['item' => ['id' => 42]], 200);
 
         $middleware->apply($response, $request);

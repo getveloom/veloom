@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Extensions;
+namespace Veloom\Extensions;
 
 /**
  * Capability Advertisement — Phase 25.
  *
- * Third-party plugins call the typeblock/register_extension action to declare
- * their TypeBlock integration capabilities. This class collects those
+ * Third-party plugins call the veloom/register_extension action to declare
+ * their veloom integration capabilities. This class collects those
  * registrations and makes them available to the ExtensionRegistry.
  *
  * Usage from a third-party plugin:
  *
- *   add_action('typeblock/register_extension', function (\TypeBlock\Extensions\CapabilityAdvertisement $adv): void {
+ *   add_action('veloom/register_extension', function (\veloom\Extensions\CapabilityAdvertisement $adv): void {
  *       $adv->register([
- *           'plugin_slug'  => 'my-typeblock-acf-integration',
+ *           'plugin_slug'  => 'my-veloom-acf-integration',
  *           'name'         => 'My ACF Integration',
  *           'version'      => '1.0.0',
  *           'capabilities' => ['field_provider'],
@@ -46,7 +46,7 @@ final class CapabilityAdvertisement
     /**
      * Register an extension's capabilities.
      *
-     * Called by third-party plugins via the typeblock/register_extension action.
+     * Called by third-party plugins via the veloom/register_extension action.
      *
      * @param array<string, mixed> $manifest  Required keys:
      *   - plugin_slug   string    Unique plugin slug (e.g. "my-acf-integration")
@@ -56,7 +56,7 @@ final class CapabilityAdvertisement
      *   Optional keys:
      *   - author        string    Author name or URL
      *   - url           string    Plugin homepage URL
-     *   - min_typeblock string    Minimum TypeBlock version required (e.g. "1.5.0")
+     *   - min_veloom string    Minimum veloom version required (e.g. "1.5.0")
      *   - settings_key  string    WP option key where this plugin stores its settings
      */
     public function register(array $manifest): void
@@ -74,7 +74,7 @@ final class CapabilityAdvertisement
             'capabilities'  => [],
             'author'        => '',
             'url'           => '',
-            'min_typeblock' => '',
+            'min_veloom' => '',
             'settings_key'  => '',
         ], $manifest);
     }
@@ -104,7 +104,7 @@ final class CapabilityAdvertisement
     }
 
     /**
-     * Fires the typeblock/register_extension action so third-party plugins
+     * Fires the veloom/register_extension action so third-party plugins
      * can advertise their capabilities.
      *
      * Called once from BootstrapPremium::boot() after all WP plugins are loaded.
@@ -112,12 +112,12 @@ final class CapabilityAdvertisement
     public function dispatch(): void
     {
         /**
-         * Fires after TypeBlock initialises its extension registry.
+         * Fires after veloom initialises its extension registry.
          *
          * Third-party plugins call $adv->register([...]) inside this hook.
          *
          * @param CapabilityAdvertisement $adv  The capability advertisement instance.
          */
-        do_action('typeblock/register_extension', $this);
+        do_action('veloom/register_extension', $this);
     }
 }

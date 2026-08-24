@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Syndication;
+namespace Veloom\Syndication;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 
 /**
  * Syndication Pusher — Phase 23.
  *
- * Pushes a single post to one or more configured downstream TypeBlock
+ * Pushes a single post to one or more configured downstream veloom
  * instances via signed HTTP. Uses the same HMAC-SHA256 signature
  * scheme as the webhook platform.
  *
@@ -103,7 +103,7 @@ final class SyndicationPusher
     /**
      * Build the syndication payload from a post.
      *
-     * Applies the typeblock/syndication_transform filter before returning.
+     * Applies the veloom/syndication_transform filter before returning.
      *
      * @param  array<string, mixed> $options
      * @return array<string, mixed>
@@ -139,7 +139,7 @@ final class SyndicationPusher
          * @param WP_Post              $post        The post being pushed.
          * @param array<string, mixed> $options     Push options.
          */
-        return (array) apply_filters('typeblock/syndication_transform', $payload, $post, $options);
+        return (array) apply_filters('veloom/syndication_transform', $payload, $post, $options);
     }
 
     /**
@@ -147,12 +147,12 @@ final class SyndicationPusher
      */
     private function sendToTarget(string $url, string $token, string $secret, array $payload): array
     {
-        $endpoint = trailingslashit($url) . 'wp-json/typeblock/v1/syndication/receive';
+        $endpoint = trailingslashit($url) . 'wp-json/veloom/v1/syndication/receive';
         $body     = (string) json_encode($payload);
 
         $headers = [
             'Content-Type' => 'application/json',
-            'User-Agent'   => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.4.0'),
+            'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.4.0'),
         ];
 
         if ($token !== '') {
@@ -160,7 +160,7 @@ final class SyndicationPusher
         }
 
         if ($secret !== '') {
-            $headers['X-TypeBlock-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
+            $headers['X-veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $body, $secret);
         }
 
         $startMs  = (int) round(microtime(true) * 1000);

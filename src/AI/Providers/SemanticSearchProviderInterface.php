@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\AI\Providers;
+namespace Veloom\AI\Providers;
 
 /**
  * Contract for semantic / vector search backends.
  *
  * Implement this interface to connect an external vector store
- * (pgvector, Pinecone, Weaviate, Qdrant, …) to the TypeBlock
+ * (pgvector, Pinecone, Weaviate, Qdrant, …) to the veloom
  * content search pipeline.
  *
  * The built-in WordPressSearchProvider satisfies this interface
@@ -24,7 +24,7 @@ interface SemanticSearchProviderInterface
 
     /**
      * Whether this provider is fully configured and operational.
-     * TypeBlock falls back to WordPressSearchProvider when this returns false.
+     * veloom falls back to WordPressSearchProvider when this returns false.
      */
     public function isAvailable(): bool;
 

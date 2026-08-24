@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Deployment;
+namespace Veloom\Deployment;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 
 /**
@@ -23,7 +23,7 @@ use WP_Post;
 final class DeploymentConditionEvaluator
 {
     /** Transient key prefix for debounce tracking. */
-    private const DEBOUNCE_KEY = 'typeblock_deploy_debounce_';
+    private const DEBOUNCE_KEY = 'veloom_deploy_debounce_';
 
     public function __construct(
         private readonly SettingsRepository $settings,

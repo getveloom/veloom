@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Webhooks;
+namespace Veloom\Webhooks;
 
 /**
  * Tracks per-endpoint delivery health and implements automatic circuit-breaking.
@@ -15,13 +15,13 @@ namespace TypeBlock\Webhooks;
  * Health state is stored in WordPress transients — no schema changes needed.
  *
  * Thresholds (filterable):
- *   typeblock/webhook_health_failure_threshold  (default: 5 consecutive failures)
- *   typeblock/webhook_health_backoff_seconds    (default: 300 = 5 minutes)
+ *   veloom/webhook_health_failure_threshold  (default: 5 consecutive failures)
+ *   veloom/webhook_health_backoff_seconds    (default: 300 = 5 minutes)
  */
 final class WebhookEndpointHealthMonitor
 {
-    private const TRANSIENT_PREFIX_FAILURES   = 'typeblock_ep_failures_';
-    private const TRANSIENT_PREFIX_UNHEALTHY  = 'typeblock_ep_unhealthy_';
+    private const TRANSIENT_PREFIX_FAILURES   = 'veloom_ep_failures_';
+    private const TRANSIENT_PREFIX_UNHEALTHY  = 'veloom_ep_unhealthy_';
     private const DEFAULT_FAILURE_THRESHOLD   = 5;
     private const DEFAULT_BACKOFF_SECONDS     = 300;
 
@@ -49,14 +49,14 @@ final class WebhookEndpointHealthMonitor
         set_transient($failureKey, $failures, DAY_IN_SECONDS);
 
         $threshold = (int) apply_filters(
-            'typeblock/webhook_health_failure_threshold',
+            'veloom/webhook_health_failure_threshold',
             self::DEFAULT_FAILURE_THRESHOLD,
             $endpointUrl
         );
 
         if ($failures >= $threshold && ! $this->isUnhealthy($endpointUrl)) {
             $backoff = (int) apply_filters(
-                'typeblock/webhook_health_backoff_seconds',
+                'veloom/webhook_health_backoff_seconds',
                 self::DEFAULT_BACKOFF_SECONDS,
                 $endpointUrl,
                 $failures
@@ -64,7 +64,7 @@ final class WebhookEndpointHealthMonitor
 
             set_transient($this->unhealthyKey($endpointUrl), time(), $backoff);
 
-            do_action('typeblock/webhook_endpoint_unhealthy', $endpointUrl, $failures);
+            do_action('veloom/webhook_endpoint_unhealthy', $endpointUrl, $failures);
 
             return true;
         }

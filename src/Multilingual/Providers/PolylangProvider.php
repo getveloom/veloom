@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Multilingual\Providers;
+namespace Veloom\Multilingual\Providers;
 
 final class PolylangProvider extends AbstractMultilingualProvider
 {

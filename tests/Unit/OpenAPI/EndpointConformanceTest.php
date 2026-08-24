@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\OpenAPI;
+namespace Veloom\Tests\Unit\OpenAPI;
 
-use TypeBlock\OpenAPI\SchemaBuilder;
-use TypeBlock\OpenAPI\SchemaConformanceChecker;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\OpenAPI\SchemaBuilder;
+use Veloom\OpenAPI\SchemaConformanceChecker;
+use Veloom\Tests\Unit\veloomTestCase;
 
 /**
  * Full REST endpoint response conformance — CI gate.
  *
- * Covers every response shape that a TypeBlock endpoint produces:
+ * Covers every response shape that a veloom endpoint produces:
  * Site, Menus, Routes, Taxonomies, Terms, Users, Media, Content,
  * Previews, Webhooks, Sitemaps, and Error envelopes.
  *
  * A test failure here means an actual endpoint response no longer
  * matches its declared OpenAPI schema — a breaking API change.
  */
-final class EndpointConformanceTest extends TypeBlockTestCase
+final class EndpointConformanceTest extends veloomTestCase
 {
     private SchemaConformanceChecker $checker;
 
@@ -409,7 +409,7 @@ final class EndpointConformanceTest extends TypeBlockTestCase
     {
         return [
             'meta' => [
-                'name'        => 'TypeBlock Demo',
+                'name'        => 'veloom Demo',
                 'description' => 'Headless WordPress.',
                 'url'         => 'https://example.com/',
                 'language'    => 'en-US',
@@ -442,12 +442,12 @@ final class EndpointConformanceTest extends TypeBlockTestCase
             'taxonomies'    => [],
             'menuLocations' => [],
             'seoDefaults'   => [
-                'title'          => 'TypeBlock Demo',
+                'title'          => 'veloom Demo',
                 'description'    => 'Headless WordPress.',
                 'canonical'      => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/og.jpg',
             ],
-            'typeblockVersion' => '1.0.0',
+            'veloomVersion' => '1.0.0',
         ];
     }
 

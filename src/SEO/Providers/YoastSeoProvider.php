@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\SEO\Providers;
+namespace Veloom\SEO\Providers;
 
 final class YoastSeoProvider extends AbstractMetaSeoProvider
 {

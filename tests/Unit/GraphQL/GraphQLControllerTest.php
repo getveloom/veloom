@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\GraphQL;
+namespace Veloom\Tests\Unit\GraphQL;
 
-use TypeBlock\API\Controllers\GraphQLController;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Fields\FieldProviderRegistry;
-use TypeBlock\GraphQL\GraphQLManager;
-use TypeBlock\SEO\Providers\YoastSeoProvider;
-use TypeBlock\SEO\SeoProviderRegistry;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Transformers\BlockTransformer;
-use TypeBlock\Transformers\CustomBlockMappingRegistry;
-use TypeBlock\Transformers\MediaTransformer;
-use TypeBlock\Transformers\MenuTransformer;
-use TypeBlock\Transformers\PageTransformer;
-use TypeBlock\Transformers\PostTransformer;
-use TypeBlock\Transformers\SEOTransformer;
-use TypeBlock\Transformers\TermTransformer;
-use TypeBlock\Transformers\UserTransformer;
+use Veloom\API\Controllers\GraphQLController;
+use Veloom\Cache\CacheManager;
+use Veloom\Fields\FieldProviderRegistry;
+use Veloom\GraphQL\GraphQLManager;
+use Veloom\SEO\Providers\YoastSeoProvider;
+use Veloom\SEO\SeoProviderRegistry;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
+use Veloom\Transformers\BlockTransformer;
+use Veloom\Transformers\CustomBlockMappingRegistry;
+use Veloom\Transformers\MediaTransformer;
+use Veloom\Transformers\MenuTransformer;
+use Veloom\Transformers\PageTransformer;
+use Veloom\Transformers\PostTransformer;
+use Veloom\Transformers\SEOTransformer;
+use Veloom\Transformers\TermTransformer;
+use Veloom\Transformers\UserTransformer;
 use WP_REST_Request;
 
-final class GraphQLControllerTest extends TypeBlockTestCase
+final class GraphQLControllerTest extends veloomTestCase
 {
     private GraphQLController $controller;
 
@@ -49,7 +49,7 @@ final class GraphQLControllerTest extends TypeBlockTestCase
 
     public function testGraphQLDisabledByDefault(): void
     {
-        $request = new WP_REST_Request('POST', '/typeblock/v1/graphql');
+        $request = new WP_REST_Request('POST', '/veloom/v1/graphql');
         $request->set_body(json_encode(['query' => '{ site { name } }']) ?: '');
 
         $response = $this->controller->handleQuery($request);
@@ -72,7 +72,7 @@ final class GraphQLControllerTest extends TypeBlockTestCase
         $manager = new GraphQLManager($postTransformer, $pageTransformer, new MenuTransformer(), new TermTransformer(), new MediaTransformer());
         $controller = new GraphQLController($settings, $cache, $manager);
 
-        $request = new WP_REST_Request('POST', '/typeblock/v1/graphql');
+        $request = new WP_REST_Request('POST', '/veloom/v1/graphql');
         $request->set_body(json_encode(['query' => '{ site { name } }']) ?: '');
 
         $response = $controller->handleQuery($request);

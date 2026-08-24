@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# TypeBlock — Free edition WP.org SVN deployer
+# veloom — Free edition WP.org SVN deployer
 #
 # Builds the Free plugin (or reuses an existing build), checks out the
 # WordPress.org SVN repository, syncs the new code into trunk and the
@@ -10,10 +10,10 @@
 #   ./build/deploy-free-svn.sh [OPTIONS]
 #
 # Options:
-#   --version=<ver>      Plugin version to deploy (default: read from typeblock-free.php)
-#   --svn-url=<url>      WP.org SVN URL (default: https://plugins.svn.wordpress.org/typeblock)
-#   --svn-dir=<dir>      Local SVN checkout directory (default: /tmp/typeblock-svn)
-#   --build-dir=<dir>    Built Free plugin directory (default: builds/typeblock)
+#   --version=<ver>      Plugin version to deploy (default: read from veloom-free.php)
+#   --svn-url=<url>      WP.org SVN URL (default: https://plugins.svn.wordpress.org/veloom)
+#   --svn-dir=<dir>      Local SVN checkout directory (default: /tmp/veloom-svn)
+#   --build-dir=<dir>    Built Free plugin directory (default: builds/veloom)
 #   --skip-build         Skip the PHP build step (use existing build-dir)
 #   --dry-run            Do everything except 'svn commit' — inspect before pushing
 #   --username=<user>    SVN username  (or set env var SVN_USERNAME)
@@ -36,7 +36,7 @@
 #
 # Example (dry run first, then live):
 #   ./build/deploy-free-svn.sh --version=1.2.0 --dry-run
-#   ./build/deploy-free-svn.sh --version=1.2.0 --username=typeblock --password=secret
+#   ./build/deploy-free-svn.sh --version=1.2.0 --username=veloom --password=secret
 # =============================================================================
 
 set -euo pipefail
@@ -48,9 +48,9 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 # Defaults
 # --------------------------------------------------------------------------
 VERSION=""
-SVN_URL="https://plugins.svn.wordpress.org/typeblock"
-SVN_DIR="/tmp/typeblock-svn"
-BUILD_DIR="${ROOT_DIR}/builds/typeblock"
+SVN_URL="https://plugins.svn.wordpress.org/veloom"
+SVN_DIR="/tmp/veloom-svn"
+BUILD_DIR="${ROOT_DIR}/builds/veloom"
 SKIP_BUILD=false
 DRY_RUN=false
 SVN_USERNAME="${SVN_USERNAME:-}"
@@ -77,9 +77,9 @@ done
 # Resolve version
 # --------------------------------------------------------------------------
 if [[ -z "$VERSION" ]]; then
-    ENTRY_FILE="${ROOT_DIR}/typeblock-free.php"
+    ENTRY_FILE="${ROOT_DIR}/veloom-free.php"
     if [[ ! -f "$ENTRY_FILE" ]]; then
-        ENTRY_FILE="${ROOT_DIR}/typeblock.php"
+        ENTRY_FILE="${ROOT_DIR}/veloom.php"
     fi
     if [[ -f "$ENTRY_FILE" ]]; then
         VERSION=$(grep -m1 'Version:' "$ENTRY_FILE" | sed 's/.*Version:[[:space:]]*//' | tr -d '[:space:]')
@@ -106,7 +106,7 @@ fi
 # --------------------------------------------------------------------------
 echo ""
 echo "============================================================"
-echo "  TypeBlock — Free Edition WP.org SVN Deployer"
+echo "  veloom — Free Edition WP.org SVN Deployer"
 echo "============================================================"
 echo "  Version    : ${VERSION}"
 echo "  SVN URL    : ${SVN_URL}"
@@ -148,7 +148,7 @@ fi
 echo ""
 echo "[2/6] Verifying build artefact..."
 
-REQUIRED_FILES=("typeblock.php" "readme.txt" "composer.json" "vendor/autoload.php")
+REQUIRED_FILES=("veloom.php" "readme.txt" "composer.json" "vendor/autoload.php")
 MISSING=0
 for f in "${REQUIRED_FILES[@]}"; do
     if [[ ! -e "${BUILD_DIR}/${f}" ]]; then
@@ -300,6 +300,6 @@ else
     echo "============================================================"
     echo ""
     echo "  WP.org processes new releases within a few minutes."
-    echo "  Check plugin status at: https://wordpress.org/plugins/typeblock/"
+    echo "  Check plugin status at: https://wordpress.org/plugins/veloom/"
     echo ""
 fi

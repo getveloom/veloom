@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\AI\ContentEmbeddingManager;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\AI\ContentEmbeddingManager;
+use Veloom\Cache\CacheManager;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -26,14 +26,14 @@ final class AiContentController extends BaseController
         SettingsRepository $settings,
         CacheManager $cache,
         private readonly ContentEmbeddingManager $embeddingManager,
-        private readonly \TypeBlock\AI\Providers\SemanticSearchProviderInterface $searchProvider,
+        private readonly \veloom\AI\Providers\SemanticSearchProviderInterface $searchProvider,
     ) {
         parent::__construct($settings, $cache);
     }
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /ai/context/{id}
         register_rest_route($base, '/ai/context/(?P<id>\d+)', [[
@@ -119,7 +119,7 @@ final class AiContentController extends BaseController
         $postId = (int) $request->get_param('id');
 
         $cacheKey = 'ai:context:' . $postId;
-        $cached   = $this->cache->get($cacheKey, 'typeblock_ai');
+        $cached   = $this->cache->get($cacheKey, 'veloom_ai');
         if (is_array($cached)) {
             return $this->respond($cached);
         }
@@ -127,11 +127,11 @@ final class AiContentController extends BaseController
         $post = get_post($postId);
 
         if (! $post instanceof WP_Post) {
-            return $this->error('typeblock_ai_not_found', 'Post not found.', 404);
+            return $this->error('veloom_ai_not_found', 'Post not found.', 404);
         }
 
         if (! in_array($post->post_status, ['publish', 'draft', 'pending'], true)) {
-            return $this->error('typeblock_ai_not_found', 'Post not found.', 404);
+            return $this->error('veloom_ai_not_found', 'Post not found.', 404);
         }
 
         $plaintext = $this->embeddingManager->buildPlaintext($post);
@@ -143,7 +143,7 @@ final class AiContentController extends BaseController
          * @param string  $plaintext Clean text representation.
          * @param WP_Post $post      The post being exported.
          */
-        $plaintext = (string) apply_filters('typeblock/ai_context_transform', $plaintext, $post);
+        $plaintext = (string) apply_filters('veloom/ai_context_transform', $plaintext, $post);
 
         $payload = [
             'id'            => $postId,
@@ -157,7 +157,7 @@ final class AiContentController extends BaseController
             'provider'      => $this->searchProvider->name(),
         ];
 
-        $this->cache->set($cacheKey, $payload, $this->ttl(), 'typeblock_ai', [
+        $this->cache->set($cacheKey, $payload, $this->ttl(), 'veloom_ai', [
             'ai:collection',
             'ai:item:' . $postId,
         ]);
@@ -179,14 +179,14 @@ final class AiContentController extends BaseController
         $perPage = (int) $request->get_param('per_page');
 
         $cacheKey = "ai:sitemap:{$page}:{$perPage}";
-        $cached   = $this->cache->get($cacheKey, 'typeblock_ai');
+        $cached   = $this->cache->get($cacheKey, 'veloom_ai');
         if (is_array($cached)) {
             return $this->respond($cached);
         }
 
         $result = $this->embeddingManager->sitemapEmbeddings($page, $perPage);
 
-        $this->cache->set($cacheKey, $result, $this->ttl(), 'typeblock_ai', ['ai:collection']);
+        $this->cache->set($cacheKey, $result, $this->ttl(), 'veloom_ai', ['ai:collection']);
 
         return $this->respond($result);
     }
@@ -205,7 +205,7 @@ final class AiContentController extends BaseController
         $postType = (string) ($request->get_param('post_type') ?? '');
 
         if ($query === '') {
-            return $this->error('typeblock_ai_empty_query', 'The query parameter is required.', 400);
+            return $this->error('veloom_ai_empty_query', 'The query parameter is required.', 400);
         }
 
         $options = ['limit' => $limit];
@@ -228,7 +228,7 @@ final class AiContentController extends BaseController
             }
 
             $plaintext = $this->embeddingManager->buildPlaintext($post);
-            $plaintext = (string) apply_filters('typeblock/ai_context_transform', $plaintext, $post);
+            $plaintext = (string) apply_filters('veloom/ai_context_transform', $plaintext, $post);
 
             $contextBlocks[] = [
                 'id'            => $result['id'],

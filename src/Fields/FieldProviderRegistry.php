@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Fields;
+namespace Veloom\Fields;
 
-use TypeBlock\Contracts\CustomFieldProviderInterface;
+use Veloom\Contracts\CustomFieldProviderInterface;
 
 final class FieldProviderRegistry
 {

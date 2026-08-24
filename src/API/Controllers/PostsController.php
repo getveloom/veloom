@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Transformers\PostTransformer;
+use Veloom\Transformers\PostTransformer;
 use WP_Post;
 use WP_Query;
 use WP_REST_Request;
 
 final class PostsController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'posts';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \veloom\Settings\SettingsRepository $settings,
+        \veloom\Cache\CacheManager $cache,
         private readonly PostTransformer $transformer
     ) {
         parent::__construct($settings, $cache);
@@ -201,7 +201,7 @@ final class PostsController extends BaseController
             $queryArgs['tax_query'] = $taxQuery;
         }
 
-        return apply_filters('typeblock/posts_query_args', $queryArgs, $request);
+        return apply_filters('veloom/posts_query_args', $queryArgs, $request);
     }
 
     /**

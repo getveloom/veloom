@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Transformers;
+namespace Veloom\Transformers;
 
-use TypeBlock\Fields\FieldProviderRegistry;
-use TypeBlock\Multilingual\MultilingualProviderRegistry;
+use Veloom\Fields\FieldProviderRegistry;
+use Veloom\Multilingual\MultilingualProviderRegistry;
 use WP_Post;
 
 final class PageTransformer
@@ -49,6 +49,6 @@ final class PageTransformer
             $payload['translations'] = $this->multilingual->getPostTranslations((int) $page->ID);
         }
 
-        return apply_filters('typeblock/transform_page', $payload, $page);
+        return apply_filters('veloom/transform_page', $payload, $page);
     }
 }

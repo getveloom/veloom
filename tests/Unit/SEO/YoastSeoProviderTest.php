@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\SEO;
+namespace Veloom\Tests\Unit\SEO;
 
-use TypeBlock\SEO\Providers\YoastSeoProvider;
-use TypeBlock\Stubs\WordPressState;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\SEO\Providers\YoastSeoProvider;
+use Veloom\Stubs\WordPressState;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class YoastSeoProviderTest extends TypeBlockTestCase
+final class YoastSeoProviderTest extends veloomTestCase
 {
     public function testSupportsReturnsTrueWhenYoastMetaExists(): void
     {

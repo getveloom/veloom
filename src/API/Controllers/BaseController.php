@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\API\Middleware\BearerTokenAuthenticator;
-use TypeBlock\Auth\TokenScopeValidator;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Helpers\ApiResponse;
-use TypeBlock\License\LicenseManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\API\Middleware\BearerTokenAuthenticator;
+use Veloom\Auth\TokenScopeValidator;
+use Veloom\Cache\CacheManager;
+use Veloom\Helpers\ApiResponse;
+use Veloom\License\LicenseManager;
+use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -66,8 +66,8 @@ abstract class BaseController extends WP_REST_Controller
             // License check.
             if ($this->licenseManager !== null && ! $this->licenseManager->isPremiumActive()) {
                 return new \WP_Error(
-                    'typeblock_license_required',
-                    'This endpoint requires an active TypeBlock Premium license.',
+                    'veloom_license_required',
+                    'This endpoint requires an active veloom Premium license.',
                     ['status' => 402]
                 );
             }
@@ -88,7 +88,7 @@ abstract class BaseController extends WP_REST_Controller
             // Auth check — skip if BearerTokenAuthenticator already ran for
             // this request (scopes were already written to request attributes).
             $alreadyAuthenticated = isset(
-                $request->get_attributes()[\TypeBlock\Auth\TokenScopeValidator::REQUEST_ATTR_SCOPES]
+                $request->get_attributes()[\veloom\Auth\TokenScopeValidator::REQUEST_ATTR_SCOPES]
             );
 
             if (! $alreadyAuthenticated && $this->authenticator !== null) {

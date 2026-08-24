@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Fields;
+namespace Veloom\Tests\Unit\Fields;
 
-use TypeBlock\Fields\CarbonFieldsProvider;
-use TypeBlock\Fields\Cmb2Provider;
-use TypeBlock\Fields\FieldValueNormalizer;
-use TypeBlock\Fields\MetaBoxProvider;
-use TypeBlock\Stubs\WordPressState;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
+use Veloom\Fields\CarbonFieldsProvider;
+use Veloom\Fields\Cmb2Provider;
+use Veloom\Fields\FieldValueNormalizer;
+use Veloom\Fields\MetaBoxProvider;
+use Veloom\Stubs\WordPressState;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class CustomFieldProvidersTest extends TypeBlockTestCase
+final class CustomFieldProvidersTest extends veloomTestCase
 {
     public function testMetaBoxProviderExposesNonPrivateMeta(): void
     {
@@ -73,7 +73,7 @@ final class CustomFieldProvidersTest extends TypeBlockTestCase
         ];
 
         add_filter(
-            'typeblock/cmb2_field_keys',
+            'veloom/cmb2_field_keys',
             static fn (array $keys): array => ['cta_url']
         );
 
@@ -83,7 +83,7 @@ final class CustomFieldProvidersTest extends TypeBlockTestCase
         self::assertArrayHasKey('cta_url', $fields);
         self::assertSame('https://example.com/cta', $fields['cta_url']);
 
-        remove_all_filters('typeblock/cmb2_field_keys');
+        remove_all_filters('veloom/cmb2_field_keys');
     }
 
     public function testCarbonFieldsProviderExposesCarbonPrefixedKeys(): void

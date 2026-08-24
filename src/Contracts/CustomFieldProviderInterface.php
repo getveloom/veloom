@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Contracts;
+namespace Veloom\Contracts;
 
 interface CustomFieldProviderInterface
 {

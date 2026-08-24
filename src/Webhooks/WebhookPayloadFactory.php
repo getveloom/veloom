@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Webhooks;
+namespace Veloom\Webhooks;
 
 final class WebhookPayloadFactory
 {
@@ -45,8 +45,8 @@ final class WebhookPayloadFactory
         }
 
         if (function_exists('apply_filters')) {
-            $payload = apply_filters('typeblock/webhook_payload', $payload, $event, $context);
-            $payload = apply_filters("typeblock/webhook_payload_{$event}", $payload, $context);
+            $payload = apply_filters('veloom/webhook_payload', $payload, $event, $context);
+            $payload = apply_filters("veloom/webhook_payload_{$event}", $payload, $context);
         }
 
         return is_array($payload) ? $payload : [];
@@ -67,6 +67,6 @@ final class WebhookPayloadFactory
             return $this->siteName;
         }
 
-        return function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'TypeBlock';
+        return function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'veloom';
     }
 }

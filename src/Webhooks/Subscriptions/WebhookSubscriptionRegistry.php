@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Webhooks\Subscriptions;
+namespace Veloom\Webhooks\Subscriptions;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Stores and retrieves webhook subscriptions.
  *
  * Subscriptions are persisted in a WordPress option so they survive plugin
- * updates. A filter hook (`typeblock/webhook_subscriptions`) allows code to
+ * updates. A filter hook (`veloom/webhook_subscriptions`) allows code to
  * add or modify subscriptions at runtime without touching the database.
  */
 final class WebhookSubscriptionRegistry
 {
-    private const OPTION_KEY = 'typeblock_webhook_subscriptions';
+    private const OPTION_KEY = 'veloom_webhook_subscriptions';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -46,7 +46,7 @@ final class WebhookSubscriptionRegistry
         $raw = is_array($raw) ? $raw : [];
 
         // Allow code-based subscription injection.
-        $raw = (array) apply_filters('typeblock/webhook_subscriptions', $raw);
+        $raw = (array) apply_filters('veloom/webhook_subscriptions', $raw);
 
         $subscriptions = [];
 

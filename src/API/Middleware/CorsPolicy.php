@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Middleware;
+namespace Veloom\API\Middleware;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Realtime;
+namespace Veloom\Realtime;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 
 /**
@@ -29,7 +29,7 @@ final class RealtimeEventDispatcher
 {
     /**
      * Post types that should never produce real-time events.
-     * Extend via the `typeblock/realtime_excluded_post_types` filter.
+     * Extend via the `veloom/realtime_excluded_post_types` filter.
      *
      * @var array<int, string>
      */
@@ -162,7 +162,7 @@ final class RealtimeEventDispatcher
         }
 
         $excluded = apply_filters(
-            'typeblock/realtime_excluded_post_types',
+            'veloom/realtime_excluded_post_types',
             self::DEFAULT_EXCLUDED_TYPES
         );
 
@@ -192,7 +192,7 @@ final class RealtimeEventDispatcher
 
         // Allow third-party code to enrich the payload.
         $payload = (array) apply_filters(
-            'typeblock/realtime_event_payload',
+            'veloom/realtime_event_payload',
             $payload,
             $post
         );

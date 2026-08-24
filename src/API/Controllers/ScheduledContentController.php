@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Editorial\ScheduledContentManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Editorial\ScheduledContentManager;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
@@ -29,7 +29,7 @@ final class ScheduledContentController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         register_rest_route($base, '/content/scheduled', [[
             'methods'             => 'GET',
@@ -71,7 +71,7 @@ final class ScheduledContentController extends BaseController
 
         // Short TTL — scheduled posts tick down every second.
         $cacheKey = 'editorial:scheduled:' . md5(implode(',', $postTypes) . ':' . $limit);
-        $cached   = $this->cache->get($cacheKey, 'typeblock_editorial');
+        $cached   = $this->cache->get($cacheKey, 'veloom_editorial');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -79,7 +79,7 @@ final class ScheduledContentController extends BaseController
 
         $result = $this->manager->upcoming(array_values($postTypes), $limit);
 
-        $this->cache->set($cacheKey, $result, 30, 'typeblock_editorial', ['editorial:collection']);
+        $this->cache->set($cacheKey, $result, 30, 'veloom_editorial', ['editorial:collection']);
 
         return $this->respond($result);
     }

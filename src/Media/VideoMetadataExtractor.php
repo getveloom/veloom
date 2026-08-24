@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Media;
+namespace Veloom\Media;
 
 /**
  * Extracts metadata from video attachment files.
@@ -89,7 +89,7 @@ final class VideoMetadataExtractor
 
         // Allow extensions.
         $result = (array) apply_filters(
-            'typeblock/video_metadata',
+            'veloom/video_metadata',
             [
                 'id'           => $attachmentId,
                 'mimeType'     => $mimeType,

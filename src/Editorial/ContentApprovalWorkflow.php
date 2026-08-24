@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Editorial;
+namespace Veloom\Editorial;
 
-use TypeBlock\Auth\AuditLog;
-use TypeBlock\Realtime\RealtimeManager;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Webhooks\WebhookDispatcher;
+use Veloom\Auth\AuditLog;
+use Veloom\Realtime\RealtimeManager;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Webhooks\WebhookDispatcher;
 use WP_Post;
 
 /**
@@ -22,7 +22,7 @@ use WP_Post;
  */
 final class ContentApprovalWorkflow
 {
-    private const APPROVAL_META_KEY = '_typeblock_approval_state';
+    private const APPROVAL_META_KEY = '_veloom_approval_state';
 
     /** Map chain role names to WordPress capabilities. */
     private const ROLE_CAPABILITY_MAP = [
@@ -116,7 +116,7 @@ final class ContentApprovalWorkflow
                 'final_status' => $finalStatus,
             ]);
 
-            do_action('typeblock/approval_completed', $postId, $finalStatus);
+            do_action('veloom/approval_completed', $postId, $finalStatus);
         } else {
             $state['current_step'] = $nextStep;
 
@@ -156,11 +156,11 @@ final class ContentApprovalWorkflow
 
         // EW-1: guard against rejecting already-completed/published posts.
         // Rejecting a completed post has significant side effects (reverts to draft).
-        // Require an explicit override via the typeblock/approval_allow_reject_completed filter.
+        // Require an explicit override via the veloom/approval_allow_reject_completed filter.
         if ($state['completed'] ?? false) {
-            $allowRejection = (bool) apply_filters('typeblock/approval_allow_reject_completed', false, $postId);
+            $allowRejection = (bool) apply_filters('veloom/approval_allow_reject_completed', false, $postId);
             if (! $allowRejection) {
-                return $this->errorState('Cannot reject a completed approval workflow. Use the filter typeblock/approval_allow_reject_completed to enable this.');
+                return $this->errorState('Cannot reject a completed approval workflow. Use the filter veloom/approval_allow_reject_completed to enable this.');
             }
         }
 
@@ -214,7 +214,7 @@ final class ContentApprovalWorkflow
             'reason'  => $reason,
         ]);
 
-        do_action('typeblock/approval_rejected', $postId, $reason);
+        do_action('veloom/approval_rejected', $postId, $reason);
 
         return $state;
     }
@@ -253,7 +253,7 @@ final class ContentApprovalWorkflow
      */
     private function getChain(string $postType): array
     {
-        $chains = (array) apply_filters('typeblock/approval_chain', []);
+        $chains = (array) apply_filters('veloom/approval_chain', []);
         $chain  = $chains[$postType] ?? $chains['default'] ?? null;
 
         if (! is_array($chain) || empty($chain['steps'])) {
