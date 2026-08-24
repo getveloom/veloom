@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Deployment\Providers;
+namespace Veloom\Deployment\Providers;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Generic webhook deployment provider.
@@ -15,7 +15,7 @@ use TypeBlock\Settings\SettingsRepository;
  *
  * Settings keys:
  *   deploy_generic_hook_url    string  Target URL to POST to
- *   deploy_generic_hook_secret string  Optional: added as X-TypeBlock-Signature header (HMAC-SHA256)
+ *   deploy_generic_hook_secret string  Optional: added as X-Veloom-Signature header (HMAC-SHA256)
  *   deploy_generic_hook_method string  HTTP method (POST or GET, default: POST)
  */
 final class GenericWebhookDeploymentProvider implements DeploymentProviderInterface
@@ -78,19 +78,19 @@ final class GenericWebhookDeploymentProvider implements DeploymentProviderInterf
         }
 
         $payload = json_encode(array_merge([
-            'source'    => 'typeblock',
+            'source'    => 'veloom',
             'event'     => 'content_published',
             'timestamp' => gmdate('c'),
         ], $options)) ?: '{}';
 
         $headers = [
             'Content-Type' => 'application/json',
-            'User-Agent'   => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.3.0'),
+            'User-Agent'   => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.3.0'),
         ];
 
         $secret = (string) $this->settings->get('deploy_generic_hook_secret', '');
         if ($secret !== '') {
-            $headers['X-TypeBlock-Signature'] = 'sha256=' . hash_hmac('sha256', $payload, $secret);
+            $headers['X-Veloom-Signature'] = 'sha256=' . hash_hmac('sha256', $payload, $secret);
         }
 
         $method = strtoupper((string) $this->settings->get('deploy_generic_hook_method', 'POST'));
@@ -98,7 +98,7 @@ final class GenericWebhookDeploymentProvider implements DeploymentProviderInterf
         $args = ['timeout' => 10, 'headers' => $headers, 'body' => $payload];
 
         $response = $method === 'GET'
-            ? wp_remote_get(add_query_arg(['typeblock_event' => 'deploy'], $hookUrl), $args)
+            ? wp_remote_get(add_query_arg(['veloom_event' => 'deploy'], $hookUrl), $args)
             : wp_remote_post($hookUrl, $args);
 
         if (is_wp_error($response)) {

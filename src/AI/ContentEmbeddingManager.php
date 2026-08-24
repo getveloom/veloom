@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\AI;
+namespace Veloom\AI;
 
-use TypeBlock\AI\Providers\SemanticSearchProviderInterface;
-use TypeBlock\Fields\FieldProviderRegistry;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\AI\Providers\SemanticSearchProviderInterface;
+use Veloom\Fields\FieldProviderRegistry;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 
 /**
@@ -25,7 +25,7 @@ use WP_Post;
 final class ContentEmbeddingManager
 {
     /** wp_cron hook name for async single-post embedding. */
-    public const HOOK_EMBED_POST = 'typeblock_embed_post';
+    public const HOOK_EMBED_POST = 'veloom_embed_post';
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -78,7 +78,7 @@ final class ContentEmbeddingManager
          * @param string  $plaintext Clean text representation.
          * @param WP_Post $post      The post being embedded.
          */
-        $plaintext = (string) apply_filters('typeblock/ai_context_transform', $plaintext, $post);
+        $plaintext = (string) apply_filters('veloom/ai_context_transform', $plaintext, $post);
 
         $this->provider->upsertEmbedding($postId, $plaintext, $meta);
     }
@@ -93,7 +93,7 @@ final class ContentEmbeddingManager
 
     /**
      * Bulk backfill: embed all published posts of the given type(s).
-     * Used by `wp typeblock embeddings sync`.
+     * Used by `wp veloom embeddings sync`.
      *
      * @param  string[]  $postTypes  Post types to process.
      * @param  callable  $progress   Called with (processed, total) after each post.
@@ -214,7 +214,7 @@ final class ContentEmbeddingManager
 
         foreach ($query->posts as $post) {
             $plaintext = $this->getCachedPlaintext($post);
-            $plaintext = (string) apply_filters('typeblock/ai_context_transform', $plaintext, $post);
+            $plaintext = (string) apply_filters('veloom/ai_context_transform', $plaintext, $post);
 
             $items[] = [
                 'id'            => (int) $post->ID,
@@ -288,8 +288,8 @@ final class ContentEmbeddingManager
      */
     private function getCachedPlaintext(WP_Post $post): string
     {
-        $cacheKey   = 'typeblock_plaintext_' . $post->ID . '_' . md5($post->post_modified_gmt);
-        $cacheGroup = 'typeblock_ai';
+        $cacheKey   = 'veloom_plaintext_' . $post->ID . '_' . md5($post->post_modified_gmt);
+        $cacheGroup = 'veloom_ai';
 
         $cached = wp_cache_get($cacheKey, $cacheGroup);
         if ($cached !== false && is_string($cached)) {

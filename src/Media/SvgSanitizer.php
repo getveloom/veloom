@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Media;
+namespace Veloom\Media;
 
 /**
  * Sanitizes SVG markup for safe inline delivery via the API.
@@ -22,7 +22,7 @@ namespace TypeBlock\Media;
  * 4. Remove `<foreignObject>` elements entirely (can embed HTML).
  * 5. Re-serialise to a clean UTF-8 string.
  *
- * The `typeblock/svg_allowed_tags` and `typeblock/svg_allowed_attrs`
+ * The `veloom/svg_allowed_tags` and `veloom/svg_allowed_attrs`
  * filters allow project-level customisation of the allowlists.
  */
 final class SvgSanitizer
@@ -83,14 +83,14 @@ final class SvgSanitizer
         }
 
         // Allow project-level post-processing.
-        $svg = (string) apply_filters('typeblock/svg_sanitized', $svg, $rawSvg);
+        $svg = (string) apply_filters('veloom/svg_sanitized', $svg, $rawSvg);
 
         return ['svg' => $svg, 'error' => null];
     }
 
     private function removeDangerousElements(\DOMDocument $dom): void
     {
-        $dangerous = apply_filters('typeblock/svg_dangerous_elements', self::DANGEROUS_ELEMENTS);
+        $dangerous = apply_filters('veloom/svg_dangerous_elements', self::DANGEROUS_ELEMENTS);
 
         foreach ((array) $dangerous as $tag) {
             $tag = (string) $tag;

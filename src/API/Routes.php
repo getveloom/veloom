@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API;
+namespace Veloom\API;
 
-use TypeBlock\API\Middleware\BearerTokenAuthenticator;
-use TypeBlock\Auth\TokenScopeValidator;
-use TypeBlock\License\LicenseManager;
+use Veloom\API\Middleware\BearerTokenAuthenticator;
+use Veloom\Auth\TokenScopeValidator;
+use Veloom\License\LicenseManager;
 
 final class Routes
 {
@@ -44,10 +44,10 @@ final class Routes
         if ($this->licenseManager !== null && $this->freeControllers !== null) {
             $this->registerControllers($this->freeControllers);
 
-            // Snapshot every /typeblock/v1/ route that exists at this point
+            // Snapshot every /veloom/v1/ route that exists at this point
             // — these belong to the Free edition and must not be license-gated.
             foreach (array_keys(rest_get_server()->get_routes()) as $route) {
-                if (str_starts_with($route, '/typeblock/v1/')) {
+                if (str_starts_with($route, '/veloom/v1/')) {
                     $this->freeRoutes[$route] = true;
                 }
             }
@@ -96,7 +96,7 @@ final class Routes
     }
 
     /**
-     * Wraps every Premium-only typeblock/v1 endpoint with a per-request
+     * Wraps every Premium-only veloom/v1 endpoint with a per-request
      * license check. Free routes (identified during registration) are skipped.
      *
      * Returns HTTP 402 when the license is inactive.
@@ -109,8 +109,8 @@ final class Routes
         $licenseManager = $this->licenseManager;
 
         foreach ($endpoints as $route => &$handlers) {
-            // Only wrap TypeBlock routes.
-            if (! str_starts_with((string) $route, '/typeblock/v1/')) {
+            // Only wrap Veloom routes.
+            if (! str_starts_with((string) $route, '/veloom/v1/')) {
                 continue;
             }
 
@@ -133,8 +133,8 @@ final class Routes
                     // $licenseManager !== null, but guard defensively.
                     if ($licenseManager === null || ! $licenseManager->isPremiumActive()) {
                         return new \WP_Error(
-                            'typeblock_license_required',
-                            'This endpoint requires an active TypeBlock Premium license.',
+                            'veloom_license_required',
+                            'This endpoint requires an active Veloom Premium license.',
                             ['status' => 402]
                         );
                     }

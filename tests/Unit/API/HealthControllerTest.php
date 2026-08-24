@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\API;
+namespace Veloom\Tests\Unit\API;
 
-use TypeBlock\API\Controllers\HealthController;
-use TypeBlock\Auth\AuditLog;
-use TypeBlock\Auth\TokenManager;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Observability\MetricsCollector;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\OpenAPI\SchemaBuilder;
-use TypeBlock\Settings\SettingsRepository;
-use TypeBlock\Tests\Unit\TypeBlockTestCase;
-use TypeBlock\Webhooks\WebhookDeliveryLog;
+use Veloom\API\Controllers\HealthController;
+use Veloom\Auth\AuditLog;
+use Veloom\Auth\TokenManager;
+use Veloom\Cache\CacheManager;
+use Veloom\Observability\MetricsCollector;
+use Veloom\OpenAPI\Generator;
+use Veloom\OpenAPI\SchemaBuilder;
+use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\VeloomTestCase;
+use Veloom\Webhooks\WebhookDeliveryLog;
 use WP_REST_Request;
 
-final class HealthControllerTest extends TypeBlockTestCase
+final class HealthControllerTest extends VeloomTestCase
 {
     private HealthController $controller;
 
@@ -43,7 +43,7 @@ final class HealthControllerTest extends TypeBlockTestCase
 
     public function testGetHealthStatus(): void
     {
-        $request = new WP_REST_Request('GET', '/typeblock/v1/health');
+        $request = new WP_REST_Request('GET', '/veloom/v1/health');
 
         $response = $this->controller->getHealth($request);
 

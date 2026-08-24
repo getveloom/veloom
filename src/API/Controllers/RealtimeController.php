@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Auth\TokenManager;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Helpers\ApiResponse;
-use TypeBlock\Realtime\ChannelRegistry;
-use TypeBlock\Realtime\RealtimeManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Auth\TokenManager;
+use Veloom\Cache\CacheManager;
+use Veloom\Helpers\ApiResponse;
+use Veloom\Realtime\ChannelRegistry;
+use Veloom\Realtime\RealtimeManager;
+use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -17,8 +17,8 @@ use WP_REST_Response;
 /**
  * REST controller for the Server-Sent Events stream and channel management.
  *
- * GET /typeblock/v1/realtime/stream    — SSE event stream
- * GET /typeblock/v1/realtime/channels  — active channels + connection counts
+ * GET /veloom/v1/realtime/stream    — SSE event stream
+ * GET /veloom/v1/realtime/channels  — active channels + connection counts
  */
 final class RealtimeController extends BaseController
 {
@@ -35,7 +35,7 @@ final class RealtimeController extends BaseController
     public function register_routes(): void
     {
         register_rest_route(
-            'typeblock/v1',
+            'veloom/v1',
             '/realtime/stream',
             [[
                 'methods'             => 'GET',
@@ -59,7 +59,7 @@ final class RealtimeController extends BaseController
         );
 
         register_rest_route(
-            'typeblock/v1',
+            'veloom/v1',
             '/realtime/channels',
             [[
                 'methods'             => 'GET',
@@ -75,7 +75,7 @@ final class RealtimeController extends BaseController
     public function authorize(WP_REST_Request $request): bool|\WP_Error
     {
         if (! $this->settings->isEnabled('enable_realtime')) {
-            return ApiResponse::error('typeblock_realtime_disabled', 'Real-time streaming is disabled.', 403);
+            return ApiResponse::error('veloom_realtime_disabled', 'Real-time streaming is disabled.', 403);
         }
 
         $authHeader = (string) $request->get_header('authorization');
@@ -90,13 +90,13 @@ final class RealtimeController extends BaseController
         }
 
         if ($rawToken === '') {
-            return ApiResponse::error('typeblock_missing_token', 'A bearer token is required.', 401);
+            return ApiResponse::error('veloom_missing_token', 'A bearer token is required.', 401);
         }
 
         $token = $this->tokenManager->validateToken($rawToken);
 
         if ($token === null) {
-            return ApiResponse::error('typeblock_invalid_token', 'The provided bearer token is invalid.', 401);
+            return ApiResponse::error('veloom_invalid_token', 'The provided bearer token is invalid.', 401);
         }
 
         return true;

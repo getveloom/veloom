@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\OpenAPI;
+namespace Veloom\OpenAPI;
 
 /**
  * Live schema conformance checker.

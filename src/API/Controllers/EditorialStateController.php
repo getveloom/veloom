@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Auth\AuditLog;
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Auth\AuditLog;
+use Veloom\Cache\CacheManager;
+use Veloom\Settings\SettingsRepository;
 use WP_Post;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -39,7 +39,7 @@ final class EditorialStateController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /editorial/queue
         register_rest_route($base, '/editorial/queue', [[
@@ -166,7 +166,7 @@ final class EditorialStateController extends BaseController
 
         $post = get_post($postId);
         if (! $post instanceof WP_Post) {
-            return $this->error('typeblock_editorial_not_found', 'Post not found.', 404);
+            return $this->error('veloom_editorial_not_found', 'Post not found.', 404);
         }
 
         $lockMeta = get_post_meta($postId, self::LOCK_META_KEY, true);
@@ -217,7 +217,7 @@ final class EditorialStateController extends BaseController
      * POST /editorial/transition/{id}
      *
      * Triggers a post status transition via the API.
-     * Fires the typeblock/editorial_transition action and writes an audit log entry.
+     * Fires the veloom/editorial_transition action and writes an audit log entry.
      */
     public function transition(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
@@ -226,7 +226,7 @@ final class EditorialStateController extends BaseController
 
         $post = get_post($postId);
         if (! $post instanceof WP_Post) {
-            return $this->error('typeblock_editorial_not_found', 'Post not found.', 404);
+            return $this->error('veloom_editorial_not_found', 'Post not found.', 404);
         }
 
         $previousStatus = $post->post_status;
@@ -245,7 +245,7 @@ final class EditorialStateController extends BaseController
         // When scheduling, a post_date_gmt must already be set.
         if ($targetStatus === 'future' && strtotime((string) $post->post_date_gmt) <= time()) {
             return $this->error(
-                'typeblock_editorial_invalid_schedule',
+                'veloom_editorial_invalid_schedule',
                 'Cannot transition to "future" status without a future post_date_gmt.',
                 422
             );
@@ -254,7 +254,7 @@ final class EditorialStateController extends BaseController
         $result = wp_update_post($updateData, true);
 
         if (is_wp_error($result)) {
-            return $this->error('typeblock_editorial_transition_failed', $result->get_error_message(), 500);
+            return $this->error('veloom_editorial_transition_failed', $result->get_error_message(), 500);
         }
 
         // Audit log entry.
@@ -271,7 +271,7 @@ final class EditorialStateController extends BaseController
          * @param string $previousStatus  Previous post status.
          * @param string $targetStatus    New post status.
          */
-        do_action('typeblock/editorial_transition', $postId, $previousStatus, $targetStatus);
+        do_action('veloom/editorial_transition', $postId, $previousStatus, $targetStatus);
 
         // Invalidate relevant caches.
         $this->cache->invalidateTags([
@@ -302,7 +302,7 @@ final class EditorialStateController extends BaseController
         $lastEditorId = (int) get_post_meta($post->ID, '_edit_last', true);
         $lastEditor   = $lastEditorId > 0 ? get_userdata($lastEditorId) : false;
 
-        $assigneeId  = (int) get_post_meta($post->ID, '_typeblock_assignee', true);
+        $assigneeId  = (int) get_post_meta($post->ID, '_veloom_assignee', true);
         $assignee    = $assigneeId > 0 ? get_userdata($assigneeId) : false;
 
         return [

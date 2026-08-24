@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Deployment\Providers;
+namespace Veloom\Deployment\Providers;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 
 /**
  * Vercel deployment provider.
@@ -48,7 +48,7 @@ final class VercelDeploymentProvider implements DeploymentProviderInterface
 
         $response = wp_remote_post($hookUrl, [
             'timeout'    => 10,
-            'user-agent' => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.3.0'),
+            'user-agent' => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.3.0'),
         ]);
 
         if (is_wp_error($response)) {
@@ -87,7 +87,7 @@ final class VercelDeploymentProvider implements DeploymentProviderInterface
 
         $response = wp_remote_post($hookUrl, [
             'timeout'    => 10,
-            'user-agent' => 'TypeBlock/' . (defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.3.0'),
+            'user-agent' => 'Veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.3.0'),
         ]);
 
         if (is_wp_error($response)) {

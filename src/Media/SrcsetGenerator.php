@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Media;
+namespace Veloom\Media;
 
 /**
  * Generates responsive srcset and sizes metadata for WordPress attachments.

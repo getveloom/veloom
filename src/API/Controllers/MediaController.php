@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Transformers\MediaTransformer;
+use Veloom\Transformers\MediaTransformer;
 use WP_Post;
 use WP_Query;
 use WP_REST_Request;
 
 final class MediaController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'media';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly MediaTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

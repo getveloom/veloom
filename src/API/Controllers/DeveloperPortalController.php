@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Cache\CacheManager;
-use TypeBlock\Developer\SdkCompatibilityChecker;
-use TypeBlock\Developer\WebhookSimulator;
-use TypeBlock\OpenAPI\Generator;
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Cache\CacheManager;
+use Veloom\Developer\SdkCompatibilityChecker;
+use Veloom\Developer\WebhookSimulator;
+use Veloom\OpenAPI\Generator;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
@@ -37,7 +37,7 @@ final class DeveloperPortalController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'typeblock/v1';
+        $base = 'veloom/v1';
 
         // GET /developer/portal
         register_rest_route($base, '/developer/portal', [[
@@ -70,7 +70,7 @@ final class DeveloperPortalController extends BaseController
                     'type'              => 'string',
                     'default'           => '',
                     'sanitize_callback' => 'sanitize_text_field',
-                    'description'       => 'SDK version to check (e.g. "1.3.0"). Also readable from X-TypeBlock-SDK-Version header.',
+                    'description'       => 'SDK version to check (e.g. "1.3.0"). Also readable from X-Veloom-SDK-Version header.',
                 ],
             ],
         ]]);
@@ -122,7 +122,7 @@ final class DeveloperPortalController extends BaseController
     public function portal(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'developer:portal';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_developer');
+        $cached   = $this->cache->get($cacheKey, 'veloom_developer');
 
         if (is_string($cached) && $cached !== '') {
             return new WP_REST_Response($cached, 200, [
@@ -132,12 +132,12 @@ final class DeveloperPortalController extends BaseController
 
         $spec        = $this->openApiGenerator->generate();
         $specJson    = json_encode($spec, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}';
-        $version     = defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.5.0';
+        $version     = defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.5.0';
         $siteUrl     = home_url();
-        $apiBase     = rest_url('typeblock/v1');
-        $portalTheme = (string) apply_filters('typeblock/portal_theme', 'dark');
-        $sdkUrl      = rest_url('typeblock/v1/sdk/typescript');
-        $zodUrl      = rest_url('typeblock/v1/sdk/zod');
+        $apiBase     = rest_url('veloom/v1');
+        $portalTheme = (string) apply_filters('veloom/portal_theme', 'dark');
+        $sdkUrl      = rest_url('veloom/v1/sdk/typescript');
+        $zodUrl      = rest_url('veloom/v1/sdk/zod');
 
         $html = $this->renderPortalHtml(
             version: $version,
@@ -149,7 +149,7 @@ final class DeveloperPortalController extends BaseController
             zodUrl: $zodUrl,
         );
 
-        $this->cache->set($cacheKey, $html, $this->ttl(), 'typeblock_developer', ['developer:collection']);
+        $this->cache->set($cacheKey, $html, $this->ttl(), 'veloom_developer', ['developer:collection']);
 
         return new WP_REST_Response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
@@ -167,7 +167,7 @@ final class DeveloperPortalController extends BaseController
     public function changelog(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'developer:changelog';
-        $cached   = $this->cache->get($cacheKey, 'typeblock_developer');
+        $cached   = $this->cache->get($cacheKey, 'veloom_developer');
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -175,7 +175,7 @@ final class DeveloperPortalController extends BaseController
 
         $parsed = $this->parseChangelog();
 
-        $this->cache->set($cacheKey, $parsed, $this->ttl(), 'typeblock_developer', ['developer:collection']);
+        $this->cache->set($cacheKey, $parsed, $this->ttl(), 'veloom_developer', ['developer:collection']);
 
         return $this->respond($parsed);
     }
@@ -188,14 +188,14 @@ final class DeveloperPortalController extends BaseController
      */
     public function status(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
-        $version    = defined('TYPEBLOCK_VERSION') ? TYPEBLOCK_VERSION : '1.5.0';
-        $lastDeploy = (string) get_option('typeblock_last_deploy_at', '');
+        $version    = defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.5.0';
+        $lastDeploy = (string) get_option('veloom_last_deploy_at', '');
 
         return $this->respond([
             'status'       => 'operational',
             'version'      => $version,
             'site_url'     => home_url(),
-            'api_base'     => rest_url('typeblock/v1'),
+            'api_base'     => rest_url('veloom/v1'),
             'last_deploy'  => $lastDeploy !== '' ? $lastDeploy : null,
             'php_version'  => PHP_VERSION,
             'wp_version'   => get_bloginfo('version'),
@@ -209,12 +209,12 @@ final class DeveloperPortalController extends BaseController
      * Compares the client SDK version against the live OpenAPI spec and returns
      * a compatibility report with any detected breaking changes.
      *
-     * SDK version read from X-TypeBlock-SDK-Version header or ?sdk_version= param.
+     * SDK version read from X-Veloom-SDK-Version header or ?sdk_version= param.
      */
     public function compatibility(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         // Prefer the header; fall back to query param.
-        $sdkVersion = (string) ($request->get_header('X-TypeBlock-SDK-Version')
+        $sdkVersion = (string) ($request->get_header('X-Veloom-SDK-Version')
             ?? $request->get_param('sdk_version')
             ?? '');
 
@@ -237,7 +237,7 @@ final class DeveloperPortalController extends BaseController
         $payload   = (array)  ($request->get_param('payload') ?? []);
 
         if ($targetUrl === '') {
-            return $this->error('typeblock_simulator_missing_url', 'target_url is required.', 400);
+            return $this->error('veloom_simulator_missing_url', 'target_url is required.', 400);
         }
 
         $result = $this->webhookSimulator->simulate($targetUrl, $event, $secret, $payload);
@@ -268,7 +268,7 @@ final class DeveloperPortalController extends BaseController
         $border      = $isDark ? '#2a2d3a' : '#e2e4e9';
         $text        = $isDark ? '#e2e4ef' : '#1a1d27';
         $muted       = $isDark ? '#8b8fa8' : '#6b7280';
-        $accent      = '#10b981'; // TypeBlock emerald
+        $accent      = '#10b981'; // Veloom emerald
         $accentDark  = '#059669';
         $code        = $isDark ? '#1e2130' : '#f0f2f8';
         $codeText    = $isDark ? '#a5f3c0' : '#065f46';
@@ -300,7 +300,7 @@ final class DeveloperPortalController extends BaseController
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TypeBlock Developer Portal — {$siteUrl}</title>
+<title>Veloom Developer Portal — {$siteUrl}</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: {$bg}; color: {$text}; line-height: 1.6; }
@@ -346,7 +346,7 @@ final class DeveloperPortalController extends BaseController
 <header class="header">
   <div class="container header-inner">
     <div class="logo">
-      <span class="logo-dot"></span> TypeBlock
+      <span class="logo-dot"></span> Veloom
       <span class="badge-version">v{$version}</span>
     </div>
     <nav class="nav">
@@ -363,7 +363,7 @@ final class DeveloperPortalController extends BaseController
   <section class="hero">
     <div class="container">
       <h1>Developer Portal</h1>
-      <p>Your local TypeBlock API — version v{$version} running on <a href="{$siteUrl}" target="_blank">{$siteUrl}</a>.</p>
+      <p>Your local Veloom API — version v{$version} running on <a href="{$siteUrl}" target="_blank">{$siteUrl}</a>.</p>
     </div>
   </section>
 
@@ -378,12 +378,12 @@ final class DeveloperPortalController extends BaseController
         <div class="card">
           <h3>⚡ TypeScript SDK</h3>
           <p>Fully typed client generated on-demand from the live spec.</p>
-          <div class="card-action"><a href="{$sdkUrl}" class="btn btn-outline" download="typeblock-sdk.ts">Download SDK</a></div>
+          <div class="card-action"><a href="{$sdkUrl}" class="btn btn-outline" download="veloom-sdk.ts">Download SDK</a></div>
         </div>
         <div class="card">
           <h3>🔷 Zod Schemas</h3>
           <p>Runtime validation schemas matching the live API response shapes.</p>
-          <div class="card-action"><a href="{$zodUrl}" class="btn btn-outline" download="typeblock-schemas.ts">Download Schemas</a></div>
+          <div class="card-action"><a href="{$zodUrl}" class="btn btn-outline" download="veloom-schemas.ts">Download Schemas</a></div>
         </div>
         <div class="card">
           <h3>🏥 Health Dashboard</h3>
@@ -411,24 +411,24 @@ final class DeveloperPortalController extends BaseController
       <h2>SDK Downloads</h2>
       <div class="grid">
         <div class="card">
-          <h3>@typeblock/react</h3>
+          <h3>@veloom/react</h3>
           <p>React hooks: <code>usePost</code>, <code>usePosts</code>, <code>useSite</code>, <code>useLiveSync</code></p>
-          <div class="card-action"><a href="{$apiBase}/sdk/react" class="btn btn-outline" download="typeblock-react.ts">Download</a></div>
+          <div class="card-action"><a href="{$apiBase}/sdk/react" class="btn btn-outline" download="veloom-react.ts">Download</a></div>
         </div>
         <div class="card">
-          <h3>@typeblock/next</h3>
-          <p>Next.js integration: <code>generateStaticParams</code>, <code>typeblockMetadata()</code>, ISR helpers</p>
-          <div class="card-action"><a href="{$apiBase}/sdk/next" class="btn btn-outline" download="typeblock-next.ts">Download</a></div>
+          <h3>@veloom/next</h3>
+          <p>Next.js integration: <code>generateStaticParams</code>, <code>veloomMetadata()</code>, ISR helpers</p>
+          <div class="card-action"><a href="{$apiBase}/sdk/next" class="btn btn-outline" download="veloom-next.ts">Download</a></div>
         </div>
         <div class="card">
-          <h3>@typeblock/nuxt</h3>
-          <p>Nuxt 3 module + <code>\$typeblock</code> plugin + auto-imported composables</p>
-          <div class="card-action"><a href="{$apiBase}/sdk/nuxt" class="btn btn-outline" download="typeblock-nuxt.ts">Download</a></div>
+          <h3>@veloom/nuxt</h3>
+          <p>Nuxt 3 module + <code>\$veloom</code> plugin + auto-imported composables</p>
+          <div class="card-action"><a href="{$apiBase}/sdk/nuxt" class="btn btn-outline" download="veloom-nuxt.ts">Download</a></div>
         </div>
         <div class="card">
-          <h3>@typeblock/astro</h3>
+          <h3>@veloom/astro</h3>
           <p>Astro Content Collections loader sourcing entries at build time</p>
-          <div class="card-action"><a href="{$apiBase}/sdk/astro" class="btn btn-outline" download="typeblock-astro.ts">Download</a></div>
+          <div class="card-action"><a href="{$apiBase}/sdk/astro" class="btn btn-outline" download="veloom-astro.ts">Download</a></div>
         </div>
       </div>
     </div>
@@ -444,7 +444,7 @@ final class DeveloperPortalController extends BaseController
 
 <footer class="footer">
   <div class="container">
-    TypeBlock v{$version} — <a href="https://typeblock.dev" target="_blank">typeblock.dev</a> — <a href="{$apiBase}/developer/status">API Status</a>
+    Veloom v{$version} — <a href="https://veloom.dev" target="_blank">veloom.dev</a> — <a href="{$apiBase}/developer/status">API Status</a>
   </div>
 </footer>
 
@@ -568,7 +568,7 @@ HTML;
      */
     private function parseChangelog(): array
     {
-        $readmePath = TYPEBLOCK_DIR . 'readme.txt';
+        $readmePath = VELOOM_DIR . 'readme.txt';
         $versions   = [];
 
         if (! file_exists($readmePath)) {

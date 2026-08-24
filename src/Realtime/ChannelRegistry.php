@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Realtime;
+namespace Veloom\Realtime;
 
 /**
  * Tracks active SSE channels and their subscriber counts.
@@ -16,8 +16,8 @@ namespace TypeBlock\Realtime;
  */
 final class ChannelRegistry
 {
-    private const META_PREFIX = 'typeblock_channel_meta_';
-    private const INDEX_KEY   = 'typeblock_channel_index';
+    private const META_PREFIX = 'veloom_channel_meta_';
+    private const INDEX_KEY   = 'veloom_channel_index';
     private const TTL         = 120; // seconds
 
     public function __construct(

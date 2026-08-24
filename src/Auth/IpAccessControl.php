@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Auth;
+namespace Veloom\Auth;
 
-use TypeBlock\Settings\SettingsRepository;
+use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 
 /**
- * IP-based allowlist / blocklist for the TypeBlock REST API.
+ * IP-based allowlist / blocklist for the Veloom REST API.
  *
  * When enabled, every authenticated API request is checked against:
  *   - An allowlist (CIDR ranges or exact IPs) — if set, only matching IPs pass
  *   - A blocklist (CIDR ranges or exact IPs) — matching IPs are always rejected
  *
- * Lists are configured in Settings → TypeBlock → IP Access Control.
+ * Lists are configured in Settings → Veloom → IP Access Control.
  * Both IPv4 and IPv6 are supported via PHP's ip2long / inet_pton.
  *
  * Filters:
- *   typeblock/ip_allowlist  — override or extend the allowlist at runtime
- *   typeblock/ip_blocklist  — override or extend the blocklist at runtime
+ *   veloom/ip_allowlist  — override or extend the allowlist at runtime
+ *   veloom/ip_blocklist  — override or extend the blocklist at runtime
  */
 final class IpAccessControl
 {
@@ -46,12 +46,12 @@ final class IpAccessControl
         }
 
         // Blocklist takes priority.
-        $blocklist = $this->resolvedList('ip_blocklist', 'typeblock/ip_blocklist');
+        $blocklist = $this->resolvedList('ip_blocklist', 'veloom/ip_blocklist');
 
         foreach ($blocklist as $range) {
             if ($this->ipMatchesCidr($clientIp, $range)) {
                 return new \WP_Error(
-                    'typeblock_ip_blocked',
+                    'veloom_ip_blocked',
                     'Your IP address has been blocked from accessing this API.',
                     ['status' => 403]
                 );
@@ -59,7 +59,7 @@ final class IpAccessControl
         }
 
         // Allowlist — if set, client must be in it.
-        $allowlist = $this->resolvedList('ip_allowlist', 'typeblock/ip_allowlist');
+        $allowlist = $this->resolvedList('ip_allowlist', 'veloom/ip_allowlist');
 
         if ($allowlist === []) {
             return true; // No allowlist configured — allow all non-blocked IPs.
@@ -72,7 +72,7 @@ final class IpAccessControl
         }
 
         return new \WP_Error(
-            'typeblock_ip_not_allowed',
+            'veloom_ip_not_allowed',
             'Your IP address is not on the allowlist for this API.',
             ['status' => 403]
         );

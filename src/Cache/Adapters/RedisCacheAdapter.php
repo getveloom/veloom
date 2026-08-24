@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Cache\Adapters;
+namespace Veloom\Cache\Adapters;
 
 final class RedisCacheAdapter implements CacheAdapterInterface
 {
@@ -211,10 +211,10 @@ final class RedisCacheAdapter implements CacheAdapterInterface
         try {
             // Fix: do NOT call flushDb() — that wipes the entire Redis database,
             // destroying other plugins' caches on shared Redis instances.
-            // Instead, scan and delete only keys with the typeblock: prefix.
+            // Instead, scan and delete only keys with the veloom: prefix.
             $cursor = 0;
             do {
-                [$cursor, $keys] = $this->client->scan($cursor, ['match' => 'typeblock:*', 'count' => 100]);
+                [$cursor, $keys] = $this->client->scan($cursor, ['match' => 'veloom:*', 'count' => 100]);
                 if (is_array($keys) && $keys !== []) {
                     foreach ($keys as $k) {
                         $this->client->del((string) $k);
@@ -238,24 +238,24 @@ final class RedisCacheAdapter implements CacheAdapterInterface
 
     private function prefixKey(string $key): string
     {
-        return 'typeblock:k:' . $key;
+        return 'veloom:k:' . $key;
     }
 
     private function prefixTagSet(string $tag): string
     {
-        return 'typeblock:tag:' . $tag;
+        return 'veloom:tag:' . $tag;
     }
 
     private function prefixGroupSet(string $group): string
     {
-        return 'typeblock:group:' . $group;
+        return 'veloom:group:' . $group;
     }
 
     private function logError(string $operation, \Throwable $e): void
     {
         if (defined('WP_DEBUG') && WP_DEBUG) {
             error_log(sprintf(
-                '[TypeBlock Redis] %s failed: %s in %s:%d',
+                '[Veloom Redis] %s failed: %s in %s:%d',
                 $operation,
                 $e->getMessage(),
                 $e->getFile(),

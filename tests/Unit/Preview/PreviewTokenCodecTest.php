@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Tests\Unit\Preview;
+namespace Veloom\Tests\Unit\Preview;
 
-use TypeBlock\Preview\PreviewTokenCodec;
+use Veloom\Preview\PreviewTokenCodec;
 use PHPUnit\Framework\TestCase;
 
 final class PreviewTokenCodecTest extends TestCase

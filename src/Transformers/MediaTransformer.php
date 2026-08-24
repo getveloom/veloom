@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Transformers;
+namespace Veloom\Transformers;
 
 use WP_Post;
 
@@ -25,7 +25,7 @@ final class MediaTransformer
         $sizes = $this->imageSizes((int) $postObject->ID, is_array($metadata) ? $metadata : []);
 
         return \apply_filters(
-            'typeblock/transform_media',
+            'veloom/transform_media',
             [
                 'id' => (int) $postObject->ID,
                 'slug' => (string) $postObject->post_name,

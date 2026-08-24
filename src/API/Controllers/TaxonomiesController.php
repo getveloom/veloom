@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
-use TypeBlock\Transformers\TermTransformer;
+use Veloom\Transformers\TermTransformer;
 use WP_REST_Request;
 use WP_Term;
 use WP_Term_Query;
 
 final class TaxonomiesController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'taxonomies';
 
     public function __construct(
-        \TypeBlock\Settings\SettingsRepository $settings,
-        \TypeBlock\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly TermTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Multilingual\Contracts;
+namespace Veloom\Multilingual\Contracts;
 
 interface MultilingualProviderInterface
 {

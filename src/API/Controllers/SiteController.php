@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\API\Controllers;
+namespace Veloom\API\Controllers;
 
 use WP_REST_Request;
 
 final class SiteController extends BaseController
 {
-    protected $namespace = 'typeblock/v1';
+    protected $namespace = 'veloom/v1';
 
     protected $rest_base = 'site';
 
@@ -40,7 +40,7 @@ final class SiteController extends BaseController
                 'taxonomies' => $this->taxonomies(),
                 'menuLocations' => $this->menuLocations(),
                 'seoDefaults' => $this->seoDefaults(),
-                'typeblockVersion' => $this->typeblockVersion(),
+                'veloomVersion' => $this->veloomVersion(),
             ]
         );
 
@@ -220,8 +220,8 @@ final class SiteController extends BaseController
         ];
     }
 
-    private function typeblockVersion(): string
+    private function veloomVersion(): string
     {
-        return \defined('TYPEBLOCK_VERSION') ? (string) TYPEBLOCK_VERSION : '1.6.5';
+        return \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.6.5';
     }
 }

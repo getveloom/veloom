@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TypeBlock\Media;
+namespace Veloom\Media;
 
 /**
  * Generates Blurhash and LQIP (Low-Quality Image Placeholder) strings.
