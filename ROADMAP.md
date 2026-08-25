@@ -1,411 +1,304 @@
 # veloom Roadmap
 
-veloom is engineered to become the **gold-standard headless WordPress connector** — the definitive API layer between WordPress content management and modern frontend stacks.
+veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `1.6.5` — Stable Release
+> **Current version:** `1.6.5` — Stable Release  
+> **Next milestone:** `v2.0.0` — The Diamond Standard Release
 
 ---
 
 ## Vision
 
-Every serious headless WordPress project today assembles a fragile stack of one-off REST extensions, custom transformers, and brittle polling scripts. veloom replaces all of that with a single, opinionated, production-hardened plugin that handles every layer of the headless contract:
+The headless CMS market is converging on a brutal truth: pure headless platforms (Sanity, Contentful, Payload) win on developer ergonomics but lose on editorial experience. WordPress wins on editorial experience but historically loses on headless ergonomics. veloom collapses that gap entirely.
 
-- **Structured content delivery** — typed, component-ready JSON that maps directly to UI components
-- **Real-time editorial experience** — instant draft change notifications to frontend preview environments
-- **Enterprise infrastructure** — edge CDN integration, multi-backend caching, async webhooks
-- **Developer automation** — live OpenAPI specs, generated TypeScript SDKs, WP-CLI tooling
-- **Zero lock-in extensibility** — every concern is a swappable provider
+Where every competitor forces a choice between great DX and great editorial tooling, veloom delivers both — from a single plugin, on infrastructure developers already own, with zero vendor lock-in.
+
+**The goal is not to be the best headless WordPress plugin. The goal is to make WordPress the best headless CMS, full stop.**
 
 ---
 
-## Delivered Milestones
+## Delivered — v1.6.5 and below
 
-### Phase 1 — Core Foundation (`v0.1.0` – `v0.2.0`) ✅ Shipped
-- Strict DI container and centralized bootstrapper
-- REST API namespace `/wp-json/veloom/v1/` with site, posts, pages, menus, routes, taxonomies, media, users
-- Structured Gutenberg block transformation engine (HTML → typed component JSON)
-- Hashed bearer token authentication and WP Admin settings panel
+All phases from v0.1.0 through v1.6.5 are complete and shipped. This includes:
 
-### Phase 2 — REST Performance & Security (`v0.3.0`) ✅ Shipped
-- `ETag` / `Last-Modified` conditional responses with `304 Not Modified`
-- Configurable CORS policy middleware
-- Dual rate limiting: per-token and per-IP with `X-RateLimit-*` headers
-
-### Phase 3 — Targeted Invalidation & Batch API (`v0.3.1` – `v0.3.2`) ✅ Shipped
-- Tag-based granular cache eviction
-- Batch endpoint (`POST /batch`) for multi-request grouping
-
-### Phase 4 — Platform & DX Polish (`v0.4.0` – `v0.4.1`) ✅ Shipped
-- Multilingual provider registry — WPML and Polylang
-- Revisions API, WP-CLI suite, XML/JSON sitemaps, health dashboard, optional GraphQL layer
-
-### Phase 5 — Enterprise Caching, Edge CDN & Webhooks (`v0.5.0` – `v0.5.2`) ✅ Shipped
-- Native Redis and Memcached adapters with atomic O(1) tag eviction
-- Automated edge cache purging: Cloudflare, Fastly, Bunny.net, Vercel
-- `Surrogate-Key` / `Cache-Tags` header propagation
-- Custom webhook events, configurable payload filtering, HMAC secret rotation
-
-### Phase 5.3 — Additional Field Provider Adapters (`v0.5.23`) ✅ Shipped
-- `PodsFieldProvider`: auto-discovers fields via `pods_get_fields()`, supports `veloom/pods_excluded_fields`
-- `FieldmanagerFieldProvider`: reads project-registered meta keys via `veloom/fieldmanager_field_keys` filter
-- Registry now wires six providers: ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
-
-### Phase 6 — Real-Time SSE (`v0.6.0`) ✅ Shipped
-- `SseEmitter`, `RealtimeEvent`, `RealtimeManager`, `RealtimeEventDispatcher`, `RealtimeController`
-- SSE stream at `/realtime/stream` with per-post and global channels
-- Works on standard PHP hosting — no extra infrastructure required
-
-### Phase 7 — Webhook Platform v2 (`v0.7.0`) ✅ Shipped
-- `WebhookSubscription` value object with per-content-type, per-author, per-taxonomy-term filtering
-- `WebhookSubscriptionRegistry` with CRUD, filter hook injection, and legacy endpoint fallback
-- `ConditionalDeliveryEvaluator`, `EventDeduplicator`, `WebhookEndpointHealthMonitor`
-- `WebhookDispatcherV2` — drop-in replacement, fully backwards-compatible
-- `SignedWebhookVerifier` (PHP) + `veloom-webhook-verifier.ts` TypeScript/Edge SDK
-
-### Phase 8 — Native Media Optimization API (`v0.8.0`) ✅ Shipped
-- `ImageTransformer`: on-demand resizing/format conversion via `WP_Image_Editor`; deterministic disk cache
-- `BlurhashGenerator`: pure-PHP GD DCT Blurhash encoder + LQIP data URI; no external dependencies
-- `SrcsetGenerator`, `VideoMetadataExtractor`, `SvgSanitizer`, `CdnUrlRewriter`
-- `MediaOptimizationController`: 5 REST endpoints — `/transform`, `/srcset`, `/blurhash`, `/video`, `/svg`
-
-### Phase 9 — Rebrand: veloom (`v0.9.0`) ✅ Shipped
-- Project renamed from Blockshift to **veloom** across all PHP namespaces, text domains, hooks, filters, REST namespace, WP-CLI commands, option keys, and documentation
-- New brand identity: veloom logo (dark hex icon + emerald accent block)
-- REST namespace updated to `veloom/v1`
-- WP-CLI command updated to `wp veloom`
-- Plugin file renamed `veloom.php`
-- Composer package renamed `mayrhofer-dev/veloom`
-- All `BLOCKSHIFT_*` constants renamed to `VELOOM_*`
-
-### Phase 10 — SDK Ecosystem & Developer Platform (`v0.10.0`) ✅ Shipped
-- `ZodSchemaGenerator`: Zod schemas from live OpenAPI spec + `veloomSchemas` runtime validation map
-- `NpmSdkPublisher`: `@veloom/sdk` package.json, tsconfig.json, GitHub Actions publish workflow
-- `ReactHooksGenerator`: `@veloom/react` — `usePost`, `usePosts`, `usePage`, `useMenu`, `useSite` (SWR) + `useLiveSync` (SSE)
-- `NextjsIntegrationGenerator`: `@veloom/next` — `generateStaticParams`, `veloomMetadata()`, `revalidateveloom()`, `veloomJsonLd`
-- `NuxtModuleGenerator`: `@veloom/nuxt` — `defineNuxtModule`, `$veloom` plugin, auto-imported composables
-- `AstroIntegrationGenerator`: `@veloom/astro` — Content Collections loader sourcing entries at build time
-- `BlockPreviewRenderer`: block JSON → HTML; 20+ block types; `veloom/block_preview_renderers` filter
-- `SdkEcosystemController`: 7 REST endpoints — `/sdk/zod`, `/sdk/react`, `/sdk/next`, `/sdk/nuxt`, `/sdk/astro`, `/sdk/npm`, `POST /sdk/preview`
-
-### Phase 11 — Access Control & Multi-Tenant Auth (`v0.11.0`) ✅ Shipped
-- `TokenScope`: all permission scopes with `FRONTEND_READONLY` and `CI_EXPORT` preset arrays
-- `TokenScopeValidator`: enforces required scopes per request; wildcard fallback for backwards compatibility
-- `RoutePermissionPolicy`: route→scope mapping via `veloom/route_permissions` filter
-- `JwtAuthenticator`: zero-dependency HS256 JWT validation + issuance via `hash_hmac()`
-- `IpAccessControl`: IPv4/IPv6 CIDR allowlist/blocklist with proxy header support
-- `AuditLog`: tamper-evident DB audit log with HMAC integrity per row + configurable retention
-- `MultiTenantManager`: Multisite namespace isolation for tokens, options, and rate-limit buckets
-
-### Phase 12 — Content Modeling & Schema Management (`v0.12.0`) ✅ Shipped
-- `SchemaDriftDetector`: OpenAPI schema snapshot + drift detection; `veloom/schema_drift_detected` action + admin email
-- `ContentRelationshipGraph`: post→post/term/media/user graph edges; `veloom/content_relationship_edges` filter
-- `ContentDiffEngine`: deep structured diff between revision data arrays; block-level change tracking
-- `BlockPatternLibrary`: all registered WP block patterns + categories as structured JSON
-- `PostTypeRegistrar`: API-driven custom post type registration (CRUD via REST)
-- `ContentModelingController`: 8 REST endpoints — `/content/patterns`, `/content/graph/{id}`, `/content/diff`, `/content/schema-drift`, `/content/post-types`
-
-### Phase 13 — Performance & Observability Platform (`v0.13.0`) ✅ Shipped
-- `Tracer` + `TelemetrySpan`: OTel-compatible span tracking; `veloom/telemetry_span_end` action; W3C TraceContext
-- `MetricsCollector`: Prometheus text exposition format; counters, response-time histogram, SSE gauge; transient-backed
-- `RequestCoalescer`: thundering herd prevention via transient-based distributed lock; works on standard hosting
-- `EdgeWorkerDocGenerator`: Cloudflare Workers + Fastly Compute TypeScript/JavaScript edge caching snippets
-- `ObservabilityController`: 4 REST endpoints — `/metrics`, `/metrics/snapshot`, `/metrics/trace`, `/metrics/edge-patterns`
-
-### Phase 14 — Persistent Real-Time via Redis Pub/Sub (`v0.14.0`) ✅ Shipped
-- `SseBackendInterface`: contract for SSE backends — `publish()`, `drain()`, `connect()`, `disconnect()`, `activeConnectionCount()`, `name()`
-- `TransientSseBackend`: default transient-based implementation; works on any PHP host; connection tracking via transients
-- `RedisPubSubBackend`: Redis `PUBLISH`/`SUBSCRIBE` with sub-100 ms delivery; phpredis and Predis support; graceful fallback to `TransientSseBackend` when Redis is unavailable; connection count via Redis `INCR/DECR`
-- `ChannelRegistry`: tracks active channels + connection counts; drives `/realtime/channels` endpoint; backend-agnostic
-- `RealtimeManager`: refactored to delegate all queueing/draining to `SseBackendInterface`; emits backend name in `connected` event
-- `RealtimeController`: new `GET /realtime/channels` endpoint — lists active channels, subscriber counts, and active backend
-- `Bootstrap`: `resolveSseBackend()` selects Redis when `realtime_backend = redis` and Redis is reachable; falls back automatically
-
-### Phase 15 — Developer Experience & Settings API (`v0.15.0`) ✅ Shipped
-- `GET/PUT /veloom/v1/settings` for programmatic settings reads and updates
-- Versioned OpenAPI snapshots and export workflow for diffing/archival use
-- `wp veloom audit` to export or tail the audit log from the terminal
-- `wp veloom metrics` to print a live metrics snapshot
-- Health checks for Redis connectivity, JWT secret presence, and SSE availability
-
-### Phase 16 — Stable Release & Full Hardening (`v1.0.0`) ✅ Shipped
-
-**Freemium architecture**
-- Dual-edition plugin: `veloom Free` (GPL-2.0-or-later) and `veloom Premium` (Proprietary)
-- `BootstrapFree` / `BootstrapPremium` split; conflict guard + admin notice
-- `LicenseManager`: activation, deactivation, daily re-validation, status caching
-- Build pipeline: `build/build.php`, `build-free.sh`, `build-premium.sh`
-
-**Request-cycle performance hardening**
-- `SettingsRepository`: in-memory `$cache` property; `invalidate()` called after every settings write
-- `TokenManager`: early-exit on `bs_`-prefix mismatch; stop-at-first-match
-- `TransientCacheAdapter`: `registerKeyWithIndex()` / `removeKeyFromIndex()` — single index read per write
-- `CacheManager`: lazy `CdnPurgeManager` construction — only when `enable_cdn_purge` is active
-- `Bootstrap` / `BootstrapFree`: term-change hooks deduplicated via `flushTermCaches()`
-- `RoutesController` / `SitemapController`: `no_found_rows`, `update_post_meta_cache: false`, `update_post_term_cache: false`
-- `RateLimiter`: token buckets keyed by identity only (not per-route)
-- `HealthController`: `generate()` wrapped in `CacheManager::remember()`
-- `AuditLog`: `json_encode` replaces `serialize` in `computeIntegrity()`
-- `SettingsController`: `invalidate()` after `update_option()`
-
-**End-to-end test coverage**
-- `MediaControllerTest`: 8 tests covering collection, single item, disabled state, collection params contract
-- `PreviewManagerTest`: 9 tests covering token creation, TTL enforcement, secret rotation, token inspection
-- `WebhookDispatcherV2Test`: 6 tests covering scheduling, health monitoring, deduplication, condition evaluation, unhealthy endpoint skipping
-
-**Live schema conformance checks (CI)**
-- `SchemaConformanceChecker`: validates PHP payload arrays against OpenAPI 3.1 component schemas — required properties, type checks, `$ref` resolution, `oneOf`, nested objects and arrays
-- `ConformanceResult`: immutable VO with `summary()` for assertion messages
-- `SchemaConformanceCheckerTest`: 22 tests covering Pagination, Error, User, ContentItem, MediaItem, WebhookPayload, Route, Term, PreviewTokenResponse
-
-**Richer admin dashboards**
-- `DashboardPage`: three new WP Admin tabs wired into the veloom settings screen
-  - **Audit Log** — paginated table with HMAC integrity badge (✓/✗), status-code colouring, stat cards for total / successful / error counts
-  - **Metrics** — cache hit/miss/rate stat cards, block transform counter, SSE connection gauge, collapsible raw Prometheus text output
-  - **Cache Health** — driver/status/TTL stat cards, CDN integration summary, transient index breakdown (groups, tags, key count), one-click flush button
-
-### Phase 17 — SDK Publishing Workflows & Example Apps (`v1.0.x`) ✅ Shipped
-
-**`SdkPublishingWorkflow`** (`src/SDK/SdkPublishingWorkflow.php`)
-- First-class GitHub Actions CI/CD pipelines for publishing `@veloom/next`, `@veloom/nuxt`, and `@veloom/astro` to npm with provenance
-- Complete, deployable example app scaffolds for all three frameworks — generated on-demand from the live OpenAPI document:
-  - **Next.js App Router** — `app/layout.tsx`, `app/page.tsx`, `app/posts/[slug]/page.tsx`, `app/api/revalidate/route.ts`, `vercel.json`, env template, README
-  - **Nuxt 3** — `nuxt.config.ts`, `pages/index.vue`, `pages/posts/[slug].vue`, env template, README
-  - **Astro** — `astro.config.mjs`, `src/content/config.ts`, `src/pages/index.astro`, `src/pages/posts/[slug].astro`, env template, README
-- Three new REST endpoints:
-  - `GET /sdk/workflows/next` — Next.js CI workflow YAML + full example app file map
-  - `GET /sdk/workflows/nuxt` — Nuxt 3 CI workflow YAML + full example app file map
-  - `GET /sdk/workflows/astro` — Astro CI workflow YAML + full example app file map
-- All endpoints cached with `sdk:collection` tag; responses include per-framework `README.md` with env variable table and WP-CLI re-generation instructions
-
-### Phase 18 — Full REST Endpoint Response Conformance (`v1.0.x`) ✅ Shipped
-
-**`EndpointConformanceTest`** (`tests/Unit/OpenAPI/EndpointConformanceTest.php`)
-- Extends existing `SchemaConformanceCheckerTest` (22 tests) with 38 new tests covering every REST endpoint response shape
-- Schemas covered: `SiteResponse`, `SiteMeta`, `SiteFeatures`, `MenusResponse`, `MenuItem` (including nested children), `RoutesResponse`, `Route`, `TaxonomiesResponse`, `TaxonomySummary`, `TermsCollectionResponse`, `TermSingleResponse`, `Term`, `UsersCollectionResponse`, `UserSingleResponse`, `User`, `MediaSingleResponse`, `MediaSize`, `ContentSingleResponse`, `FeaturedImage`, `Seo`, `OpenGraph`, `Twitter`, `PreviewResponse`, `PreviewInfo`, `WebhookDeliveryLogResponse`, `WebhookDelivery`, `WebhookDeliverySummary`, `WebhookEndpointsResponse`, `Error` (across all HTTP status codes)
-- Every schema has at least one valid-payload test and one missing-required-field failure test
-- CI now catches any breaking response-shape change before it reaches SDK consumers
-
-### Phase 19 — Visual Trend Charts in Metrics Dashboard (`v1.0.x`) ✅ Shipped
-
-**`MetricsCollector::recordHitRateTick()`** — Records cache hit-rate datapoints (one per minute, last 60 minutes) as a lightweight time series in a WordPress transient; called automatically on every `incrementCacheHit()` and `incrementCacheMiss()` invocation
-
-**`MetricsCollector::hitRateSeries()`** — Returns the time series as `[{t: unixTimestamp, v: hitRatePct}]` for rendering
-
-**`DashboardPage::renderHitRateChart()`** — Pure inline SVG chart (no external JS, no charting library, CSP-safe):
-- Polyline with a shaded fill area below the line
-- Dashed 80 % target threshold line in green
-- Y-axis labels at 0 / 25 / 50 / 75 / 100 %, grid lines
-- First and last timestamp labels on X axis
-- Highlighted dot on the most recent datapoint
-- Graceful "not enough data yet" placeholder when fewer than 2 datapoints exist
+- Structured block transformation engine, full REST API surface, GraphQL layer
+- Redis/Memcached caching, tag-based invalidation, CDN integration (Cloudflare, Fastly, Bunny, Vercel)
+- Webhook Platform v2 with subscriptions, circuit-breaking, deduplication
+- JWT auth, scoped tokens, IP ACL, audit log, multi-tenant isolation
+- Native media optimization (transform, srcset, Blurhash, video, SVG sanitizer)
+- Full SDK ecosystem: TypeScript, Zod, React hooks, Next.js, Nuxt, Astro
+- AI-native content API, semantic search, content embedding manager
+- Collaborative editorial workflow, approval chains, edit locks
+- Universal deployment adapters (Vercel, Netlify, Cloudflare Pages)
+- Content syndication and federation across multi-site setups
+- Self-hosted developer portal with interactive API explorer
+- Native plugin marketplace and extension registry
+- Real-time SSE with Redis Pub/Sub backend
+- Observability: OTel spans, Prometheus metrics, edge worker patterns
+- Content modeling: schema drift detection, relationship graph, diff engine
+- Three full audit rounds — 76 findings resolved
 
 ---
 
-## Version History Table
+## Upcoming — v2.0.0: The Diamond Standard Release
 
-| Version | Focus | Status |
-| :--- | :--- | :--- |
-| `v0.1.0` – `v0.2.0` | Core Foundation | Shipped |
-| `v0.3.0` | REST Performance & Security | Shipped |
-| `v0.3.1` – `v0.3.2` | Invalidation & Batch API | Shipped |
-| `v0.4.0` – `v0.4.1` | Platform & DX Polish | Shipped |
-| `v0.5.0` – `v0.5.2` | Enterprise Caching, Edge CDN & Webhooks | Shipped |
-| `v0.5.23` | Additional Field Provider Adapters | Shipped |
-| `v0.6.0` | Real-Time SSE | Shipped |
-| `v0.7.0` | Webhook Platform v2 | Shipped |
-| `v0.8.0` | Native Media Optimization API | Shipped |
-| `v0.9.0` | Rebrand: veloom | Shipped |
-| `v0.10.0` | SDK Ecosystem & Developer Platform | Shipped |
-| `v0.11.0` | Access Control & Multi-Tenant Auth | Shipped |
-| `v0.12.0` | Content Modeling & Schema Management | Shipped |
-| `v0.13.0` | Performance & Observability Platform | Shipped |
-| `v0.14.0` | Persistent Real-Time via Redis Pub/Sub | Shipped |
-| `v0.15.0` | Developer Experience & Settings API | Shipped |
-| `v1.0.0` | Stable Release & Full Hardening | Shipped |
-| `v1.0.x` | SDK Workflows, Endpoint Conformance, Metrics Charts | Shipped |
-| `v1.1.0` | AI-Native Content API | Shipped |
-| `v1.2.0` | Collaborative Workflow & Editorial API | Shipped |
-| `v1.3.0` | Universal Deployment Adapters | Shipped |
-| `v1.4.0` | Content Syndication & Federation | Shipped |
-| `v1.5.0` | Developer Portal & API Explorer | Shipped |
-| `v1.6.0` | Native Plugin Marketplace & Extension Registry | Shipped |
-| `v1.6.1` | Production Hardening & Audit Fixes | Shipped |
-| `v1.6.2` | Minor Fixes: Cache sentinel, Token sharding, License gate | Shipped |
-| `v1.6.3` | Full Audit Fix: 38 findings across P0/P1/P2 | Shipped |
-| `v1.6.4` | Second-Pass Audit: 20 additional findings incl. critical regression fixes | Shipped |
-| `v1.6.5` | Third-Pass Audit: 18 further findings — security, cache correctness, architecture | **Current** |
+The next major version is not an incremental feature release. It is a **category redefinition**. Every feature below is chosen to address a specific gap that forces developers today to choose a competitor, pay for a third-party service, or build the solution themselves.
 
 ---
 
-## v1.0.0 — Release Checklist
+### Phase 26 — Visual Content Studio (`v2.0.0`)
 
-| Criterion | Status |
-| :--- | :--- |
-| All REST endpoints covered by PHPUnit integration tests | ✅ Done |
-| End-to-end test coverage for media, preview, and webhook flows | ✅ Done |
-| OpenAPI spec validated against actual response shapes | ✅ Done |
-| Live schema conformance checks against generated response payloads in CI | ✅ Done |
-| All `enable_*` settings documented in WP Admin with descriptions | ✅ Done |
-| Richer admin dashboards for audit logs, metrics, and cache health | ✅ Done |
-| Scoped token enforcement wired into all route `permission_callback`s | ✅ Done |
-| `AuditLog` DB table created on plugin activation | ✅ Done |
-| Persistent SSE via Redis Pub/Sub (`v0.14.0`) | ✅ Done |
-| Settings API endpoint (`v0.15.0`) | ✅ Done |
-| `VELOOM_VERSION` constant used consistently in all version checks | ✅ Done |
-| CHANGELOG complete from v0.1.0 onward | ✅ Done |
-| README covers all current endpoints and features | ✅ Done |
-| Full PHP syntax validation (0 errors across all 150+ files) | ✅ Done |
-| Composer autoload namespace correct (`veloom\\`) | ✅ Done |
-| Official branding applied (veloom logo, veloom.dev) | ✅ Done |
-| All PRs merged into `development`, `development` up to date | ✅ Done |
+The single biggest reason teams choose Sanity over headless WordPress is Sanity Studio — a visual, real-time editing interface that non-technical editors actually want to use. veloom ships its own.
+
+**`ContentStudio`**
+- Embedded zero-dependency visual block editor rendered inside a React-powered WP Admin metabox — no Gutenberg required, no external iframe
+- Live preview pane alongside the editor that calls the veloom REST API in real time; shows exactly what the frontend will render, including ACF fields, SEO metadata, and related content
+- Drag-and-drop content relationship builder: link posts, media, and taxonomy terms visually; outputs typed `veloom/content_relationships` meta
+- `GET /studio/config` REST endpoint — returns the full Studio configuration as JSON so the Studio UI can be embedded directly in the frontend admin panel (for teams building custom dashboards on Next.js Admin)
+- `veloom/studio_field_components` filter — register custom field renderers for brand-specific input types
+
+**Why this wins:** Contentful charges $2,000+/month for visual editing. Sanity Studio requires a separate hosted service. veloom ships it in the plugin, on your infrastructure, for free.
 
 ---
 
-## Upcoming Phases
+### Phase 27 — Type-Safe Content Contracts (`v2.0.0`)
 
-### Phase 20 — AI-Native Content API (`v1.1.0`) ✅ Shipped
+The #1 developer complaint about WordPress REST API is the lack of type safety at schema level. Every API call could return unexpected shapes. veloom eliminates this permanently.
 
-The shift from headless CMS to **AI-ready content platform**. Every frontend app now ships with an LLM layer — veloom must speak that language natively.
+**`ContentContractEngine`**
+- `POST /contracts/validate` — Validates any content payload against a versioned, user-defined content contract schema (JSON Schema 2020-12 or TypeScript interface shape); returns a structured diff of violations
+- `GET /contracts/{post_type}` — Returns the inferred contract for any post type based on current fields, ACF groups, and meta; automatically updated when fields change
+- Contract versioning: commit a contract snapshot to a git-compatible export; veloom detects breaking changes on the next publish and fires `veloom/contract_violation` action + webhook
+- `wp veloom contracts export --format=typescript` — Exports all content contracts as TypeScript `interface` declarations for use in frontend projects without the SDK
+- Integration with `SchemaDriftDetector`: every schema drift is now also a contract violation event
 
-**`SemanticSearchController`**
-- `GET /content/search` — Full-text search powered by WordPress meta + optional vector similarity (pgvector / Pinecone / Weaviate via provider interface)
-- `GET /content/related/{id}` — Returns semantically related posts based on content embedding similarity; fallback to tag/category overlap when no vector backend is configured
-- `SemanticSearchProviderInterface` with built-in `WordPressSearchProvider` (default) and extendable `VectorSearchProvider`
+**`TypedContentRouter`**
+- Route-level TypeScript interface generation: every `veloom/v1/*` endpoint now ships with a corresponding TypeScript response type, auto-generated from the live contract and bundled into the SDK
+- Breaking change detection in CI: `GET /contracts/diff?from=1.6.5&to=current` returns a machine-readable list of breaking response shape changes
 
-**`AiContentController`**
-- `GET /ai/context/{id}` — Returns a clean, LLM-optimized text representation of any post (Gutenberg blocks flattened to readable prose, media replaced by alt text, ACF fields included); ideal as context window payload for RAG pipelines
-- `GET /ai/sitemap-embeddings` — Paginated export of all content as `{id, slug, title, plaintext, tokens_approx}` for bulk embedding workflows
-- `POST /ai/prompt-context` — Accepts a natural language query + optional post type filter; returns the top-N most relevant content items as LLM context blocks (reranking via provider hook)
-- `veloom/ai_context_transform` filter — Allows themes and plugins to enrich or redact the plaintext before it leaves the API
-
-**`ContentEmbeddingManager`**
-- Incremental re-embedding on post save via async action
-- `wp veloom embeddings sync --post-type=post` CLI command to run a full backfill
-- Embedding dimension and model configurable via settings; ships with a no-op stub so zero infrastructure is required to upgrade
+**Why this wins:** Payload CMS and Sanity have first-class TypeScript. WordPress REST responses are `any`. This closes that gap completely — and generates the types automatically so there is no maintenance burden.
 
 ---
 
-### Phase 21 — Collaborative Workflow & Editorial API (`v1.2.0`) ✅ Shipped
+### Phase 28 — Edge-Native Delivery Layer (`v2.0.0`)
 
-Headless teams still use WordPress as their editorial tool — but the editorial workflow is invisible to the frontend. This phase surfaces the **entire content lifecycle** as a typed API.
+In 2026, the performance bar is set by edge-rendered pages served from 300+ PoPs worldwide. veloom must serve content at edge speed without requiring a separate CDN configuration.
 
-**`EditorialStateController`**
-- `GET /editorial/queue` — Returns all posts currently in `pending`, `draft`, or `future` status, with assignee, last-edited-by, and scheduled publish time; filterable by post type
-- `GET /editorial/locks/{id}` — Detects and reports WordPress core heartbeat edit locks; prevents two editors from overwriting each other; exposes lock owner + expiry to frontend preview UIs
-- `POST /editorial/transition/{id}` — Triggers a post status transition (draft → pending → publish) via authenticated API call; fires `veloom/editorial_transition` action; full audit trail entry
+**`EdgeCacheManifest`**
+- `GET /edge/manifest` — Returns a complete edge cache manifest: every route, its cache TTL, its surrogate keys, and its revalidation strategy (`on-demand`, `ttl`, `streaming`); designed to be consumed by Cloudflare Workers, Vercel Edge Config, and Fastly VCL in a single fetch
+- Automatic surrogate key propagation on every REST response (already exists for CDN) now extended with `stale-while-revalidate` and `stale-if-error` hints
+- `GET /edge/invalidation-webhook` — A dedicated endpoint for CDN providers to register as a webhook receiver; veloom calls it on cache invalidation events with a structured `{keys: [], tags: [], reason: string}` payload
 
-**`CollaborativeCommentController`**
-- `GET /editorial/comments/{id}` — Returns internal editorial notes (custom post meta, not public `wp_comments`) with thread structure, resolved/unresolved status, and author info
-- `POST /editorial/comments/{id}` — Add a comment thread entry; triggers SSE event `editorial.comment` on the existing real-time stream
+**`StreamingResponseEngine`**
+- Chunked JSON streaming for large collection responses: the client receives the first content item within 50 ms while the rest of the page is still being assembled
+- HTTP/2 Server Push hints for related resources (featured images, SEO metadata) via `Link: rel=preload` headers
+- `veloom/stream_chunk_size` filter to tune chunk size per content type
 
-**`ScheduledContentManager`**
-- `GET /content/scheduled` — Upcoming scheduled posts with countdown, ISR revalidation hints (`revalidate_at`, `revalidate_paths`)
-- Emits `post.scheduled` SSE event when a post enters `future` status
-- `wp veloom scheduled list` CLI command
+**`EdgeWorkerRuntime`**
+- `GET /edge/worker/cloudflare` — Generates a production-ready Cloudflare Worker script that handles the full veloom caching contract: surrogate key storage in KV, on-demand invalidation via Durable Objects, graceful origin fallback
+- `GET /edge/worker/vercel` — Equivalent Vercel Edge Middleware with Edge Config integration
+- `GET /edge/worker/fastly` — Fastly Compute Rust/WASM module stub with full VCL fallback
 
-**`ContentApprovalWorkflow`**
-- Configurable approval chain: define role requirements per post type via `veloom/approval_chain` filter
-- `POST /editorial/approve/{id}` / `POST /editorial/reject/{id}` — API-driven approval; sends notification webhook + SSE event
-- Audit log entries for every approval action
+**Why this wins:** Contentful charges for its CDN. Sanity's CDN is opaque. veloom gives you the actual edge runtime code — you own the infrastructure, you own the performance.
 
 ---
 
-### Phase 22 — Universal Deployment Adapters (`v1.3.0`) ✅ Shipped
+### Phase 29 — Omnichannel Content Distribution (`v2.0.0`)
 
-veloom already generates SDKs and example apps. This phase makes it the **deployment control plane** — one plugin, any cloud.
+Modern content does not live on one website. It lives in apps, voice interfaces, digital signage, email, IoT displays, and AI assistants simultaneously. veloom becomes the single source of truth for all of them.
 
-**`DeploymentController`**
-- `GET /deploy/targets` — Lists configured deployment targets (Vercel, Netlify, Cloudflare Pages, AWS Amplify, Render)
-- `POST /deploy/trigger` — Fires a deployment webhook/build hook to the configured target when content is published; supports per-post-type targeting rules
-- `GET /deploy/status` — Polls the last deploy status from the configured provider; returns `{state, url, created_at, duration_ms}`
-- `POST /deploy/preview` — Triggers a branch/preview deploy for draft content; returns the preview URL; pairs with the existing preview token system
+**`ChannelRegistry`**
+- Define named delivery channels (web, mobile-app, email-newsletter, voice, signage) with per-channel field whitelists, image transform presets, and content format overrides
+- `GET /channels/{channel}/posts` — Returns content shaped specifically for the target channel: stripped HTML for voice, compressed images for mobile, full-fidelity JSON for web
+- `veloom/channel_transform_{channel}` filter — Per-channel content mutation before delivery
 
-**`DeploymentProviderInterface`** with built-in providers:
-- `VercelDeploymentProvider` — Deploy hooks + Vercel API status polling
-- `NetlifyDeploymentProvider` — Build hooks + Netlify API
-- `CloudflarePagesDeploymentProvider` — Cloudflare Pages deploy hooks
-- `GenericWebhookDeploymentProvider` — Simple POST hook for any CI system
+**`AdaptiveContentEngine`**
+- Device-adaptive image delivery: detects `Accept` header for AVIF/WebP support and `Viewport-Width` client hint for responsive images; selects the optimal format and size at the API layer, not the CDN layer
+- `GET /content/{id}/formats` — Returns all available representations of a content item: HTML, Markdown, plain text, JSON-LD, AMP, RSS item — eliminating the need for frontend format transformation entirely
 
-**`DeploymentConditionEvaluator`**
-- Rule-based deploy gating: skip deploys when only `draft` posts changed, batch deploys within a configurable debounce window (default 30 s), skip during maintenance windows
-- `wp veloom deploy trigger --target=vercel` CLI command
+**`StructuredDataPublisher`**
+- Automatic Schema.org markup generation for every content type (Article, Product, Event, FAQ, HowTo, BreadcrumbList) derived from existing content + SEO meta
+- `GET /content/{id}/schema-org` — Returns the full Schema.org JSON-LD payload, validated against the official vocabulary
+- Feeds directly into the existing SEO transformer; eliminates the need for Yoast/RankMath Schema.org modules in headless setups
 
----
-
-### Phase 23 — Content Syndication & Federation (`v1.4.0`) ✅ Shipped
-
-Enterprise publishers run multi-site, multi-brand, and multi-language setups. This phase makes veloom the **content distribution hub**.
-
-**`SyndicationController`**
-- `GET /syndication/feed` — Structured JSON feed of publishable content intended for upstream consumers; respects `veloom/syndication_include` filter for field filtering
-- `POST /syndication/push/{id}` — Push a specific post to one or more configured downstream veloom instances via signed HTTP (uses existing `SignedWebhookVerifier`); supports full or partial payload
-- `GET /syndication/log` — Delivery log for syndication pushes with status, retry count, and response codes
-
-**`FederationManager`**
-- Cross-instance content references: `GET /content/{id}/federation` returns a `{canonical_url, source_instance, last_synced}` metadata block for syndicated content
-- Conflict detection: when the same slug exists on both the source and target instance, surface a `conflict_strategy` flag (`overwrite` / `skip` / `fork`)
-- `veloom/syndication_transform` filter — Allows per-instance payload mutation before push
-
-**`ContentMirrorScheduler`**
-- Scheduled background sync via `wp_cron`: pull from a remote veloom instance on a configurable interval
-- `wp veloom syndication sync --source=https://cms.example.com --post-type=post` CLI command
+**Why this wins:** Every competitor requires you to build channel-specific APIs yourself. veloom ships the channel contract as a first-class primitive.
 
 ---
 
-### Phase 24 — Developer Portal & API Explorer (`v1.5.0`) ✅ Shipped
+### Phase 30 — AI Content Intelligence Layer (`v2.1.0`)
 
-Adoption is won at the docs layer. This phase ships a **self-hosted developer portal** directly from the plugin.
+Phase 20 shipped semantic search and content embeddings. Phase 30 makes veloom an active AI participant — not just a passive content delivery layer.
 
-**`DeveloperPortalController`**
-- `GET /developer/portal` — Returns a complete, self-contained HTML developer portal (no external CDN, CSP-safe) powered by the live OpenAPI spec; includes API explorer, authentication guide, SDK download buttons, and changelog
-- `GET /developer/changelog` — Machine-readable changelog as structured JSON: `{version, date, breaking, added, changed, fixed}`; consumed by the portal and by SDK consumers for automated compatibility checks
-- `GET /developer/status` — Public status page showing uptime, last deploy timestamp, and current plugin version
+**`ContentIntelligenceEngine`**
+- `POST /ai/suggest` — Given a partial draft (title + first paragraph), returns AI-generated content suggestions: related existing posts to link, suggested taxonomy terms, estimated reading time, readability score, and SEO keyword gaps; entirely local computation using embeddings — no external API call required
+- `GET /ai/content-graph` — Returns a weighted content similarity graph across the entire site: which posts cluster together, which topics are underserved, which content is becoming stale (no inbound links, low recent engagement)
+- `POST /ai/rewrite-for-channel` — Takes any content item and a target channel (voice, email, signage) and returns a channel-optimized rewrite using the existing embedding model; editorial review required before publish
 
-**`InteractiveApiExplorer`**
-- Embedded zero-dependency API explorer rendered from the live OpenAPI 3.1 spec
-- One-click token generation in the UI for exploration without leaving WP Admin
-- `veloom/portal_theme` filter for custom branding
+**`AutoTaggingEngine`**
+- On post save, automatically suggests taxonomy terms based on semantic similarity to existing content; surfaces suggestions in WP Admin without forcing them
+- `veloom/autotag_confidence_threshold` filter — Sets the minimum confidence score (0–1) before a tag suggestion is surfaced; default 0.75
+- `wp veloom autotag backfill --post-type=post --dry-run` — Backfills tag suggestions for all existing content
 
-**`SdkCompatibilityChecker`**
-- `GET /sdk/compatibility` — Compares the installed SDK version (passed via `X-veloom-SDK-Version` header) against the live OpenAPI spec; returns `{compatible: true/false, breaking_changes: [...]}`
-- Allows frontend apps to detect breaking API changes before a deploy
+**`ContentFreshnessMonitor`**
+- Tracks content age, inbound link count, and search ranking signals (via a configurable external data source); surfaces a `freshness_score` on every content item
+- `GET /ai/stale-content` — Returns content items flagged for review based on freshness score below a configurable threshold
+- `veloom/freshness_score` filter — Allows external SEO tools to contribute to the freshness calculation
 
-**`WebhookSimulator`**
-- `POST /developer/webhook-simulate` — Sends a test event payload to any registered webhook endpoint; returns the full HTTP exchange (request headers, body, response status, latency)
+**Why this wins:** Contentful and Sanity have no native AI content intelligence. They rely entirely on third-party integrations. veloom ships it built-in, privacy-preserving, and infrastructure-free.
 
 ---
 
-### Phase 25 — Native Plugin Marketplace & Extension Registry (`v1.6.0`) ✅ Shipped
+### Phase 31 — Live Collaboration Engine (`v2.1.0`)
 
-veloom's extensibility is already strong — this phase makes the ecosystem **discoverable and monetizable**.
+Phase 21 shipped editorial workflow. Phase 31 adds **true real-time multi-user collaboration** — the last major feature that keeps enterprise teams on Notion, Google Docs, or Sanity Studio.
 
-**`ExtensionRegistryController`**
-- `GET /extensions` — Lists all veloom-compatible plugins/extensions installed on the current WordPress instance with their declared capabilities
-- `GET /extensions/marketplace` — Fetches the curated veloom extension marketplace catalog from `veloom.dev/api/extensions` (cached, gracefully offline-safe)
-- `POST /extensions/install` — Initiates WordPress plugin install for a marketplace extension (proxies to WP core `Plugin_Upgrader`; requires `install_plugins` capability)
+**`CollaborativeEditingSession`**
+- Operational Transform (OT)-based concurrent editing for post titles, excerpts, and ACF text fields; last-writer-wins for Gutenberg block content (block-level granularity)
+- Presence indicators: `GET /editorial/presence/{id}` returns all users currently viewing or editing a post with their cursor position and last-edit timestamp
+- Conflict-free replicated data types (CRDTs) for taxonomy term selection — multiple editors can add/remove terms simultaneously without conflicts
+- Full audit trail: every character change tracked with author + timestamp; `GET /editorial/history/{id}` returns a full keystroke-level history, paginated
 
-**`CapabilityAdvertisement`**
-- `veloom/register_extension` action — Third-party plugins call this to declare their veloom integration capabilities; entries appear in `/extensions` response
-- Allows frontend tooling to discover what providers are active on a given WordPress instance
+**`AnnotationEngine`**
+- Inline content annotations: editors can highlight any text range in any text field and attach a comment; annotations are returned with the content item in `GET /posts/{id}` as an `_annotations` sidecar
+- `GET /editorial/annotations/{id}` — Returns all open, resolved, and archived annotations for a post
+- `veloom/annotation_notify` action — Fires when an annotation is created; default behavior sends an email to the post author
 
-**`veloomCompatibilityStandard`**
-- Formal plugin integration spec: `veloom-extension.json` manifest (capabilities, min version, settings schema)
-- WP Admin notice when an installed extension is incompatible with the current veloom version
-- `wp veloom extensions list` CLI command
+**Why this wins:** Sanity Studio charges for real-time collaboration as a paid plan feature. veloom ships it free, self-hosted, with full audit history.
 
-### v1.6.1 — Production Hardening & Audit Fixes ✅ Shipped
+---
 
-Based on a full technical audit of all 25 implemented phases, this patch release closes 9 systematic gaps identified before public launch:
+### Phase 32 — Composable Content Blocks (`v2.2.0`)
 
-- **JWT wired into BearerTokenAuthenticator** — JWTs (`eyJ.` prefix) are now detected and validated; previously the JWT implementation was correct but never called from the middleware
-- **IP ACL + Token Scopes auto-enforced** — `maybeRequire($endpoint, $scope)` now automatically checks IP allowlist/blocklist and scope requirements; Premium controllers no longer need to wire these manually
-- **`blockshift:` → `veloom:` cache key prefixes** — Redis and Memcached key prefixes, admin page slug, SDK filename, OpenAPI field (`blockshiftVersion` → `veloomVersion`), HTML element IDs, and test base class all updated
-- **Premium test coverage** — `ContentApprovalWorkflow` (8 tests), `JwtAuthenticator` (7 tests), `TokenScopeValidator` (7 tests), `DeploymentManager` (9 tests)
-- **SettingsRepository sanitization** — 30+ premium configuration keys (JWT, IP ACL, deployment adapter URLs, syndication sources) now validated through `sanitize()`
-- **Bootstrap.php removed from entry point** — `veloom.php` boots `BootstrapFree` directly; legacy monolith retained as deprecated stub
-- **Syndication completeness** — `ContentMirrorScheduler` now maps authors (login → email → filter fallback), syncs taxonomy terms (create on-demand), and respects per-source `interval_minutes` via 5-minute cron
-- **Token expiry + scopes** — `createToken()` accepts `scopes[]` and `expiresInDays`; expired tokens rejected at request time; WP-CLI updated with `--scopes` and `--expires-in-days` flags
-- **Redis/Memcached error visibility** — `Throwable` catches now call `error_log()` under `WP_DEBUG`
+The biggest architectural shift in frontend development is the move from page-based to component-based content models. veloom ships the infrastructure for it.
+
+**`ComposableContentEngine`**
+- Content fragments: define reusable content fragments (a hero section, a pricing table, a testimonial block) as typed ACF field groups; reference them across any number of posts without duplication
+- `GET /fragments` — Returns all registered content fragments with their current values; designed for use in component libraries
+- `POST /fragments/{id}/invalidate` — Invalidates all cache entries that reference a given fragment; essential for fragment-based ISR revalidation
+
+**`ComponentContentMap`**
+- `GET /content/{id}/component-map` — Returns the full component tree for a post: every Gutenberg block mapped to its React/Vue/Svelte component name, its resolved props, and its cache key; eliminates the need for frontend block-to-component mapping logic
+- Supports nested and reusable blocks; handles innerBlocks recursively
+- `veloom/component_map_{block_name}` filter — Override the component mapping for any block type
+
+**`ContentVariantEngine`**
+- A/B content variants as a first-class primitive: define variant fields on any post type; `GET /posts/{id}?variant=b` returns the B variant; veloom handles the routing decision via a configurable split percentage
+- `veloom/variant_select` filter — Plug in any experimentation platform (Optimizely, LaunchDarkly, custom) for variant selection; veloom handles the content delivery
+
+**Why this wins:** No headless CMS in the WordPress ecosystem has native content fragments or variant management. Teams build this manually with ACF options pages and custom REST endpoints.
+
+---
+
+### Phase 33 — Enterprise Compliance & Governance (`v2.2.0`)
+
+Enterprise procurement requires compliance features that no WordPress plugin currently ships out of the box.
+
+**`ComplianceEngine`**
+- **GDPR/CCPA right-to-erasure**: `POST /compliance/erase/{user_id}` — Anonymizes all content authored by a user (replaces author display name with "Deleted User", nulls author meta in API responses) without deleting content; full audit trail
+- **Content retention policies**: define per-post-type retention periods; expired content is automatically moved to a "compliance archive" state (still retrievable via API with `?include_archived=1`, invisible to public endpoints)
+- **Data residency declarations**: `GET /compliance/data-map` returns a full map of where content data flows — CDN nodes, cache backends, external webhooks — formatted for GDPR Article 30 records of processing
+
+**`AccessGovernancePanel`**
+- Role-based API access matrix: define which WordPress roles can access which REST endpoints via a visual admin panel; eliminates the need to write custom `permission_callback` code for standard role restrictions
+- `GET /governance/access-matrix` — Returns the current access matrix as a JSON document; machine-readable for compliance audits
+- Token expiry policy: force-expire all tokens older than N days with a single WP-CLI command; `wp veloom tokens expire --older-than=90days`
+
+**`ChangeControlWorkflow`**
+- Four-eyes principle for content publishing: require a second approver before any post transitions to `publish`; configurable per post type
+- Emergency publish bypass: super-admins can bypass the approval chain with a mandatory reason field; the bypass is logged as a high-severity audit event
+- `GET /governance/pending-approvals` — Returns all content items awaiting approval with their approval chain status
+
+**Why this wins:** Contentful Enterprise charges separately for governance. No WordPress headless plugin ships GDPR erasure, retention policies, or change control as first-class features.
+
+---
+
+### Phase 34 — Zero-Config Headless Starter Engine (`v2.3.0`)
+
+The highest-friction moment in the veloom journey is the first 30 minutes. A developer installs the plugin and then has to build a frontend from scratch. This phase eliminates that entirely.
+
+**`StarterEngine`**
+- `GET /starters` — Returns a curated catalog of production-ready headless starter projects compatible with the current WordPress + veloom configuration
+- `POST /starters/scaffold` — Generates and downloads a complete, deployable frontend project (Next.js App Router, Nuxt 3, Astro, SvelteKit, or Remix) configured against the current site's API URL, authentication token, and content types — in under 10 seconds
+- Starter projects include: typed API client, ISR configuration, Zod validation, SEO metadata, sitemap, robots.txt, and a one-click Vercel/Netlify deploy button — all pre-configured
+- `veloom/starter_templates` filter — Register custom starter templates (useful for agencies shipping branded starters to clients)
+
+**`LocalDevBridge`**
+- `wp veloom tunnel` — Opens a secure tunnel (via Cloudflare Tunnel or ngrok as a fallback) from the local WordPress install to a public URL; allows frontend developers on `localhost:3000` to develop against a real WordPress backend without deploying it
+- Hot-reload webhook: sends a webhook to the frontend dev server on every content save, triggering instant HMR-compatible revalidation in the frontend
+
+**Why this wins:** The time-to-first-frontend for a new headless WordPress project is currently 2–4 hours. This reduces it to under 10 minutes. That is a category-defining onboarding experience.
+
+---
+
+### Phase 35 — Analytics & Revenue Intelligence (`v2.3.0`)
+
+Content teams need to know what performs. veloom ships the intelligence layer directly in the API responses.
+
+**`ContentAnalyticsEngine`**
+- Privacy-first analytics: tracks page views, read depth, and time-on-page via a lightweight first-party endpoint (`POST /analytics/event`); no cookies, no third-party scripts, GDPR-compliant by design
+- `GET /analytics/content/{id}` — Returns performance metrics for any content item: total views, unique readers, average read depth, top referrers, and engagement trend over the last 30 days
+- `GET /analytics/top-content` — Returns top-performing content sorted by engagement score; powers editorial dashboards and "trending" widgets without requiring Google Analytics
+
+**`ConversionTrackingAPI`**
+- First-class conversion events: define named conversion goals (newsletter signup, purchase, contact form) and associate them with content items; `GET /analytics/content/{id}/conversions` returns conversion attribution data
+- `veloom/analytics_event` action — Fires on every tracked event; allows external analytics platforms (Plausible, Fathom, PostHog) to consume veloom events without custom integrations
+
+**Why this wins:** Every headless CMS requires a third-party analytics integration. veloom ships privacy-first analytics built in — aligned with where the market is heading post-GDPR enforcement wave.
+
+---
+
+### Phase 36 — Monetization & Paywalled Content (`v2.4.0`)
+
+Publishers need revenue. Headless architectures make paywalls notoriously complex to implement correctly. veloom makes it a five-minute configuration.
+
+**`ContentAccessLayer`**
+- Flexible paywall model: per-post, per-post-type, per-taxonomy-term, or metered (N free articles per month per reader) — all configurable via WP Admin without code
+- `GET /posts/{id}` returns full content for authorized subscribers; returns a `{teaser, gate_type, access_options}` response for non-subscribers — the frontend never needs to implement gating logic
+- Payment provider adapters: WooCommerce Subscriptions (built-in), Stripe Billing (built-in), and `veloom/access_gate_provider` filter for custom integrations
+- `POST /access/verify` — Verifies a reader's subscription status and returns a short-lived signed access token; works with the existing JWT infrastructure
+
+**`MemberContentAPI`**
+- `GET /members/{id}/content` — Returns the full reading history, bookmarks, and access level of an authenticated member
+- Member-specific personalization: `GET /posts?personalized=1` returns content ranked by the member's reading history and stated preferences
+- Newsletter integration: `POST /members/{id}/subscribe` — Subscribes a member to a content category; integrates with Mailchimp, Klaviyo, and ConvertKit via provider adapters
+
+**Why this wins:** Ghost is the only CMS with native membership and paywall support. For WordPress, it requires WooCommerce + MemberPress + custom REST extensions. veloom ships it as a first-class primitive.
+
+---
+
+## Competitive Matrix
+
+| Capability | veloom | WPGraphQL | Sanity | Contentful | Payload |
+|---|---|---|---|---|---|
+| Headless WordPress REST API | ✅ Native | ⚠️ GraphQL only | ❌ Not WP | ❌ Not WP | ❌ Not WP |
+| Structured block transformation | ✅ Full | ⚠️ Partial | ❌ No blocks | ❌ No blocks | ❌ No blocks |
+| Visual content studio | 🔜 v2.0 | ❌ | ✅ | ✅ | ⚠️ Partial |
+| Type-safe content contracts | 🔜 v2.0 | ❌ | ✅ TypeScript | ✅ | ✅ TypeScript |
+| Edge-native delivery | 🔜 v2.0 | ❌ | ⚠️ CDN only | ⚠️ CDN only | ❌ |
+| Omnichannel distribution | 🔜 v2.0 | ❌ | ⚠️ Manual | ⚠️ Manual | ❌ |
+| AI content intelligence | 🔜 v2.1 | ❌ | ❌ | ❌ | ❌ |
+| Live collaboration | 🔜 v2.1 | ❌ | ✅ Paid | ❌ | ❌ |
+| Content fragments | 🔜 v2.2 | ❌ | ✅ | ✅ | ⚠️ Partial |
+| Enterprise compliance (GDPR erasure) | 🔜 v2.2 | ❌ | ❌ | ✅ Enterprise | ❌ |
+| Zero-config starter scaffolding | 🔜 v2.3 | ❌ | ⚠️ Templates | ❌ | ⚠️ Templates |
+| Native analytics | 🔜 v2.3 | ❌ | ❌ | ❌ | ❌ |
+| Native paywall / membership | 🔜 v2.4 | ❌ | ❌ | ❌ | ❌ |
+| Self-hostable | ✅ | ✅ | ⚠️ Hosted Studio | ❌ SaaS | ✅ |
+| WordPress editorial UX | ✅ | ✅ | ❌ | ❌ | ❌ |
+| No vendor lock-in | ✅ | ✅ | ❌ | ❌ | ✅ |
+
+---
+
+## Roadmap Timeline
+
+| Version | Focus | Target |
+|---|---|---|
+| `v1.6.5` | Current stable release | **Shipped** |
+| `v2.0.0` | Visual Studio, Type Contracts, Edge Delivery, Omnichannel, Content Fragments | Q4 2026 |
+| `v2.1.0` | AI Intelligence Layer, Live Collaboration Engine | Q1 2027 |
+| `v2.2.0` | Composable Blocks, Enterprise Compliance & Governance | Q2 2027 |
+| `v2.3.0` | Zero-Config Starter Engine, Analytics Intelligence | Q3 2027 |
+| `v2.4.0` | Monetization & Paywalled Content | Q4 2027 |
 
 ---
 
@@ -417,5 +310,7 @@ Based on a full technical audit of all 25 implemented phases, this patch release
 4. **Cache discipline** — Every endpoint declares cache tags. Invalidate only through `CacheManager::invalidateTags()`.
 5. **OpenAPI completeness** — Every route fully documented in `src/OpenAPI/Generator.php`.
 6. **Explicit permissions** — Every route declares a `permission_callback`.
-7. **Synchronized versioning** — `veloom.php`, `VELOOM_VERSION`, fallback strings, and docs always match.
+7. **Synchronized versioning** — `veloom-free.php`, `VELOOM_VERSION`, fallback strings, and docs always match.
 8. **No infrastructure requirements** — Core features work on standard shared PHP hosting.
+9. **Privacy by design** — Every data-collection feature (analytics, embeddings, collaboration) is opt-in and self-hosted by default.
+10. **Zero vendor lock-in** — Every external service is an adapter behind an interface. The plugin works without any of them.
