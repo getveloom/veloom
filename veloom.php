@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: veloom
- * Plugin URI: https://veloom.dev
+ * Plugin URI: https://veloom.io
  * Description: The gold-standard headless WordPress connector — structured JSON APIs, real-time previews, enterprise caching, media optimization, and a generated TypeScript SDK.
  * Version: 1.6.5
  * Requires at least: 6.8
@@ -48,9 +48,9 @@ if (is_readable($composerAutoload)) {
 add_action(
     'plugins_loaded',
     static function (): void {
-        // Bootstrap.php is deprecated. veloom.php now uses BootstrapFree directly.
-        // The legacy Bootstrap class is retained for backwards compatibility only and
-        // will be removed in a future major version.
+        // Bootstrap.php is a legacy entry point retained for third-party plugins
+        // that may have instantiated it directly. New installations use BootstrapFree
+        // or BootstrapPremium exclusively. This class will be removed in v2.0.
         (new Veloom\BootstrapFree(__FILE__))->boot();
     }
 );
