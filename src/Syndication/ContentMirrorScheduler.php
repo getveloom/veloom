@@ -142,7 +142,7 @@ final class ContentMirrorScheduler
                 'timeout' => 30,
                 'headers' => array_filter([
                     'Authorization' => $token !== '' ? "Bearer {$token}" : '',
-                    'User-Agent'    => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.3'),
+                    'User-Agent'    => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.5'),
                 ]),
             ]);
 
