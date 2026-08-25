@@ -95,7 +95,7 @@ final class VeloomCompatibilityStandard
      */
     public function checkCompatibility(array $manifest): array
     {
-        $current = defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.6.0';
+        $current = defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.6.5';
 
         $min = (string) ($manifest['min_veloom'] ?? '');
         $max = (string) ($manifest['max_veloom'] ?? '');
