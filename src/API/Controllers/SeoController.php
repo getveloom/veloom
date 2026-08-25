@@ -14,8 +14,8 @@ final class SeoController extends BaseController
     protected $rest_base = 'seo';
 
     public function __construct(
-        \veloom\Settings\SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly SEOTransformer $transformer
     ) {
         parent::__construct($settings, $cache);
