@@ -7,6 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.0] — 2026-08-11
 
+> **Breaking — Rebranding & Major Version Bump**
+> This release marks the full rebranding from TypeBlock/Blockshift to **veloom**.
+> All constants (`BLOCKSHIFT_*` → `VELOOM_*`), cache key prefixes (`blockshift:` → `veloom:`),
+> admin slugs, header names (`X-TypeBlock-Signature` → `X-veloom-Signature`), and SDK filenames
+> have been updated. Upgrading from v0.x requires a one-time cache flush. No data is lost.
+> Third-party extensions using the old header names or constants must be updated before upgrading.
+
 ### Added — SDK Publishing Workflows & Example Apps
 
 **`SdkPublishingWorkflow`** (`src/SDK/SdkPublishingWorkflow.php`)
