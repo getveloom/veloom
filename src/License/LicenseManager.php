@@ -237,10 +237,12 @@ final class LicenseManager
         $cachedAt = (int) ($raw['_cached_at'] ?? 0);
 
         if ((time() - $cachedAt) > self::CACHE_TTL) {
-            // Trigger a silent re-validation in the background.
-            // Use a shorter re-check window for inactive/expired licenses so
-            // reactivation takes effect within minutes, not hours.
-            wp_schedule_single_event(time() + 5, 'veloom_license_recheck_now');
+            // Trigger a silent re-validation in the background only when no
+            // recheck is already pending — prevents duplicate cron entries
+            // under high traffic when many requests hit a stale cache simultaneously.
+            if (! wp_next_scheduled('veloom_license_recheck_now')) {
+                wp_schedule_single_event(time() + 5, 'veloom_license_recheck_now');
+            }
             // Return the stale status rather than blocking the request.
             return $raw;
         }

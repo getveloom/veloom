@@ -16,8 +16,8 @@ final class TaxonomiesController extends BaseController
     protected $rest_base = 'taxonomies';
 
     public function __construct(
-        \veloom\Settings\SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly TermTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

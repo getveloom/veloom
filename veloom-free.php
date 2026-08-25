@@ -65,7 +65,7 @@ add_action('plugins_loaded', static function (): void {
     }
 
     // Boot the Free edition.
-    (new \veloom\BootstrapFree(VELOOM_FILE))->boot();
+    (new \Veloom\BootstrapFree(VELOOM_FILE))->boot();
 }, 5);
 
 // -------------------------------------------------------------------------

@@ -118,6 +118,13 @@ final class Bootstrap
 
     public function __construct(private readonly string $pluginFile)
     {
+        // @deprecated since v1.6.5 — use BootstrapFree or BootstrapPremium instead.
+        // This class will be removed in v2.0. Third-party code should migrate.
+        trigger_error(
+            'Veloom\Bootstrap is deprecated since v1.6.5 and will be removed in v2.0. Use Veloom\BootstrapFree or Veloom\BootstrapPremium instead.',
+            E_USER_DEPRECATED
+        );
+
         $this->container = new Container();
     }
 
@@ -129,7 +136,7 @@ final class Bootstrap
 
         /** @var SettingsPage $settingsPage */
         $settingsPage = $this->container->get(SettingsPage::class);
-        $settingsPage->setDashboardPage($this->container->get(\veloom\Settings\DashboardPage::class));
+        $settingsPage->setDashboardPage($this->container->get(\Veloom\Settings\DashboardPage::class));
 
         /** @var Routes $routes */
         $routes = $this->container->get(Routes::class);
@@ -650,10 +657,10 @@ final class Bootstrap
             )
         );
         $this->container->singleton(
-            \veloom\Settings\DashboardPage::class,
-            fn (Container $container): \veloom\Settings\DashboardPage => new \veloom\Settings\DashboardPage(
+            \Veloom\Settings\DashboardPage::class,
+            fn (Container $container): \Veloom\Settings\DashboardPage => new \Veloom\Settings\DashboardPage(
                 $container->get(AuditLog::class),
-                $container->get(\veloom\Observability\MetricsCollector::class),
+                $container->get(\Veloom\Observability\MetricsCollector::class),
                 $container->get(CacheManager::class),
                 $container->get(SettingsRepository::class),
             )
