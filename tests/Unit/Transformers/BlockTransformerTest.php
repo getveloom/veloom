@@ -211,7 +211,7 @@ final class BlockTransformerTest extends TestCase
                         'blockName' => 'core/social-link',
                         'attrs' => [
                             'service' => 'github',
-                            'url' => 'https://github.com/blockshift',
+                            'url' => 'https://github.com/veloomco',
                             'label' => 'GitHub',
                         ],
                         'innerHTML' => '',
@@ -227,6 +227,6 @@ final class BlockTransformerTest extends TestCase
         self::assertCount(1, $result['props']['items']);
         self::assertSame('social-link', $result['props']['items'][0]['type']);
         self::assertSame('github', $result['props']['items'][0]['props']['service']);
-        self::assertSame('https://github.com/blockshift', $result['props']['items'][0]['props']['url']);
+        self::assertSame('https://github.com/veloomco', $result['props']['items'][0]['props']['url']);
     }
 }
