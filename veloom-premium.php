@@ -139,7 +139,7 @@ add_filter('update_plugins_veloom.io', static function (array|false $update, arr
         'requires'    => '6.8',
         'requires_php' => '8.2',
         'tested'      => (string) ($data['tested_up_to'] ?? ''),
-        'icons'       => ['1x' => VELOOM_URL . 'assets/squared/veloom_cobalt_frost.svg'],
+        'icons'       => ['1x' => VELOOM_URL . 'assets/squared/veloom_cobalt_snow.svg'],
         'banners'     => [],
     ];
 }, 10, 3);
