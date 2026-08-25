@@ -1,22 +1,22 @@
 /**
- * TypeBlock Signed Webhook Verifier
+ * veloom Signed Webhook Verifier
  * ------------------------------------
- * TypeScript/JavaScript helper for verifying Blockshift webhook signatures
+ * TypeScript/JavaScript helper for verifying veloom webhook signatures
  * in Node.js servers, Next.js API routes, Vercel Edge Functions, and
  * Cloudflare Workers.
  *
- * Blockshift signs every outgoing webhook with a SHA-256 HMAC of the raw
- * request body. The digest is sent in the `X-TypeBlock-Signature` header
+ * veloom signs every outgoing webhook with a SHA-256 HMAC of the raw
+ * request body. The digest is sent in the `X-veloom-Signature` header
  * as `sha256=<hex>`. During secret rotation a second header
- * `X-TypeBlock-Signature-Previous` carries the digest for the old secret.
+ * `X-veloom-Signature-Previous` carries the digest for the old secret.
  *
  * Usage — Node.js / Next.js API route (Pages Router):
  * ----------------------------------------------------
- * import { verifyTypeBlockWebhook } from './typeblock-webhook-verifier';
+ * import { verifyVeloomWebhook } from './veloom-webhook-verifier';
  *
  * export default async function handler(req, res) {
  *   const rawBody = await getRawBody(req);
- *   const valid = await verifyTypeBlockWebhook(rawBody, req.headers, process.env.WEBHOOK_SECRET);
+ *   const valid = await verifyVeloomWebhook(rawBody, req.headers, process.env.WEBHOOK_SECRET);
  *   if (!valid) return res.status(401).end();
  *   // process event ...
  *   res.status(200).end();
@@ -26,15 +26,15 @@
  * ------------------------------------
  * export async function POST(request: Request) {
  *   const rawBody = await request.text();
- *   const valid = await verifyTypeBlockWebhook(rawBody, request.headers, process.env.WEBHOOK_SECRET!);
+ *   const valid = await verifyVeloomWebhook(rawBody, request.headers, process.env.WEBHOOK_SECRET!);
  *   if (!valid) return new Response('Unauthorized', { status: 401 });
  *   // process event ...
  *   return new Response('OK');
  * }
  */
 
-export const HEADER_SIGNATURE          = 'x-typeblock-signature';
-export const HEADER_SIGNATURE_PREVIOUS = 'x-typeblock-signature-previous';
+export const HEADER_SIGNATURE          = 'x-veloom-signature';
+export const HEADER_SIGNATURE_PREVIOUS = 'x-veloom-signature-previous';
 
 /**
  * Compute an HMAC-SHA256 digest for a given payload and secret.
@@ -76,7 +76,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 /**
- * Verify a Blockshift webhook request.
+ * Verify a veloom webhook request.
  *
  * @param rawBody      - Raw string body (before JSON.parse).
  * @param headers      - Request headers (Headers object, plain object, or
@@ -85,7 +85,7 @@ function timingSafeEqual(a: string, b: string): boolean {
  * @param prevSecret   - Previous/transition secret for zero-downtime rotation.
  * @returns            true when the signature is valid.
  */
-export async function verifyTypeBlockWebhook(
+export async function verifyVeloomWebhook(
   rawBody: string,
   headers: Headers | Record<string, string | string[] | undefined>,
   secret: string,
@@ -122,13 +122,13 @@ export async function verifyTypeBlockWebhook(
  * Convenience: parse and verify in one step.
  * Returns the parsed payload when valid, null when the signature check fails.
  */
-export async function parseTypeBlockWebhook<T = Record<string, unknown>>(
+export async function parseVeloomWebhook<T = Record<string, unknown>>(
   rawBody: string,
   headers: Headers | Record<string, string | string[] | undefined>,
   secret: string,
   prevSecret?: string,
 ): Promise<T | null> {
-  const valid = await verifyTypeBlockWebhook(rawBody, headers, secret, prevSecret);
+  const valid = await verifyVeloomWebhook(rawBody, headers, secret, prevSecret);
   if (!valid) return null;
   try {
     return JSON.parse(rawBody) as T;
