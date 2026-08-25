@@ -13,7 +13,7 @@ namespace Veloom\Extensions;
  *
  * Usage from a third-party plugin:
  *
- *   add_action('veloom/register_extension', function (\veloom\Extensions\CapabilityAdvertisement $adv): void {
+ *   add_action('veloom/register_extension', function (\Veloom\Extensions\CapabilityAdvertisement $adv): void {
  *       $adv->register([
  *           'plugin_slug'  => 'my-veloom-acf-integration',
  *           'name'         => 'My ACF Integration',

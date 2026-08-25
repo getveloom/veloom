@@ -17,8 +17,8 @@ final class PreviewController extends BaseController
     protected $rest_base = 'preview';
 
     public function __construct(
-        \veloom\Settings\SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly PreviewManager $previewManager,
         private readonly PostTransformer $postTransformer,
         private readonly PageTransformer $pageTransformer

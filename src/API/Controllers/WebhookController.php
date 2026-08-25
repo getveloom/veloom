@@ -17,7 +17,7 @@ final class WebhookController extends BaseController
 
     public function __construct(
         SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Cache\CacheManager $cache,
         private readonly WebhookDeliveryLog $deliveryLog,
         private readonly WebhookDispatcher $dispatcher
     ) {

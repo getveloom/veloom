@@ -16,8 +16,8 @@ final class TypeScriptSdkController extends BaseController
     protected $rest_base = 'sdk/typescript';
 
     public function __construct(
-        \veloom\Settings\SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly Generator $openApiGenerator,
         private readonly TypeScriptSdkGenerator $sdkGenerator
     ) {

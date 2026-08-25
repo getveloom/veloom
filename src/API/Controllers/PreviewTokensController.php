@@ -15,8 +15,8 @@ final class PreviewTokensController extends BaseController
     protected $rest_base = 'preview-tokens';
 
     public function __construct(
-        \veloom\Settings\SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly PreviewManager $previewManager
     ) {
         parent::__construct($settings, $cache);
