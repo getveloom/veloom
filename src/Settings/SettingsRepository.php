@@ -160,6 +160,16 @@ final class SettingsRepository
             'enable_multisite_isolation' => ! empty($input['enable_multisite_isolation']) ? 1 : 0,
 
             // -------------------------------------------------------
+            // Premium — Feature toggles missing from original sanitize
+            // -------------------------------------------------------
+            'enable_realtime'            => ! empty($input['enable_realtime']) ? 1 : 0,
+            'enable_telemetry'           => ! empty($input['enable_telemetry']) ? 1 : 0,
+            'enable_prometheus_metrics'  => ! empty($input['enable_prometheus_metrics']) ? 1 : 0,
+            'enable_audit_log'           => ! empty($input['enable_audit_log']) ? 1 : 0,
+            'audit_log_secret'           => sanitize_text_field((string) ($input['audit_log_secret'] ?? $current['audit_log_secret'] ?? '')),
+            'webhook_previous_secret'    => sanitize_text_field((string) ($input['webhook_previous_secret'] ?? $current['webhook_previous_secret'] ?? '')),
+
+            // -------------------------------------------------------
             // Premium — Audit log
             // -------------------------------------------------------
             'audit_log_retention_days' => max(1, min(365, (int) ($input['audit_log_retention_days'] ?? $current['audit_log_retention_days'] ?? 90))),
@@ -283,6 +293,13 @@ final class SettingsRepository
             'enable_multisite_isolation'   => 0,
             'audit_log_retention_days'     => 90,
             'realtime_backend'             => 'transient',
+            // Premium feature toggles (default off).
+            'enable_realtime'              => 0,
+            'enable_telemetry'             => 0,
+            'enable_prometheus_metrics'    => 0,
+            'enable_audit_log'             => 0,
+            'audit_log_secret'             => '',
+            'webhook_previous_secret'      => '',
             'deploy_auto_trigger'          => 0,
             'deploy_auto_target'           => 'all',
             'deploy_debounce_seconds'      => 30,

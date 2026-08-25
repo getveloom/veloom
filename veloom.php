@@ -6,7 +6,7 @@
  * Version: 1.6.5
  * Requires at least: 6.8
  * Requires PHP: 8.2
- * Author: Simon Mayrhofer
+ * Author: veloom
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: veloom
@@ -48,9 +48,22 @@ if (is_readable($composerAutoload)) {
 add_action(
     'plugins_loaded',
     static function (): void {
+        // Guard: prevent dual-boot when veloom Premium is also active.
+        if (defined('VELOOM_PREMIUM_LOADED')) {
+            add_action('admin_notices', static function (): void {
+                echo '<div class="notice notice-warning"><p>';
+                esc_html_e(
+                    'veloom: Both the legacy veloom.php and veloom Premium are active. Please deactivate the legacy entry point — veloom Premium includes all Free features.',
+                    'veloom'
+                );
+                echo '</p></div>';
+            });
+            return;
+        }
+
         // Bootstrap.php is a legacy entry point retained for third-party plugins
-        // that may have instantiated it directly. New installations use BootstrapFree
-        // or BootstrapPremium exclusively. This class will be removed in v2.0.
+        // that may have instantiated it directly. New installations should use
+        // veloom-free.php or veloom-premium.php. This file will be removed in v2.0.
         (new Veloom\BootstrapFree(__FILE__))->boot();
     }
 );

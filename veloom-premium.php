@@ -55,7 +55,7 @@ require_once VELOOM_DIR . 'vendor/autoload.php';
 // -------------------------------------------------------------------------
 add_action('plugins_loaded', static function (): void {
 
-    $licenseManager = new \veloom\License\LicenseManager();
+    $licenseManager = new \Veloom\License\LicenseManager();
 
     if (! $licenseManager->isPremiumActive()) {
         // Show a non-fatal admin notice but still boot in degraded mode
@@ -74,7 +74,7 @@ add_action('plugins_loaded', static function (): void {
 
     // Always boot Premium — the license gate is enforced per-feature
     // via RequiresPremiumTrait inside individual controllers.
-    (new \veloom\BootstrapPremium(VELOOM_FILE))->boot();
+    (new \Veloom\BootstrapPremium(VELOOM_FILE))->boot();
 
     // Schedule daily re-validation if not yet scheduled.
     $licenseManager->scheduleDailyCheck();
@@ -88,7 +88,7 @@ register_activation_hook(__FILE__, static function (): void {
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
     // Audit log table.
-    \veloom\Auth\AuditLog::createTable();
+    \Veloom\Auth\AuditLog::createTable();
 
     flush_rewrite_rules();
 });
@@ -97,7 +97,7 @@ register_activation_hook(__FILE__, static function (): void {
 // Deactivation hook
 // -------------------------------------------------------------------------
 register_deactivation_hook(__FILE__, static function (): void {
-    wp_clear_scheduled_hook(\veloom\License\LicenseManager::CRON_HOOK);
+    wp_clear_scheduled_hook(\Veloom\License\LicenseManager::CRON_HOOK);
     flush_rewrite_rules();
 });
 

@@ -14,8 +14,8 @@ final class OpenApiController extends BaseController
     protected $rest_base = 'openapi.json';
 
     public function __construct(
-        \veloom\Settings\SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly Generator $generator
     ) {
         parent::__construct($settings, $cache);

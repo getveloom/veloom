@@ -26,7 +26,7 @@ final class AiContentController extends BaseController
         SettingsRepository $settings,
         CacheManager $cache,
         private readonly ContentEmbeddingManager $embeddingManager,
-        private readonly \veloom\AI\Providers\SemanticSearchProviderInterface $searchProvider,
+        private readonly \Veloom\AI\Providers\SemanticSearchProviderInterface $searchProvider,
     ) {
         parent::__construct($settings, $cache);
     }

@@ -88,7 +88,7 @@ abstract class BaseController extends WP_REST_Controller
             // Auth check — skip if BearerTokenAuthenticator already ran for
             // this request (scopes were already written to request attributes).
             $alreadyAuthenticated = isset(
-                $request->get_attributes()[\veloom\Auth\TokenScopeValidator::REQUEST_ATTR_SCOPES]
+                $request->get_attributes()[\Veloom\Auth\TokenScopeValidator::REQUEST_ATTR_SCOPES]
             );
 
             if (! $alreadyAuthenticated && $this->authenticator !== null) {
