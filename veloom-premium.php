@@ -73,7 +73,7 @@ add_action('plugins_loaded', static function (): void {
     }
 
     // Always boot Premium — the license gate is enforced per-feature
-    // via RequiresPremiumTrait inside individual controllers.
+    // via per-endpoint permission callbacks and the Routes license wrapper.
     (new \Veloom\BootstrapPremium(VELOOM_FILE))->boot();
 
     // Schedule daily re-validation if not yet scheduled.
