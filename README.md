@@ -110,7 +110,7 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - Conditional delivery rules (`category = news`, `author_id = 5`)
 - Event deduplication (5 s window) prevents WordPress multi-hook duplicate deliveries
 - Automatic endpoint circuit-breaking with admin email notification
-- Signed webhook verification SDK — PHP `SignedWebhookVerifier` + TypeScript `verifyveloomWebhook()` for Node.js, Next.js, Vercel Edge, Cloudflare Workers
+- Signed webhook verification SDK — PHP `SignedWebhookVerifier` + TypeScript `verifyVeloomWebhook()` for Node.js, Next.js, Vercel Edge, Cloudflare Workers
 
 ### 🔐 Access Control & Multi-Tenant Auth
 - **Scoped tokens**: `read:posts`, `read:drafts`, `read:media`, `admin`, `export:sdk` — frontend apps get read-only tokens, CI pipelines get export tokens
@@ -871,11 +871,11 @@ GET /wp-json/veloom/v1/metrics/edge-patterns
 
 ```typescript
 // Next.js App Router — verify incoming webhook
-import { verifyveloomWebhook } from './veloom-webhook-verifier';
+import { verifyVeloomWebhook } from './veloom-webhook-verifier';
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  const valid = await verifyveloomWebhook(
+  const valid = await verifyVeloomWebhook(
     rawBody, request.headers, process.env.WEBHOOK_SECRET!
   );
   if (!valid) return new Response('Unauthorized', { status: 401 });
