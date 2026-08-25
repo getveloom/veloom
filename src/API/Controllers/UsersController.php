@@ -15,8 +15,8 @@ final class UsersController extends BaseController
     protected $rest_base = 'users';
 
     public function __construct(
-        \veloom\Settings\SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly UserTransformer $transformer
     ) {
         parent::__construct($settings, $cache);

@@ -16,8 +16,8 @@ final class PostsController extends BaseController
     protected $rest_base = 'posts';
 
     public function __construct(
-        \veloom\Settings\SettingsRepository $settings,
-        \veloom\Cache\CacheManager $cache,
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
         private readonly PostTransformer $transformer
     ) {
         parent::__construct($settings, $cache);
