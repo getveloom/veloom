@@ -11,7 +11,18 @@ use Veloom\Settings\SettingsRepository;
  *
  * When enabled via Settings → veloom → Enable JWT Auth, this authenticator
  * accepts JWTs signed with HMAC-SHA256 (HS256) alongside the existing bearer
- * token system. The JWT secret is stored in the veloom settings.
+ * token system.
+ *
+ * SECURITY FIX #2 — JWT Secret Exposure:
+ * The JWT secret is now resolved in priority order:
+ *   1. PHP constant VELOOM_JWT_SECRET defined in wp-config.php  ← recommended
+ *   2. Environment variable VELOOM_JWT_SECRET                   ← server env
+ *   3. Database setting 'jwt_secret'                            ← legacy fallback
+ *
+ * Storing secrets in the database is insecure because database backups and SQL
+ * injection attacks expose them. Define the constant in wp-config.php instead:
+ *
+ *   define('VELOOM_JWT_SECRET', 'your-256-bit-random-secret-here');
  *
  * JWT structure expected:
  *   Header:  { "alg": "HS256", "typ": "JWT" }
@@ -22,6 +33,12 @@ use Veloom\Settings\SettingsRepository;
  */
 final class JwtAuthenticator
 {
+    /** Recommended constant name for wp-config.php definition. */
+    private const SECRET_CONSTANT = 'VELOOM_JWT_SECRET';
+
+    /** Minimum secret length in bytes (32 = 256-bit equivalent). */
+    private const MIN_SECRET_LENGTH = 32;
+
     public function __construct(
         private readonly SettingsRepository $settings,
     ) {
@@ -38,9 +55,9 @@ final class JwtAuthenticator
             return null;
         }
 
-        $secret = (string) $this->settings->get('jwt_secret', '');
+        $secret = $this->resolveSecret();
 
-        if ($secret === '') {
+        if ($secret === null) {
             return null;
         }
 
@@ -87,10 +104,13 @@ final class JwtAuthenticator
      */
     public function issue(string $tokenId, array $scopes = [], int $ttlSeconds = 3600): string
     {
-        $secret = (string) $this->settings->get('jwt_secret', '');
+        $secret = $this->resolveSecret();
 
-        if ($secret === '') {
-            throw new \RuntimeException('JWT secret is not configured.');
+        if ($secret === null) {
+            throw new \RuntimeException(
+                'JWT secret is not configured. '
+                . 'Define ' . self::SECRET_CONSTANT . ' in wp-config.php.'
+            );
         }
 
         $header  = $this->base64UrlEncode((string) json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
@@ -102,6 +122,7 @@ final class JwtAuthenticator
             'iat'    => $now,
             'exp'    => $now + $ttlSeconds,
             'iss'    => function_exists('home_url') ? (string) home_url('/') : '',
+            'jti'    => bin2hex(random_bytes(16)), // Unique JWT ID for revocation support
         ]));
 
         $signature = $this->base64UrlEncode(
@@ -110,6 +131,73 @@ final class JwtAuthenticator
 
         return $header . '.' . $payload . '.' . $signature;
     }
+
+    // ------------------------------------------------------------------
+    // Secret resolution
+    // ------------------------------------------------------------------
+
+    /**
+     * Resolve the JWT signing secret in priority order.
+     *
+     * SECURITY FIX #2: Prefer wp-config constant over database value to
+     * prevent secret exposure via database backup or SQL injection.
+     *
+     * @return string|null  Secret string, or null if not configured / too short.
+     */
+    public function resolveSecret(): ?string
+    {
+        // Priority 1: PHP constant defined in wp-config.php (most secure).
+        if (defined(self::SECRET_CONSTANT)) {
+            $secret = (string) \constant(self::SECRET_CONSTANT);
+            if ($this->isSecretStrong($secret)) {
+                return $secret;
+            }
+        }
+
+        // Priority 2: Environment variable (server-level secret injection).
+        $envSecret = (string) getenv(self::SECRET_CONSTANT);
+        if ($envSecret !== '' && $this->isSecretStrong($envSecret)) {
+            return $envSecret;
+        }
+
+        // Priority 3: Database fallback (legacy — warn loudly).
+        $dbSecret = (string) $this->settings->get('jwt_secret', '');
+        if ($dbSecret !== '') {
+            if (! $this->isSecretStrong($dbSecret)) {
+                error_log(
+                    '[veloom][SECURITY] JWT secret in database is too short (< '
+                    . self::MIN_SECRET_LENGTH . ' chars). '
+                    . 'Please define ' . self::SECRET_CONSTANT . ' in wp-config.php.'
+                );
+                return null;
+            }
+
+            error_log(
+                '[veloom][SECURITY WARNING] JWT secret is stored in the database. '
+                . 'This is insecure. Define ' . self::SECRET_CONSTANT
+                . ' in wp-config.php: define(\'' . self::SECRET_CONSTANT . '\', \'...\');'
+            );
+
+            return $dbSecret;
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns true if the secret meets minimum security requirements.
+     *
+     * A JWT secret shorter than MIN_SECRET_LENGTH characters is trivially
+     * brute-forceable offline against captured tokens.
+     */
+    private function isSecretStrong(string $secret): bool
+    {
+        return strlen($secret) >= self::MIN_SECRET_LENGTH;
+    }
+
+    // ------------------------------------------------------------------
+    // Base64URL helpers
+    // ------------------------------------------------------------------
 
     private function base64UrlEncode(string $data): string
     {
