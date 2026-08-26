@@ -209,7 +209,11 @@ final class SchemaConformanceChecker
             'number'  => is_int($value) || is_float($value),
             'boolean' => is_bool($value),
             'array'   => is_array($value) && array_is_list($value),
-            'object'  => is_array($value) && ! array_is_list($value),
+            // A PHP associative array or empty array serialises to a JSON object.
+            // Accept both for 'object' to avoid false negatives on empty payloads.
+            'object'  => is_array($value) && ! array_is_list($value)
+                || is_array($value) && $value === []
+                || (is_object($value) && ! ($value instanceof \Traversable && array_is_list((array) $value))),
             'null'    => $value === null,
             default   => true, // unknown type — pass through
         };

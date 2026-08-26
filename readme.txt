@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.6.5
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,15 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 2.0.0 =
+* Feature: Phase 26 — Visual Content Studio. GET /studio/config and GET /studio/config/{post_id} endpoints deliver the full Studio configuration and post-scoped field values. veloom/studio_field_components, veloom/studio_preview_url, and veloom/studio_config filters for extensibility.
+* Fix: WebhookDispatcher final modifier removed to allow WebhookDispatcherV2 inheritance.
+* Fix: ConditionalDeliveryEvaluator final modifier removed.
+* Fix: WebhookDispatcher properties changed to protected readonly for subclass access.
+* Fix: DeploymentManager::trigger() reason now forwarded from evaluator result.
+* Fix: SchemaConformanceChecker now accepts empty PHP arrays as JSON objects.
+* Fix: ContentApprovalWorkflow initial state includes all rejection metadata keys.
 
 = 1.6.5 =
 * Critical fix: TokenManager legacy shard bcrypt scan capped at 10 shards; successful matches are now automatically re-sharded to the correct plain-text bucket, eliminating future legacy scans for that token.
