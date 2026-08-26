@@ -2,8 +2,8 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `2.0.0-phase28` — Edge-Native Delivery Layer delivered
-> **Next milestone:** `v2.0.0` — All phases through Phase 28 shipped; Phase 29+ in development
+> **Current version:** `2.0.0-phase29` — Omnichannel Content Distribution delivered
+> **Next milestone:** `v2.0.0` — All phases through Phase 29 shipped; Phase 30+ in development
 
 ---
 
@@ -107,22 +107,26 @@ In 2026, the performance bar is set by edge-rendered pages served from 300+ PoPs
 
 ---
 
-### Phase 29 — Omnichannel Content Distribution (`v2.0.0`)
+### ✅ Phase 29 — Omnichannel Content Distribution (`v2.0.0`) — **Shipped**
 
 Modern content does not live on one website. It lives in apps, voice interfaces, digital signage, email, IoT displays, and AI assistants simultaneously. veloom becomes the single source of truth for all of them.
 
 **`ChannelRegistry`**
 - Define named delivery channels (web, mobile-app, email-newsletter, voice, signage) with per-channel field whitelists, image transform presets, and content format overrides
+- `GET /channels` — Returns all registered delivery channels with their full configuration
 - `GET /channels/{channel}/posts` — Returns content shaped specifically for the target channel: stripped HTML for voice, compressed images for mobile, full-fidelity JSON for web
 - `veloom/channel_transform_{channel}` filter — Per-channel content mutation before delivery
+- `veloom/register_channels` filter — Register custom channels without touching plugin code
 
 **`AdaptiveContentEngine`**
-- Device-adaptive image delivery: detects `Accept` header for AVIF/WebP support and `Viewport-Width` client hint for responsive images; selects the optimal format and size at the API layer, not the CDN layer
+- Device-adaptive image delivery: applies per-channel image presets (width, height, format, quality) at the API layer — no CDN configuration needed
 - `GET /content/{id}/formats` — Returns all available representations of a content item: HTML, Markdown, plain text, JSON-LD, AMP, RSS item — eliminating the need for frontend format transformation entirely
+- `veloom/content_formats` filter — Register additional format representations
 
 **`StructuredDataPublisher`**
-- Automatic Schema.org markup generation for every content type (Article, Product, Event, FAQ, HowTo, BreadcrumbList) derived from existing content + SEO meta
-- `GET /content/{id}/schema-org` — Returns the full Schema.org JSON-LD payload, validated against the official vocabulary
+- Automatic Schema.org markup generation for every content type (Article, WebPage, Product, Event, FAQPage, HowTo, BreadcrumbList) derived from existing content + SEO meta
+- `GET /content/{id}/schema-org` — Returns the full Schema.org JSON-LD payload for any post, plus a structured BreadcrumbList for the full ancestor chain
+- Per-type filters: `veloom/schema_org_article`, `veloom/schema_org_faqpage`, `veloom/schema_org_event` etc. — Override individual type payloads
 - Feeds directly into the existing SEO transformer; eliminates the need for Yoast/RankMath Schema.org modules in headless setups
 
 **Why this wins:** Every competitor requires you to build channel-specific APIs yourself. veloom ships the channel contract as a first-class primitive.
@@ -298,7 +302,7 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 | Version | Focus | Target |
 |---|---|---|
 | `v1.6.5` | Last stable release before v2 | **Shipped** |
-| `v2.0.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel, Content Fragments | Q4 2026 |
+| `v2.0.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel ✅, Content Fragments | Q4 2026 |
 | `v2.1.0` | AI Intelligence Layer, Live Collaboration Engine | Q1 2027 |
 | `v2.2.0` | Composable Blocks, Enterprise Compliance & Governance | Q2 2027 |
 | `v2.3.0` | Zero-Config Starter Engine, Analytics Intelligence | Q3 2027 |
