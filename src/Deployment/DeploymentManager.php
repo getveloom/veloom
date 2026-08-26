@@ -113,7 +113,7 @@ final class DeploymentManager
 
         return [
             'triggered' => ! empty(array_filter($results, fn ($r) => $r['triggered'])),
-            'reason'    => 'conditions_met',
+            'reason'    => $condition['reason'],
             'results'   => $results,
         ];
     }

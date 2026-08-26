@@ -35,6 +35,8 @@ use Veloom\Editorial\ContentApprovalWorkflow;
 use Veloom\Editorial\ScheduledContentManager;
 use Veloom\API\Controllers\GraphQLController;
 use Veloom\API\Controllers\MediaOptimizationController;
+use Veloom\API\Controllers\StudioController;
+use Veloom\Studio\ContentStudio;
 use Veloom\API\Controllers\ObservabilityController;
 use Veloom\API\Controllers\RealtimeController;
 use Veloom\API\Controllers\SdkEcosystemController;
@@ -372,12 +374,14 @@ final class BootstrapPremium extends BootstrapFree
             'editorial:collection',
             'developer:collection',
             'syndication:collection',
+            'studio:collection',
         ]), 20);
         add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags([
             'ai:collection',
             'editorial:collection',
             'syndication:collection',
             'developer:collection',
+            'studio:collection',
         ]), 20);
 
         // ---------------------------------------------------------------
@@ -567,6 +571,24 @@ final class BootstrapPremium extends BootstrapFree
         });
 
         // ---------------------------------------------------------------
+        // Visual Content Studio (Phase 26)
+        // ---------------------------------------------------------------
+        $c->singleton(ContentStudio::class, fn ($c) => new ContentStudio(
+            $c->get(SettingsRepository::class),
+            $c->get(FieldProviderRegistry::class),
+        ));
+
+        $c->singleton(StudioController::class, fn ($c) => new StudioController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(ContentStudio::class),
+        ));
+
+        // Flush Studio config cache when settings or content changes.
+        add_action('update_option_veloom_settings', fn () => $c->get(CacheManager::class)->invalidateTags(['studio:collection']));
+        add_action('save_post', fn () => $c->get(CacheManager::class)->invalidateTags(['studio:collection']), 25);
+
+        // ---------------------------------------------------------------
         // GraphQL layer
         // ---------------------------------------------------------------
         $c->singleton(GraphQLManager::class, fn ($c) => new GraphQLManager(
@@ -629,6 +651,7 @@ final class BootstrapPremium extends BootstrapFree
             [
                 $c->get(SemanticSearchController::class),
                 $c->get(AiContentController::class),
+                $c->get(StudioController::class),
                 $c->get(DeploymentController::class),
                 $c->get(SyndicationController::class),
                 $c->get(DeveloperPortalController::class),

@@ -25,7 +25,7 @@ use Veloom\Webhooks\Subscriptions\WebhookSubscription;
  * All conditions in the array must pass (logical AND). An empty conditions
  * array always passes.
  */
-final class ConditionalDeliveryEvaluator
+class ConditionalDeliveryEvaluator
 {
     /**
      * @param array<string, mixed> $context  Full event context including 'resource', 'meta', etc.

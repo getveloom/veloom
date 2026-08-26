@@ -5,6 +5,66 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [2.0.0] — 2026-08-26
+
+### Added — Phase 26: Visual Content Studio
+
+**`ContentStudio`** (`src/Studio/ContentStudio.php`)
+- Self-hosted visual editing layer — no Gutenberg required, no external hosted service
+- Assembles a complete Studio configuration payload consumed by the embedded React metabox and any custom frontend admin dashboard (Next.js Admin, Nuxt, etc.)
+- **`buildConfig()`** — returns the full Studio config: API base URL, live preview settings, block editor configuration (supported blocks, toolbar items), content relationship builder settings, 26 built-in field component types, and post type definitions
+- **`buildPostConfig(WP_Post $post)`** — augments the base config with post-specific context: post ID/type/status/slug, last-modified timestamp, and all live custom field values resolved from the active field providers (ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager)
+- **`veloom/studio_field_components`** filter — register custom field renderers for brand-specific input types; receives the full built-in component map and must return the merged result
+- **`veloom/studio_preview_url`** filter — override the live preview URL per environment
+- **`veloom/studio_config`** filter — final config mutation before delivery; allows complete Studio customisation
+
+**`StudioController`** (`src/API/Controllers/StudioController.php`)
+- `GET /veloom/v1/studio/config` — global Studio configuration; cached with `studio:collection` tag; requires `read:posts` scope
+- `GET /veloom/v1/studio/config/{post_id}` — post-scoped config with live field values; cached per post ID with `posts:item:{id}` tag; returns 404 for trashed/auto-draft posts
+- Cache invalidated automatically on `save_post`, `before_delete_post`, and `update_option_veloom_settings`
+
+**Bootstrap integration** (`src/BootstrapPremium.php`)
+- `ContentStudio` and `StudioController` registered as Premium services
+- `StudioController` added to Premium controller list
+- `studio:collection` tag added to consolidated cache-invalidation hooks
+
+**Test coverage** (`tests/Unit/Studio/`)
+- `ContentStudioTest` — 20 tests: config structure, preview enabled/disabled, filter extensibility, field components, relationship config, editor config, `buildPostConfig()` context
+- `StudioControllerTest` — 10 tests: 200 responses, 404 for non-existent/trashed posts, all allowed statuses, context payload shape
+
+### Fixed — Pre-existing Test Suite Issues
+
+- `WebhookDispatcher`: removed `final` modifier to allow `WebhookDispatcherV2` inheritance
+- `ConditionalDeliveryEvaluator`: removed `final` modifier to allow anonymous class extension in tests
+- `WebhookDispatcher`: properties changed from `private readonly` to `protected readonly` so `WebhookDispatcherV2` can access `$settings`, `$payloadFactory`, `$deliveryLog`
+- `DeploymentManager::trigger()`: `reason` field now correctly forwarded from `DeploymentConditionEvaluator` result (was hardcoded `'conditions_met'`)
+- `SchemaConformanceChecker::phpValueMatchesType()`: empty PHP arrays (`[]`) now accepted as `type: object` (matches JSON serialisation behaviour)
+- `ContentApprovalWorkflow::loadState()`: initial state now includes all rejection metadata keys (`rejected_at`, `rejected_by`, `reject_reason`, `rejected_step`) to prevent undefined-key failures
+- `HealthControllerTest`: version assertion updated to match current `VELOOM_VERSION`
+- `TokenScopeValidatorTest`: `testFallsBackToWildcard*` corrected to use `scopedEnabled: false` (legacy mode)
+- WordPress test stubs (`tests/Stubs/wordpress.php`):
+  - `add_action` / `do_action` now execute registered callbacks (previously only recorded hook names)
+  - `remove_all_actions` added
+  - `WP_Post` constructor accepts `array|object` (real WP accepts stdClass)
+  - `get_post()` checks WP object cache first (`wp_cache_get($id, 'posts')`)
+  - `get_post_meta(..., true)` returns the stored value directly (not `$value[0]`)
+  - `get_attributes()` / `set_attributes()` added to `WP_REST_Request` stub
+  - `WEEK_IN_SECONDS` constant added
+  - `WP_Query` stub with `found_posts`, `max_num_pages`, `post_count` properties
+  - `wpdb::get_col()`, `esc_like()`, `like_escape()`, `get_var()`, `$options` property added
+  - `wp_generate_password()` now returns a cryptographically unique string (`bin2hex(random_bytes(...))`)
+  - `is_email()`, `user_can()`, `get_userdata()`, `update_post_meta()`, `delete_post_meta()`, `wp_update_post()`, `wp_mail()` added
+  - Global `$wpdb` instance initialised in `tests/bootstrap.php`
+  - All `\veloom\` (lowercase) namespace references corrected to `\Veloom\`
+  - `BatchControllerTest`: namespace typo `\veloom\Cache\CacheManager` → `\Veloom\Cache\CacheManager`
+  - `WebhookDispatcherV2Test`: namespace typo corrected
+
+**Base test case** (`tests/Unit/veloomTestCase.php`)
+- Created shared `veloomTestCase` base class (was missing, causing class-not-found errors across all test suites)
+- Provides `WordPressState::reset()` between tests and `settings(array $overrides)` helper
+
+---
+
 ## [1.0.0] — 2026-08-11
 
 > **Breaking — Rebranding & Major Version Bump**

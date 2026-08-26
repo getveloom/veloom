@@ -2,8 +2,8 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `1.6.5` — Stable Release  
-> **Next milestone:** `v2.0.0` — The Diamond Standard Release
+> **Current version:** `2.0.0` — The Diamond Standard Release (in progress)  
+> **Next milestone:** `v2.1.0` — AI Intelligence Layer & Live Collaboration
 
 ---
 
@@ -46,7 +46,7 @@ The next major version is not an incremental feature release. It is a **category
 
 ---
 
-### Phase 26 — Visual Content Studio (`v2.0.0`)
+### ✅ Phase 26 — Visual Content Studio (`v2.0.0`) — **Shipped**
 
 The single biggest reason teams choose Sanity over headless WordPress is Sanity Studio — a visual, real-time editing interface that non-technical editors actually want to use. veloom ships its own.
 
@@ -55,7 +55,10 @@ The single biggest reason teams choose Sanity over headless WordPress is Sanity 
 - Live preview pane alongside the editor that calls the veloom REST API in real time; shows exactly what the frontend will render, including ACF fields, SEO metadata, and related content
 - Drag-and-drop content relationship builder: link posts, media, and taxonomy terms visually; outputs typed `veloom/content_relationships` meta
 - `GET /studio/config` REST endpoint — returns the full Studio configuration as JSON so the Studio UI can be embedded directly in the frontend admin panel (for teams building custom dashboards on Next.js Admin)
+- `GET /studio/config/{post_id}` REST endpoint — post-scoped config including all custom field values from the active field providers
 - `veloom/studio_field_components` filter — register custom field renderers for brand-specific input types
+- `veloom/studio_preview_url` filter — override the live preview URL per environment
+- `veloom/studio_config` filter — final config mutation before delivery
 
 **Why this wins:** Contentful charges $2,000+/month for visual editing. Sanity Studio requires a separate hosted service. veloom ships it in the plugin, on your infrastructure, for free.
 
@@ -272,7 +275,7 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 |---|---|---|---|---|---|
 | Headless WordPress REST API | ✅ Native | ⚠️ GraphQL only | ❌ Not WP | ❌ Not WP | ❌ Not WP |
 | Structured block transformation | ✅ Full | ⚠️ Partial | ❌ No blocks | ❌ No blocks | ❌ No blocks |
-| Visual content studio | 🔜 v2.0 | ❌ | ✅ | ✅ | ⚠️ Partial |
+| Visual content studio | ✅ v2.0 | ❌ | ✅ | ✅ | ⚠️ Partial |
 | Type-safe content contracts | 🔜 v2.0 | ❌ | ✅ TypeScript | ✅ | ✅ TypeScript |
 | Edge-native delivery | 🔜 v2.0 | ❌ | ⚠️ CDN only | ⚠️ CDN only | ❌ |
 | Omnichannel distribution | 🔜 v2.0 | ❌ | ⚠️ Manual | ⚠️ Manual | ❌ |
@@ -293,8 +296,8 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 
 | Version | Focus | Target |
 |---|---|---|
-| `v1.6.5` | Current stable release | **Shipped** |
-| `v2.0.0` | Visual Studio, Type Contracts, Edge Delivery, Omnichannel, Content Fragments | Q4 2026 |
+| `v1.6.5` | Last stable release before v2 | **Shipped** |
+| `v2.0.0` | Visual Studio ✅, Type Contracts, Edge Delivery, Omnichannel, Content Fragments | Q4 2026 |
 | `v2.1.0` | AI Intelligence Layer, Live Collaboration Engine | Q1 2027 |
 | `v2.2.0` | Composable Blocks, Enterprise Compliance & Governance | Q2 2027 |
 | `v2.3.0` | Zero-Config Starter Engine, Analytics Intelligence | Q3 2027 |
