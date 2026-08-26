@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 2.0.0</strong>
+  <strong>Current version: 2.1.0</strong>
 </p>
 
 ---
@@ -69,6 +69,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
 | Visual content studio | ❌ Not included | ✅ `GET /studio/config` — Studio config for embedded WP Admin editor + frontend dashboards |
+| Type-safe content contracts | ❌ Not included | ✅ Contract engine, validation, TypeScript export, breaking-change detection |
 
 > veloom Free is released under GPLv2 or later for WordPress.org distribution. veloom Premium is distributed under a proprietary commercial license.
 
@@ -234,6 +235,52 @@ veloom generates production-ready packages for every major frontend framework, s
 | `GET /sdk/workflows/next` | Next.js App Router example app scaffold + CI publish workflow |
 | `GET /sdk/workflows/nuxt` | Nuxt 3 example app scaffold + CI publish workflow |
 | `GET /sdk/workflows/astro` | Astro example app scaffold + CI publish workflow |
+
+### 📐 Type-Safe Content Contracts (Phase 27)
+
+WordPress REST responses are `any`. veloom eliminates that permanently by generating typed contracts from the live schema and validating every payload against them.
+
+- **`ContentContractEngine`** — infers a `ContentContract` for any post type: 17 core WordPress fields plus every ACF / Meta Box / CMB2 / Pods field discovered on a representative post; each field carries type, required, nullable, and description
+- **`GET /contracts/{post_type}`** — returns the inferred (or pinned) contract as JSON; automatically updated when fields change; cached with `contracts:collection` tag
+- **`POST /contracts/validate`** — validates any content payload against the stored contract; returns a structured list of `ContractViolation` objects (`missing_required`, `type_mismatch`, `unexpected_null`)
+- **`GET /contracts/diff?from={version}&to=current`** — machine-readable breaking-change diff between any two versions; designed for CI integration
+- **`POST /contracts/{post_type}/commit`** — pins the current inferred contract as the stored snapshot; fires `veloom/contract_violation` action if breaking changes are detected
+- **`TypedContentRouter`** — generates TypeScript response type declarations for every `veloom/v1/*` endpoint from the live OpenAPI spec; emits `VeloomRouteTypes` lookup map
+- **`veloom/contract_fields_{post_type}`** filter — augment or override the inferred field list per post type
+- **`veloom/contract_version`** filter — override the version string on snapshot commit
+- **`veloom/contract_violation`** action — fires on every breaking change with post type, violations array, old contract, and new contract
+- **SchemaDriftDetector integration** — every OpenAPI schema drift event surfaces as a contract violation
+
+```bash
+# Export all contracts as TypeScript interfaces
+wp veloom contracts export --format=typescript --file=src/types/contracts.ts
+
+# Infer the live contract without committing
+wp veloom contracts infer --post-type=post
+
+# Pin the current contract as the snapshot
+wp veloom contracts commit --post-type=post
+
+# CI breaking-change check
+wp veloom contracts diff --from=2.0.0
+```
+
+```typescript
+// Validate a payload before processing
+const result = await fetch('/wp-json/veloom/v1/contracts/validate', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ post_type: 'post', payload: contentItem }),
+}).then(r => r.json());
+
+if (!result.valid) {
+  console.error('Contract violations:', result.violations);
+}
+
+// Get machine-readable breaking changes since last release
+const diff = await fetch('/wp-json/veloom/v1/contracts/diff?from=2.0.0').then(r => r.json());
+// diff.summary.post_types_breaking → number of post types with breaking changes
+```
 
 ### � Visual Content Studio (Phase 26)
 
@@ -474,6 +521,15 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/studio/config` | `GET` | Full Studio configuration — API base, preview, editor, relationships, field components, post types |
 | `/studio/config/{post_id}` | `GET` | Post-scoped config with live custom field values from all active field providers |
 
+### Type-Safe Content Contracts
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/contracts/{post_type}` | `GET` | Inferred (or pinned) contract for a post type — fields, types, required, nullable |
+| `/contracts/validate` | `POST` | Validate a content payload against a contract; returns structured violations |
+| `/contracts/diff` | `GET` | Machine-readable breaking-change diff between two version strings |
+| `/contracts/{post_type}/commit` | `POST` | Pin the current inferred contract as the stored snapshot |
+
 ### SDK & Developer Tools
 
 | Endpoint | Method | Description |
@@ -618,6 +674,33 @@ Place this file in your plugin's root directory to enable automatic discovery:
   "author":        "My Name",
   "url":           "https://example.com"
 }
+```
+
+### Contract Field Augmentation
+
+```php
+// Add custom fields to the inferred contract for a specific post type.
+add_filter('veloom/contract_fields_post', function (array $fields): array {
+    $fields['brand_color'] = [
+        'type'        => 'string',
+        'required'    => false,
+        'nullable'    => true,
+        'description' => 'Brand color hex value stored in ACF.',
+    ];
+    return $fields;
+});
+```
+
+### Contract Violation Hook
+
+```php
+// React when a committed contract introduces breaking changes.
+add_action('veloom/contract_violation', function (string $postType, array $violations): void {
+    foreach ($violations as $violation) {
+        error_log("[veloom] Contract violation on '{$postType}': {$violation->message}");
+    }
+    // Send Slack alert, trigger CI notification, etc.
+}, 10, 2);
 ```
 
 ### Studio Field Component Registration
@@ -998,6 +1081,13 @@ wp veloom syndication push --post-id=42
 wp veloom syndication push --post-id=42 --target=https://partner.example.com
 wp veloom syndication log
 wp veloom syndication log --limit=50
+wp veloom contracts infer --post-type=post
+wp veloom contracts commit --post-type=post
+wp veloom contracts commit --post-type=post,page
+wp veloom contracts diff --from=2.0.0
+wp veloom contracts export --format=typescript
+wp veloom contracts export --format=typescript --file=src/types/contracts.ts
+wp veloom contracts export --format=json --post-type=post,page
 ```
 
 ---
