@@ -34,6 +34,7 @@ use Veloom\API\Middleware\RateLimiter;
 use Veloom\API\Middleware\RestPerformanceManager;
 use Veloom\API\Routes;
 use Veloom\Auth\TokenManager;
+use Veloom\Auth\JwtRevocationList;
 use Veloom\Auth\RoutePermissionPolicy;
 use Veloom\Cache\CacheManager;
 use Veloom\CLI\Commands;
@@ -322,19 +323,49 @@ class BootstrapFree
     // Service registration — Free tier only
     // ------------------------------------------------------------------
 
+    /**
+     * ARCHITECTURE FIX A-2: registerServices() is split into logical sub-methods.
+     *
+     * Previously a 150-line monolith, it now reads like a dependency graph.
+     * Each sub-method is overridable by BootstrapPremium without copy-pasting
+     * the whole block. Order matters: each group may depend on the previous.
+     */
     protected function registerServices(): void
+    {
+        $this->registerCoreServices();
+        $this->registerWebhookServices();
+        $this->registerRealtimeServices();
+        $this->registerTransformerServices();
+        $this->registerOpenApiServices();
+        $this->registerEdgeServices();
+        $this->registerMiddlewareServices();
+        $this->registerAdminServices();
+        $this->registerControllerServices();
+        $this->registerRoutes();
+    }
+
+    /**
+     * Core: settings, cache, tokens, logger, auth policy.
+     */
+    protected function registerCoreServices(): void
     {
         $c = $this->container;
 
         $c->singleton(SettingsRepository::class, static fn () => new SettingsRepository());
         $c->singleton(CacheManager::class, fn ($c) => new CacheManager(null, $c->get(SettingsRepository::class)));
         $c->singleton(TokenManager::class, static fn () => new TokenManager());
+        $c->singleton(JwtRevocationList::class, static fn () => new JwtRevocationList());
         $c->singleton(RoutePermissionPolicy::class, fn ($c) => new RoutePermissionPolicy($c->get(SettingsRepository::class)));
-
-        // PSR-3 Logger — WpDebugLogger active when WP_DEBUG is on; silently no-ops otherwise.
         $c->singleton(\Veloom\Support\LoggerInterface::class, static fn () => new \Veloom\Support\WpDebugLogger('[veloom]'));
+    }
 
-        // Webhook (basic — single endpoint, no subscriptions/conditions).
+    /**
+     * Webhook platform: payload factory, delivery log, subscriptions, dispatcher.
+     */
+    protected function registerWebhookServices(): void
+    {
+        $c = $this->container;
+
         $c->singleton(WebhookPayloadFactory::class, static fn () => new WebhookPayloadFactory());
         $c->singleton(WebhookDeliveryLog::class, fn ($c) => new WebhookDeliveryLog($c->get(SettingsRepository::class)));
         $c->singleton(WebhookSubscriptionRegistry::class, fn ($c) => new WebhookSubscriptionRegistry($c->get(SettingsRepository::class)));
@@ -348,12 +379,20 @@ class BootstrapFree
             $c->get(SubscriptionFilter::class), $c->get(ConditionalDeliveryEvaluator::class),
             $c->get(EventDeduplicator::class),  $c->get(WebhookEndpointHealthMonitor::class),
         ));
+    }
 
-        // Preview.
+    /**
+     * Realtime SSE: emitter, backend, channel registry, event dispatcher.
+     * Free tier: transient backend only. Premium overrides SseBackendInterface.
+     */
+    protected function registerRealtimeServices(): void
+    {
+        $c = $this->container;
+
         $c->singleton(PreviewTokenCodec::class, static fn () => new PreviewTokenCodec());
-        $c->singleton(PreviewManager::class, fn ($c) => new PreviewManager($c->get(SettingsRepository::class), $c->get(PreviewTokenCodec::class)));
-
-        // Realtime SSE — transient backend only in Free.
+        $c->singleton(PreviewManager::class, fn ($c) => new PreviewManager(
+            $c->get(SettingsRepository::class), $c->get(PreviewTokenCodec::class)
+        ));
         $c->singleton(SseEmitter::class, static fn () => new SseEmitter());
         $c->singleton(SseBackendInterface::class, static fn () => new TransientSseBackend());
         $c->singleton(ChannelRegistry::class, fn ($c) => new ChannelRegistry($c->get(SseBackendInterface::class)));
@@ -364,31 +403,48 @@ class BootstrapFree
         $c->singleton(RealtimeEventDispatcher::class, fn ($c) => new RealtimeEventDispatcher(
             $c->get(RealtimeManager::class), $c->get(SettingsRepository::class),
         ));
+    }
 
-        // Block transformer.
+    /**
+     * Transformers: block, fields, SEO, multilingual, content transformers.
+     * Free tier: ACF + Yoast only. Premium overrides field/SEO provider registries.
+     */
+    protected function registerTransformerServices(): void
+    {
+        $c = $this->container;
+
         $c->singleton(CustomBlockMappingRegistry::class, static function () {
             $registry = new CustomBlockMappingRegistry();
             if (function_exists('apply_filters')) {
                 $mappings = apply_filters('veloom/custom_block_mappings', []);
-                if (is_array($mappings)) $registry->registerMany($mappings);
+                if (is_array($mappings)) {
+                    $registry->registerMany($mappings);
+                }
             }
             return $registry;
         });
-        $c->singleton(BlockTransformer::class, fn ($c) => new BlockTransformer($c->get(CustomBlockMappingRegistry::class)));
+        $c->singleton(BlockTransformer::class, fn ($c) => new BlockTransformer(
+            $c->get(CustomBlockMappingRegistry::class)
+        ));
 
         // Field providers — Free: ACF only.
         $c->singleton(FieldValueNormalizer::class, static fn () => new FieldValueNormalizer());
-        $c->singleton(AcfFieldProvider::class, fn ($c) => new AcfFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
-        $c->singleton(FieldProviderRegistry::class, fn ($c) => new FieldProviderRegistry([$c->get(AcfFieldProvider::class)]));
+        $c->singleton(AcfFieldProvider::class, fn ($c) => new AcfFieldProvider(
+            $c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)
+        ));
+        $c->singleton(FieldProviderRegistry::class, fn ($c) => new FieldProviderRegistry([
+            $c->get(AcfFieldProvider::class),
+        ]));
 
         // SEO providers — Free: Yoast only.
         $c->singleton(SeoProviderRegistry::class, static fn () => new SeoProviderRegistry([new YoastSeoProvider()]));
-        $c->singleton(SEOTransformer::class, fn ($c) => new SEOTransformer($c->get(SettingsRepository::class), $c->get(SeoProviderRegistry::class)));
+        $c->singleton(SEOTransformer::class, fn ($c) => new SEOTransformer(
+            $c->get(SettingsRepository::class), $c->get(SeoProviderRegistry::class)
+        ));
 
-        // Multilingual — disabled in Free (stubs registered).
+        // Multilingual — disabled in Free (empty registry).
         $c->singleton(MultilingualProviderRegistry::class, static fn () => new MultilingualProviderRegistry([]));
 
-        // Transformers.
         $c->singleton(UserTransformer::class,  static fn () => new UserTransformer());
         $c->singleton(TermTransformer::class,  static fn () => new TermTransformer());
         $c->singleton(MediaTransformer::class, static fn () => new MediaTransformer());
@@ -403,15 +459,29 @@ class BootstrapFree
             $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
             $c->get(MultilingualProviderRegistry::class),
         ));
+    }
 
-        // OpenAPI.
+    /**
+     * OpenAPI spec generator and TypeScript SDK.
+     */
+    protected function registerOpenApiServices(): void
+    {
+        $c = $this->container;
+
         $c->singleton(SchemaBuilder::class, static fn () => new SchemaBuilder());
-        $c->singleton(Generator::class, fn ($c) => new Generator($c->get(SettingsRepository::class), $c->get(SchemaBuilder::class)));
-
-        // TypeScript SDK.
+        $c->singleton(Generator::class, fn ($c) => new Generator(
+            $c->get(SettingsRepository::class), $c->get(SchemaBuilder::class)
+        ));
         $c->singleton(TypeScriptSdkGenerator::class, static fn () => new TypeScriptSdkGenerator());
+    }
 
-        // Phase 28: Edge-Native Delivery Layer.
+    /**
+     * Edge delivery layer (Phase 28): manifest, worker runtime, streaming engine.
+     */
+    protected function registerEdgeServices(): void
+    {
+        $c = $this->container;
+
         $c->singleton(EdgeCacheManifest::class, fn ($c) => new EdgeCacheManifest(
             $c->get(SettingsRepository::class), $c->get(CacheManager::class)
         ));
@@ -421,10 +491,17 @@ class BootstrapFree
         $c->singleton(StreamingResponseEngine::class, fn ($c) => new StreamingResponseEngine(
             $c->get(SettingsRepository::class)
         ));
+    }
 
-        // Middleware.
-        $c->singleton(RateLimiter::class,  static fn () => new RateLimiter());
-        $c->singleton(CorsPolicy::class,   fn ($c) => new CorsPolicy($c->get(SettingsRepository::class)));
+    /**
+     * HTTP middleware: rate limiter, CORS policy, performance manager, authenticator.
+     */
+    protected function registerMiddlewareServices(): void
+    {
+        $c = $this->container;
+
+        $c->singleton(RateLimiter::class, static fn () => new RateLimiter());
+        $c->singleton(CorsPolicy::class, fn ($c) => new CorsPolicy($c->get(SettingsRepository::class)));
         $c->singleton(RestPerformanceManager::class, fn ($c) => new RestPerformanceManager(
             $c->get(SettingsRepository::class), $c->get(RateLimiter::class), $c->get(CorsPolicy::class),
         ));
@@ -432,51 +509,71 @@ class BootstrapFree
             $c->get(TokenManager::class), $c->get(SettingsRepository::class),
             $c->get(RateLimiter::class),  $c->get(RestPerformanceManager::class),
         ));
+    }
 
-        // Settings page.
+    /**
+     * Admin UI: settings page and dashboard page.
+     */
+    protected function registerAdminServices(): void
+    {
+        $c = $this->container;
+
         $c->singleton(SettingsPage::class, fn ($c) => new SettingsPage(
             $c->get(SettingsRepository::class), $c->get(TokenManager::class),
-            $c->get(PreviewManager::class), $c->get(WebhookDispatcher::class),
+            $c->get(PreviewManager::class),      $c->get(WebhookDispatcher::class),
             $c->get(WebhookDeliveryLog::class),
         ));
         $c->singleton(DashboardPage::class, fn ($c) => new DashboardPage(
-            null, // AuditLog — Premium only; null in Free edition
-            null, // MetricsCollector — Premium only; null in Free edition
+            null, // AuditLog — Premium only; null in Free edition.
+            null, // MetricsCollector — Premium only; null in Free edition.
             $c->get(CacheManager::class),
             $c->get(SettingsRepository::class),
         ));
+    }
 
-        // Controllers — Free set.
-        $c->singleton(BatchController::class,          fn ($c) => new BatchController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
-        $c->singleton(PostsController::class,          fn ($c) => new PostsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
-        $c->singleton(PagesController::class,          fn ($c) => new PagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PageTransformer::class)));
-        $c->singleton(PreviewController::class,        fn ($c) => new PreviewController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class), $c->get(PostTransformer::class), $c->get(PageTransformer::class)));
-        $c->singleton(PreviewTokensController::class,  fn ($c) => new PreviewTokensController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class)));
-        $c->singleton(MenusController::class,          fn ($c) => new MenusController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MenuTransformer::class)));
-        $c->singleton(RoutesController::class,         fn ($c) => new RoutesController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
-        $c->singleton(SeoController::class,            fn ($c) => new SeoController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(SEOTransformer::class)));
-        $c->singleton(SiteController::class,           fn ($c) => new SiteController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
-        $c->singleton(TaxonomiesController::class,     fn ($c) => new TaxonomiesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TermTransformer::class)));
-        $c->singleton(MediaController::class,          fn ($c) => new MediaController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MediaTransformer::class)));
-        $c->singleton(UsersController::class,          fn ($c) => new UsersController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(UserTransformer::class)));
-        $c->singleton(OpenApiController::class,        fn ($c) => new OpenApiController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class)));
-        $c->singleton(SettingsController::class,       fn ($c) => new SettingsController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
-        $c->singleton(TypeScriptSdkController::class,  fn ($c) => new TypeScriptSdkController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class), $c->get(TypeScriptSdkGenerator::class)));
-        $c->singleton(WebhookController::class,        fn ($c) => new WebhookController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(WebhookDeliveryLog::class), $c->get(WebhookDispatcher::class)));
-        $c->singleton(LanguagesController::class,      fn ($c) => new LanguagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
-        $c->singleton(RevisionsController::class,      fn ($c) => new RevisionsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
-        $c->singleton(SitemapController::class,        fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
-        $c->singleton(HealthController::class,         fn ($c) => new HealthController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TokenManager::class), $c->get(WebhookDeliveryLog::class), $c->get(Generator::class), null, null));
-        $c->singleton(EdgeController::class,           fn ($c) => new EdgeController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(EdgeCacheManifest::class), $c->get(EdgeWorkerRuntime::class), $c->get(StreamingResponseEngine::class)));
+    /**
+     * REST API controllers (Free set) and WP-CLI command.
+     */
+    protected function registerControllerServices(): void
+    {
+        $c = $this->container;
 
-        // WP-CLI.
+        $c->singleton(BatchController::class,         fn ($c) => new BatchController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(PostsController::class,         fn ($c) => new PostsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
+        $c->singleton(PagesController::class,         fn ($c) => new PagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PageTransformer::class)));
+        $c->singleton(PreviewController::class,       fn ($c) => new PreviewController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class), $c->get(PostTransformer::class), $c->get(PageTransformer::class)));
+        $c->singleton(PreviewTokensController::class, fn ($c) => new PreviewTokensController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class)));
+        $c->singleton(MenusController::class,         fn ($c) => new MenusController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MenuTransformer::class)));
+        $c->singleton(RoutesController::class,        fn ($c) => new RoutesController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(SeoController::class,           fn ($c) => new SeoController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(SEOTransformer::class)));
+        $c->singleton(SiteController::class,          fn ($c) => new SiteController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(TaxonomiesController::class,    fn ($c) => new TaxonomiesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TermTransformer::class)));
+        $c->singleton(MediaController::class,         fn ($c) => new MediaController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MediaTransformer::class)));
+        $c->singleton(UsersController::class,         fn ($c) => new UsersController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(UserTransformer::class)));
+        $c->singleton(OpenApiController::class,       fn ($c) => new OpenApiController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class)));
+        $c->singleton(SettingsController::class,      fn ($c) => new SettingsController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(TypeScriptSdkController::class, fn ($c) => new TypeScriptSdkController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class), $c->get(TypeScriptSdkGenerator::class)));
+        $c->singleton(WebhookController::class,       fn ($c) => new WebhookController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(WebhookDeliveryLog::class), $c->get(WebhookDispatcher::class)));
+        $c->singleton(LanguagesController::class,     fn ($c) => new LanguagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
+        $c->singleton(RevisionsController::class,     fn ($c) => new RevisionsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
+        $c->singleton(SitemapController::class,       fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
+        $c->singleton(HealthController::class,        fn ($c) => new HealthController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TokenManager::class), $c->get(WebhookDeliveryLog::class), $c->get(Generator::class), null, null));
+        $c->singleton(EdgeController::class,          fn ($c) => new EdgeController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(EdgeCacheManifest::class), $c->get(EdgeWorkerRuntime::class), $c->get(StreamingResponseEngine::class)));
+
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class), $c->get(TokenManager::class),
             $c->get(Generator::class),    $c->get(TypeScriptSdkGenerator::class),
             $c->get(WebhookDispatcher::class), null, null, null, null, null, null, null, null,
         ));
+    }
 
-        // Routes — Free controller set.
+    /**
+     * Route registration — wires Free controllers into the REST API.
+     */
+    protected function registerRoutes(): void
+    {
+        $c = $this->container;
+
         $c->singleton(Routes::class, fn ($c) => new Routes(
             $this->freeControllers($c),
             $c->get(BearerTokenAuthenticator::class),
