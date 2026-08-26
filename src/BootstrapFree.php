@@ -6,6 +6,7 @@ namespace Veloom;
 
 use Veloom\API\Controllers\BatchController;
 use Veloom\API\Controllers\EdgeController;
+use Veloom\API\Controllers\OmnichannelController;
 use Veloom\API\Controllers\HealthController;
 use Veloom\API\Controllers\LanguagesController;
 use Veloom\API\Controllers\MediaController;
@@ -28,6 +29,9 @@ use Veloom\API\Controllers\WebhookController;
 use Veloom\Edge\EdgeCacheManifest;
 use Veloom\Edge\EdgeWorkerRuntime;
 use Veloom\Edge\StreamingResponseEngine;
+use Veloom\Omnichannel\AdaptiveContentEngine;
+use Veloom\Omnichannel\ChannelRegistry as OmnichannelChannelRegistry;
+use Veloom\Omnichannel\StructuredDataPublisher;
 use Veloom\API\Middleware\BearerTokenAuthenticator;
 use Veloom\API\Middleware\CorsPolicy;
 use Veloom\API\Middleware\RateLimiter;
@@ -338,6 +342,7 @@ class BootstrapFree
         $this->registerTransformerServices();
         $this->registerOpenApiServices();
         $this->registerEdgeServices();
+        $this->registerOmnichannelServices();
         $this->registerMiddlewareServices();
         $this->registerAdminServices();
         $this->registerControllerServices();
@@ -494,6 +499,24 @@ class BootstrapFree
     }
 
     /**
+     * Omnichannel delivery layer (Phase 29): channel registry, adaptive engine,
+     * structured data publisher, and controller.
+     */
+    protected function registerOmnichannelServices(): void
+    {
+        $c = $this->container;
+
+        $c->singleton(OmnichannelChannelRegistry::class, static fn () => new OmnichannelChannelRegistry());
+        $c->singleton(AdaptiveContentEngine::class, fn ($c) => new AdaptiveContentEngine(
+            $c->get(SettingsRepository::class),
+            $c->get(OmnichannelChannelRegistry::class),
+        ));
+        $c->singleton(StructuredDataPublisher::class, fn ($c) => new StructuredDataPublisher(
+            $c->get(SettingsRepository::class),
+        ));
+    }
+
+    /**
      * HTTP middleware: rate limiter, CORS policy, performance manager, authenticator.
      */
     protected function registerMiddlewareServices(): void
@@ -559,6 +582,7 @@ class BootstrapFree
         $c->singleton(SitemapController::class,       fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
         $c->singleton(HealthController::class,        fn ($c) => new HealthController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TokenManager::class), $c->get(WebhookDeliveryLog::class), $c->get(Generator::class), null, null));
         $c->singleton(EdgeController::class,          fn ($c) => new EdgeController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(EdgeCacheManifest::class), $c->get(EdgeWorkerRuntime::class), $c->get(StreamingResponseEngine::class)));
+        $c->singleton(OmnichannelController::class,   fn ($c) => new OmnichannelController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(OmnichannelChannelRegistry::class), $c->get(AdaptiveContentEngine::class), $c->get(StructuredDataPublisher::class), $c->get(PostTransformer::class)));
 
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class), $c->get(TokenManager::class),
@@ -611,6 +635,7 @@ class BootstrapFree
             $c->get(SitemapController::class),
             $c->get(HealthController::class),
             $c->get(EdgeController::class),
+            $c->get(OmnichannelController::class),
         ];
     }
 

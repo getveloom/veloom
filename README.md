@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 2.0.0-phase28</strong>
+  <strong>Current version: 2.0.0-phase29</strong>
 </p>
 
 ---
@@ -274,6 +274,48 @@ const worker = await fetch('/wp-json/veloom/v1/edge/worker/cloudflare', {
 ```
 
 **Why this wins:** Contentful charges for its CDN. Sanity's CDN is opaque. veloom gives you the actual edge runtime code — you own the infrastructure, you own the performance.
+
+### 📡 Omnichannel Content Distribution (Phase 29)
+
+Modern content does not live on one website. veloom becomes the single source of truth for every delivery target — web, mobile apps, email newsletters, voice interfaces, and digital signage — without building channel-specific APIs.
+
+**`ChannelRegistry`** — 5 built-in channels, infinitely extensible
+- `GET /channels` — All registered channels with their configuration (field whitelist, image preset, content format)
+- `GET /channels/{channel}/posts` — Posts shaped for the target channel: HTML stripped for voice, images compressed for mobile, full-fidelity JSON for web
+- `veloom/register_channels` filter — Register custom channels without touching plugin code
+- `veloom/channel_transform_{channel}` filter — Per-channel content mutation before delivery
+
+**`AdaptiveContentEngine`** — format transformation at the API layer
+- Per-channel image presets applied at request time: width, height, format (webp/jpg/avif), quality — no CDN config needed
+- `GET /content/{id}/formats` — All representations of one content item in a single request: HTML, Markdown, plain text, AMP, RSS item
+
+**`StructuredDataPublisher`** — Schema.org without a SEO plugin
+- Automatic JSON-LD for Article, WebPage, Product, Event, FAQPage, HowTo, BreadcrumbList derived from post content + ACF fields
+- `GET /content/{id}/schema-org` — Full JSON-LD payload + BreadcrumbList for any post
+- Per-type filters: `veloom/schema_org_article`, `veloom/schema_org_event`, `veloom/schema_org_faqpage` etc.
+
+```typescript
+// Shape posts for a specific delivery channel
+const mobilePosts = await fetch('/wp-json/veloom/v1/channels/mobile-app/posts?per_page=10', {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+// Fields trimmed to whitelist, images at 800px webp, excerpts ≤ 300 chars
+
+// All format representations of one post
+const formats = await fetch('/wp-json/veloom/v1/content/42/formats', {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+// formats.html | formats.markdown | formats.plaintext | formats.amp | formats['rss-item']
+
+// Schema.org JSON-LD for SEO and rich results
+const schema = await fetch('/wp-json/veloom/v1/content/42/schema-org', {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+// schema.schema_org → { "@context": "https://schema.org", "@type": "Article", ... }
+// schema.breadcrumb → BreadcrumbList with full ancestor chain
+```
+
+**Why this wins:** Every competitor requires you to build channel-specific APIs yourself. veloom ships the channel contract as a first-class primitive.
 
 ### 📐 Type-Safe Content Contracts (Phase 27)
 
