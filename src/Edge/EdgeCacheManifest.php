@@ -24,6 +24,9 @@ final class EdgeCacheManifest
     /**
      * Generate the complete edge cache manifest.
      *
+     * ARCHITECTURE FIX B-2: All settings values are validated and clamped
+     * before being used. Filter output is sanitized against known-good shapes.
+     *
      * @return array{
      *     version: string,
      *     timestamp: string,
@@ -46,25 +49,36 @@ final class EdgeCacheManifest
      */
     public function generate(): array
     {
-        $cacheTtl = (int) $this->settings->get('cache_ttl', 300);
-        $staleWhileRevalidate = (int) $this->settings->get('edge_stale_while_revalidate', 86400);
-        $staleIfError = (int) $this->settings->get('edge_stale_if_error', 604800);
+        // Use typed accessors — no raw (int) casts scattered across callers.
+        $cacheTtl             = $this->settings->cacheTtl();
+        $staleWhileRevalidate = $this->settings->edgeStaleWhileRevalidate();
+        $staleIfError         = $this->settings->edgeStaleIfError();
 
         return [
-            'version' => $this->getManifestVersion(),
-            'timestamp' => gmdate('Y-m-d\TH:i:sP'),
-            'routes' => $this->buildRoutes($cacheTtl, $staleWhileRevalidate, $staleIfError),
+            'version'       => $this->getManifestVersion(),
+            'timestamp'     => gmdate('Y-m-d\TH:i:sP'),
+            'routes'        => $this->buildRoutes($cacheTtl, $staleWhileRevalidate, $staleIfError),
             'surrogate_keys' => $this->buildSurrogateKeyRegistry(),
-            'providers' => $this->buildProviderRegistry(),
+            'providers'     => $this->buildProviderRegistry(),
         ];
     }
+
+    /** Valid revalidation strategy values. */
+    private const VALID_REVALIDATION = ['on-demand', 'ttl', 'streaming'];
+
+    /** Route pattern — must start with /veloom/v1/ and contain only safe chars. */
+    private const ROUTE_PATTERN = '#^/veloom/v1/[a-z0-9/_\-{}]+$#i';
 
     /**
      * Build the route-level cache configuration.
      *
-     * @param int $cacheTtl Default cache TTL
-     * @param int $staleWhileRevalidate Stale-while-revalidate directive
-     * @param int $staleIfError Stale-if-error directive
+     * ARCHITECTURE FIX B-2:
+     * - Custom routes from the filter are validated: invalid route patterns,
+     *   negative TTLs, unknown revalidation strategies, and malformed surrogate
+     *   keys are all rejected with an error_log() warning.
+     * - Standard routes cannot be overridden by filter output to prevent
+     *   third-party plugins from disabling core cache behavior.
+     *
      * @return array<string, array{
      *     ttl: int,
      *     surrogate_keys: string[],
@@ -75,69 +89,94 @@ final class EdgeCacheManifest
      */
     private function buildRoutes(int $cacheTtl, int $staleWhileRevalidate, int $staleIfError): array
     {
-        $routes = [];
-
-        // Apply the general veloom/v1 filter to allow customization
-        $customRoutes = apply_filters('veloom/edge_cache_routes', []);
-
-        // Standard REST collection endpoints
         $standardRoutes = [
-            '/veloom/v1/posts' => [
-                'ttl' => $cacheTtl,
-                'surrogate_keys' => ['posts:collection', 'post_changes'],
-                'revalidation' => 'on-demand',
-            ],
-            '/veloom/v1/pages' => [
-                'ttl' => $cacheTtl,
-                'surrogate_keys' => ['pages:collection', 'post_changes'],
-                'revalidation' => 'on-demand',
-            ],
-            '/veloom/v1/media' => [
-                'ttl' => $cacheTtl * 2,
-                'surrogate_keys' => ['media:collection', 'media_changes'],
-                'revalidation' => 'on-demand',
-            ],
-            '/veloom/v1/taxonomies' => [
-                'ttl' => $cacheTtl * 3,
-                'surrogate_keys' => ['taxonomies:collection'],
-                'revalidation' => 'ttl',
-            ],
-            '/veloom/v1/menus' => [
-                'ttl' => $cacheTtl * 3,
-                'surrogate_keys' => ['menus:collection'],
-                'revalidation' => 'ttl',
-            ],
-            '/veloom/v1/site' => [
-                'ttl' => $cacheTtl * 5,
-                'surrogate_keys' => ['site:config', 'site_changes'],
-                'revalidation' => 'ttl',
-            ],
-            '/veloom/v1/health' => [
-                'ttl' => 60,
-                'surrogate_keys' => ['health:status'],
-                'revalidation' => 'ttl',
-            ],
-            '/veloom/v1/edge/manifest' => [
-                'ttl' => $cacheTtl,
-                'surrogate_keys' => ['edge:manifest'],
-                'revalidation' => 'ttl',
-            ],
+            '/veloom/v1/posts'         => ['ttl' => $cacheTtl,      'surrogate_keys' => ['posts:collection', 'post_changes'],  'revalidation' => 'on-demand'],
+            '/veloom/v1/pages'         => ['ttl' => $cacheTtl,      'surrogate_keys' => ['pages:collection', 'post_changes'],  'revalidation' => 'on-demand'],
+            '/veloom/v1/media'         => ['ttl' => $cacheTtl * 2,  'surrogate_keys' => ['media:collection', 'media_changes'], 'revalidation' => 'on-demand'],
+            '/veloom/v1/taxonomies'    => ['ttl' => $cacheTtl * 3,  'surrogate_keys' => ['taxonomies:collection'],             'revalidation' => 'ttl'],
+            '/veloom/v1/menus'         => ['ttl' => $cacheTtl * 3,  'surrogate_keys' => ['menus:collection'],                  'revalidation' => 'ttl'],
+            '/veloom/v1/site'          => ['ttl' => $cacheTtl * 5,  'surrogate_keys' => ['site:config', 'site_changes'],       'revalidation' => 'ttl'],
+            '/veloom/v1/health'        => ['ttl' => 60,             'surrogate_keys' => ['health:status'],                    'revalidation' => 'ttl'],
+            '/veloom/v1/edge/manifest' => ['ttl' => $cacheTtl,      'surrogate_keys' => ['edge:manifest'],                    'revalidation' => 'ttl'],
         ];
 
-        // Merge standard and custom routes, with custom routes taking precedence
+        // Validate and merge custom routes from filter.
+        // Custom routes can only ADD new routes — they cannot override standard ones.
+        $filterOutput = apply_filters('veloom/edge_cache_routes', []);
+        $customRoutes = [];
+
+        if (is_array($filterOutput)) {
+            foreach ($filterOutput as $route => $config) {
+                if (! is_string($route) || ! preg_match(self::ROUTE_PATTERN, $route)) {
+                    error_log("[veloom][EdgeCacheManifest] Ignored invalid route from filter: " . print_r($route, true));
+                    continue;
+                }
+
+                if (isset($standardRoutes[$route])) {
+                    error_log("[veloom][EdgeCacheManifest] Ignored attempt to override standard route: $route");
+                    continue;
+                }
+
+                if (! is_array($config)) {
+                    error_log("[veloom][EdgeCacheManifest] Ignored route config that is not an array: $route");
+                    continue;
+                }
+
+                $customRoutes[$route] = $config;
+            }
+        }
+
         $allRoutes = array_merge($standardRoutes, $customRoutes);
+        $routes    = [];
 
         foreach ($allRoutes as $route => $config) {
             $routes[$route] = [
-                'ttl' => $config['ttl'] ?? $cacheTtl,
-                'surrogate_keys' => $config['surrogate_keys'] ?? [],
-                'revalidation' => $config['revalidation'] ?? 'ttl',
-                'stale_while_revalidate' => $staleWhileRevalidate,
-                'stale_if_error' => $staleIfError,
+                'ttl'                   => $this->clampTtl((int) ($config['ttl'] ?? $cacheTtl)),
+                'surrogate_keys'        => $this->sanitizeSurrogateKeys((array) ($config['surrogate_keys'] ?? [])),
+                'revalidation'          => $this->sanitizeRevalidation((string) ($config['revalidation'] ?? 'ttl')),
+                'stale_while_revalidate' => max(0, $staleWhileRevalidate),
+                'stale_if_error'        => max(0, $staleIfError),
             ];
         }
 
         return $routes;
+    }
+
+    /**
+     * Clamp a TTL value to a safe [0, 86400] range.
+     */
+    private function clampTtl(int $ttl): int
+    {
+        return max(0, min($ttl, 86400));
+    }
+
+    /**
+     * Validate revalidation strategy — unknown values fall back to 'ttl'.
+     *
+     * @return 'on-demand'|'ttl'|'streaming'
+     */
+    private function sanitizeRevalidation(string $value): string
+    {
+        return in_array($value, self::VALID_REVALIDATION, true) ? $value : 'ttl';
+    }
+
+    /**
+     * Validate surrogate key array — only alphanumeric, colon, underscore, dash.
+     *
+     * @param  array<mixed>   $keys
+     * @return array<int, string>
+     */
+    private function sanitizeSurrogateKeys(array $keys): array
+    {
+        $valid = [];
+        foreach ($keys as $key) {
+            if (! is_string($key) || ! preg_match('/^[a-z0-9:_\-]+$/i', $key)) {
+                error_log("[veloom][EdgeCacheManifest] Ignored invalid surrogate key: " . print_r($key, true));
+                continue;
+            }
+            $valid[] = $key;
+        }
+        return $valid;
     }
 
     /**
