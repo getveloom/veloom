@@ -16,6 +16,7 @@
   <a href="#installation">Installation</a> •
   <a href="#api-reference">API Reference</a> •
   <a href="#extensibility">Extensibility</a> •
+  <a href="#security--audit">Security & Audit</a> •
   <a href="#real-time-sse">Real-Time SSE</a> •
   <a href="#media-optimization">Media Optimization</a> •
   <a href="#access-control">Access Control</a> •
