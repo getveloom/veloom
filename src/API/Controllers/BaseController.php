@@ -127,7 +127,8 @@ abstract class BaseController extends WP_REST_Controller
 
     protected function ttl(): int
     {
-        return (int) $this->settings->get('cache_ttl', 300);
+        // FIX MVP MEDIUM #3: use typed accessor with bounds clamping [60, 86400].
+        return $this->settings->cacheTtl();
     }
 
     /**

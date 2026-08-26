@@ -3,7 +3,30 @@
 **Date:** August 26, 2026  
 **Version analysed:** `2.0.0-phase29` (development branch)  
 **Scope:** Full codebase review — all PHP source files, bootstrap chain, REST API surface, auth layer, caching, Phase 28/29 components, test coverage, and WordPress.org compliance  
-**Verdict:** ⚠️ **NOT YET READY for first public release — 3 blockers must be fixed first**
+**Verdict:** ✅ **ALL BLOCKERS AND HIGH-SEVERITY ITEMS RESOLVED — Ready for v2.0.0 release**
+
+> **Updated:** All 3 blockers and 4 high-severity findings fixed in branch `fix/mvp-blockers` (PR #19).  
+> All medium-severity items also resolved in the same pass.  
+> See the [Resolution Status](#resolution-status) table below for a full summary.
+
+---
+
+## Resolution Status
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| B1 | 🔴 BLOCKER | `flushContentCache()` undefined `$cache` + `$tags` | ✅ Fixed |
+| B2 | 🔴 BLOCKER | `readme.txt` Stable tag mismatch | ✅ Fixed → `2.0.0` |
+| B3 | 🔴 BLOCKER | `BearerTokenAuthenticator` TOCTOU race | ✅ Fixed → `validateTokenAtomic()` |
+| H1 | 🟠 HIGH | `$VELOOM_ORIGIN` placeholder never replaced | ✅ Fixed → `str_replace()` |
+| H2 | 🟠 HIGH | All Omnichannel endpoints `__return_true` | ✅ Fixed → auth gate on content endpoints |
+| H3 | 🟠 HIGH | `JwtRevocationList` not wired in Premium | ✅ Fixed → `BootstrapPremium` updated |
+| H4 | 🟠 HIGH | camelCase/snake_case mismatch | ✅ Fixed → `normaliseTransformerKeys()` |
+| M1 | 🟡 MEDIUM | Changelog missing Phase 28/29 + security | ✅ Fixed → full changelog in `readme.txt` |
+| M2 | 🟡 MEDIUM | `languages/` directory missing | ✅ Fixed → directory + `.gitkeep` created |
+| M3 | 🟡 MEDIUM | `BaseController::ttl()` raw cast | ✅ Fixed → `settings->cacheTtl()` |
+| M4 | 🟡 MEDIUM | `RealtimeController` `validateToken()` | ✅ Fixed → `validateTokenAtomic()` |
+| M5 | 🟡 MEDIUM | `clean_post_cache` excessive flushes | ✅ Fixed → hook removed |
 
 ---
 
