@@ -190,7 +190,7 @@ final class WebhookDispatcherV2Test extends veloomTestCase
     // ------------------------------------------------------------------
 
     private function makeDispatcher(
-        \veloom\Settings\SettingsRepository $settings,
+        \Veloom\Settings\SettingsRepository $settings,
         ?WebhookEndpointHealthMonitor $monitor = null,
         ?EventDeduplicator $deduplicator = null,
         ?ConditionalDeliveryEvaluator $conditionEvaluator = null,

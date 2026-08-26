@@ -28,6 +28,9 @@ namespace Veloom\Stubs {
         /** @var array<int, string> */
         public static array $actions = [];
 
+        /** @var array<string, array<int, array{callback: callable, acceptedArgs: int}>> */
+        public static array $actionCallbacks = [];
+
         /** @var array<string, array<int, callable>> */
         public static array $filters = [];
 
@@ -55,6 +58,7 @@ namespace Veloom\Stubs {
             self::$cron = [];
             self::$cronArgs = [];
             self::$actions = [];
+            self::$actionCallbacks = [];
             self::$filters = [];
             self::$postMeta = [];
             self::$remotePosts = [];
@@ -115,18 +119,23 @@ namespace {
         define('DAY_IN_SECONDS', 24 * HOUR_IN_SECONDS);
     }
 
+    if (! defined('WEEK_IN_SECONDS')) {
+        define('WEEK_IN_SECONDS', 7 * DAY_IN_SECONDS);
+    }
+
     if (! defined('DATE_ATOM')) {
         define('DATE_ATOM', 'Y-m-d\TH:i:sP');
     }
 
     if (! class_exists('WP_Error')) {
-        class_alias(\veloom\Stubs\WP_Error::class, 'WP_Error');
+        class_alias(\Veloom\Stubs\WP_Error::class, 'WP_Error');
     }
 
     if (! class_exists('wpdb')) {
         class wpdb
         {
             public string $prefix = 'wp_';
+            public string $options = 'wp_options';
             public array $queries = [];
 
             public function get_charset_collate(): string
@@ -149,6 +158,26 @@ namespace {
             public function get_results(string $query, string $output = 'ARRAY_A'): array
             {
                 return [];
+            }
+
+            public function get_col(string $query = '', int $column = 0): array
+            {
+                return [];
+            }
+
+            public function get_var(?string $query = null, int $column = 0, int $row = 0): mixed
+            {
+                return null;
+            }
+
+            public function esc_like(string $text): string
+            {
+                return addcslashes($text, '_%\\');
+            }
+
+            public function like_escape(string $text): string
+            {
+                return $this->esc_like($text);
             }
 
             public function query(string $query): int
@@ -269,6 +298,22 @@ namespace {
             {
                 return $this->attributes[$key] ?? null;
             }
+
+            /**
+             * @return array<string, mixed>
+             */
+            public function get_attributes(): array
+            {
+                return $this->attributes;
+            }
+
+            /**
+             * @param array<string, mixed> $attributes
+             */
+            public function set_attributes(array $attributes): void
+            {
+                $this->attributes = $attributes;
+            }
         }
     }
 
@@ -348,15 +393,18 @@ namespace {
 
             public string $post_date_gmt;
 
+            public string $post_modified_gmt;
+
             public int $post_author;
 
             public int $post_parent;
 
             /**
-             * @param array<string, mixed> $data
+             * @param array<string, mixed>|object $data
              */
-            public function __construct(array $data)
+            public function __construct(array|object $data)
             {
+                $data = (array) $data;
                 $this->ID = (int) ($data['ID'] ?? 0);
                 $this->post_type = (string) ($data['post_type'] ?? 'post');
                 $this->post_name = (string) ($data['post_name'] ?? '');
@@ -365,6 +413,7 @@ namespace {
                 $this->post_excerpt = (string) ($data['post_excerpt'] ?? '');
                 $this->post_status = (string) ($data['post_status'] ?? 'publish');
                 $this->post_date_gmt = (string) ($data['post_date_gmt'] ?? '2026-01-01 00:00:00');
+                $this->post_modified_gmt = (string) ($data['post_modified_gmt'] ?? '2026-01-01 00:00:00');
                 $this->post_author = (int) ($data['post_author'] ?? 0);
                 $this->post_parent = (int) ($data['post_parent'] ?? 0);
             }
@@ -374,14 +423,14 @@ namespace {
     if (! function_exists('get_option')) {
         function get_option(string $name, mixed $default = false): mixed
         {
-            return \veloom\Stubs\WordPressState::$options[$name] ?? $default;
+            return \Veloom\Stubs\WordPressState::$options[$name] ?? $default;
         }
     }
 
     if (! function_exists('update_option')) {
         function update_option(string $name, mixed $value, bool $autoload = true): bool
         {
-            \veloom\Stubs\WordPressState::$options[$name] = $value;
+            \Veloom\Stubs\WordPressState::$options[$name] = $value;
 
             return true;
         }
@@ -390,7 +439,7 @@ namespace {
     if (! function_exists('delete_option')) {
         function delete_option(string $name): bool
         {
-            unset(\veloom\Stubs\WordPressState::$options[$name]);
+            unset(\Veloom\Stubs\WordPressState::$options[$name]);
 
             return true;
         }
@@ -399,21 +448,30 @@ namespace {
     if (! function_exists('add_action')) {
         function add_action(string $hook, callable $callback, int $priority = 10, int $acceptedArgs = 1): void
         {
-            \veloom\Stubs\WordPressState::$actions[] = $hook;
+            \Veloom\Stubs\WordPressState::$actions[] = $hook;
+            \Veloom\Stubs\WordPressState::$actionCallbacks[$hook][] = [
+                'callback'     => $callback,
+                'priority'     => $priority,
+                'acceptedArgs' => $acceptedArgs,
+            ];
         }
     }
 
     if (! function_exists('do_action')) {
         function do_action(string $hook, mixed ...$args): void
         {
-            \veloom\Stubs\WordPressState::$actions[] = $hook;
+            \Veloom\Stubs\WordPressState::$actions[] = $hook;
+            foreach (\Veloom\Stubs\WordPressState::$actionCallbacks[$hook] ?? [] as $entry) {
+                $sliced = array_slice($args, 0, max(1, (int) $entry['acceptedArgs']));
+                ($entry['callback'])(...$sliced);
+            }
         }
     }
 
     if (! function_exists('apply_filters')) {
         function apply_filters(string $hook, mixed $value, mixed ...$args): mixed
         {
-            $callbacks = \veloom\Stubs\WordPressState::$filters[$hook] ?? [];
+            $callbacks = \Veloom\Stubs\WordPressState::$filters[$hook] ?? [];
 
             foreach ($callbacks as $callback) {
                 $value = $callback($value, ...$args);
@@ -426,7 +484,7 @@ namespace {
     if (! function_exists('add_filter')) {
         function add_filter(string $hook, callable $callback, int $priority = 10, int $acceptedArgs = 1): bool
         {
-            \veloom\Stubs\WordPressState::$filters[$hook][] = $callback;
+            \Veloom\Stubs\WordPressState::$filters[$hook][] = $callback;
 
             return true;
         }
@@ -435,7 +493,16 @@ namespace {
     if (! function_exists('remove_all_filters')) {
         function remove_all_filters(string $hook, bool $alsoRemovePriorities = true): bool
         {
-            unset(\veloom\Stubs\WordPressState::$filters[$hook]);
+            unset(\Veloom\Stubs\WordPressState::$filters[$hook]);
+
+            return true;
+        }
+    }
+
+    if (! function_exists('remove_all_actions')) {
+        function remove_all_actions(string $hook, bool $alsoRemovePriorities = true): bool
+        {
+            unset(\Veloom\Stubs\WordPressState::$actionCallbacks[$hook]);
 
             return true;
         }
@@ -444,8 +511,8 @@ namespace {
     if (! function_exists('wp_schedule_single_event')) {
         function wp_schedule_single_event(int $timestamp, string $hook, array $args = []): bool
         {
-            \veloom\Stubs\WordPressState::$cron[] = $hook;
-            \veloom\Stubs\WordPressState::$cronArgs[] = [$hook, $args];
+            \Veloom\Stubs\WordPressState::$cron[] = $hook;
+            \Veloom\Stubs\WordPressState::$cronArgs[] = [$hook, $args];
 
             return true;
         }
@@ -454,7 +521,7 @@ namespace {
     if (! function_exists('wp_next_scheduled')) {
         function wp_next_scheduled(string $hook, array $args = []): int|false
         {
-            foreach (\veloom\Stubs\WordPressState::$cronArgs as $entry) {
+            foreach (\Veloom\Stubs\WordPressState::$cronArgs as $entry) {
                 if ($entry[0] === $hook && $entry[1] === $args) {
                     return time() + 1;
                 }
@@ -467,15 +534,15 @@ namespace {
     if (! function_exists('wp_remote_post')) {
         function wp_remote_post(string $url, array $args = [])
         {
-            \veloom\Stubs\WordPressState::$remotePosts[] = [$url, $args];
+            \Veloom\Stubs\WordPressState::$remotePosts[] = [$url, $args];
 
-            $payload = \veloom\Stubs\WordPressState::$remotePosts[$url] ?? [
+            $payload = \Veloom\Stubs\WordPressState::$remotePosts[$url] ?? [
                 'code' => 200,
                 'error' => null,
             ];
 
             if (isset($payload['error']) && $payload['error'] !== null) {
-                return new \veloom\Stubs\WP_Error('http_error', (string) $payload['error']);
+                return new \Veloom\Stubs\WP_Error('http_error', (string) $payload['error']);
             }
 
             return [
@@ -504,7 +571,7 @@ namespace {
     if (! function_exists('is_wp_error')) {
         function is_wp_error(mixed $thing): bool
         {
-            return $thing instanceof \veloom\Stubs\WP_Error;
+            return $thing instanceof \Veloom\Stubs\WP_Error;
         }
     }
 
@@ -518,20 +585,22 @@ namespace {
     if (! function_exists('get_post_meta')) {
         function get_post_meta(int $postId, string $key = '', bool $single = false): mixed
         {
-            $meta = \veloom\Stubs\WordPressState::$postMeta[$postId] ?? [];
+            $meta = \Veloom\Stubs\WordPressState::$postMeta[$postId] ?? [];
 
             if ($key === '') {
                 return $meta;
             }
 
             if (! array_key_exists($key, $meta)) {
-                return '';
+                return $single ? '' : [];
             }
 
             $value = $meta[$key];
 
             if ($single) {
-                return is_array($value) ? ($value[0] ?? '') : $value;
+                // Return the value directly (matching real WP behaviour).
+                // The value is already the stored meta value, not a wrapper array.
+                return $value;
             }
 
             return is_array($value) ? $value : [$value];
@@ -772,7 +841,7 @@ namespace {
     if (! function_exists('set_transient')) {
         function set_transient(string $transient, mixed $value, int $expiration = 0): bool
         {
-            \veloom\Stubs\WordPressState::$transients[$transient] = $value;
+            \Veloom\Stubs\WordPressState::$transients[$transient] = $value;
 
             return true;
         }
@@ -781,14 +850,14 @@ namespace {
     if (! function_exists('get_transient')) {
         function get_transient(string $transient): mixed
         {
-            return \veloom\Stubs\WordPressState::$transients[$transient] ?? false;
+            return \Veloom\Stubs\WordPressState::$transients[$transient] ?? false;
         }
     }
 
     if (! function_exists('delete_transient')) {
         function delete_transient(string $transient): bool
         {
-            unset(\veloom\Stubs\WordPressState::$transients[$transient]);
+            unset(\Veloom\Stubs\WordPressState::$transients[$transient]);
 
             return true;
         }
@@ -859,7 +928,7 @@ namespace {
     if (! function_exists('wp_generate_password')) {
         function wp_generate_password(int $length = 12, bool $specialChars = true, bool $extraSpecialChars = false): string
         {
-            return str_repeat('a', max(1, $length));
+            return bin2hex(random_bytes(max(1, (int) ceil($length / 2))));
         }
     }
 
@@ -918,6 +987,32 @@ namespace {
         }
     }
 
+    if (! function_exists('get_post_type_object')) {
+        function get_post_type_object(string $postType): ?object
+        {
+            return (object) [
+                'label'        => ucfirst($postType),
+                'hierarchical' => false,
+                'public'       => true,
+                'labels'       => (object) ['singular_name' => ucfirst($postType)],
+            ];
+        }
+    }
+
+    if (! function_exists('get_all_post_type_supports')) {
+        function get_all_post_type_supports(string $postType): array
+        {
+            return ['title' => true, 'editor' => true, 'thumbnail' => true];
+        }
+    }
+
+    if (! function_exists('get_rest_url')) {
+        function get_rest_url(?int $blogId = null, string $path = '/'): string
+        {
+            return 'https://example.com/wp-json/' . ltrim($path, '/');
+        }
+    }
+
     if (! function_exists('get_taxonomies')) {
         function get_taxonomies(array $args = [], string $output = 'names'): array
         {
@@ -934,21 +1029,27 @@ namespace {
 
             $id = (int) $post;
 
-            return \veloom\Stubs\WordPressState::$posts[$id] ?? null;
+            // Check the object cache first (matches wp_cache_set($id, $post, 'posts') pattern)
+            $cached = wp_cache_get($id, 'posts');
+            if ($cached instanceof \WP_Post) {
+                return $cached;
+            }
+
+            return \Veloom\Stubs\WordPressState::$posts[$id] ?? null;
         }
     }
 
     if (! function_exists('wp_get_post_revisions')) {
         function wp_get_post_revisions(int $postId): array
         {
-            return \veloom\Stubs\WordPressState::$revisions[$postId] ?? [];
+            return \Veloom\Stubs\WordPressState::$revisions[$postId] ?? [];
         }
     }
 
     if (! function_exists('wp_get_post_revision')) {
         function wp_get_post_revision(int $revisionId): ?\WP_Post
         {
-            foreach (\veloom\Stubs\WordPressState::$revisions as $list) {
+            foreach (\Veloom\Stubs\WordPressState::$revisions as $list) {
                 foreach ($list as $rev) {
                     if ($rev instanceof \WP_Post && (int) $rev->ID === $revisionId) {
                         return $rev;
@@ -956,7 +1057,7 @@ namespace {
                 }
             }
 
-            return \veloom\Stubs\WordPressState::$posts[$revisionId] ?? null;
+            return \Veloom\Stubs\WordPressState::$posts[$revisionId] ?? null;
         }
     }
 
@@ -994,10 +1095,10 @@ namespace {
         {
             $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
 
-            if (array_key_exists($compositeKey, \veloom\Stubs\WordPressState::$objectCache)) {
+            if (array_key_exists($compositeKey, \Veloom\Stubs\WordPressState::$objectCache)) {
                 $found = true;
 
-                return \veloom\Stubs\WordPressState::$objectCache[$compositeKey];
+                return \Veloom\Stubs\WordPressState::$objectCache[$compositeKey];
             }
 
             $found = false;
@@ -1010,7 +1111,7 @@ namespace {
         function wp_cache_set(string|int $key, mixed $data, string $group = '', int $expire = 0): bool
         {
             $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
-            \veloom\Stubs\WordPressState::$objectCache[$compositeKey] = $data;
+            \Veloom\Stubs\WordPressState::$objectCache[$compositeKey] = $data;
 
             return true;
         }
@@ -1020,7 +1121,7 @@ namespace {
         function wp_cache_delete(string|int $key, string $group = ''): bool
         {
             $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
-            unset(\veloom\Stubs\WordPressState::$objectCache[$compositeKey]);
+            unset(\Veloom\Stubs\WordPressState::$objectCache[$compositeKey]);
 
             return true;
         }
@@ -1029,7 +1130,7 @@ namespace {
     if (! function_exists('wp_cache_flush')) {
         function wp_cache_flush(): bool
         {
-            \veloom\Stubs\WordPressState::$objectCache = [];
+            \Veloom\Stubs\WordPressState::$objectCache = [];
 
             return true;
         }
@@ -1039,10 +1140,120 @@ namespace {
         function wp_using_ext_object_cache(?bool $using = null): bool
         {
             if ($using !== null) {
-                \veloom\Stubs\WordPressState::$usingExtObjectCache = $using;
+                \Veloom\Stubs\WordPressState::$usingExtObjectCache = $using;
             }
 
-            return \veloom\Stubs\WordPressState::$usingExtObjectCache;
+            return \Veloom\Stubs\WordPressState::$usingExtObjectCache;
+        }
+    }
+
+    if (! class_exists('WP_Query')) {
+        class WP_Query
+        {
+            /** @var array<int, \WP_Post> */
+            public array $posts = [];
+
+            public int $found_posts = 0;
+
+            public int $max_num_pages = 0;
+
+            public int $post_count = 0;
+
+            /** @var array<string, mixed> */
+            private array $queryVars = [];
+
+            /**
+             * @param array<string, mixed> $args
+             */
+            public function __construct(array $args = [])
+            {
+                $this->queryVars = $args;
+            }
+
+            public function have_posts(): bool
+            {
+                return false;
+            }
+
+            /**
+             * @return array<int, \WP_Post>
+             */
+            public function get_posts(): array
+            {
+                return [];
+            }
+        }
+    }
+
+    if (! function_exists('is_email')) {
+        function is_email(string $email): string|false
+        {
+            return filter_var($email, FILTER_VALIDATE_EMAIL) ?: false;
+        }
+    }
+
+    if (! function_exists('user_can')) {
+        function user_can(int $userId, string $capability): bool
+        {
+            // approverId > 0 triggers role check; return false to simulate insufficient permissions
+            // unless the capability is explicitly granted (tests use approverId=0 to bypass).
+            return $userId === 0;
+        }
+    }
+
+    if (! function_exists('get_userdata')) {
+        function get_userdata(int $userId): object|false
+        {
+            if ($userId <= 0) {
+                return false;
+            }
+
+            return (object) [
+                'ID'           => $userId,
+                'user_login'   => 'user' . $userId,
+                'display_name' => 'User ' . $userId,
+                'user_email'   => 'user' . $userId . '@example.com',
+                'roles'        => [],
+                'caps'         => [],
+                'allcaps'      => [],
+            ];
+        }
+    }
+
+    if (! function_exists('update_post_meta')) {
+        function update_post_meta(int $postId, string $metaKey, mixed $metaValue, mixed $prevValue = ''): int|bool
+        {
+            \Veloom\Stubs\WordPressState::$postMeta[$postId][$metaKey] = $metaValue;
+            return true;
+        }
+    }
+
+    if (! function_exists('delete_post_meta')) {
+        function delete_post_meta(int $postId, string $metaKey, mixed $metaValue = ''): bool
+        {
+            unset(\Veloom\Stubs\WordPressState::$postMeta[$postId][$metaKey]);
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_update_post')) {
+        function wp_update_post(array|object $postarr = [], bool $returnWpError = false): int|\WP_Error
+        {
+            $id = (int) (is_array($postarr) ? ($postarr['ID'] ?? 0) : ($postarr->ID ?? 0));
+            if ($id > 0 && isset(\Veloom\Stubs\WordPressState::$posts[$id])) {
+                // Update status if provided
+                if (is_array($postarr) && isset($postarr['post_status'])) {
+                    \Veloom\Stubs\WordPressState::$posts[$id]->post_status = $postarr['post_status'];
+                }
+            }
+            return $id;
+        }
+    }
+
+    if (! function_exists('wp_mail')) {
+        function wp_mail(string|array $to, string $subject, string $message, string|array $headers = '', string|array $attachments = ''): bool
+        {
+            return true;
         }
     }
 }

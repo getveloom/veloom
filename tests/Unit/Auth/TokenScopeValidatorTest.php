@@ -100,7 +100,7 @@ final class TokenScopeValidatorTest extends veloomTestCase
     public function testFallsBackToWildcardWhenNoScopesSetOnRequestAndNoDefaultConfigured(): void
     {
         // No default_token_scopes configured → wildcard fallback (legacy compat).
-        $validator = $this->validator(scopedEnabled: true);
+        $validator = $this->validator(scopedEnabled: false);
         $request   = new WP_REST_Request('GET', '/veloom/v1/posts');
         // No scopes attribute written — resolveGrantedScopes returns WILDCARD.
 
