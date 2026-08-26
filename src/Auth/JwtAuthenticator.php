@@ -41,6 +41,7 @@ final class JwtAuthenticator
 
     public function __construct(
         private readonly SettingsRepository $settings,
+        private readonly ?JwtRevocationList $revocationList = null,
     ) {
     }
 
@@ -92,6 +93,21 @@ final class JwtAuthenticator
         // Validate not-before.
         if (isset($payload['nbf']) && time() < (int) $payload['nbf']) {
             return null;
+        }
+
+        // ARCHITECTURE FIX B-3: Check JWT revocation list (jti blocklist).
+        if ($this->revocationList !== null) {
+            $jti = (string) ($payload['jti'] ?? '');
+            if ($jti !== '' && $this->revocationList->isRevoked($jti)) {
+                return null;
+            }
+
+            // Also check subject-level revocation (e.g. all tokens for a deleted user).
+            $sub = (string) ($payload['sub'] ?? '');
+            $iat = (int) ($payload['iat'] ?? 0);
+            if ($sub !== '' && $iat > 0 && $this->revocationList->isSubjectRevoked($sub, $iat)) {
+                return null;
+            }
         }
 
         return $payload;

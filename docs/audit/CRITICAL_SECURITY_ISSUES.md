@@ -1,8 +1,11 @@
-# 🔒 CRITICAL SECURITY ISSUES — RESOLVED
+# 🔒 SECURITY & ARCHITECTURE FIXES — FULLY RESOLVED
 
-> **Status:** ✅ All 6 critical vulnerabilities patched in `security/critical-fixes`
+> **Security Status:** ✅ All 6 critical vulnerabilities patched (PR #15)
+> **Architecture Status:** ✅ All P1/P2 items resolved (PR #16)
 > **Resolved:** August 26, 2026
-> **Branch:** `security/critical-fixes` → merged into `development`
+
+For the full architecture analysis see [`ARCHITECTURE_AUDIT_REPORT.md`](./ARCHITECTURE_AUDIT_REPORT.md).  
+For the wp-config setup guide see [`../WP_CONFIG_GUIDE.md`](../WP_CONFIG_GUIDE.md).
 
 ---
 
