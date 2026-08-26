@@ -2,8 +2,8 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `2.1.0` — The Diamond Standard Release (in progress)  
-> **Next milestone:** `v2.1.0` — AI Intelligence Layer & Live Collaboration
+> **Current version:** `2.0.0-phase28` — Edge-Native Delivery Layer delivered
+> **Next milestone:** `v2.0.0` — All phases through Phase 28 shipped; Phase 29+ in development
 
 ---
 
@@ -84,7 +84,7 @@ The #1 developer complaint about WordPress REST API is the lack of type safety a
 
 ---
 
-### Phase 28 — Edge-Native Delivery Layer (`v2.0.0`)
+### Phase 28 — Edge-Native Delivery Layer (`v2.0.0`) — **Shipped**
 
 In 2026, the performance bar is set by edge-rendered pages served from 300+ PoPs worldwide. veloom must serve content at edge speed without requiring a separate CDN configuration.
 
@@ -298,7 +298,7 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 | Version | Focus | Target |
 |---|---|---|
 | `v1.6.5` | Last stable release before v2 | **Shipped** |
-| `v2.0.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery, Omnichannel, Content Fragments | Q4 2026 |
+| `v2.0.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel, Content Fragments | Q4 2026 |
 | `v2.1.0` | AI Intelligence Layer, Live Collaboration Engine | Q1 2027 |
 | `v2.2.0` | Composable Blocks, Enterprise Compliance & Governance | Q2 2027 |
 | `v2.3.0` | Zero-Config Starter Engine, Analytics Intelligence | Q3 2027 |
