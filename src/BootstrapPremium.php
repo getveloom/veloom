@@ -277,12 +277,14 @@ final class BootstrapPremium extends BootstrapFree
         $c->singleton(NuxtModuleGenerator::class,          static fn () => new NuxtModuleGenerator());
         $c->singleton(AstroIntegrationGenerator::class,    static fn () => new AstroIntegrationGenerator());
         $c->singleton(BlockPreviewRenderer::class,         static fn () => new BlockPreviewRenderer());
+        $c->singleton(\Veloom\SDK\SdkPublishingWorkflow::class, static fn () => new \Veloom\SDK\SdkPublishingWorkflow());
         $c->singleton(SdkEcosystemController::class, fn ($c) => new SdkEcosystemController(
             $c->get(SettingsRepository::class),     $c->get(CacheManager::class),
             $c->get(\Veloom\OpenAPI\Generator::class), $c->get(ZodSchemaGenerator::class),
             $c->get(NpmSdkPublisher::class),        $c->get(ReactHooksGenerator::class),
             $c->get(NextjsIntegrationGenerator::class), $c->get(NuxtModuleGenerator::class),
             $c->get(AstroIntegrationGenerator::class),  $c->get(BlockPreviewRenderer::class),
+            $c->get(\Veloom\SDK\SdkPublishingWorkflow::class),
         ));
 
         // ---------------------------------------------------------------
@@ -359,9 +361,10 @@ final class BootstrapPremium extends BootstrapFree
             try {
                 $c->get(ContentEmbeddingManager::class)->scheduleEmbedding($postId);
             } catch (\Throwable $e) {
-                if (defined('WP_DEBUG') && WP_DEBUG) {
-                    error_log('[veloom] Embedding schedule failed on save_post: ' . $e->getMessage());
-                }
+                $c->get(\Veloom\Support\LoggerInterface::class)->warning(
+                    '[veloom] Embedding schedule failed on save_post: {message}',
+                    ['message' => $e->getMessage(), 'exception' => $e],
+                );
             }
         });
 
@@ -630,9 +633,10 @@ final class BootstrapPremium extends BootstrapFree
                 $doc = $c->get(\Veloom\OpenAPI\Generator::class)->generate();
                 $c->get(ContentContractEngine::class)->checkDriftAndFire($doc);
             } catch (\Throwable $e) {
-                if (defined('WP_DEBUG') && WP_DEBUG) {
-                    error_log('[veloom] Contract drift check failed: ' . $e->getMessage());
-                }
+                $c->get(\Veloom\Support\LoggerInterface::class)->warning(
+                    '[veloom] Contract drift check failed: {message}',
+                    ['message' => $e->getMessage(), 'exception' => $e],
+                );
             }
         }, 10, 3);
 

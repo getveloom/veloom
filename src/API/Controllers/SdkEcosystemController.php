@@ -47,7 +47,7 @@ final class SdkEcosystemController extends BaseController
         private readonly NuxtModuleGenerator $nuxtGenerator,
         private readonly AstroIntegrationGenerator $astroGenerator,
         private readonly BlockPreviewRenderer $previewRenderer,
-        private readonly SdkPublishingWorkflow $publishingWorkflow = new SdkPublishingWorkflow(),
+        private readonly ?SdkPublishingWorkflow $publishingWorkflow = null,
     ) {
         parent::__construct($settings, $cache);
     }
@@ -270,8 +270,8 @@ final class SdkEcosystemController extends BaseController
 
         $doc  = $this->openApiGenerator->generate();
         $data = [
-            'ciWorkflow'  => $this->publishingWorkflow->generateNextjsPublishWorkflow($doc),
-            'exampleApp'  => $this->publishingWorkflow->generateNextjsExampleApp($doc),
+            'ciWorkflow' => $this->publishingWorkflow?->generateNextjsPublishWorkflow($doc) ?? '',
+            'exampleApp' => $this->publishingWorkflow?->generateNextjsExampleApp($doc) ?? '',
         ];
 
         $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
@@ -290,8 +290,8 @@ final class SdkEcosystemController extends BaseController
 
         $doc  = $this->openApiGenerator->generate();
         $data = [
-            'ciWorkflow'  => $this->publishingWorkflow->generateNuxtPublishWorkflow($doc),
-            'exampleApp'  => $this->publishingWorkflow->generateNuxtExampleApp($doc),
+            'ciWorkflow' => $this->publishingWorkflow?->generateNuxtPublishWorkflow($doc) ?? '',
+            'exampleApp' => $this->publishingWorkflow?->generateNuxtExampleApp($doc) ?? '',
         ];
 
         $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
@@ -310,8 +310,8 @@ final class SdkEcosystemController extends BaseController
 
         $doc  = $this->openApiGenerator->generate();
         $data = [
-            'ciWorkflow'  => $this->publishingWorkflow->generateAstroPublishWorkflow($doc),
-            'exampleApp'  => $this->publishingWorkflow->generateAstroExampleApp($doc),
+            'ciWorkflow' => $this->publishingWorkflow?->generateAstroPublishWorkflow($doc) ?? '',
+            'exampleApp' => $this->publishingWorkflow?->generateAstroExampleApp($doc) ?? '',
         ];
 
         $this->cache->set($cacheKey, $data, $this->ttl() * 4, 'veloom_sdk', ['sdk:collection']);
