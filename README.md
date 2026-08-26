@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 2.1.0</strong>
+  <strong>Current version: 2.0.0-phase28</strong>
 </p>
 
 ---
@@ -235,6 +235,44 @@ veloom generates production-ready packages for every major frontend framework, s
 | `GET /sdk/workflows/next` | Next.js App Router example app scaffold + CI publish workflow |
 | `GET /sdk/workflows/nuxt` | Nuxt 3 example app scaffold + CI publish workflow |
 | `GET /sdk/workflows/astro` | Astro example app scaffold + CI publish workflow |
+
+### 🌍 Edge-Native Delivery Layer (Phase 28)
+
+In 2026, the performance bar is set by edge-rendered pages served from 300+ PoPs worldwide. veloom delivers content at edge speed without requiring separate CDN configuration.
+
+**`EdgeCacheManifest`**
+- `GET /edge/manifest` — Returns a complete edge cache manifest: every route, its cache TTL, its surrogate keys, and its revalidation strategy (`on-demand`, `ttl`, `streaming`); designed to be consumed by Cloudflare Workers, Vercel Edge Config, and Fastly VCL in a single fetch
+- Automatic surrogate key propagation on every REST response (already exists for CDN) now extended with `stale-while-revalidate` and `stale-if-error` hints
+- `GET /edge/invalidation-webhook` — A dedicated endpoint for CDN providers to register as a webhook receiver; veloom calls it on cache invalidation events with a structured `{keys: [], tags: [], reason: string}` payload
+
+**`StreamingResponseEngine`**
+- Chunked JSON streaming for large collection responses: the client receives the first content item within 50 ms while the rest of the page is still being assembled
+- HTTP/2 Server Push hints for related resources (featured images, SEO metadata) via `Link: rel=preload` headers
+- `veloom/stream_chunk_size` filter to tune chunk size per content type
+
+**`EdgeWorkerRuntime`**
+- `GET /edge/worker/cloudflare` — Generates a production-ready Cloudflare Worker script that handles the full veloom caching contract: surrogate key storage in KV, on-demand invalidation via Durable Objects, graceful origin fallback
+- `GET /edge/worker/vercel` — Equivalent Vercel Edge Middleware with Edge Config integration
+- `GET /edge/worker/fastly` — Fastly Compute Rust/WASM module stub with full VCL fallback
+
+```typescript
+// Fetch the complete edge cache manifest
+const manifest = await fetch('/wp-json/veloom/v1/edge/manifest', {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+
+// manifest.routes['veloom/v1/posts'] → { ttl: 300, surrogate_keys: [], revalidation: 'on-demand' }
+// manifest.providers → which CDN providers are enabled
+
+// Get production-ready edge worker code
+const worker = await fetch('/wp-json/veloom/v1/edge/worker/cloudflare', {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+
+// Deploy worker.code directly to Cloudflare
+```
+
+**Why this wins:** Contentful charges for its CDN. Sanity's CDN is opaque. veloom gives you the actual edge runtime code — you own the infrastructure, you own the performance.
 
 ### 📐 Type-Safe Content Contracts (Phase 27)
 
