@@ -416,7 +416,8 @@ final class Bootstrap
                 $container->get(RealtimeManager::class),
                 $container->get(SettingsRepository::class),
             )
-        );        $this->container->singleton(
+        );
+        $this->container->singleton(
             PreviewManager::class,
             fn (Container $container): PreviewManager => new PreviewManager(
                 $container->get(SettingsRepository::class),

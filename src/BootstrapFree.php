@@ -327,6 +327,9 @@ class BootstrapFree
         $c->singleton(TokenManager::class, static fn () => new TokenManager());
         $c->singleton(RoutePermissionPolicy::class, fn ($c) => new RoutePermissionPolicy($c->get(SettingsRepository::class)));
 
+        // PSR-3 Logger — WpDebugLogger active when WP_DEBUG is on; silently no-ops otherwise.
+        $c->singleton(\Veloom\Support\LoggerInterface::class, static fn () => new \Veloom\Support\WpDebugLogger('[veloom]'));
+
         // Webhook (basic — single endpoint, no subscriptions/conditions).
         $c->singleton(WebhookPayloadFactory::class, static fn () => new WebhookPayloadFactory());
         $c->singleton(WebhookDeliveryLog::class, fn ($c) => new WebhookDeliveryLog($c->get(SettingsRepository::class)));
