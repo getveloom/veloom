@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,9 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 2.1.0 =
+* Feature: Phase 27 — Type-Safe Content Contracts. GET /contracts/{post_type}, POST /contracts/validate, GET /contracts/diff, POST /contracts/{post_type}/commit endpoints. ContentContractEngine with contract inference, validation, versioning, and TypeScript export. TypedContentRouter for route-level TypeScript type generation. WP-CLI: wp veloom contracts infer/commit/diff/export. veloom/contract_violation action fires on breaking changes.
 
 = 2.0.0 =
 * Feature: Phase 26 — Visual Content Studio. GET /studio/config and GET /studio/config/{post_id} endpoints deliver the full Studio configuration and post-scoped field values. veloom/studio_field_components, veloom/studio_preview_url, and veloom/studio_config filters for extensibility.
