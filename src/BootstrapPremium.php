@@ -184,7 +184,13 @@ final class BootstrapPremium extends BootstrapFree
         // ---------------------------------------------------------------
         // Auth — Premium additions
         // ---------------------------------------------------------------
-        $c->singleton(JwtAuthenticator::class,   fn ($c) => new JwtAuthenticator($c->get(SettingsRepository::class)));
+        // FIX MVP HIGH #3: pass JwtRevocationList as second arg so JWT revocation
+        // is actually enforced in Premium. Without this, revoke() writes to the
+        // blocklist but validate() never checks it.
+        $c->singleton(JwtAuthenticator::class, fn ($c) => new JwtAuthenticator(
+            $c->get(SettingsRepository::class),
+            $c->get(\Veloom\Auth\JwtRevocationList::class),
+        ));
         $c->singleton(TokenScopeValidator::class, fn ($c) => new TokenScopeValidator($c->get(SettingsRepository::class)));
         $c->singleton(IpAccessControl::class,     fn ($c) => new IpAccessControl($c->get(SettingsRepository::class)));
         $c->singleton(AuditLog::class,            fn ($c) => new AuditLog($c->get(SettingsRepository::class)));

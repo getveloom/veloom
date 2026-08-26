@@ -45,18 +45,21 @@ final class OmnichannelController extends BaseController
 
     public function register_routes(): void
     {
-        // GET /channels
+        // GET /channels — public endpoint, channel list is not sensitive
         register_rest_route($this->namespace, '/channels', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'listChannels'],
             'permission_callback' => '__return_true',
         ]]);
 
-        // GET /channels/{channel}/posts
+        // GET /channels/{channel}/posts — requires auth when authentication is enabled
+        // FIX MVP HIGH #2: content endpoints must respect the auth gate.
         register_rest_route($this->namespace, '/channels/(?P<channel>[a-z0-9_\-]+)/posts', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'getChannelPosts'],
-            'permission_callback' => '__return_true',
+            'permission_callback' => fn ($r) => $this->authenticator
+                ? $this->authenticator->maybeRequire('channels/posts', 'read:posts')($r)
+                : true,
             'args'                => [
                 'channel' => [
                     'required'    => true,
@@ -81,11 +84,13 @@ final class OmnichannelController extends BaseController
             ],
         ]]);
 
-        // GET /content/{id}/formats
+        // GET /content/{id}/formats — requires auth when authentication is enabled
         register_rest_route($this->namespace, '/content/(?P<id>\d+)/formats', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'getContentFormats'],
-            'permission_callback' => '__return_true',
+            'permission_callback' => fn ($r) => $this->authenticator
+                ? $this->authenticator->maybeRequire('content/formats', 'read:posts')($r)
+                : true,
             'args'                => [
                 'id' => [
                     'required'    => true,
@@ -95,7 +100,7 @@ final class OmnichannelController extends BaseController
             ],
         ]]);
 
-        // GET /content/{id}/schema-org
+        // GET /content/{id}/schema-org — public (Schema.org metadata is non-sensitive)
         register_rest_route($this->namespace, '/content/(?P<id>\d+)/schema-org', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'getSchemaOrg'],
@@ -175,7 +180,11 @@ final class OmnichannelController extends BaseController
                         continue;
                     }
                     $transformed = $this->transformer->transform($wpPost);
-                    $posts[]     = $this->adaptive->shapeForChannel($transformed, $channel);
+                    // FIX MVP HIGH #4: PostTransformer returns camelCase keys;
+                    // AdaptiveContentEngine and StructuredDataPublisher expect
+                    // snake_case. Normalise here so both layers work correctly.
+                    $normalised  = $this->normaliseTransformerKeys($transformed);
+                    $posts[]     = $this->adaptive->shapeForChannel($normalised, $channel);
                 }
 
                 return [
@@ -211,7 +220,8 @@ final class OmnichannelController extends BaseController
             $this->settings->cacheTtl(),
             function () use ($wpPost, $id): array {
                 $transformed = $this->transformer->transform($wpPost);
-                $formats     = $this->adaptive->allFormats($transformed);
+                $normalised  = $this->normaliseTransformerKeys($transformed);
+                $formats     = $this->adaptive->allFormats($normalised);
 
                 return [
                     'id'      => $id,
@@ -243,7 +253,8 @@ final class OmnichannelController extends BaseController
             $this->settings->cacheTtl() * 3,
             function () use ($wpPost, $id): array {
                 $transformed = $this->transformer->transform($wpPost);
-                $schemaOrg   = $this->schema->generate($transformed);
+                $normalised  = $this->normaliseTransformerKeys($transformed);
+                $schemaOrg   = $this->schema->generate($normalised);
 
                 // Build breadcrumbs from parent hierarchy.
                 $ancestors    = get_ancestors($id, $wpPost->post_type, 'post_type');
@@ -272,5 +283,28 @@ final class OmnichannelController extends BaseController
         );
 
         return $this->respond($result);
+    }
+
+    /**
+     * Normalise PostTransformer camelCase output to the snake_case keys expected
+     * by AdaptiveContentEngine and StructuredDataPublisher.
+     *
+     * FIX MVP HIGH #4: PostTransformer returns camelCase (featuredImage, dateGmt, etc.)
+     * while the omnichannel layer was written expecting snake_case (featured_image,
+     * published_at, etc.). Rather than changing the transformer contract — which
+     * would break every existing consumer — we normalise here at the boundary.
+     *
+     * @param  array<string, mixed> $post
+     * @return array<string, mixed>
+     */
+    private function normaliseTransformerKeys(array $post): array
+    {
+        return array_merge($post, [
+            'featured_image' => $post['featuredImage'] ?? null,
+            'published_at'   => $post['date']          ?? null,
+            'modified_at'    => $post['modified']      ?? null,
+            'permalink'      => $post['url']           ?? null,
+            'fields'         => $post['customFields']  ?? [],
+        ]);
     }
 }

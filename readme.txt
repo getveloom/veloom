@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 2.1.0
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -166,10 +166,31 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
-= 2.1.0 =
+= 2.0.0 =
+* Feature: Phase 29 — Omnichannel Content Distribution. ChannelRegistry with 5 built-in channels (web, mobile-app, email-newsletter, voice, signage). AdaptiveContentEngine shapes content per channel: field whitelist, image preset, content format transform, excerpt truncation. StructuredDataPublisher generates Schema.org JSON-LD for Article, WebPage, Product, Event, FAQPage, HowTo, BreadcrumbList. New endpoints: GET /channels, GET /channels/{channel}/posts, GET /content/{id}/formats, GET /content/{id}/schema-org. Filters: veloom/register_channels, veloom/channel_transform_{channel}, veloom/schema_org_{type}.
+* Feature: Phase 28 — Edge-Native Delivery Layer. EdgeCacheManifest generates complete cache manifest for Cloudflare, Vercel, Fastly. StreamingResponseEngine with Generator-based chunked JSON streaming and error frames. EdgeWorkerRuntime generates production-ready Cloudflare Worker, Vercel Edge Middleware, Fastly Compute/VCL. New endpoints: GET /edge/manifest, GET /edge/worker/{provider}, POST /edge/invalidation-webhook.
+* Security: Fix TOCTOU race condition in token validation — validateTokenAtomic() checks expiry atomically inside the shard read. BearerTokenAuthenticator and RealtimeController now use validateTokenAtomic().
+* Security: JWT secret resolution priority — wp-config VELOOM_JWT_SECRET constant > VELOOM_JWT_SECRET env var > database setting. Secrets shorter than 32 chars are rejected. See docs/WP_CONFIG_GUIDE.md.
+* Security: JWT Revocation List — jti blocklist + subject-level revocation via JwtRevocationList. Integrated into JwtAuthenticator in both Free and Premium editions.
+* Security: Cache invalidation atomicity — CacheManager retries CDN purge up to 3x with exponential back-off. veloom/cdn_purge_failed action fires on exhausted retries. Tags validated with [a-z0-9:_-]+ pattern.
+* Security: IP address validation hardened in EdgeController — X-Forwarded-For only trusted when trust_proxy_headers is explicitly enabled.
+* Security: Webhook secret minimum length enforced in EdgeController (32 chars minimum).
+* Security: SQL shard key validation — allShardKeys() validates shard names with /^[0-9a-f]{2}$/i after DB query.
+* Fix: flushContentCache() used undefined $cache and $tags variables causing Fatal Error on every post save. Fixed to use $this->container->get(CacheManager::class) with properly initialised $tags array.
+* Fix: clean_post_cache hook removed from flushContentCache — it fired on every get_post() call internally, causing excessive cache flushes on busy sites.
+* Fix: EdgeWorkerRuntime::generateCloudflareWorker() — $VELOOM_ORIGIN placeholder was never replaced due to single-quoted heredoc. Fixed via str_replace() after heredoc generation.
+* Fix: OmnichannelController content endpoints now require authentication when authentication is enabled (channels/posts, content/formats). Schema.org endpoint remains public.
+* Fix: BootstrapPremium now wires JwtRevocationList into JwtAuthenticator — JWT revocation was silently non-functional in Premium edition.
+* Fix: OmnichannelController normalises PostTransformer camelCase keys (featuredImage, date, url) to snake_case (featured_image, published_at, permalink) expected by AdaptiveContentEngine and StructuredDataPublisher.
+* Refactor: Container strict mode — auto-resolution of zero-argument classes removed. All services must be explicitly registered via singleton().
+* Refactor: BootstrapFree::registerServices() split into 9 focused, overridable sub-methods.
+* Refactor: SettingsRepository gains 17 typed accessor methods with bounds clamping (cacheTtl(), trustProxyHeaders(), streamingEnabled(), etc.).
+* Refactor: BaseController::ttl() uses settings->cacheTtl() typed accessor with [60, 86400] bounds.
+
+= 2.1.0-dev =
 * Feature: Phase 27 — Type-Safe Content Contracts. GET /contracts/{post_type}, POST /contracts/validate, GET /contracts/diff, POST /contracts/{post_type}/commit endpoints. ContentContractEngine with contract inference, validation, versioning, and TypeScript export. TypedContentRouter for route-level TypeScript type generation. WP-CLI: wp veloom contracts infer/commit/diff/export. veloom/contract_violation action fires on breaking changes.
 
-= 2.0.0 =
+= 1.6.5 =
 * Feature: Phase 26 — Visual Content Studio. GET /studio/config and GET /studio/config/{post_id} endpoints deliver the full Studio configuration and post-scoped field values. veloom/studio_field_components, veloom/studio_preview_url, and veloom/studio_config filters for extensibility.
 * Fix: WebhookDispatcher final modifier removed to allow WebhookDispatcherV2 inheritance.
 * Fix: ConditionalDeliveryEvaluator final modifier removed.

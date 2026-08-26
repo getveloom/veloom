@@ -137,20 +137,16 @@ final class BearerTokenAuthenticator
         }
 
         // --- Hashed bearer token path ----------------------------------------
-        $token = $this->tokenManager->validateToken($rawToken);
+        // FIX MVP BLOCKER #3: use validateTokenAtomic() which checks expiry
+        // atomically inside the shard read — no TOCTOU window.
+        $token = $this->tokenManager->validateTokenAtomic($rawToken);
 
         if ($token === null) {
-            return ApiResponse::error('invalid_bearer_token', 'The provided bearer token is invalid.', 401);
+            // validateTokenAtomic() returns null for both invalid AND expired tokens.
+            return ApiResponse::error('invalid_bearer_token', 'The provided bearer token is invalid or expired.', 401);
         }
 
-        // Check token expiry. expires_at is stored as UTC via gmdate().
-        // strtotime() parses without a timezone hint — append ' UTC' to force
-        // correct comparison regardless of server timezone.
-        if (isset($token['expires_at']) && $token['expires_at'] !== null) {
-            if (strtotime($token['expires_at'] . ' UTC') < time()) {
-                return ApiResponse::error('token_expired', 'This bearer token has expired.', 401);
-            }
-        }
+        // No separate expiry check — validateTokenAtomic() already handled it.
 
         // Store granted scopes from token on the request.
         $scopes = (array) ($token['scopes'] ?? []);
