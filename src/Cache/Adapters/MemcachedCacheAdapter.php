@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Veloom\Cache\Adapters;
 
+use Veloom\Support\LoggerInterface;
+use Veloom\Support\NullLogger;
+
 final class MemcachedCacheAdapter implements CacheAdapterInterface
 {
     private mixed $client = null;
@@ -15,10 +18,11 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
      */
     public function __construct(
         private readonly array $config = [],
-        mixed $clientInstance = null
+        mixed $clientInstance = null,
+        private readonly LoggerInterface $logger = new NullLogger(),
     ) {
         if ($clientInstance !== null) {
-            $this->client = $clientInstance;
+            $this->client    = $clientInstance;
             $this->connected = true;
         }
     }
@@ -241,12 +245,13 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
 
     private function logError(string $operation, \Throwable $e): void
     {
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            error_log(sprintf(
-                '[veloom Memcached] %s failed: %s',
-                $operation,
-                $e->getMessage()
-            ));
-        }
+        $this->logger->error(
+            '[veloom Memcached] {operation} failed: {message}',
+            [
+                'operation' => $operation,
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ],
+        );
     }
 }

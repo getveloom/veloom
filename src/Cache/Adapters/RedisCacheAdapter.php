@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Veloom\Cache\Adapters;
 
+use Veloom\Support\LoggerInterface;
+use Veloom\Support\NullLogger;
+
 final class RedisCacheAdapter implements CacheAdapterInterface
 {
     private mixed $client = null;
@@ -15,10 +18,11 @@ final class RedisCacheAdapter implements CacheAdapterInterface
      */
     public function __construct(
         private readonly array $config = [],
-        mixed $clientInstance = null
+        mixed $clientInstance = null,
+        private readonly LoggerInterface $logger = new NullLogger(),
     ) {
         if ($clientInstance !== null) {
-            $this->client = $clientInstance;
+            $this->client    = $clientInstance;
             $this->connected = true;
         }
     }
@@ -253,14 +257,15 @@ final class RedisCacheAdapter implements CacheAdapterInterface
 
     private function logError(string $operation, \Throwable $e): void
     {
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            error_log(sprintf(
-                '[veloom Redis] %s failed: %s in %s:%d',
-                $operation,
-                $e->getMessage(),
-                $e->getFile(),
-                $e->getLine()
-            ));
-        }
+        $this->logger->error(
+            '[veloom Redis] {operation} failed: {message} in {file}:{line}',
+            [
+                'operation' => $operation,
+                'message'   => $e->getMessage(),
+                'file'      => $e->getFile(),
+                'line'      => $e->getLine(),
+                'exception' => $e,
+            ],
+        );
     }
 }
