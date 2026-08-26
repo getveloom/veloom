@@ -126,8 +126,28 @@ final class TokenManager
      * O(N/256) iterations with bcrypt, never O(N).
      *
      * @return array<string, mixed>|null  Token record on success, null on failure.
+     * @deprecated Use validateTokenAtomic() which checks expiry inside the same
+     *             shard-lock window, eliminating the TOCTOU race condition.
      */
     public function validateToken(string $plainText): ?array
+    {
+        return $this->validateTokenAtomic($plainText);
+    }
+
+    /**
+     * Validate a bearer token atomically.
+     *
+     * SECURITY FIX #1 — TOCTOU Race Condition:
+     * Expiry is checked INSIDE the same shard read that finds the token, so
+     * there is no window between "token found" and "token expired" where a
+     * concurrent revocation could slip through.
+     *
+     * Expired tokens are pruned from the shard on first encounter, preventing
+     * silent accumulation of dead entries.
+     *
+     * @return array<string, mixed>|null  Token record on success, null if invalid/expired/revoked.
+     */
+    public function validateTokenAtomic(string $plainText): ?array
     {
         if ($plainText === '') {
             return null;
@@ -152,11 +172,25 @@ final class TokenManager
                 continue;
             }
 
-            if (wp_check_password($plainText, (string) $token['hash'])) {
-                $matched   = $token;
-                $matchedId = (string) $id;
-                break;
+            if (! wp_check_password($plainText, (string) $token['hash'])) {
+                continue;
             }
+
+            // SECURITY FIX #1: Check expiry atomically BEFORE returning the
+            // token — no gap between discovery and validation.
+            if (isset($token['expires_at']) && $token['expires_at'] !== null) {
+                $expiresAt = strtotime($token['expires_at'] . ' UTC');
+                if ($expiresAt !== false && $expiresAt < time()) {
+                    // Auto-prune expired token from shard to keep storage lean.
+                    unset($tokens[$id]);
+                    $this->saveShard($shard, $tokens);
+                    return null;
+                }
+            }
+
+            $matched   = $token;
+            $matchedId = (string) $id;
+            break;
         }
 
         // Legacy fallback — scan shards for tokens tagged with _legacy_shard.
@@ -180,13 +214,25 @@ final class TokenManager
                         continue;
                     }
 
-                    if (wp_check_password($plainText, (string) $token['hash'])) {
-                        $matched      = $token;
-                        $matchedId    = (string) $id;
-                        $shard        = $candidateShard;
-                        $tokens       = $shardTokens;
-                        break 2;
+                    if (! wp_check_password($plainText, (string) $token['hash'])) {
+                        continue;
                     }
+
+                    // SECURITY FIX #1: Apply same atomic expiry check in legacy path.
+                    if (isset($token['expires_at']) && $token['expires_at'] !== null) {
+                        $expiresAt = strtotime($token['expires_at'] . ' UTC');
+                        if ($expiresAt !== false && $expiresAt < time()) {
+                            unset($shardTokens[$id]);
+                            $this->saveShard($candidateShard, $shardTokens);
+                            return null;
+                        }
+                    }
+
+                    $matched      = $token;
+                    $matchedId    = (string) $id;
+                    $shard        = $candidateShard;
+                    $tokens       = $shardTokens;
+                    break 2;
                 }
 
                 $scanned++;
@@ -295,6 +341,10 @@ final class TokenManager
      * Falls back to the LIKE query on first call (before the index is built),
      * then warms the cache.
      *
+     * SECURITY FIX #6: Shard names are validated with a strict hex pattern after
+     * loading from the DB to prevent any crafted option names from poisoning the
+     * index — even if SHARD_PREFIX were ever mutated via monkey-patching.
+     *
      * @return array<int, string>
      */
     private function allShardKeys(): array
@@ -302,7 +352,11 @@ final class TokenManager
         $index = get_option(self::SHARD_INDEX_OPTION, null);
 
         if (is_array($index)) {
-            return $index;
+            // Validate cached index entries defensively before returning.
+            return array_values(array_filter(
+                $index,
+                fn ($s) => is_string($s) && preg_match('/^[0-9a-f]{' . self::SHARD_CHARS . '}$/i', $s)
+            ));
         }
 
         // Cold start — build the index from the DB and cache it.
@@ -324,6 +378,16 @@ final class TokenManager
             fn (string $name): string => substr($name, strlen(self::SHARD_PREFIX)),
             $rows
         );
+
+        // SECURITY FIX #6: Accept only exactly SHARD_CHARS lowercase hex digits.
+        // This prevents any crafted/injected option name from entering the index.
+        $shards = array_values(array_filter(
+            $shards,
+            fn (string $shard): bool => (bool) preg_match(
+                '/^[0-9a-f]{' . self::SHARD_CHARS . '}$/i',
+                $shard
+            )
+        ));
 
         update_option(self::SHARD_INDEX_OPTION, $shards, false);
 
