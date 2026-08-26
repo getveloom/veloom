@@ -26,6 +26,12 @@ Welcome to the comprehensive documentation for veloom, the gold-standard headles
   - Security design notes
   - Responsible disclosure policy
 
+- **[WP_CONFIG_GUIDE.md](./WP_CONFIG_GUIDE.md)** — Required `wp-config.php` constants
+  - `VELOOM_JWT_SECRET` — JWT signing secret (must NOT be in database)
+  - Cache driver override
+  - Environment variable injection patterns
+  - Secret rotation procedure
+
 ### Audit & Quality Assurance
 
 - **[audit/](./audit/)** — Comprehensive architecture and security audit

@@ -545,6 +545,148 @@ final class SettingsRepository
         return (bool) $setting;
     }
 
+    // ------------------------------------------------------------------
+    // ARCHITECTURE FIX A-3: Typed accessor methods
+    //
+    // Replaces scattered (int), (string), (array) casts throughout the
+    // codebase with validated, documented, single-call accessors.
+    // All callers can rely on the return type without additional casting.
+    // ------------------------------------------------------------------
+
+    /**
+     * Cache TTL in seconds. Clamped to [60, 86400].
+     */
+    public function cacheTtl(): int
+    {
+        return max(60, min(86400, (int) $this->get('cache_ttl', 300)));
+    }
+
+    /**
+     * Whether the CDN purge integration is active.
+     */
+    public function cdnPurgeEnabled(): bool
+    {
+        return $this->isEnabled('enable_cdn_purge');
+    }
+
+    /**
+     * Active CDN provider slug ('none' | 'cloudflare' | 'fastly' | 'bunny' | 'vercel').
+     */
+    public function cdnProvider(): string
+    {
+        return (string) $this->get('cdn_provider', 'none');
+    }
+
+    /**
+     * Whether JWT authentication is enabled.
+     */
+    public function jwtAuthEnabled(): bool
+    {
+        return $this->isEnabled('enable_jwt_auth');
+    }
+
+    /**
+     * Whether proxy headers (X-Forwarded-For etc.) should be trusted.
+     */
+    public function trustProxyHeaders(): bool
+    {
+        return (bool) $this->get('trust_proxy_headers', false);
+    }
+
+    /**
+     * Rate-limit max requests per window.
+     */
+    public function rateLimitMaxRequests(): int
+    {
+        return max(1, (int) $this->get('rate_limit_max_requests', 60));
+    }
+
+    /**
+     * Rate-limit window in seconds.
+     */
+    public function rateLimitWindow(): int
+    {
+        return max(1, (int) $this->get('rate_limit_window', 60));
+    }
+
+    /**
+     * Preview token TTL in seconds. Minimum 60.
+     */
+    public function previewTokenTtl(): int
+    {
+        return max(60, (int) $this->get('preview_token_ttl', 900));
+    }
+
+    /**
+     * Stale-while-revalidate directive in seconds for edge caching.
+     */
+    public function edgeStaleWhileRevalidate(): int
+    {
+        return max(0, (int) $this->get('edge_stale_while_revalidate', 86400));
+    }
+
+    /**
+     * Stale-if-error directive in seconds for edge caching.
+     */
+    public function edgeStaleIfError(): int
+    {
+        return max(0, (int) $this->get('edge_stale_if_error', 604800));
+    }
+
+    /**
+     * Whether streaming responses are enabled.
+     */
+    public function streamingEnabled(): bool
+    {
+        return $this->isEnabled('enable_streaming_responses');
+    }
+
+    /**
+     * Minimum number of items before streaming kicks in.
+     */
+    public function streamingMinItems(): int
+    {
+        return max(1, (int) $this->get('streaming_min_items', 50));
+    }
+
+    /**
+     * Streaming chunk size.
+     */
+    public function streamingChunkSize(): int
+    {
+        return max(1, min(100, (int) $this->get('streaming_chunk_size', 10)));
+    }
+
+    /**
+     * Exposed post types. Always returns a non-empty array.
+     *
+     * @return array<int, string>
+     */
+    public function exposedPostTypes(): array
+    {
+        $types = $this->get('exposed_post_types', ['post']);
+        return is_array($types) && ! empty($types) ? array_values($types) : ['post'];
+    }
+
+    /**
+     * CORS allowed origins.
+     *
+     * @return array<int, string>
+     */
+    public function corsAllowedOrigins(): array
+    {
+        $origins = $this->get('cors_allowed_origins', []);
+        return is_array($origins) ? array_values($origins) : [];
+    }
+
+    /**
+     * Realtime SSE backend ('transient' | 'redis').
+     */
+    public function realtimeBackend(): string
+    {
+        return (string) $this->get('realtime_backend', 'transient');
+    }
+
     /**
      * @return array<int, array<string, string>>
      */

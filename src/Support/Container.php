@@ -7,10 +7,20 @@ namespace Veloom\Support;
 use Closure;
 
 /**
- * PSR-11–compliant service container.
+ * PSR-11–compliant service container with strict mode.
  *
  * Implements `ContainerInterface` (which mirrors `Psr\Container\ContainerInterface`)
  * providing both `get()` and `has()` with proper PSR-11 exception types.
+ *
+ * ### Strict Mode (ARCHITECTURE FIX A-1)
+ *
+ * Auto-resolution of zero-argument classes is disabled. Every service MUST be
+ * explicitly registered via `singleton()` in the Bootstrap. This enforces:
+ *
+ * - **Explicit dependency declaration** — hidden constructor arguments fail at
+ *   container registration time, not silently at runtime.
+ * - **Full testability** — no service can sneak past DI and become untestable.
+ * - **Predictable boot order** — service graph is visible in registerServices().
  *
  * ### Usage
  *
@@ -24,12 +34,9 @@ use Closure;
  *
  * ### PSR-11 compliance notes
  *
- * - `get()` throws `NotFoundException` (implements `NotFoundExceptionInterface`)
- *   when no binding, cached instance, or auto-constructible class exists.
- * - `get()` wraps factory exceptions in `ContainerException` so callers can
- *   catch `ContainerExceptionInterface` for any container-level error.
- * - `has()` returns `true` for registered singletons, cached instances, and
- *   existing classes that can be zero-arg constructed (the fallback path).
+ * - `get()` throws `NotFoundException` when no binding or cached instance exists.
+ * - `get()` wraps factory exceptions in `ContainerException`.
+ * - `has()` returns `true` only for explicitly registered or already-resolved ids.
  * - No external packages are required; interfaces mirror their PSR counterparts.
  */
 final class Container implements ContainerInterface
@@ -74,8 +81,13 @@ final class Container implements ContainerInterface
      *
      * Resolution order:
      *   1. Cached singleton instance
-     *   2. Registered factory closure (result is cached)
-     *   3. Existing class with a zero-argument constructor (auto-resolve fallback)
+     *   2. Registered factory closure (result is cached, then returned)
+     *
+     * ARCHITECTURE FIX A-1 — Strict Mode:
+     * Auto-resolution (zero-arg `new $id()`) has been intentionally removed.
+     * Any service that is not explicitly registered via `singleton()` throws a
+     * descriptive `NotFoundException` that names the exact Bootstrap method
+     * where the registration must be added.
      *
      * @throws NotFoundException  No entry found for the identifier.
      * @throws ContainerException Factory threw an exception during resolution.
@@ -104,37 +116,30 @@ final class Container implements ContainerInterface
             return $this->instances[$id];
         }
 
-        if (class_exists($id)) {
-            try {
-                $this->instances[$id] = new $id();
-            } catch (\Throwable $e) {
-                throw new ContainerException(
-                    sprintf('Container error while auto-constructing "%s": %s', $id, $e->getMessage()),
-                    (int) $e->getCode(),
-                    $e,
-                );
-            }
-
-            return $this->instances[$id];
-        }
-
+        // STRICT MODE: no auto-resolution — every service must be registered.
+        $short = class_exists($id) ? (new \ReflectionClass($id))->getShortName() : basename(str_replace('\\', '/', $id));
         throw new NotFoundException(
-            sprintf('Container entry "%s" is not defined and cannot be auto-resolved.', $id),
+            sprintf(
+                'Container entry "%s" is not registered. ' .
+                'Add it to BootstrapFree::registerServices() (or the relevant sub-method): ' .
+                '$c->singleton(%s::class, fn ($c) => new %s(...));',
+                $id,
+                $short,
+                $short
+            ),
         );
     }
 
     /**
      * Returns true if the container can return an entry for the given identifier.
      *
-     * Returns true for:
-     *   - Registered singleton factories
-     *   - Already-resolved cached instances
-     *   - Existing classes with a zero-argument constructor (auto-resolve fallback)
+     * ARCHITECTURE FIX A-1 — Strict Mode:
+     * Returns `true` only for explicitly registered singletons and already-resolved
+     * instances. Does NOT return `true` for arbitrary existing classes.
      */
     public function has(string $id): bool
     {
         return array_key_exists($id, $this->instances)
-            || array_key_exists($id, $this->bindings)
-            || class_exists($id);
+            || array_key_exists($id, $this->bindings);
     }
 }
