@@ -93,10 +93,11 @@ final class RealtimeController extends BaseController
             return ApiResponse::error('veloom_missing_token', 'A bearer token is required.', 401);
         }
 
-        $token = $this->tokenManager->validateToken($rawToken);
+        // FIX MVP MEDIUM #4: use validateTokenAtomic() — atomic expiry check, no TOCTOU.
+        $token = $this->tokenManager->validateTokenAtomic($rawToken);
 
         if ($token === null) {
-            return ApiResponse::error('veloom_invalid_token', 'The provided bearer token is invalid.', 401);
+            return ApiResponse::error('veloom_invalid_token', 'The provided bearer token is invalid or expired.', 401);
         }
 
         return true;

@@ -152,7 +152,8 @@ class BootstrapFree
         add_action('deleted_post',   [$this, 'flushContentCache']);
         add_action('trashed_post',   [$this, 'flushContentCache']);
         add_action('untrashed_post', [$this, 'flushContentCache']);
-        add_action('clean_post_cache', [$this, 'flushContentCache']);
+        // NOTE: clean_post_cache intentionally NOT hooked here — it fires on
+        // every get_post() internally and would cause thundering herd on busy sites.
         add_action('updated_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('added_post_meta',   [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('deleted_post_meta', [$this, 'handleSeoMetaDelete'], 10, 4);
@@ -214,22 +215,30 @@ class BootstrapFree
 
     public function flushContentCache(int|WP_Post|null $postIdOrPost = null): void
     {
-        // Skip autosaves and revisions — these fire save_post too but don't
-        // represent real content changes that should bust the cache.
+        // Resolve post ID from the various argument shapes WP hooks pass.
         $postId = null;
         if ($postIdOrPost instanceof WP_Post) {
             $postId = (int) $postIdOrPost->ID;
         } elseif (is_int($postIdOrPost)) {
             $postId = $postIdOrPost;
+        } elseif (is_string($postIdOrPost) && is_numeric($postIdOrPost)) {
+            $postId = (int) $postIdOrPost;
         }
 
+        // Skip autosaves and revisions — these fire save_post too but don't
+        // represent real content changes that should bust the cache.
         if ($postId !== null && (wp_is_post_revision($postId) !== false || wp_is_post_autosave($postId) !== false)) {
             return;
         }
-        elseif (is_int($postIdOrPost)) { $postId = $postIdOrPost; }
-        elseif (is_string($postIdOrPost) && is_numeric($postIdOrPost)) { $postId = (int) $postIdOrPost; }
-        if ($postId !== null && $postId > 0) { $tags[] = 'posts:item:' . $postId; $tags[] = 'pages:item:' . $postId; }
-        $cache->invalidateTags($tags);
+
+        // FIX MVP BLOCKER #1: $tags and $cache were previously undefined variables.
+        $tags = ['posts:collection', 'pages:collection'];
+        if ($postId !== null && $postId > 0) {
+            $tags[] = 'posts:item:' . $postId;
+            $tags[] = 'pages:item:' . $postId;
+        }
+
+        $this->container->get(CacheManager::class)->invalidateTags($tags);
     }
 
     public function flushMenuCache(): void      { $this->container->get(CacheManager::class)->invalidateTags(['menus:collection', 'routes:collection', 'openapi:collection']); }
