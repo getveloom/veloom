@@ -33,6 +33,9 @@ use Veloom\Deployment\Providers\NetlifyDeploymentProvider;
 use Veloom\Deployment\Providers\VercelDeploymentProvider;
 use Veloom\Editorial\ContentApprovalWorkflow;
 use Veloom\Editorial\ScheduledContentManager;
+use Veloom\API\Controllers\ContractsController;
+use Veloom\Contracts\ContentContractEngine;
+use Veloom\Contracts\TypedContentRouter;
 use Veloom\API\Controllers\GraphQLController;
 use Veloom\API\Controllers\MediaOptimizationController;
 use Veloom\API\Controllers\StudioController;
@@ -375,6 +378,7 @@ final class BootstrapPremium extends BootstrapFree
             'developer:collection',
             'syndication:collection',
             'studio:collection',
+            'contracts:collection',
         ]), 20);
         add_action('before_delete_post', fn () => $c->get(CacheManager::class)->invalidateTags([
             'ai:collection',
@@ -382,6 +386,7 @@ final class BootstrapPremium extends BootstrapFree
             'syndication:collection',
             'developer:collection',
             'studio:collection',
+            'contracts:collection',
         ]), 20);
 
         // ---------------------------------------------------------------
@@ -589,6 +594,49 @@ final class BootstrapPremium extends BootstrapFree
         add_action('save_post', fn () => $c->get(CacheManager::class)->invalidateTags(['studio:collection']), 25);
 
         // ---------------------------------------------------------------
+        // Type-Safe Content Contracts (Phase 27)
+        // ---------------------------------------------------------------
+        $c->singleton(ContentContractEngine::class, fn ($c) => new ContentContractEngine(
+            $c->get(SettingsRepository::class),
+            $c->get(FieldProviderRegistry::class),
+            $c->get(\Veloom\Content\SchemaDriftDetector::class),
+        ));
+
+        $c->singleton(TypedContentRouter::class, fn ($c) => new TypedContentRouter(
+            $c->get(\Veloom\OpenAPI\Generator::class),
+            $c->get(ContentContractEngine::class),
+        ));
+
+        $c->singleton(ContractsController::class, fn ($c) => new ContractsController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(ContentContractEngine::class),
+            $c->get(TypedContentRouter::class),
+        ));
+
+        // Invalidate contracts cache when content or settings change.
+        add_action('save_post', fn () => $c->get(CacheManager::class)->invalidateTags(['contracts:collection']), 25);
+        add_action('update_option_veloom_settings', fn () => $c->get(CacheManager::class)->invalidateTags(['contracts:collection']));
+
+        // On post publish, check for contract violations via the drift detector.
+        add_action('transition_post_status', function (string $new, string $old, \WP_Post $post) use ($c): void {
+            if ($new !== 'publish' || $old === 'publish') {
+                return;
+            }
+            if (! $c->get(SettingsRepository::class)->isEnabled('enable_content_contracts')) {
+                return;
+            }
+            try {
+                $doc = $c->get(\Veloom\OpenAPI\Generator::class)->generate();
+                $c->get(ContentContractEngine::class)->checkDriftAndFire($doc);
+            } catch (\Throwable $e) {
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    error_log('[veloom] Contract drift check failed: ' . $e->getMessage());
+                }
+            }
+        }, 10, 3);
+
+        // ---------------------------------------------------------------
         // GraphQL layer
         // ---------------------------------------------------------------
         $c->singleton(GraphQLManager::class, fn ($c) => new GraphQLManager(
@@ -626,7 +674,7 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(MetricsCollector::class), $c->get(ContentEmbeddingManager::class),
             $c->get(ScheduledContentManager::class), $c->get(ContentApprovalWorkflow::class),
             $c->get(DeploymentManager::class), $c->get(ContentMirrorScheduler::class),
-            $c->get(SyndicationPusher::class),
+            $c->get(SyndicationPusher::class), $c->get(ContentContractEngine::class),
         ));
 
         // Override Routes to include premium controllers.
@@ -652,6 +700,7 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(SemanticSearchController::class),
                 $c->get(AiContentController::class),
                 $c->get(StudioController::class),
+                $c->get(ContractsController::class),
                 $c->get(DeploymentController::class),
                 $c->get(SyndicationController::class),
                 $c->get(DeveloperPortalController::class),

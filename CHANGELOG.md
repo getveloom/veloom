@@ -5,6 +5,61 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [2.1.0] — 2026-08-26
+
+### Added — Phase 27: Type-Safe Content Contracts
+
+**`ContentContract`** (`src/Contracts/ContentContract.php`)
+- Immutable value object representing a versioned contract: post type, version, field definitions, creation timestamp
+- `fingerprint()` — deterministic SHA-256 hash of field definitions for breaking-change detection
+- `toArray()` / `fromArray()` for serialisation and storage
+
+**`ContractViolation`** (`src/Contracts/ContractViolation.php`)
+- Value object for a single validation failure: field path (dot-notation), violation type (`missing_required`, `type_mismatch`, `unexpected_null`, `unknown_field`), expected/actual type
+- `toArray()` for structured API delivery and CI consumption
+
+**`ContentContractEngine`** (`src/Contracts/ContentContractEngine.php`)
+- **Contract inference** — builds a `ContentContract` for any post type from 17 WordPress core fields plus all active custom field providers (ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager)
+- **Payload validation** — `validate(postType, payload)` returns structured `ContractViolation[]` for every discrepancy; resolves dot-notation field paths
+- **Contract versioning** — `commitContract()` pins the inferred contract as a stored snapshot; detects breaking changes against previous snapshot; fires `veloom/contract_violation` action
+- **Breaking-change detection** — `detectBreakingChanges(old, new)` identifies removed required fields and type changes
+- **TypeScript export** — `exportTypeScript()` generates typed `interface` declarations for all contracts plus a `VeloomContentContract` union type
+- **SchemaDriftDetector integration** — `checkDriftAndFire()` converts OpenAPI schema drift into contract violation events
+- **Storage** — contracts persisted in WordPress options under `veloom_content_contracts`
+- **Filters:** `veloom/contract_fields_{post_type}`, `veloom/contract_version`
+- **Actions:** `veloom/contract_violation`
+
+**`TypedContentRouter`** (`src/Contracts/TypedContentRouter.php`)
+- Route-level TypeScript type generation: `generateRouteTypes()` produces `VeloomResponse_*` types for every `veloom/v1/*` endpoint plus a `VeloomRouteTypes` interface map
+- `diffVersions(from, to)` — machine-readable breaking-change diff enriched with both contract-level and API-level changes
+
+**`ContractsController`** (`src/API/Controllers/ContractsController.php`)
+- `GET /veloom/v1/contracts/{post_type}` — inferred or pinned contract; cached with `contracts:collection` tag; requires `read:posts` scope
+- `POST /veloom/v1/contracts/validate` — validates payload against contract; returns violations array; not cached
+- `GET /veloom/v1/contracts/diff` — breaking-change diff; cached; requires `from` query parameter
+- `POST /veloom/v1/contracts/{post_type}/commit` — pin contract snapshot; requires `admin` scope; invalidates `contracts:collection` cache
+
+**`Commands::contracts()`** (`src/CLI/Commands.php`)
+- `wp veloom contracts infer --post-type=<type>` — print inferred contract as JSON
+- `wp veloom contracts commit --post-type=<type>` — pin contract snapshot
+- `wp veloom contracts diff --from=<version>` — print breaking-change diff
+- `wp veloom contracts export --format=typescript [--post-type=<types>] [--file=<path>]` — export TypeScript interfaces
+- `wp veloom contracts export --format=json` — export all contracts as JSON
+
+**Bootstrap integration** (`src/BootstrapPremium.php`)
+- `ContentContractEngine`, `TypedContentRouter`, `ContractsController` registered as Premium services
+- `ContractsController` added to Premium controller list
+- `contracts:collection` tag added to all consolidated cache-invalidation hooks
+- On `transition_post_status` to `publish`: drift check fires when `enable_content_contracts` is active
+
+**Test coverage** (`tests/Unit/Contracts/`)
+- `ContentContractEngineTest` — 30 tests: contract inference, payload validation, breaking-change detection, storage, TypeScript export, diff, filter extensibility, violation action
+- `ContractsControllerTest` — 12 tests: all 4 endpoints, valid/invalid payloads, 201/400/404 responses
+- `TypedContentRouterTest` — 7 tests: route type generation, diff structure, machine-readable flag
+- Total new tests: **49** | Total suite: **292/292**
+
+---
+
 ## [2.0.0] — 2026-08-26
 
 ### Added — Phase 26: Visual Content Studio
