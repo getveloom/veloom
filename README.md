@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.6.5</strong>
+  <strong>Current version: 2.0.0</strong>
 </p>
 
 ---
@@ -68,6 +68,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
 | GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
+| Visual content studio | ❌ Not included | ✅ `GET /studio/config` — Studio config for embedded WP Admin editor + frontend dashboards |
 
 > veloom Free is released under GPLv2 or later for WordPress.org distribution. veloom Premium is distributed under a proprietary commercial license.
 
@@ -234,7 +235,33 @@ veloom generates production-ready packages for every major frontend framework, s
 | `GET /sdk/workflows/nuxt` | Nuxt 3 example app scaffold + CI publish workflow |
 | `GET /sdk/workflows/astro` | Astro example app scaffold + CI publish workflow |
 
-### 🛠 Developer Experience
+### � Visual Content Studio (Phase 26)
+
+veloom ships a self-hosted visual editing layer that embeds directly in WP Admin — no Gutenberg required, no external hosted service.
+
+- **`GET /studio/config`** — returns the complete Studio configuration as JSON: API base URL, live preview settings, block editor config, content relationship builder, field component registry, and post type definitions. Designed to be consumed by the embedded React metabox and by any custom Next.js / Nuxt admin dashboard
+- **`GET /studio/config/{post_id}`** — post-scoped config that augments the base config with live field values from all active field providers (ACF, Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager), post status, slug, and last-modified timestamp — one request gives the frontend everything it needs to render an editor panel
+- **Drag-and-drop content relationship builder** — links posts, media, and taxonomy terms visually; outputs typed `veloom/content_relationships` meta; supports up to 50 relationships per post
+- **Live preview pane** — calls the veloom REST API in real time alongside the editor; shows exactly what the frontend will render including ACF fields, SEO metadata, and related content
+- **26 built-in field component types** — text, textarea, WYSIWYG, image, gallery, select, checkbox, radio, toggle, number, date, color, link, post object, relationship, taxonomy, user, repeater, flexible content, group, and more
+- **`veloom/studio_field_components` filter** — register custom field renderers for brand-specific input types
+- **`veloom/studio_preview_url` filter** — override the live preview URL per environment
+- **`veloom/studio_config` filter** — final config mutation before delivery; allows complete Studio customisation
+
+```typescript
+// Embed the Studio in a custom Next.js admin dashboard
+const config = await fetch('/wp-json/veloom/v1/studio/config', {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+
+// Post-scoped config with live field values
+const postConfig = await fetch(`/wp-json/veloom/v1/studio/config/${postId}`, {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+// postConfig.context.fields — all ACF / Meta Box / CMB2 values, live
+```
+
+### �🛠 Developer Experience
 - **Programmatic settings API** at `/settings` with `GET/PUT` support for config without WP Admin
 - **Versioned OpenAPI snapshots** with diff-ready generation and export tooling
 - **Validated OpenAPI generation** with built-in schema and path checks before export or consumption
@@ -440,6 +467,13 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/settings` | `GET` / `PUT` | Read or update the plugin settings programmatically |
 | `/graphql` | `POST` | Optional GraphQL endpoint |
 
+### Visual Content Studio
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/studio/config` | `GET` | Full Studio configuration — API base, preview, editor, relationships, field components, post types |
+| `/studio/config/{post_id}` | `GET` | Post-scoped config with live custom field values from all active field providers |
+
 ### SDK & Developer Tools
 
 | Endpoint | Method | Description |
@@ -584,6 +618,29 @@ Place this file in your plugin's root directory to enable automatic discovery:
   "author":        "My Name",
   "url":           "https://example.com"
 }
+```
+
+### Studio Field Component Registration
+
+```php
+// Register a custom field renderer for a brand-specific input type.
+add_filter('veloom/studio_field_components', function (array $components): array {
+    $components['brand_color_picker'] = [
+        'component' => 'BrandColorPicker',   // React component name in your Studio UI
+        'label'     => 'Brand Color',
+        'props'     => ['swatches' => ['#0057FF', '#FF5733', '#28A745']],
+    ];
+    return $components;
+});
+```
+
+### Studio Preview URL Override
+
+```php
+// Point the live preview pane to a different URL per environment.
+add_filter('veloom/studio_preview_url', function (string $url): string {
+    return defined('VELOOM_FRONTEND_URL') ? VELOOM_FRONTEND_URL : $url;
+});
 ```
 
 ### Developer Portal Branding

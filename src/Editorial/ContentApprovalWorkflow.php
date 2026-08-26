@@ -291,12 +291,16 @@ final class ContentApprovalWorkflow
         }
 
         return [
-            'post_id'      => $postId,
-            'current_step' => 0,
-            'completed'    => false,
-            'rejected'     => false,
-            'final_status' => $chain['final_status'] ?? 'publish',
-            'steps'        => $steps,
+            'post_id'       => $postId,
+            'current_step'  => 0,
+            'completed'     => false,
+            'rejected'      => false,
+            'rejected_at'   => null,
+            'rejected_by'   => null,
+            'reject_reason' => null,
+            'rejected_step' => null,
+            'final_status'  => $chain['final_status'] ?? 'publish',
+            'steps'         => $steps,
         ];
     }
 

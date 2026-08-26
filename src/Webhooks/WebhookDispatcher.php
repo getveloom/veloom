@@ -6,7 +6,7 @@ namespace Veloom\Webhooks;
 
 use Veloom\Settings\SettingsRepository;
 
-final class WebhookDispatcher
+class WebhookDispatcher
 {
     public const HOOK_DELIVER = 'veloom/webhook_deliver';
 
@@ -19,9 +19,9 @@ final class WebhookDispatcher
     public const HOOK_FAILED = 'veloom/webhook_failed';
 
     public function __construct(
-        private readonly SettingsRepository $settings,
-        private readonly WebhookPayloadFactory $payloadFactory,
-        private readonly WebhookDeliveryLog $deliveryLog
+        protected readonly SettingsRepository $settings,
+        protected readonly WebhookPayloadFactory $payloadFactory,
+        protected readonly WebhookDeliveryLog $deliveryLog
     ) {
     }
 

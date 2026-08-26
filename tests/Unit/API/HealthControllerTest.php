@@ -50,7 +50,7 @@ final class HealthControllerTest extends veloomTestCase
         $this->assertEquals(200, $response->get_status());
         $data = $response->get_data();
         $this->assertEquals('healthy', $data['status']);
-        $this->assertEquals('1.0.0', $data['version']);
+        $this->assertEquals('1.6.5', $data['version']);
         $this->assertArrayHasKey('metrics', $data);
         $this->assertEquals('passed', $data['metrics']['openApi']['driftCheck']);
         $this->assertTrue($data['metrics']['openApi']['validated']);
