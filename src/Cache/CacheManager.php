@@ -124,24 +124,62 @@ final class CacheManager
     }
 
     /**
+     * Invalidate all cache entries tagged with any of the given tags.
+     *
+     * SECURITY / RELIABILITY FIX #3 — Atomicity & CDN Failure Handling:
+     * - Local cache is always invalidated first.
+     * - CDN purge is attempted with up to MAX_CDN_PURGE_ATTEMPTS retries
+     *   using exponential back-off (100 ms → 200 ms → 400 ms).
+     * - A CDN purge failure fires the `veloom/cdn_purge_failed` action so
+     *   external monitoring tools can detect and alert on stale edge content.
+     * - Tags are validated before dispatch to prevent injection via crafted values.
+     *
      * @param array<int, string> $tags
      */
     public function invalidateTags(array $tags): void
     {
+        if (empty($tags)) {
+            return;
+        }
+
+        // Validate tag format — only alphanumeric, colon, underscore, dash.
+        $tags = array_values(array_filter($tags, [$this, 'isValidTag']));
+
+        if (empty($tags)) {
+            return;
+        }
+
+        // Step 1: Invalidate local cache. Must succeed — do not swallow errors.
         $this->adapter->invalidateTags($tags);
-        $this->cdnPurgeManager()?->purgeTags($tags);
+
+        // Step 2: CDN purge with retry. Failure is logged and surfaced via
+        // action hook but does NOT roll back the local invalidation.
+        $manager = $this->cdnPurgeManager();
+        if ($manager === null) {
+            return;
+        }
+
+        $this->purgeCdnWithRetry($manager, $tags, 'purgeTags');
     }
 
     public function flushGroup(string $group): void
     {
         $this->adapter->flushGroup($group);
-        $this->cdnPurgeManager()?->purgeTags([$group . ':collection']);
+
+        $manager = $this->cdnPurgeManager();
+        if ($manager !== null) {
+            $this->purgeCdnWithRetry($manager, [$group . ':collection'], 'purgeTags');
+        }
     }
 
     public function flushAll(): void
     {
         $this->adapter->flushAll();
-        $this->cdnPurgeManager()?->purgeAll();
+
+        $manager = $this->cdnPurgeManager();
+        if ($manager !== null) {
+            $this->purgeCdnWithRetry($manager, [], 'purgeAll');
+        }
     }
 
     public function buildKey(string $group, array|string $parts): string
@@ -159,6 +197,76 @@ final class CacheManager
     public function getDriverName(): string
     {
         return $this->adapter->getDriverName();
+    }
+
+    // ------------------------------------------------------------------
+    // Security helpers
+    // ------------------------------------------------------------------
+
+    /**
+     * Maximum CDN purge attempts before firing the failure action hook.
+     */
+    private const MAX_CDN_PURGE_ATTEMPTS = 3;
+
+    /**
+     * Attempt a CDN purge operation with exponential back-off retry.
+     *
+     * SECURITY FIX #3: Separating "local invalidated" from "CDN purged" and
+     * retrying CDN failures prevents silent stale-content windows at the edge.
+     *
+     * @param array<int, string> $tags  Empty array means purgeAll.
+     * @param 'purgeTags'|'purgeAll' $method
+     */
+    private function purgeCdnWithRetry(CdnPurgeManager $manager, array $tags, string $method): void
+    {
+        $attempt = 0;
+
+        while ($attempt < self::MAX_CDN_PURGE_ATTEMPTS) {
+            try {
+                if ($method === 'purgeAll') {
+                    $manager->purgeAll();
+                } else {
+                    $manager->purgeTags($tags);
+                }
+                return; // Success — done.
+            } catch (\Throwable $e) {
+                $attempt++;
+
+                if ($attempt >= self::MAX_CDN_PURGE_ATTEMPTS) {
+                    // All retries exhausted — log and fire action for external monitoring.
+                    error_log(sprintf(
+                        '[veloom][CACHE] CDN purge failed after %d attempts (%s): %s',
+                        self::MAX_CDN_PURGE_ATTEMPTS,
+                        $method,
+                        $e->getMessage()
+                    ));
+
+                    do_action('veloom/cdn_purge_failed', [
+                        'method'   => $method,
+                        'tags'     => $tags,
+                        'error'    => $e->getMessage(),
+                        'attempts' => $attempt,
+                    ]);
+
+                    return; // Do not re-throw: local cache is already clean.
+                }
+
+                // Exponential back-off: 100 ms, 200 ms, 400 ms …
+                usleep((int) (100_000 * (2 ** ($attempt - 1))));
+            }
+        }
+    }
+
+    /**
+     * Validate a cache tag.
+     *
+     * SECURITY FIX #3: Tags must consist only of safe characters to prevent
+     * injection when tags are forwarded to CDN provider APIs as HTTP headers
+     * (Surrogate-Key, Cache-Tag) or query parameters.
+     */
+    private function isValidTag(mixed $tag): bool
+    {
+        return is_string($tag) && $tag !== '' && (bool) preg_match('/^[a-z0-9:_\-]+$/i', $tag);
     }
 
     private function resolveAdapter(?SettingsRepository $settingsRepository): CacheAdapterInterface

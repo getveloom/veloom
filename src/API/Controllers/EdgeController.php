@@ -217,27 +217,45 @@ final class EdgeController extends BaseController
     /**
      * Check access to worker code endpoint.
      *
-     * Requires authentication or specific IP allowlist.
+     * Requires authentication or explicit IP allowlist.
+     *
+     * SECURITY FIX #4 — IP Address Spoofing:
+     * X-Forwarded-For is only trusted when the `trust_proxy_headers` setting is
+     * explicitly enabled. Without it, REMOTE_ADDR is used exclusively, preventing
+     * an attacker from spoofing a CDN IP by setting an arbitrary X-Forwarded-For
+     * header.
      */
-    public function checkWorkerAccess(WP_REST_Request $request): bool|WP_REST_Response
+    public function checkWorkerAccess(WP_REST_Request $request): bool|\WP_Error
     {
-        // Allow authenticated requests
-        if ($this->authenticator !== null && $this->authenticator->authenticate($request) !== false) {
-            return true;
+        // Auth is always the preferred access path.
+        if ($this->authenticator !== null) {
+            $authResult = $this->authenticator->authenticate($request);
+            if ($authResult === true) {
+                return true;
+            }
         }
 
-        // Allow requests from configured IP allowlist
+        // IP allowlist is ONLY respected when proxy header trust is explicit.
         $allowedIps = (array) $this->settings->get('edge_worker_ips', []);
         if (! empty($allowedIps)) {
-            $clientIp = $request->get_header('X-Forwarded-For') ?? $_SERVER['REMOTE_ADDR'] ?? '';
-            if (in_array($clientIp, $allowedIps, true)) {
+            if ((bool) $this->settings->get('trust_proxy_headers', false)) {
+                $clientIp = $this->resolveClientIpSecurely();
+            } else {
+                // Ignore X-Forwarded-For entirely — use the TCP-level remote address.
+                $clientIp = filter_var(
+                    $_SERVER['REMOTE_ADDR'] ?? '',
+                    FILTER_VALIDATE_IP
+                ) ?: '';
+            }
+
+            if ($clientIp !== '' && in_array($clientIp, $allowedIps, true)) {
                 return true;
             }
         }
 
         return $this->error(
             'unauthorized',
-            'This endpoint requires authentication or IP allowlist',
+            'This endpoint requires authentication or an explicit IP allowlist',
             403
         );
     }
@@ -245,20 +263,36 @@ final class EdgeController extends BaseController
     /**
      * Check access to invalidation webhook endpoint.
      *
-     * Requires either bearer token or webhook signature verification.
+     * Requires either bearer token or a correctly signed + strong webhook secret.
+     *
+     * SECURITY FIX #5 — Webhook Secret Minimum Length:
+     * A secret shorter than 32 characters can be brute-forced offline against
+     * captured HMAC-SHA256 signatures. The check is enforced here before the
+     * signature comparison runs.
      */
-    public function checkInvalidationWebhookAccess(WP_REST_Request $request): bool|WP_REST_Response
+    public function checkInvalidationWebhookAccess(WP_REST_Request $request): bool|\WP_Error
     {
-        // Try bearer token first
-        if ($this->authenticator !== null && $this->authenticator->authenticate($request) !== false) {
-            return true;
+        // Try bearer token first.
+        if ($this->authenticator !== null) {
+            $authResult = $this->authenticator->authenticate($request);
+            if ($authResult === true) {
+                return true;
+            }
         }
 
-        // Verify webhook signature
-        $signature = $request->get_header('X-Veloom-Signature');
-        if ($signature) {
+        // Signature-based access path.
+        $signature = (string) $request->get_header('X-Veloom-Signature');
+        if ($signature !== '') {
             $secret = (string) $this->settings->get('edge_webhook_secret', '');
-            if ($secret !== '' && $this->verifyWebhookSignature($request, $signature, $secret)) {
+
+            // SECURITY FIX #5: Require at least 32-character secret.
+            if (! $this->isWebhookSecretStrong($secret)) {
+                error_log(
+                    '[veloom][SECURITY] Edge webhook secret is missing or too short (< 32 chars). '
+                    . 'Set a strong secret in Settings → veloom → Edge Webhook Secret.'
+                );
+                // Fall through to the 403 below — never accept a weak secret.
+            } elseif ($this->verifyWebhookSignature($request, $signature, $secret)) {
                 return true;
             }
         }
@@ -275,9 +309,41 @@ final class EdgeController extends BaseController
      */
     private function verifyWebhookSignature(WP_REST_Request $request, string $signature, string $secret): bool
     {
-        $body = $request->get_body();
+        $body              = $request->get_body();
         $expectedSignature = 'sha256=' . hash_hmac('sha256', $body, $secret);
 
         return hash_equals($expectedSignature, $signature);
+    }
+
+    /**
+     * Validate webhook secret meets minimum security requirements.
+     *
+     * SECURITY FIX #5: 32 characters = 256 bits of entropy (assuming random ASCII),
+     * which is computationally infeasible to brute-force against HMAC-SHA256.
+     */
+    private function isWebhookSecretStrong(string $secret): bool
+    {
+        return strlen($secret) >= 32;
+    }
+
+    /**
+     * Resolve the real client IP respecting the trust_proxy_headers setting.
+     *
+     * SECURITY FIX #4: Only trusts proxy headers when explicitly configured.
+     * Mirrors BearerTokenAuthenticator::resolveClientIp() for consistent behaviour.
+     */
+    private function resolveClientIpSecurely(): string
+    {
+        foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
+            if (! empty($_SERVER[$header])) {
+                $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+                if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                    return $ip;
+                }
+            }
+        }
+
+        $remoteAddr = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        return filter_var($remoteAddr, FILTER_VALIDATE_IP) !== false ? $remoteAddr : '';
     }
 }
