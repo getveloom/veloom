@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom;
 
 use Veloom\API\Controllers\BatchController;
+use Veloom\API\Controllers\EdgeController;
 use Veloom\API\Controllers\HealthController;
 use Veloom\API\Controllers\LanguagesController;
 use Veloom\API\Controllers\MediaController;
@@ -24,6 +25,9 @@ use Veloom\API\Controllers\TaxonomiesController;
 use Veloom\API\Controllers\TypeScriptSdkController;
 use Veloom\API\Controllers\UsersController;
 use Veloom\API\Controllers\WebhookController;
+use Veloom\Edge\EdgeCacheManifest;
+use Veloom\Edge\EdgeWorkerRuntime;
+use Veloom\Edge\StreamingResponseEngine;
 use Veloom\API\Middleware\BearerTokenAuthenticator;
 use Veloom\API\Middleware\CorsPolicy;
 use Veloom\API\Middleware\RateLimiter;
@@ -407,6 +411,17 @@ class BootstrapFree
         // TypeScript SDK.
         $c->singleton(TypeScriptSdkGenerator::class, static fn () => new TypeScriptSdkGenerator());
 
+        // Phase 28: Edge-Native Delivery Layer.
+        $c->singleton(EdgeCacheManifest::class, fn ($c) => new EdgeCacheManifest(
+            $c->get(SettingsRepository::class), $c->get(CacheManager::class)
+        ));
+        $c->singleton(EdgeWorkerRuntime::class, fn ($c) => new EdgeWorkerRuntime(
+            $c->get(SettingsRepository::class), $c->get(EdgeCacheManifest::class)
+        ));
+        $c->singleton(StreamingResponseEngine::class, fn ($c) => new StreamingResponseEngine(
+            $c->get(SettingsRepository::class)
+        ));
+
         // Middleware.
         $c->singleton(RateLimiter::class,  static fn () => new RateLimiter());
         $c->singleton(CorsPolicy::class,   fn ($c) => new CorsPolicy($c->get(SettingsRepository::class)));
@@ -452,6 +467,7 @@ class BootstrapFree
         $c->singleton(RevisionsController::class,      fn ($c) => new RevisionsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
         $c->singleton(SitemapController::class,        fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
         $c->singleton(HealthController::class,         fn ($c) => new HealthController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TokenManager::class), $c->get(WebhookDeliveryLog::class), $c->get(Generator::class), null, null));
+        $c->singleton(EdgeController::class,           fn ($c) => new EdgeController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(EdgeCacheManifest::class), $c->get(EdgeWorkerRuntime::class), $c->get(StreamingResponseEngine::class)));
 
         // WP-CLI.
         $c->singleton(Commands::class, fn ($c) => new Commands(
@@ -497,6 +513,7 @@ class BootstrapFree
             $c->get(RevisionsController::class),
             $c->get(SitemapController::class),
             $c->get(HealthController::class),
+            $c->get(EdgeController::class),
         ];
     }
 

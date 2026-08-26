@@ -52,6 +52,14 @@ The following are in scope for responsible disclosure:
 - All API inputs are sanitized via WordPress core sanitization functions
 - All admin actions require nonce verification via `check_admin_referer()`
 
+### Edge Caching Security (Phase 28)
+
+- **Cache invalidation webhooks** (`POST /edge/invalidation-webhook`) require either bearer token authentication or HMAC-SHA256 signature verification via `x-veloom-signature` header
+- **Edge worker runtime code** (`GET /edge/worker/*`) requires authentication or explicit IP allowlist via `edge_worker_ips` setting
+- **Surrogate-key headers** are automatically propagated on all REST responses but only when CDN integration is explicitly enabled
+- **Stale-while-revalidate** and **stale-if-error** directives allow graceful fallback to cached content when the origin is unavailable, preventing user-facing errors during origin outages
+- **Streaming responses** maintain the same authentication and permission checks as standard responses — no security bypass via chunked delivery
+
 ## Disclosure Policy
 
 veloom follows a coordinated disclosure policy. We ask that you give us reasonable time to address the issue before public disclosure. We will credit researchers who report valid vulnerabilities (with their permission).
