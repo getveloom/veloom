@@ -8,6 +8,7 @@ use Veloom\AI\ContentEmbeddingManager;
 use Veloom\Auth\AuditLog;
 use Veloom\Auth\TokenManager;
 use Veloom\Cache\CacheManager;
+use Veloom\Contracts\ContentContractEngine;
 use Veloom\Deployment\DeploymentManager;
 use Veloom\Editorial\ContentApprovalWorkflow;
 use Veloom\Editorial\ScheduledContentManager;
@@ -34,6 +35,7 @@ final class Commands
         private readonly ?DeploymentManager $deploymentManager = null,
         private readonly ?ContentMirrorScheduler $mirrorScheduler = null,
         private readonly ?SyndicationPusher $syndicationPusher = null,
+        private readonly ?ContentContractEngine $contractEngine = null,
     ) {
     }
 
@@ -745,6 +747,117 @@ final class Commands
         }
 
         $this->logError("Unknown syndication action '{$action}'. Use: sync, push, log.");
+    }
+
+    /**
+     * Manage content contracts — infer, validate, diff, commit, and export.
+     *
+     * ## OPTIONS
+     *
+     * <action>
+     * : Action: infer, validate, diff, commit, export.
+     *
+     * [--post-type=<post-type>]
+     * : Post type slug (required for infer, commit; optional for export).
+     *
+     * [--format=<format>]
+     * : Output format for export: json, typescript. Default: json.
+     *
+     * [--from=<version>]
+     * : Base version for diff (e.g. 2.0.0).
+     *
+     * [--file=<path>]
+     * : File path to write the output.
+     *
+     * [--payload=<json>]
+     * : JSON string payload to validate (for validate action).
+     *
+     * ## EXAMPLES
+     *
+     *     wp veloom contracts infer --post-type=post
+     *     wp veloom contracts commit --post-type=post
+     *     wp veloom contracts diff --from=2.0.0
+     *     wp veloom contracts export --format=typescript --file=src/types/contracts.ts
+     *     wp veloom contracts export --format=typescript --post-type=post,page
+     *
+     * @param array<int, string>   $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function contracts(array $args, array $assocArgs): void
+    {
+        if ($this->contractEngine === null) {
+            $this->logError('Content contracts require veloom Premium.');
+            return;
+        }
+
+        $action = $args[0] ?? 'infer';
+
+        // ---- infer ----
+        if ($action === 'infer') {
+            $postType = (string) ($assocArgs['post-type'] ?? 'post');
+            $contract = $this->contractEngine->inferContract($postType);
+            $this->logLine(json_encode($contract->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            return;
+        }
+
+        // ---- commit ----
+        if ($action === 'commit') {
+            $postType  = (string) ($assocArgs['post-type'] ?? 'post');
+            $committed = $this->contractEngine->commitContract($postType);
+            $this->logSuccess(
+                "Contract for '{$postType}' committed. Version: {$committed->version} | "
+                . count($committed->fields) . " fields | Fingerprint: " . substr($committed->fingerprint(), 0, 12) . '…'
+            );
+            return;
+        }
+
+        // ---- diff ----
+        if ($action === 'diff') {
+            $from = (string) ($assocArgs['from'] ?? '');
+            if ($from === '') {
+                $this->logError('Please specify --from=<version> to diff.');
+                return;
+            }
+
+            $diff = $this->contractEngine->diff($from);
+            $this->logLine(json_encode($diff, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            return;
+        }
+
+        // ---- export ----
+        if ($action === 'export') {
+            $format   = strtolower((string) ($assocArgs['format'] ?? 'json'));
+            $rawTypes = (string) ($assocArgs['post-type'] ?? '');
+            $types    = $rawTypes !== ''
+                ? array_values(array_filter(array_map('trim', explode(',', $rawTypes))))
+                : [];
+            $file     = (string) ($assocArgs['file'] ?? '');
+
+            if ($format === 'typescript') {
+                $output = $this->contractEngine->exportTypeScript($types);
+            } else {
+                $contracts = $this->contractEngine->loadAllContracts();
+                if ($types !== []) {
+                    $contracts = array_intersect_key($contracts, array_flip($types));
+                }
+                $serialised = [];
+                foreach ($contracts as $pt => $c) {
+                    $serialised[$pt] = $c->toArray();
+                }
+                $output = json_encode($serialised, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}';
+            }
+
+            if ($file !== '') {
+                file_put_contents($file, $output);
+                $this->logSuccess("Exported contracts as {$format} to '{$file}'.");
+            } else {
+                $this->logLine($output);
+            }
+
+            return;
+        }
+
+        $this->logError("Unknown contracts action '{$action}'. Use: infer, commit, diff, export.");
     }
 
     private function logSuccess(string $message): void

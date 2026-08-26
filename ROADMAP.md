@@ -2,7 +2,7 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `2.0.0` — The Diamond Standard Release (in progress)  
+> **Current version:** `2.1.0` — The Diamond Standard Release (in progress)  
 > **Next milestone:** `v2.1.0` — AI Intelligence Layer & Live Collaboration
 
 ---
@@ -64,7 +64,7 @@ The single biggest reason teams choose Sanity over headless WordPress is Sanity 
 
 ---
 
-### Phase 27 — Type-Safe Content Contracts (`v2.0.0`)
+### ✅ Phase 27 — Type-Safe Content Contracts (`v2.0.0`) — **Shipped**
 
 The #1 developer complaint about WordPress REST API is the lack of type safety at schema level. Every API call could return unexpected shapes. veloom eliminates this permanently.
 
@@ -72,12 +72,13 @@ The #1 developer complaint about WordPress REST API is the lack of type safety a
 - `POST /contracts/validate` — Validates any content payload against a versioned, user-defined content contract schema (JSON Schema 2020-12 or TypeScript interface shape); returns a structured diff of violations
 - `GET /contracts/{post_type}` — Returns the inferred contract for any post type based on current fields, ACF groups, and meta; automatically updated when fields change
 - Contract versioning: commit a contract snapshot to a git-compatible export; veloom detects breaking changes on the next publish and fires `veloom/contract_violation` action + webhook
+- `GET /contracts/{post_type}/commit` — Pin the current inferred contract as the stored snapshot; fires `veloom/contract_violation` action if breaking changes are detected
 - `wp veloom contracts export --format=typescript` — Exports all content contracts as TypeScript `interface` declarations for use in frontend projects without the SDK
 - Integration with `SchemaDriftDetector`: every schema drift is now also a contract violation event
 
 **`TypedContentRouter`**
 - Route-level TypeScript interface generation: every `veloom/v1/*` endpoint now ships with a corresponding TypeScript response type, auto-generated from the live contract and bundled into the SDK
-- Breaking change detection in CI: `GET /contracts/diff?from=1.6.5&to=current` returns a machine-readable list of breaking response shape changes
+- Breaking change detection in CI: `GET /contracts/diff?from=2.0.0&to=current` returns a machine-readable list of breaking response shape changes
 
 **Why this wins:** Payload CMS and Sanity have first-class TypeScript. WordPress REST responses are `any`. This closes that gap completely — and generates the types automatically so there is no maintenance burden.
 
@@ -276,7 +277,7 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 | Headless WordPress REST API | ✅ Native | ⚠️ GraphQL only | ❌ Not WP | ❌ Not WP | ❌ Not WP |
 | Structured block transformation | ✅ Full | ⚠️ Partial | ❌ No blocks | ❌ No blocks | ❌ No blocks |
 | Visual content studio | ✅ v2.0 | ❌ | ✅ | ✅ | ⚠️ Partial |
-| Type-safe content contracts | 🔜 v2.0 | ❌ | ✅ TypeScript | ✅ | ✅ TypeScript |
+| Type-safe content contracts | ✅ v2.0 | ❌ | ✅ TypeScript | ✅ | ✅ TypeScript |
 | Edge-native delivery | 🔜 v2.0 | ❌ | ⚠️ CDN only | ⚠️ CDN only | ❌ |
 | Omnichannel distribution | 🔜 v2.0 | ❌ | ⚠️ Manual | ⚠️ Manual | ❌ |
 | AI content intelligence | 🔜 v2.1 | ❌ | ❌ | ❌ | ❌ |
@@ -297,7 +298,7 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 | Version | Focus | Target |
 |---|---|---|
 | `v1.6.5` | Last stable release before v2 | **Shipped** |
-| `v2.0.0` | Visual Studio ✅, Type Contracts, Edge Delivery, Omnichannel, Content Fragments | Q4 2026 |
+| `v2.0.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery, Omnichannel, Content Fragments | Q4 2026 |
 | `v2.1.0` | AI Intelligence Layer, Live Collaboration Engine | Q1 2027 |
 | `v2.2.0` | Composable Blocks, Enterprise Compliance & Governance | Q2 2027 |
 | `v2.3.0` | Zero-Config Starter Engine, Analytics Intelligence | Q3 2027 |

@@ -1248,12 +1248,34 @@ namespace {
             }
             return $id;
         }
-    }
-
-    if (! function_exists('wp_mail')) {
+    }    if (! function_exists('wp_mail')) {
         function wp_mail(string|array $to, string $subject, string $message, string|array $headers = '', string|array $attachments = ''): bool
         {
             return true;
         }
     }
+    if (! function_exists('get_posts')) {
+        function get_posts(array $args = []): array
+        {
+            $postType = (string) ($args['post_type'] ?? 'post');
+            $fields   = (string) ($args['fields'] ?? '');
+            $number   = (int) ($args['numberposts'] ?? -1);
+
+            $matching = array_values(array_filter(
+                \Veloom\Stubs\WordPressState::$posts,
+                fn ($p) => $p instanceof \WP_Post && $p->post_type === $postType
+            ));
+
+            if ($number > 0) {
+                $matching = array_slice($matching, 0, $number);
+            }
+
+            if ($fields === 'ids') {
+                return array_map(fn ($p) => $p->ID, $matching);
+            }
+
+            return $matching;
+        }
+    }
+
 }
