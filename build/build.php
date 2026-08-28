@@ -100,11 +100,20 @@ echo "[veloom build] Output   : {$outDir}\n\n";
 
 const PREMIUM_PATHS = [
     // Full directories
-    'src/CDN',
     'src/GraphQL',
     'src/License',
     'src/Observability',
-    'src/Multilingual',
+    // CDN — strip Premium providers + purge manager, but KEEP CdnHeaderMiddleware
+    // (FIX B5-1: it is a Free-tier Surrogate-Key header setter used by
+    // RestPerformanceManager and depends only on SettingsRepository).
+    'src/CDN/CdnPurgeManager.php',
+    'src/CDN/CdnProviderInterface.php',
+    'src/CDN/Providers',
+    // Multilingual — strip Premium providers, but KEEP the registry + contract
+    // (FIX B5-2: BootstrapFree instantiates an empty MultilingualProviderRegistry
+    // and PostTransformer/PageTransformer type-hint it; the registry itself is
+    // Free infrastructure. Only the WPML/Polylang providers are Premium.)
+    'src/Multilingual/Providers',
     // Premium-only files
     'src/BootstrapPremium.php',
     'veloom-premium.php',
