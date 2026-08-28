@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Veloom\Tests\Edge;
 
-use PHPUnit\Framework\TestCase;
 use Veloom\Cache\CacheManager;
 use Veloom\Edge\EdgeCacheManifest;
 use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class EdgeCacheManifestTest extends TestCase
+final class EdgeCacheManifestTest extends veloomTestCase
 {
     private EdgeCacheManifest $manifest;
     private SettingsRepository $settings;
@@ -17,16 +17,18 @@ final class EdgeCacheManifestTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->settings = $this->createMock(SettingsRepository::class);
-        $this->cache = $this->createMock(CacheManager::class);
-        $this->manifest = new EdgeCacheManifest($this->settings, $this->cache);
+        parent::setUp();
 
-        // Default settings
-        $this->settings->method('get')->willReturnMap([
-            ['cache_ttl', 300, 300],
-            ['edge_stale_while_revalidate', 86400, 86400],
-            ['edge_stale_if_error', 604800, 604800],
+        // FIX P6-1: SettingsRepository and CacheManager are final and cannot be
+        // mocked. Use real instances backed by the WordPressState stub. The three
+        // settings below match the previous mock's willReturnMap defaults.
+        $this->settings = $this->settings([
+            'cache_ttl'                    => 300,
+            'edge_stale_while_revalidate'  => 86400,
+            'edge_stale_if_error'          => 604800,
         ]);
+        $this->cache    = new CacheManager(null, $this->settings);
+        $this->manifest = new EdgeCacheManifest($this->settings, $this->cache);
     }
 
     public function testGenerateReturnsValidManifest(): void
