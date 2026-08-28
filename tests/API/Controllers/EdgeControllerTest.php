@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Veloom\Tests\API\Controllers;
 
-use PHPUnit\Framework\TestCase;
 use Veloom\API\Controllers\EdgeController;
 use Veloom\Cache\CacheManager;
 use Veloom\Edge\EdgeCacheManifest;
 use Veloom\Edge\EdgeWorkerRuntime;
 use Veloom\Edge\StreamingResponseEngine;
 use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 use WP_REST_Response;
 
-final class EdgeControllerTest extends TestCase
+final class EdgeControllerTest extends veloomTestCase
 {
     private EdgeController $controller;
     private SettingsRepository $settings;
@@ -25,11 +25,21 @@ final class EdgeControllerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->settings = $this->createMock(SettingsRepository::class);
-        $this->cache = $this->createMock(CacheManager::class);
-        $this->manifest = $this->createMock(EdgeCacheManifest::class);
-        $this->workerRuntime = $this->createMock(EdgeWorkerRuntime::class);
-        $this->streaming = $this->createMock(StreamingResponseEngine::class);
+        parent::setUp();
+
+        // FIX P6-1: SettingsRepository, CacheManager and the Edge services are all
+        // final and cannot be mocked. Use real instances backed by the
+        // WordPressState stub (project test convention). The settings below match
+        // the previous mock's willReturnMap defaults.
+        $this->settings = $this->settings([
+            'cache_ttl'           => 300,
+            'edge_worker_ips'     => [],
+            'edge_webhook_secret' => '',
+        ]);
+        $this->cache         = new CacheManager(null, $this->settings);
+        $this->manifest      = new EdgeCacheManifest($this->settings, $this->cache);
+        $this->workerRuntime = new EdgeWorkerRuntime($this->settings, $this->manifest);
+        $this->streaming     = new StreamingResponseEngine($this->settings);
 
         $this->controller = new EdgeController(
             $this->settings,
@@ -38,25 +48,16 @@ final class EdgeControllerTest extends TestCase
             $this->workerRuntime,
             $this->streaming
         );
-
-        // Default settings
-        $this->settings->method('get')->willReturnMap([
-            ['cache_ttl', 300, 300],
-            ['edge_worker_ips', [], []],
-            ['edge_webhook_secret', '', ''],
-        ]);
-
-        $this->settings->method('isEnabled')->willReturn(false);
     }
 
     public function testGetManifestReturnsValidResponse(): void
     {
-        $request = $this->createMock(WP_REST_Request::class);
+        // FIX P6-1: the WP_REST_Request stub is final. Use the real stub instance
+        // (it is fully functional) instead of a mock.
+        $request = new WP_REST_Request();
 
-        // Mock cache to return manifest
-        $testManifest = ['version' => '1.0.0', 'routes' => []];
-        $this->cache->method('remember')->willReturn($testManifest);
-
+        // Real CacheManager::remember() invokes the callback, which calls
+        // EdgeCacheManifest::generate() — a real manifest array.
         $response = $this->controller->getManifest($request);
 
         $this->assertInstanceOf(WP_REST_Response::class, $response);
@@ -65,7 +66,7 @@ final class EdgeControllerTest extends TestCase
 
     public function testCheckManifestAccessReturnsTrue(): void
     {
-        $request = $this->createMock(WP_REST_Request::class);
+        $request = new WP_REST_Request();
 
         // By default, manifest is public
         $result = $this->controller->checkManifestAccess($request);
@@ -75,11 +76,10 @@ final class EdgeControllerTest extends TestCase
 
     public function testGetWorkerCodeRequiresValidProvider(): void
     {
-        $request = $this->createMock(WP_REST_Request::class);
-        $request->method('get_param')->willReturnCallback(fn ($key) => $key === 'provider' ? 'cloudflare' : null);
+        $request = new WP_REST_Request();
+        $request->set_params(['provider' => 'cloudflare']);
 
-        $this->workerRuntime->method('generate')->with('cloudflare')->willReturn('worker code');
-
+        // Real EdgeWorkerRuntime::generate('cloudflare') returns real worker code.
         $response = $this->controller->getWorkerCode($request);
 
         $this->assertInstanceOf(WP_REST_Response::class, $response);
@@ -88,11 +88,15 @@ final class EdgeControllerTest extends TestCase
 
     public function testGetWorkerCodeRejectsInvalidProvider(): void
     {
-        $request = $this->createMock(WP_REST_Request::class);
-        $request->method('get_param')->willReturnCallback(fn ($key) => $key === 'provider' ? 'invalid' : null);
+        $request = new WP_REST_Request();
+        $request->set_params(['provider' => 'invalid']);
 
         $response = $this->controller->getWorkerCode($request);
 
-        $this->assertEquals(400, $response->get_status());
+        // An invalid provider returns a WP_Error (HTTP 400 in its error data),
+        // not a WP_REST_Response.
+        $this->assertInstanceOf(\WP_Error::class, $response);
+        $this->assertSame('invalid_provider', $response->get_error_code());
+        $this->assertSame(400, $response->get_error_data()['status'] ?? null);
     }
 }
