@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/rounded/veloom_cobalt_snow.svg" alt="veloom Logo" width="120" />
+  <img src="assets/rounded/veloom_background_rounded.svg" alt="veloom Logo" width="120" />
 </p>
 
 <h1 align="center">veloom</h1>
