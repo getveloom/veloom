@@ -13,13 +13,17 @@ use Veloom\Observability\MetricsCollector;
  *
  * Rendered as tabs inside the veloom settings screen. Each panel
  * is self-contained and relies only on the three injected services.
+ *
+ * AuditLog and MetricsCollector are nullable — the Free edition passes null
+ * for both (Premium-only services). All methods guard against null before use.
+ * BootstrapPremium overrides this registration with real instances.
  */
 final class DashboardPage
 {
     public function __construct(
-        private readonly AuditLog         $auditLog,
-        private readonly MetricsCollector $metrics,
-        private readonly CacheManager     $cache,
+        private readonly ?AuditLog         $auditLog,
+        private readonly ?MetricsCollector $metrics,
+        private readonly CacheManager      $cache,
         private readonly SettingsRepository $settings,
     ) {
     }
@@ -44,6 +48,13 @@ final class DashboardPage
 
     private function renderAuditTab(): void
     {
+        if ($this->auditLog === null) {
+            echo '<div class="notice notice-info inline"><p>';
+            echo esc_html__('The Audit Log requires veloom Premium.', 'veloom');
+            echo '</p></div>';
+            return;
+        }
+
         $entries = $this->auditLog->recent(50);
 
         echo '<h2>' . esc_html__('Audit Log', 'veloom') . '</h2>';
@@ -139,6 +150,13 @@ final class DashboardPage
 
     private function renderMetricsTab(): void
     {
+        if ($this->metrics === null) {
+            echo '<div class="notice notice-info inline"><p>';
+            echo esc_html__('API Metrics require veloom Premium.', 'veloom');
+            echo '</p></div>';
+            return;
+        }
+
         $snapshot = $this->metrics->snapshot();
         $series   = $this->metrics->hitRateSeries();
 

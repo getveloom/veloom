@@ -46,8 +46,6 @@ use Veloom\Fields\AcfFieldProvider;
 use Veloom\Fields\FieldProviderRegistry;
 use Veloom\Fields\FieldValueNormalizer;
 use Veloom\Multilingual\MultilingualProviderRegistry;
-use Veloom\Multilingual\Providers\PolylangProvider;
-use Veloom\Multilingual\Providers\WpmlProvider;
 use Veloom\OpenAPI\Generator;
 use Veloom\OpenAPI\SchemaBuilder;
 use Veloom\Preview\PreviewManager;
