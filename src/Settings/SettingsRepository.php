@@ -217,6 +217,21 @@ final class SettingsRepository
     }
 
     /**
+    /**
+     * Returns the canonical default values for all settings.
+     *
+     * Made static so infrastructure classes (CacheManager, CdnPurgeManager)
+     * can access defaults without instantiating a second SettingsRepository
+     * (FIX F3-3 / F3-4 — avoids duplicate get_option() calls).
+     *
+     * @return array<string, mixed>
+     */
+    public static function defaultValues(): array
+    {
+        return (new self())->defaults();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function defaults(): array

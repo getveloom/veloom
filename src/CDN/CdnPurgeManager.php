@@ -71,7 +71,12 @@ final class CdnPurgeManager
 
     private function resolveProvider(?SettingsRepository $settingsRepository): ?CdnProviderInterface
     {
-        $settings = $settingsRepository?->all() ?? (new SettingsRepository())->all();
+        // FIX F3-4: Use injected SettingsRepository when available.
+        // Fall back to static defaults instead of creating a second instance
+        // (which would trigger a duplicate get_option() call).
+        $settings = $settingsRepository !== null
+            ? $settingsRepository->all()
+            : SettingsRepository::defaultValues();
 
         if (empty($settings['enable_cdn_purge'])) {
             return null;

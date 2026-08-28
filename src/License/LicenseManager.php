@@ -29,6 +29,8 @@ final class LicenseManager
     public const OPTION_KEY        = 'veloom_license';
     public const STATUS_OPTION_KEY = 'veloom_license_status';
     public const CRON_HOOK         = 'veloom_license_check';
+    /** Single-event hook for immediate background re-validation (avoids duplicating the daily cron). */
+    public const RECHECK_NOW_HOOK  = 'veloom_license_recheck_now';
 
     private const API_BASE    = 'https://veloom.io/api/licenses';
     private const CACHE_TTL   = DAY_IN_SECONDS;
@@ -240,8 +242,8 @@ final class LicenseManager
             // Trigger a silent re-validation in the background only when no
             // recheck is already pending — prevents duplicate cron entries
             // under high traffic when many requests hit a stale cache simultaneously.
-            if (! wp_next_scheduled('veloom_license_recheck_now')) {
-                wp_schedule_single_event(time() + 5, 'veloom_license_recheck_now');
+            if (! wp_next_scheduled(self::RECHECK_NOW_HOOK)) {
+                wp_schedule_single_event(time() + 5, self::RECHECK_NOW_HOOK);
             }
             // Return the stale status rather than blocking the request.
             return $raw;
