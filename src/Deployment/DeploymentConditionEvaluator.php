@@ -27,7 +27,8 @@ final class DeploymentConditionEvaluator
 
     public function __construct(
         private readonly SettingsRepository $settings,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API
@@ -91,7 +92,7 @@ final class DeploymentConditionEvaluator
         $tz    = $window['timezone'] ?? 'UTC';
         $now   = new \DateTimeImmutable('now', new \DateTimeZone($tz));
         $start = \DateTimeImmutable::createFromFormat('H:i', (string) $window['start'], new \DateTimeZone($tz));
-        $end   = \DateTimeImmutable::createFromFormat('H:i', (string) $window['end'],   new \DateTimeZone($tz));
+        $end   = \DateTimeImmutable::createFromFormat('H:i', (string) $window['end'], new \DateTimeZone($tz));
 
         if (! $start || ! $end) {
             return false;

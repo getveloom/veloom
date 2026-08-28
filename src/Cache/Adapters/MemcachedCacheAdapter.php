@@ -198,7 +198,7 @@ final class MemcachedCacheAdapter implements CacheAdapterInterface
                 $res = $this->client->increment($verKey, 1);
 
                 if ($res === false) {
-                $this->client->set($verKey, 2, YEAR_IN_SECONDS);
+                    $this->client->set($verKey, 2, YEAR_IN_SECONDS);
                 }
             }
         } catch (\Throwable) {

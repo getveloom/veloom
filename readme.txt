@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 2.0.0
+Stable tag: 2026.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -166,7 +166,10 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
-= 2.0.0 =
+= 2026.9.0 =
+* Note: First release under calendar-based monthly versioning (YYYY.M.PATCH). Supersedes the internal 2.0.0-phaseNN scheme.
+* Quality: Six-phase architecture audit completed — Freemium split verified, PSR-11 container hardened, WP-Cron hooks fully deregistered on deactivation, hook lifecycle consolidated, Free build boot-verified (three boot-blocking fatals fixed), and the full test suite is green (347 tests).
+* Quality: Codebase reformatted to PSR-12 (phpcs.xml.dist added; WordPress REST controller method names excluded). Test suite migrated to PHPUnit 11 attributes.
 * Feature: Phase 29 — Omnichannel Content Distribution. ChannelRegistry with 5 built-in channels (web, mobile-app, email-newsletter, voice, signage). AdaptiveContentEngine shapes content per channel: field whitelist, image preset, content format transform, excerpt truncation. StructuredDataPublisher generates Schema.org JSON-LD for Article, WebPage, Product, Event, FAQPage, HowTo, BreadcrumbList. New endpoints: GET /channels, GET /channels/{channel}/posts, GET /content/{id}/formats, GET /content/{id}/schema-org. Filters: veloom/register_channels, veloom/channel_transform_{channel}, veloom/schema_org_{type}.
 * Feature: Phase 28 — Edge-Native Delivery Layer. EdgeCacheManifest generates complete cache manifest for Cloudflare, Vercel, Fastly. StreamingResponseEngine with Generator-based chunked JSON streaming and error frames. EdgeWorkerRuntime generates production-ready Cloudflare Worker, Vercel Edge Middleware, Fastly Compute/VCL. New endpoints: GET /edge/manifest, GET /edge/worker/{provider}, POST /edge/invalidation-webhook.
 * Security: Fix TOCTOU race condition in token validation — validateTokenAtomic() checks expiry atomically inside the shard read. BearerTokenAuthenticator and RealtimeController now use validateTokenAtomic().

@@ -43,7 +43,7 @@ final class WpDebugLogger implements LoggerInterface
      * @param string $minLevel   Minimum severity to log. Defaults to 'debug' (log everything).
      */
     public function __construct(
-        private readonly string $prefix   = '[veloom]',
+        private readonly string $prefix = '[veloom]',
         private readonly string $minLevel = 'debug',
     ) {
     }

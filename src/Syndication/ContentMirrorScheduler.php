@@ -28,7 +28,8 @@ final class ContentMirrorScheduler
         private readonly FederationManager $federation,
         private readonly SyndicationLog $log,
         private readonly CacheManager $cache,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Scheduling
@@ -200,10 +201,10 @@ final class ContentMirrorScheduler
 
                 if ($progress !== null) {
                     $progress($imported, $body['total'] ?? 0, $sourceUrl);
-                }            }
+                }
+            }
 
             $page++;
-
         } while ($page <= $totalPages);
 
         // Invalidate relevant caches after a sync.

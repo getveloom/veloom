@@ -11,12 +11,14 @@ abstract class AbstractMetaSeoProvider implements SeoProviderInterface
 {
     public function supports(WP_Post $post): bool
     {
-        foreach (array_merge(
-            $this->titleKeys(),
-            $this->descriptionKeys(),
-            $this->socialTitleKeys(),
-            $this->socialImageKeys()
-        ) as $key) {
+        foreach (
+            array_merge(
+                $this->titleKeys(),
+                $this->descriptionKeys(),
+                $this->socialTitleKeys(),
+                $this->socialImageKeys()
+            ) as $key
+        ) {
             $value = \get_post_meta((int) $post->ID, $key, true);
             if (is_string($value) && $value !== '') {
                 return true;

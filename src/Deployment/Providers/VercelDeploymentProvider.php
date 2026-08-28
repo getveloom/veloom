@@ -21,7 +21,8 @@ final class VercelDeploymentProvider implements DeploymentProviderInterface
 {
     public function __construct(
         private readonly SettingsRepository $settings,
-    ) {}
+    ) {
+    }
 
     public function name(): string
     {

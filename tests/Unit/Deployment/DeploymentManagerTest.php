@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Veloom\Tests\Unit\Deployment;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Veloom\Deployment\DeploymentConditionEvaluator;
 use Veloom\Deployment\DeploymentManager;
 use Veloom\Deployment\Providers\DeploymentProviderInterface;
 use Veloom\Tests\Unit\veloomTestCase;
 
-/**
- * @covers \veloom\Deployment\DeploymentManager
- * @covers \veloom\Deployment\DeploymentConditionEvaluator
- */
+#[CoversClass(DeploymentManager::class)]
+#[CoversClass(DeploymentConditionEvaluator::class)]
 final class DeploymentManagerTest extends veloomTestCase
 {
     // ------------------------------------------------------------------

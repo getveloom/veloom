@@ -22,7 +22,8 @@ final class SyndicationPusher
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly SyndicationLog $log,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API

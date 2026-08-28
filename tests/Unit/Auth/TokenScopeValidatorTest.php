@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Veloom\Tests\Unit\Auth;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Veloom\Auth\TokenScope;
 use Veloom\Auth\TokenScopeValidator;
 use Veloom\Tests\Unit\veloomTestCase;
 use WP_REST_Request;
 
-/**
- * @covers \veloom\Auth\TokenScopeValidator
- */
+#[CoversClass(TokenScopeValidator::class)]
 final class TokenScopeValidatorTest extends veloomTestCase
 {
     private function makeRequest(array $scopes): WP_REST_Request

@@ -24,6 +24,11 @@ Thumbs.db
 /.phpunit.result.cache
 /coverage/
 
+# PHP_CodeSniffer
+/phpcs.xml
+/.phpcs-cache
+/.phpcbf-cache
+
 # Logs
 *.log
 /tmp/
