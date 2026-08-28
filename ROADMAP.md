@@ -2,8 +2,9 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `2.0.0-phase29` — Omnichannel Content Distribution delivered
-> **Next milestone:** `v2.0.0` — All phases through Phase 29 shipped; Phase 30+ in development
+> **Current version:** `2026.9.0` — first release under monthly calendar versioning; all phases through Phase 29 shipped and audit-hardened
+> **Versioning:** calendar-based monthly versioning (`YYYY.M.PATCH`). The next feature drop targets `2026.10.0`.
+> **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer) in development
 
 ---
 
@@ -36,7 +37,7 @@ All phases from v0.1.0 through v1.6.5 are complete and shipped. This includes:
 - Real-time SSE with Redis Pub/Sub backend
 - Observability: OTel spans, Prometheus metrics, edge worker patterns
 - Content modeling: schema drift detection, relationship graph, diff engine
-- Three full audit rounds — 76 findings resolved
+- Multiple full audit rounds — including the six-phase release-hardening audit shipped in `2026.9.0`
 
 ---
 
@@ -299,20 +300,28 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 
 ## Roadmap Timeline
 
+veloom uses **calendar-based monthly versioning** (`YYYY.M.PATCH`). Feature milestones
+that were previously tracked under semantic version numbers map onto monthly releases
+as follows:
+
 | Version | Focus | Target |
 |---|---|---|
-| `v1.6.5` | Last stable release before v2 | **Shipped** |
-| `v2.0.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel ✅, Content Fragments | Q4 2026 |
-| `v2.1.0` | AI Intelligence Layer, Live Collaboration Engine | Q1 2027 |
-| `v2.2.0` | Composable Blocks, Enterprise Compliance & Governance | Q2 2027 |
-| `v2.3.0` | Zero-Config Starter Engine, Analytics Intelligence | Q3 2027 |
-| `v2.4.0` | Monetization & Paywalled Content | Q4 2027 |
+| `2026.9.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel ✅ — plus six-phase architecture audit | **Shipped** |
+| `2026.10.0` | AI Content Intelligence Layer, Content Fragments | Oct 2026 |
+| `2026.11.0` | Live Collaboration Engine | Nov 2026 |
+| `2026.12.0` | Composable Blocks, Enterprise Compliance & Governance | Dec 2026 |
+| `2027.1.0` | Zero-Config Starter Engine, Analytics Intelligence | Jan 2027 |
+| `2027.2.0` | Monetization & Paywalled Content | Feb 2027 |
+
+> Earlier semantic tags (`v1.6.5` and below) remain valid historical references in the
+> changelog. The `vX.Y.Z` labels shown against individual phases above are legacy
+> milestone names; the shipping vehicle is now the monthly release listed here.
 
 ---
 
 ## Architectural Guardrails
 
-1. **Explicit service registration** — Every service registered in `Bootstrap::registerServices()`. No service locators.
+1. **Explicit service registration** — Every service registered in `BootstrapFree::registerServices()` (Premium overlays via `BootstrapPremium`). Container runs in strict mode: no auto-resolution, no service locators.
 2. **Transformer isolation** — Transformers shape payloads only. Extensibility via `veloom/transform_*` filters.
 3. **Registry-based extensibility** — All third-party integrations through typed provider registries.
 4. **Cache discipline** — Every endpoint declares cache tags. Invalidate only through `CacheManager::invalidateTags()`.

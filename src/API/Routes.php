@@ -128,7 +128,10 @@ final class Routes
 
                 $handler['permission_callback'] = static function (
                     \WP_REST_Request $request
-                ) use ($licenseManager, $originalCallback): bool|\WP_Error {
+                ) use (
+                    $licenseManager,
+                    $originalCallback
+): bool|\WP_Error {
                     // R-3: null guard — wrapPremiumEndpoints only runs when
                     // $licenseManager !== null, but guard defensively.
                     if ($licenseManager === null || ! $licenseManager->isPremiumActive()) {

@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Veloom\Tests\Unit\Editorial;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Veloom\Editorial\ContentApprovalWorkflow;
 use Veloom\Tests\Unit\veloomTestCase;
 
-/**
- * @covers \veloom\Editorial\ContentApprovalWorkflow
- */
+#[CoversClass(ContentApprovalWorkflow::class)]
 final class ContentApprovalWorkflowTest extends veloomTestCase
 {
     /** Two-step approval chain for post type 'post'. */

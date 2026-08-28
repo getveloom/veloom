@@ -213,10 +213,10 @@ final class RealtimeEventDispatcher
             'slug'      => (string) $post->post_name,
             'status'    => (string) $post->post_status,
             'title'     => (string) html_entity_decode(
-                                        (string) $post->post_title,
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ),
+                (string) $post->post_title,
+                ENT_QUOTES,
+                'UTF-8'
+            ),
             'modified'  => (string) $post->post_modified_gmt,
         ];
     }

@@ -34,7 +34,8 @@ final class VeloomCompatibilityStandard
 
     public function __construct(
         private readonly SettingsRepository $settings,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API

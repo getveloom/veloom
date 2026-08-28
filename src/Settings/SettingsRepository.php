@@ -1041,4 +1041,3 @@ final class SettingsRepository
         return $sanitized;
     }
 }
-

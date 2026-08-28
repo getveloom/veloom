@@ -199,9 +199,9 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(\Veloom\Auth\JwtRevocationList::class),
         ));
         $c->singleton(TokenScopeValidator::class, fn ($c) => new TokenScopeValidator($c->get(SettingsRepository::class)));
-        $c->singleton(IpAccessControl::class,     fn ($c) => new IpAccessControl($c->get(SettingsRepository::class)));
-        $c->singleton(AuditLog::class,            fn ($c) => new AuditLog($c->get(SettingsRepository::class)));
-        $c->singleton(MultiTenantManager::class,  fn ($c) => new MultiTenantManager($c->get(SettingsRepository::class)));
+        $c->singleton(IpAccessControl::class, fn ($c) => new IpAccessControl($c->get(SettingsRepository::class)));
+        $c->singleton(AuditLog::class, fn ($c) => new AuditLog($c->get(SettingsRepository::class)));
+        $c->singleton(MultiTenantManager::class, fn ($c) => new MultiTenantManager($c->get(SettingsRepository::class)));
 
         // Override BearerTokenAuthenticator to include JWT, IP ACL and scope validation.
         $c->singleton(\Veloom\API\Middleware\BearerTokenAuthenticator::class, fn ($c) => new \Veloom\API\Middleware\BearerTokenAuthenticator(
@@ -218,11 +218,11 @@ final class BootstrapPremium extends BootstrapFree
         // Field providers — all six (override free's ACF-only registry)
         // ---------------------------------------------------------------
         $c->singleton(FieldValueNormalizer::class, static fn () => new FieldValueNormalizer());
-        $c->singleton(AcfFieldProvider::class,         fn ($c) => new AcfFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
-        $c->singleton(MetaBoxProvider::class,          fn ($c) => new MetaBoxProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
-        $c->singleton(Cmb2Provider::class,             fn ($c) => new Cmb2Provider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
-        $c->singleton(CarbonFieldsProvider::class,     fn ($c) => new CarbonFieldsProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
-        $c->singleton(PodsFieldProvider::class,        fn ($c) => new PodsFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(AcfFieldProvider::class, fn ($c) => new AcfFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(MetaBoxProvider::class, fn ($c) => new MetaBoxProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(Cmb2Provider::class, fn ($c) => new Cmb2Provider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(CarbonFieldsProvider::class, fn ($c) => new CarbonFieldsProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
+        $c->singleton(PodsFieldProvider::class, fn ($c) => new PodsFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
         $c->singleton(FieldmanagerFieldProvider::class, fn ($c) => new FieldmanagerFieldProvider($c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)));
         $c->singleton(FieldProviderRegistry::class, fn ($c) => new FieldProviderRegistry([
             $c->get(AcfFieldProvider::class),
@@ -250,13 +250,17 @@ final class BootstrapPremium extends BootstrapFree
 
         // Rebuild transformers that depend on the upgraded registries.
         $c->singleton(PostTransformer::class, fn ($c) => new PostTransformer(
-            $c->get(\Veloom\Transformers\BlockTransformer::class), $c->get(SEOTransformer::class),
-            $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
+            $c->get(\Veloom\Transformers\BlockTransformer::class),
+            $c->get(SEOTransformer::class),
+            $c->get(FieldProviderRegistry::class),
+            $c->get(UserTransformer::class),
             $c->get(MultilingualProviderRegistry::class),
         ));
         $c->singleton(PageTransformer::class, fn ($c) => new PageTransformer(
-            $c->get(\Veloom\Transformers\BlockTransformer::class), $c->get(SEOTransformer::class),
-            $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
+            $c->get(\Veloom\Transformers\BlockTransformer::class),
+            $c->get(SEOTransformer::class),
+            $c->get(FieldProviderRegistry::class),
+            $c->get(UserTransformer::class),
             $c->get(MultilingualProviderRegistry::class),
         ));
 
@@ -268,63 +272,78 @@ final class BootstrapPremium extends BootstrapFree
         // ---------------------------------------------------------------
         // Media optimization API
         // ---------------------------------------------------------------
-        $c->singleton(ImageTransformer::class,        static fn () => new ImageTransformer());
-        $c->singleton(BlurhashGenerator::class,       static fn () => new BlurhashGenerator());
-        $c->singleton(SrcsetGenerator::class,         static fn () => new SrcsetGenerator());
-        $c->singleton(VideoMetadataExtractor::class,  static fn () => new VideoMetadataExtractor());
-        $c->singleton(SvgSanitizer::class,            static fn () => new SvgSanitizer());
+        $c->singleton(ImageTransformer::class, static fn () => new ImageTransformer());
+        $c->singleton(BlurhashGenerator::class, static fn () => new BlurhashGenerator());
+        $c->singleton(SrcsetGenerator::class, static fn () => new SrcsetGenerator());
+        $c->singleton(VideoMetadataExtractor::class, static fn () => new VideoMetadataExtractor());
+        $c->singleton(SvgSanitizer::class, static fn () => new SvgSanitizer());
         $c->singleton(MediaOptimizationController::class, fn ($c) => new MediaOptimizationController(
-            $c->get(SettingsRepository::class), $c->get(CacheManager::class),
-            $c->get(ImageTransformer::class),   $c->get(BlurhashGenerator::class),
-            $c->get(SrcsetGenerator::class),    $c->get(VideoMetadataExtractor::class),
-            $c->get(SvgSanitizer::class),       $c->get(CdnUrlRewriter::class),
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(ImageTransformer::class),
+            $c->get(BlurhashGenerator::class),
+            $c->get(SrcsetGenerator::class),
+            $c->get(VideoMetadataExtractor::class),
+            $c->get(SvgSanitizer::class),
+            $c->get(CdnUrlRewriter::class),
         ));
 
         // ---------------------------------------------------------------
         // SDK ecosystem
         // ---------------------------------------------------------------
-        $c->singleton(ZodSchemaGenerator::class,           static fn () => new ZodSchemaGenerator());
-        $c->singleton(NpmSdkPublisher::class,              static fn () => new NpmSdkPublisher());
-        $c->singleton(ReactHooksGenerator::class,          static fn () => new ReactHooksGenerator());
-        $c->singleton(NextjsIntegrationGenerator::class,   static fn () => new NextjsIntegrationGenerator());
-        $c->singleton(NuxtModuleGenerator::class,          static fn () => new NuxtModuleGenerator());
-        $c->singleton(AstroIntegrationGenerator::class,    static fn () => new AstroIntegrationGenerator());
-        $c->singleton(BlockPreviewRenderer::class,         static fn () => new BlockPreviewRenderer());
+        $c->singleton(ZodSchemaGenerator::class, static fn () => new ZodSchemaGenerator());
+        $c->singleton(NpmSdkPublisher::class, static fn () => new NpmSdkPublisher());
+        $c->singleton(ReactHooksGenerator::class, static fn () => new ReactHooksGenerator());
+        $c->singleton(NextjsIntegrationGenerator::class, static fn () => new NextjsIntegrationGenerator());
+        $c->singleton(NuxtModuleGenerator::class, static fn () => new NuxtModuleGenerator());
+        $c->singleton(AstroIntegrationGenerator::class, static fn () => new AstroIntegrationGenerator());
+        $c->singleton(BlockPreviewRenderer::class, static fn () => new BlockPreviewRenderer());
         $c->singleton(\Veloom\SDK\SdkPublishingWorkflow::class, static fn () => new \Veloom\SDK\SdkPublishingWorkflow());
         $c->singleton(SdkEcosystemController::class, fn ($c) => new SdkEcosystemController(
-            $c->get(SettingsRepository::class),     $c->get(CacheManager::class),
-            $c->get(\Veloom\OpenAPI\Generator::class), $c->get(ZodSchemaGenerator::class),
-            $c->get(NpmSdkPublisher::class),        $c->get(ReactHooksGenerator::class),
-            $c->get(NextjsIntegrationGenerator::class), $c->get(NuxtModuleGenerator::class),
-            $c->get(AstroIntegrationGenerator::class),  $c->get(BlockPreviewRenderer::class),
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(\Veloom\OpenAPI\Generator::class),
+            $c->get(ZodSchemaGenerator::class),
+            $c->get(NpmSdkPublisher::class),
+            $c->get(ReactHooksGenerator::class),
+            $c->get(NextjsIntegrationGenerator::class),
+            $c->get(NuxtModuleGenerator::class),
+            $c->get(AstroIntegrationGenerator::class),
+            $c->get(BlockPreviewRenderer::class),
             $c->get(\Veloom\SDK\SdkPublishingWorkflow::class),
         ));
 
         // ---------------------------------------------------------------
         // Observability
         // ---------------------------------------------------------------
-        $c->singleton(MetricsCollector::class,    fn ($c) => new MetricsCollector($c->get(SettingsRepository::class)));
-        $c->singleton(Tracer::class,              fn ($c) => new Tracer($c->get(SettingsRepository::class)));
+        $c->singleton(MetricsCollector::class, fn ($c) => new MetricsCollector($c->get(SettingsRepository::class)));
+        $c->singleton(Tracer::class, fn ($c) => new Tracer($c->get(SettingsRepository::class)));
         $c->singleton(EdgeWorkerDocGenerator::class, static fn () => new EdgeWorkerDocGenerator());
         $c->singleton(ObservabilityController::class, fn ($c) => new ObservabilityController(
-            $c->get(SettingsRepository::class), $c->get(CacheManager::class),
-            $c->get(MetricsCollector::class),   $c->get(Tracer::class),
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(MetricsCollector::class),
+            $c->get(Tracer::class),
             $c->get(EdgeWorkerDocGenerator::class),
         ));
 
         // ---------------------------------------------------------------
         // Content modeling
         // ---------------------------------------------------------------
-        $c->singleton(BlockPatternLibrary::class,      static fn () => new BlockPatternLibrary());
+        $c->singleton(BlockPatternLibrary::class, static fn () => new BlockPatternLibrary());
         $c->singleton(ContentRelationshipGraph::class, static fn () => new ContentRelationshipGraph());
-        $c->singleton(ContentDiffEngine::class,        static fn () => new ContentDiffEngine());
-        $c->singleton(SchemaDriftDetector::class,      fn ($c) => new SchemaDriftDetector($c->get(SettingsRepository::class)));
-        $c->singleton(PostTypeRegistrar::class,        fn ($c) => new PostTypeRegistrar($c->get(SettingsRepository::class)));
+        $c->singleton(ContentDiffEngine::class, static fn () => new ContentDiffEngine());
+        $c->singleton(SchemaDriftDetector::class, fn ($c) => new SchemaDriftDetector($c->get(SettingsRepository::class)));
+        $c->singleton(PostTypeRegistrar::class, fn ($c) => new PostTypeRegistrar($c->get(SettingsRepository::class)));
         $c->singleton(ContentModelingController::class, fn ($c) => new ContentModelingController(
-            $c->get(SettingsRepository::class),    $c->get(CacheManager::class),
-            $c->get(BlockPatternLibrary::class),   $c->get(ContentRelationshipGraph::class),
-            $c->get(ContentDiffEngine::class),     $c->get(SchemaDriftDetector::class),
-            $c->get(PostTypeRegistrar::class),     $c->get(\Veloom\OpenAPI\Generator::class),
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(BlockPatternLibrary::class),
+            $c->get(ContentRelationshipGraph::class),
+            $c->get(ContentDiffEngine::class),
+            $c->get(SchemaDriftDetector::class),
+            $c->get(PostTypeRegistrar::class),
+            $c->get(\Veloom\OpenAPI\Generator::class),
         ));
 
         // ---------------------------------------------------------------
@@ -408,10 +427,10 @@ final class BootstrapPremium extends BootstrapFree
         // ---------------------------------------------------------------
         // Universal Deployment Adapters (Phase 22)
         // ---------------------------------------------------------------
-        $c->singleton(VercelDeploymentProvider::class,          fn ($c) => new VercelDeploymentProvider($c->get(SettingsRepository::class)));
-        $c->singleton(NetlifyDeploymentProvider::class,         fn ($c) => new NetlifyDeploymentProvider($c->get(SettingsRepository::class)));
+        $c->singleton(VercelDeploymentProvider::class, fn ($c) => new VercelDeploymentProvider($c->get(SettingsRepository::class)));
+        $c->singleton(NetlifyDeploymentProvider::class, fn ($c) => new NetlifyDeploymentProvider($c->get(SettingsRepository::class)));
         $c->singleton(CloudflarePagesDeploymentProvider::class, fn ($c) => new CloudflarePagesDeploymentProvider($c->get(SettingsRepository::class)));
-        $c->singleton(GenericWebhookDeploymentProvider::class,  fn ($c) => new GenericWebhookDeploymentProvider($c->get(SettingsRepository::class)));
+        $c->singleton(GenericWebhookDeploymentProvider::class, fn ($c) => new GenericWebhookDeploymentProvider($c->get(SettingsRepository::class)));
 
         $c->singleton(DeploymentConditionEvaluator::class, fn ($c) => new DeploymentConditionEvaluator(
             $c->get(SettingsRepository::class),
@@ -518,7 +537,7 @@ final class BootstrapPremium extends BootstrapFree
         // ---------------------------------------------------------------
         // Content Syndication & Federation (Phase 23)
         // ---------------------------------------------------------------
-        $c->singleton(SyndicationLog::class,    fn ($c) => new SyndicationLog($c->get(SettingsRepository::class)));
+        $c->singleton(SyndicationLog::class, fn ($c) => new SyndicationLog($c->get(SettingsRepository::class)));
         $c->singleton(FederationManager::class, fn ($c) => new FederationManager($c->get(SettingsRepository::class)));
         $c->singleton(SyndicationPusher::class, fn ($c) => new SyndicationPusher(
             $c->get(SettingsRepository::class),
@@ -636,19 +655,24 @@ final class BootstrapPremium extends BootstrapFree
         // GraphQL layer
         // ---------------------------------------------------------------
         $c->singleton(GraphQLManager::class, fn ($c) => new GraphQLManager(
-            $c->get(PostTransformer::class),  $c->get(PageTransformer::class),
-            $c->get(MenuTransformer::class),  $c->get(TermTransformer::class),
+            $c->get(PostTransformer::class),
+            $c->get(PageTransformer::class),
+            $c->get(MenuTransformer::class),
+            $c->get(TermTransformer::class),
             $c->get(MediaTransformer::class),
         ));
         $c->singleton(GraphQLController::class, fn ($c) => new GraphQLController(
-            $c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(GraphQLManager::class),
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(GraphQLManager::class),
         ));
 
         // ---------------------------------------------------------------
         // Realtime controller (premium — has Redis backend)
         // ---------------------------------------------------------------
         $c->singleton(RealtimeController::class, fn ($c) => new RealtimeController(
-            $c->get(SettingsRepository::class), $c->get(CacheManager::class),
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
             $c->get(\Veloom\Realtime\RealtimeManager::class),
             $c->get(\Veloom\Auth\TokenManager::class),
             $c->get(\Veloom\Realtime\ChannelRegistry::class),
@@ -656,9 +680,12 @@ final class BootstrapPremium extends BootstrapFree
 
         // Upgraded Health controller (with audit log + metrics).
         $c->singleton(\Veloom\API\Controllers\HealthController::class, fn ($c) => new \Veloom\API\Controllers\HealthController(
-            $c->get(SettingsRepository::class),  $c->get(CacheManager::class),
-            $c->get(\Veloom\Auth\TokenManager::class), $c->get(\Veloom\Webhooks\WebhookDeliveryLog::class),
-            $c->get(\Veloom\OpenAPI\Generator::class), $c->get(AuditLog::class),
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(\Veloom\Auth\TokenManager::class),
+            $c->get(\Veloom\Webhooks\WebhookDeliveryLog::class),
+            $c->get(\Veloom\OpenAPI\Generator::class),
+            $c->get(AuditLog::class),
             $c->get(MetricsCollector::class),
         ));
 
@@ -673,13 +700,20 @@ final class BootstrapPremium extends BootstrapFree
 
         // Upgraded WP-CLI (with audit + metrics + embeddings + editorial + deploy + syndication).
         $c->singleton(Commands::class, fn ($c) => new Commands(
-            $c->get(CacheManager::class), $c->get(\Veloom\Auth\TokenManager::class),
-            $c->get(\Veloom\OpenAPI\Generator::class), $c->get(\Veloom\SDK\TypeScriptSdkGenerator::class),
-            $c->get(\Veloom\Webhooks\WebhookDispatcher::class), $c->get(AuditLog::class),
-            $c->get(MetricsCollector::class), $c->get(ContentEmbeddingManager::class),
-            $c->get(ScheduledContentManager::class), $c->get(ContentApprovalWorkflow::class),
-            $c->get(DeploymentManager::class), $c->get(ContentMirrorScheduler::class),
-            $c->get(SyndicationPusher::class), $c->get(ContentContractEngine::class),
+            $c->get(CacheManager::class),
+            $c->get(\Veloom\Auth\TokenManager::class),
+            $c->get(\Veloom\OpenAPI\Generator::class),
+            $c->get(\Veloom\SDK\TypeScriptSdkGenerator::class),
+            $c->get(\Veloom\Webhooks\WebhookDispatcher::class),
+            $c->get(AuditLog::class),
+            $c->get(MetricsCollector::class),
+            $c->get(ContentEmbeddingManager::class),
+            $c->get(ScheduledContentManager::class),
+            $c->get(ContentApprovalWorkflow::class),
+            $c->get(DeploymentManager::class),
+            $c->get(ContentMirrorScheduler::class),
+            $c->get(SyndicationPusher::class),
+            $c->get(ContentContractEngine::class),
         ));
 
         // Override Routes to include premium controllers.
@@ -743,8 +777,10 @@ final class BootstrapPremium extends BootstrapFree
         $c->get(ScheduledContentManager::class)->onPostScheduled($new, $old, $post);
 
         // 3. On first publish, check for content-contract violations via the drift detector.
-        if ($new === 'publish' && $old !== 'publish'
-            && $c->get(SettingsRepository::class)->isEnabled('enable_content_contracts')) {
+        if (
+            $new === 'publish' && $old !== 'publish'
+            && $c->get(SettingsRepository::class)->isEnabled('enable_content_contracts')
+        ) {
             try {
                 $doc = $c->get(\Veloom\OpenAPI\Generator::class)->generate();
                 $c->get(ContentContractEngine::class)->checkDriftAndFire($doc);

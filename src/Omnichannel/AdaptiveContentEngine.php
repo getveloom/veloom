@@ -189,10 +189,18 @@ final class AdaptiveContentEngine
 
         $params = [];
 
-        if ($preset['width']   > 0) { $params['w'] = $preset['width']; }
-        if ($preset['height']  > 0) { $params['h'] = $preset['height']; }
-        if ($preset['quality'] > 0) { $params['q'] = $preset['quality']; }
-        if ($preset['format']  !== '') { $params['f'] = $preset['format']; }
+        if ($preset['width']   > 0) {
+            $params['w'] = $preset['width'];
+        }
+        if ($preset['height']  > 0) {
+            $params['h'] = $preset['height'];
+        }
+        if ($preset['quality'] > 0) {
+            $params['q'] = $preset['quality'];
+        }
+        if ($preset['format']  !== '') {
+            $params['f'] = $preset['format'];
+        }
 
         $transformUrl = add_query_arg($params, $baseUrl);
 
@@ -254,11 +262,11 @@ final class AdaptiveContentEngine
 
         // Bold / italic.
         $md = preg_replace('/<(strong|b)[^>]*>(.*?)<\/\1>/si', '**$2**', $md) ?? $md;
-        $md = preg_replace('/<(em|i)[^>]*>(.*?)<\/\1>/si',     '*$2*',   $md) ?? $md;
+        $md = preg_replace('/<(em|i)[^>]*>(.*?)<\/\1>/si', '*$2*', $md) ?? $md;
 
         // Code.
-        $md = preg_replace('/<code[^>]*>(.*?)<\/code>/si', '`$1`',       $md) ?? $md;
-        $md = preg_replace('/<pre[^>]*>(.*?)<\/pre>/si',   "\n```\n\$1\n```\n", $md) ?? $md;
+        $md = preg_replace('/<code[^>]*>(.*?)<\/code>/si', '`$1`', $md) ?? $md;
+        $md = preg_replace('/<pre[^>]*>(.*?)<\/pre>/si', "\n```\n\$1\n```\n", $md) ?? $md;
 
         // Links.
         $md = preg_replace('/<a[^>]+href=["\']([^"\']*)["\'][^>]*>(.*?)<\/a>/si', '[$2]($1)', $md) ?? $md;

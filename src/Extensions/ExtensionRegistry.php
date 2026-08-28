@@ -30,7 +30,8 @@ final class ExtensionRegistry
         private readonly CacheManager $cache,
         private readonly CapabilityAdvertisement $advertisement,
         private readonly veloomCompatibilityStandard $standard,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API

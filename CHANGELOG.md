@@ -3,6 +3,50 @@
 All notable changes to veloom are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+Versioning: as of `2026.9.0`, veloom uses **calendar-based monthly versioning**
+(`YYYY.M.PATCH`). Earlier entries used semantic version numbers (`2.0.0`, `2.1.0`)
+and the internal `2.0.0-phaseNN` development scheme; those tags are preserved below
+for historical continuity.
+
+---
+
+## [2026.9.0] — 2026-09-01
+
+First public release under calendar-based monthly versioning. This release rolls up
+all previously internal phase work (through Phase 29) plus a full architecture audit
+and release-hardening pass.
+
+### Changed
+- **Versioning scheme** — switched to monthly calendar versioning (`YYYY.M.PATCH`).
+  `VELOOM_VERSION`, both plugin headers, and `readme.txt` `Stable tag` now read `2026.9.0`.
+
+### Quality — Six-Phase Architecture Audit
+- **Phase 1 (Inventory)** — full inventory of the Free/Premium split, DI graph, hook
+  register, and Composer/build setup.
+- **Phase 2 (Separation of Concerns)** — fixed a PSR-4 namespace-casing bug in the build
+  pipeline, removed dead Premium imports from the Free bootstrap, made `DashboardPage`
+  Premium-service dependencies nullable, and de-duplicated cache-invalidation hooks.
+- **Phase 3 (PSR-11 / Container)** — added `psr/container ^2.0`, `ContainerInterface` now
+  extends the PSR contract; removed container-bypassing `new` calls; centralised WP-Cron
+  hook names as constants and cleared **all** recurring/single-event crons on deactivation
+  (previously `veloom_mirror_sync`, `veloom_embed_post`, and license rechecks leaked).
+- **Phase 4 (Hook Lifecycle)** — consolidated three separate `transition_post_status`
+  registrations into a single dispatcher.
+- **Phase 5 (Build)** — actually executed the Free/Premium builds and fixed **three
+  boot-blocking fatal errors** in the Free edition: `CdnHeaderMiddleware` and
+  `MultilingualProviderRegistry` were being stripped despite being Free infrastructure,
+  and `HealthController` received `null` for non-nullable Premium services.
+- **Phase 6 (Codestyle / Tests)** — full test suite green (**347 tests, 0 errors**);
+  fixed a real `WP_Error` namespace bug in `EdgeController`; migrated the suite off
+  mocking `final` classes onto the real-instance test convention.
+
+### Added
+- **PSR-12 tooling** — `phpcs.xml.dist` with a PSR-12 standard; WordPress REST controller
+  method names (`register_routes`, `get_item`, etc.) are excluded from the camelCase rule.
+  Codebase reformatted to PSR-12.
+- **PHPUnit 11 attributes** — test metadata migrated from doc-comments to native PHPUnit
+  attributes, removing the remaining deprecation warnings.
+
 ---
 
 ## [2.1.0] — 2026-08-26

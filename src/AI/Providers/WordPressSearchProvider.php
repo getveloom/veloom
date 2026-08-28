@@ -20,7 +20,8 @@ final class WordPressSearchProvider implements SemanticSearchProviderInterface
 {
     public function __construct(
         private readonly SettingsRepository $settings
-    ) {}
+    ) {
+    }
 
     public function name(): string
     {

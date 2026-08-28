@@ -21,9 +21,9 @@ use Veloom\Observability\MetricsCollector;
 final class DashboardPage
 {
     public function __construct(
-        private readonly ?AuditLog         $auditLog,
+        private readonly ?AuditLog $auditLog,
         private readonly ?MetricsCollector $metrics,
-        private readonly CacheManager      $cache,
+        private readonly CacheManager $cache,
         private readonly SettingsRepository $settings,
     ) {
     }
@@ -91,7 +91,8 @@ final class DashboardPage
 
         echo '<table class="widefat striped" style="max-width:1200px;font-size:13px;">';
         echo '<thead><tr>';
-        foreach ([
+        foreach (
+            [
             __('Time (UTC)', 'veloom'),
             __('Request ID', 'veloom'),
             __('Token ID (SHA-256)', 'veloom'),
@@ -101,7 +102,8 @@ final class DashboardPage
             __('Status', 'veloom'),
             __('IP', 'veloom'),
             __('Integrity', 'veloom'),
-        ] as $heading) {
+            ] as $heading
+        ) {
             echo '<th>' . esc_html($heading) . '</th>';
         }
         echo '</tr></thead><tbody>';

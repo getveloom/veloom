@@ -320,7 +320,7 @@ final class MediaOptimizationController extends BaseController
             'format'  => ['type' => 'string', 'enum' => MediaTransformRequest::VALID_FORMATS, 'default' => MediaTransformRequest::FORMAT_ORIG],
             'quality' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 82],
             'crop'    => ['type' => 'string', 'enum' => MediaTransformRequest::VALID_CROPS, 'default' => MediaTransformRequest::CROP_CENTER],
-            'blurhash'=> ['type' => 'boolean', 'default' => false],
+            'blurhash' => ['type' => 'boolean', 'default' => false],
             'srcset'  => ['type' => 'boolean', 'default' => false],
         ];
     }
