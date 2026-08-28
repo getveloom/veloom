@@ -18,6 +18,9 @@ class WebhookDispatcher
 
     public const HOOK_FAILED = 'veloom/webhook_failed';
 
+    /** Single-event hook for async unhealthy-endpoint admin email notification. */
+    public const HOOK_UNHEALTHY_EMAIL = 'veloom_send_unhealthy_endpoint_email';
+
     public function __construct(
         protected readonly SettingsRepository $settings,
         protected readonly WebhookPayloadFactory $payloadFactory,

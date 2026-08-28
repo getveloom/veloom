@@ -7,12 +7,16 @@ namespace Veloom\Support;
 /**
  * PSR-11–compatible container interface.
  *
- * Mirrors `Psr\Container\ContainerInterface` exactly so the project can adopt
- * the PSR-11 contract without requiring the `psr/container` package. If the
- * package is added, the concrete `Container` class can `implements` the Psr
- * interface directly while this internal interface remains as an alias.
+ * Extends `Psr\Container\ContainerInterface` so the local interface is a
+ * strict superset of PSR-11. Both the local and PSR interface are satisfied
+ * by any class implementing this interface.
+ *
+ * FIX F3-6: psr/container ^2.0 is now a declared Composer dependency.
+ * This interface extends the official PSR contract so Container::class
+ * satisfies both `Veloom\Support\ContainerInterface` and
+ * `Psr\Container\ContainerInterface` type-hints simultaneously.
  */
-interface ContainerInterface
+interface ContainerInterface extends \Psr\Container\ContainerInterface
 {
     /**
      * Finds an entry of the container by its identifier and returns it.
