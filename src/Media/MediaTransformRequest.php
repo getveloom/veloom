@@ -32,14 +32,14 @@ final class MediaTransformRequest
     public const VALID_CROPS   = [self::CROP_CENTER, self::CROP_TOP, self::CROP_BOTTOM, self::CROP_LEFT, self::CROP_RIGHT, self::CROP_SMART];
 
     public function __construct(
-        public readonly int     $attachmentId,
-        public readonly ?int    $width      = null,
-        public readonly ?int    $height     = null,
-        public readonly string  $format     = self::FORMAT_ORIG,
-        public readonly int     $quality    = 82,
-        public readonly string  $crop       = self::CROP_CENTER,
-        public readonly bool    $blurhash   = false,
-        public readonly bool    $srcset     = false,
+        public readonly int $attachmentId,
+        public readonly ?int $width = null,
+        public readonly ?int $height = null,
+        public readonly string $format = self::FORMAT_ORIG,
+        public readonly int $quality = 82,
+        public readonly string $crop = self::CROP_CENTER,
+        public readonly bool $blurhash = false,
+        public readonly bool $srcset = false,
     ) {
     }
 

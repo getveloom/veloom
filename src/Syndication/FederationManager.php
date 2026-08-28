@@ -34,7 +34,8 @@ final class FederationManager
 
     public function __construct(
         private readonly SettingsRepository $settings,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API
@@ -49,9 +50,9 @@ final class FederationManager
     public function getMetadata(int $postId): ?array
     {
         $canonical = (string) get_post_meta($postId, self::META_CANONICAL, true);
-        $source    = (string) get_post_meta($postId, self::META_SOURCE,    true);
-        $synced    = (string) get_post_meta($postId, self::META_SYNCED,    true);
-        $sourceId  = (int)    get_post_meta($postId, self::META_SOURCE_ID,  true);
+        $source    = (string) get_post_meta($postId, self::META_SOURCE, true);
+        $synced    = (string) get_post_meta($postId, self::META_SYNCED, true);
+        $sourceId  = (int)    get_post_meta($postId, self::META_SOURCE_ID, true);
 
         if ($canonical === '' || $source === '') {
             return null;
@@ -70,10 +71,10 @@ final class FederationManager
      */
     public function recordSync(int $postId, string $sourceInstance, string $canonicalUrl, int $sourceId = 0): void
     {
-        update_post_meta($postId, self::META_CANONICAL,  $canonicalUrl);
-        update_post_meta($postId, self::META_SOURCE,     $sourceInstance);
-        update_post_meta($postId, self::META_SYNCED,     gmdate('c'));
-        update_post_meta($postId, self::META_SOURCE_ID,  $sourceId);
+        update_post_meta($postId, self::META_CANONICAL, $canonicalUrl);
+        update_post_meta($postId, self::META_SOURCE, $sourceInstance);
+        update_post_meta($postId, self::META_SYNCED, gmdate('c'));
+        update_post_meta($postId, self::META_SOURCE_ID, $sourceId);
     }
 
     /**

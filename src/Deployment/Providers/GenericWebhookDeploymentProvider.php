@@ -22,7 +22,8 @@ final class GenericWebhookDeploymentProvider implements DeploymentProviderInterf
 {
     public function __construct(
         private readonly SettingsRepository $settings,
-    ) {}
+    ) {
+    }
 
     public function name(): string
     {

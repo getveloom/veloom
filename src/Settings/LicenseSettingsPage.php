@@ -37,7 +37,7 @@ final class LicenseSettingsPage
      */
     public function registerActions(): void
     {
-        add_action('admin_post_veloom_activate_license',   [$this, 'handleActivate']);
+        add_action('admin_post_veloom_activate_license', [$this, 'handleActivate']);
         add_action('admin_post_veloom_deactivate_license', [$this, 'handleDeactivate']);
     }
 

@@ -31,7 +31,8 @@ final class ContentEmbeddingManager
         private readonly SettingsRepository $settings,
         private readonly SemanticSearchProviderInterface $provider,
         private readonly FieldProviderRegistry $fieldRegistry,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API
@@ -133,7 +134,6 @@ final class ContentEmbeddingManager
             }
 
             $page++;
-
         } while (count($ids) === $batchSize);
 
         return $processed;
@@ -164,7 +164,8 @@ final class ContentEmbeddingManager
             $blocks = parse_blocks($post->post_content);
             foreach ($blocks as $block) {
                 $parts[] = $this->flattenBlock($block);
-            }        } else {
+            }
+        } else {
             $parts[] = wp_strip_all_tags($post->post_content);
         }
 
@@ -181,7 +182,7 @@ final class ContentEmbeddingManager
             // Field providers are optional; never block embedding on a provider error.
         }
 
-        return trim(implode("\n\n", array_filter($parts, static fn ($p) => trim((string) $p) !== '')));
+            return trim(implode("\n\n", array_filter($parts, static fn ($p) => trim((string) $p) !== '')));
     }
 
     /**

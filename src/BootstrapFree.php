@@ -131,48 +131,48 @@ class BootstrapFree
         /** @var RestPerformanceManager $restPerformance */
         $restPerformance = $this->container->get(RestPerformanceManager::class);
 
-        add_action('admin_menu',  [$settingsPage, 'registerMenu']);
-        add_action('admin_init',  [$settingsPage, 'registerSettings']);
-        add_action('admin_post_veloom_create_token',            [$settingsPage, 'handleCreateToken']);
+        add_action('admin_menu', [$settingsPage, 'registerMenu']);
+        add_action('admin_init', [$settingsPage, 'registerSettings']);
+        add_action('admin_post_veloom_create_token', [$settingsPage, 'handleCreateToken']);
         add_action('admin_post_veloom_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
-        add_action('admin_post_veloom_revoke_token',            [$settingsPage, 'handleRevokeToken']);
-        add_action('admin_post_veloom_send_test_webhook',       [$settingsPage, 'handleSendTestWebhook']);
-        add_action('admin_post_veloom_clear_webhook_log',       [$settingsPage, 'handleClearWebhookLog']);
-        add_action('admin_post_veloom_flush_cache',             [$this, 'handleFlushCache']);
+        add_action('admin_post_veloom_revoke_token', [$settingsPage, 'handleRevokeToken']);
+        add_action('admin_post_veloom_send_test_webhook', [$settingsPage, 'handleSendTestWebhook']);
+        add_action('admin_post_veloom_clear_webhook_log', [$settingsPage, 'handleClearWebhookLog']);
+        add_action('admin_post_veloom_flush_cache', [$this, 'handleFlushCache']);
         add_action('rest_api_init', [$routes, 'register']);
-        add_filter('rest_pre_dispatch',  [$restPerformance, 'maybeInterceptRequest'], 10, 3);
-        add_filter('rest_post_dispatch', [$restPerformance, 'filterResponse'],        10, 3);
+        add_filter('rest_pre_dispatch', [$restPerformance, 'maybeInterceptRequest'], 10, 3);
+        add_filter('rest_post_dispatch', [$restPerformance, 'filterResponse'], 10, 3);
 
         add_action('transition_post_status', [$this, 'handleStatusTransition'], 10, 3);
-        add_action('save_post',              [$this, 'handleContentUpdate'],    10, 3);
-        add_action('before_delete_post',     [$this, 'handleContentDeletion'],  10, 2);
-        add_action('save_post',      [$this, 'flushContentCache']);
-        add_action('deleted_post',   [$this, 'flushContentCache']);
-        add_action('trashed_post',   [$this, 'flushContentCache']);
+        add_action('save_post', [$this, 'handleContentUpdate'], 10, 3);
+        add_action('before_delete_post', [$this, 'handleContentDeletion'], 10, 2);
+        add_action('save_post', [$this, 'flushContentCache']);
+        add_action('deleted_post', [$this, 'flushContentCache']);
+        add_action('trashed_post', [$this, 'flushContentCache']);
         add_action('untrashed_post', [$this, 'flushContentCache']);
         // NOTE: clean_post_cache intentionally NOT hooked here — it fires on
         // every get_post() internally and would cause thundering herd on busy sites.
         add_action('updated_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
-        add_action('added_post_meta',   [$this, 'handleSeoMetaUpdate'], 10, 4);
+        add_action('added_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('deleted_post_meta', [$this, 'handleSeoMetaDelete'], 10, 4);
         add_action('created_term', [$this, 'flushTermCaches']);
         add_action('edited_terms', [$this, 'flushTermCaches']);
-        add_action('delete_term',  [$this, 'flushTermCaches']);
+        add_action('delete_term', [$this, 'flushTermCaches']);
         add_action('wp_update_nav_menu', [$this, 'handleMenuUpdate']);
         add_action('wp_delete_nav_menu', [$this, 'handleMenuDelete']);
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
         add_action('wp_delete_nav_menu', [$this, 'flushMenuCache']);
-        add_action('switch_theme',               [$this, 'flushAllCache']);
+        add_action('switch_theme', [$this, 'flushAllCache']);
         add_action('update_option_veloom_settings', [$this, 'handleSettingsUpdate'], 10, 2);
         add_action('update_option_veloom_settings', [$this, 'flushAllCache']);
-        add_action('update_option_blogname',        [$this, 'flushSiteCache']);
+        add_action('update_option_blogname', [$this, 'flushSiteCache']);
         add_action('update_option_blogdescription', [$this, 'flushSiteCache']);
-        add_action('update_option_site_icon',       [$this, 'flushSiteCache']);
-        add_action('profile_update',  [$this, 'flushUserCache']);
-        add_action('user_register',   [$this, 'flushUserCache']);
-        add_action('deleted_user',    [$this, 'flushUserCache']);
-        add_action('set_user_role',   [$this, 'flushUserCache']);
-        add_action('add_attachment',  [$this, 'flushMediaCache']);
+        add_action('update_option_site_icon', [$this, 'flushSiteCache']);
+        add_action('profile_update', [$this, 'flushUserCache']);
+        add_action('user_register', [$this, 'flushUserCache']);
+        add_action('deleted_user', [$this, 'flushUserCache']);
+        add_action('set_user_role', [$this, 'flushUserCache']);
+        add_action('add_attachment', [$this, 'flushMediaCache']);
         add_action('edit_attachment', [$this, 'flushMediaCache']);
         add_action('delete_attachment', [$this, 'flushMediaCache']);
 
@@ -181,8 +181,8 @@ class BootstrapFree
         if ($settings->isEnabled('enable_realtime')) {
             /** @var RealtimeEventDispatcher $dispatcher */
             $dispatcher = $this->container->get(RealtimeEventDispatcher::class);
-            add_action('save_post',              [$dispatcher, 'onSavePost'],         20, 3);
-            add_action('before_delete_post',     [$dispatcher, 'onDeletePost'],       20, 2);
+            add_action('save_post', [$dispatcher, 'onSavePost'], 20, 3);
+            add_action('before_delete_post', [$dispatcher, 'onDeletePost'], 20, 2);
             add_action('transition_post_status', [$dispatcher, 'onTransitionStatus'], 20, 3);
         }
 
@@ -204,7 +204,7 @@ class BootstrapFree
     {
         $dispatcher = $this->container->get(WebhookDispatcher::class);
         add_action(WebhookDispatcher::HOOK_DELIVER, static fn (...$a) => $dispatcher->runScheduled(WebhookDispatcher::HOOK_DELIVER, $a), 10, 4);
-        add_action(WebhookDispatcher::HOOK_RETRY,   static fn (...$a) => $dispatcher->runScheduled(WebhookDispatcher::HOOK_RETRY,   $a), 10, 4);
+        add_action(WebhookDispatcher::HOOK_RETRY, static fn (...$a) => $dispatcher->runScheduled(WebhookDispatcher::HOOK_RETRY, $a), 10, 4);
     }
 
     // ------------------------------------------------------------------
@@ -239,12 +239,30 @@ class BootstrapFree
         $this->container->get(CacheManager::class)->invalidateTags($tags);
     }
 
-    public function flushMenuCache(): void      { $this->container->get(CacheManager::class)->invalidateTags(['menus:collection', 'routes:collection', 'openapi:collection']); }
-    public function flushAllCache(): void       { $this->container->get(CacheManager::class)->flushAll(); }
-    public function flushSiteCache(): void      { $this->container->get(CacheManager::class)->invalidateTags(['site:collection', 'openapi:collection', 'sdk:collection']); }
-    public function flushUserCache(): void      { $this->container->get(CacheManager::class)->invalidateTags(['users:collection', 'posts:collection', 'pages:collection']); }
-    public function flushTaxonomyCache(): void  { $this->container->get(CacheManager::class)->invalidateTags(['taxonomies:collection', 'site:collection', 'routes:collection', 'openapi:collection']); }
-    public function flushMediaCache(): void     { $this->container->get(CacheManager::class)->invalidateTags(['media:collection', 'posts:collection', 'pages:collection', 'openapi:collection']); }
+    public function flushMenuCache(): void
+    {
+        $this->container->get(CacheManager::class)->invalidateTags(['menus:collection', 'routes:collection', 'openapi:collection']);
+    }
+    public function flushAllCache(): void
+    {
+        $this->container->get(CacheManager::class)->flushAll();
+    }
+    public function flushSiteCache(): void
+    {
+        $this->container->get(CacheManager::class)->invalidateTags(['site:collection', 'openapi:collection', 'sdk:collection']);
+    }
+    public function flushUserCache(): void
+    {
+        $this->container->get(CacheManager::class)->invalidateTags(['users:collection', 'posts:collection', 'pages:collection']);
+    }
+    public function flushTaxonomyCache(): void
+    {
+        $this->container->get(CacheManager::class)->invalidateTags(['taxonomies:collection', 'site:collection', 'routes:collection', 'openapi:collection']);
+    }
+    public function flushMediaCache(): void
+    {
+        $this->container->get(CacheManager::class)->invalidateTags(['media:collection', 'posts:collection', 'pages:collection', 'openapi:collection']);
+    }
 
     /**
      * Flushes all caches that can be affected by term changes
@@ -286,7 +304,9 @@ class BootstrapFree
 
     public function handleStatusTransition(string $newStatus, string $oldStatus, WP_Post $post): void
     {
-        if ($this->isSkippablePost((int) $post->ID)) return;
+        if ($this->isSkippablePost((int) $post->ID)) {
+            return;
+        }
         if ($newStatus === 'publish' && $oldStatus !== 'publish' && $this->shouldDispatchForPost($post)) {
             $this->dispatchWebhook('content_published', ['resource' => $this->postResource($post), 'meta' => ['oldStatus' => $oldStatus, 'newStatus' => $newStatus]]);
         }
@@ -294,18 +314,28 @@ class BootstrapFree
 
     public function handleContentUpdate(int $postId, WP_Post $post, bool $update): void
     {
-        if (! $update || $this->isSkippablePost($postId) || ! $this->shouldDispatchForPost($post)) return;
+        if (! $update || $this->isSkippablePost($postId) || ! $this->shouldDispatchForPost($post)) {
+            return;
+        }
         $this->dispatchWebhook('content_updated', ['resource' => $this->postResource($post), 'meta' => ['postId' => $postId]]);
     }
 
     public function handleContentDeletion(int $postId, WP_Post $post): void
     {
-        if ($this->isSkippablePost($postId) || ! $this->shouldDispatchForPost($post)) return;
+        if ($this->isSkippablePost($postId) || ! $this->shouldDispatchForPost($post)) {
+            return;
+        }
         $this->dispatchWebhook('content_deleted', ['resource' => $this->postResource($post), 'meta' => ['postId' => $postId]]);
     }
 
-    public function handleMenuUpdate(int $menuId): void  { $this->dispatchWebhook('menu_updated',    ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'updated']]); }
-    public function handleMenuDelete(int $menuId): void  { $this->dispatchWebhook('menu_deleted',    ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'deleted']]); }
+    public function handleMenuUpdate(int $menuId): void
+    {
+        $this->dispatchWebhook('menu_updated', ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'updated']]);
+    }
+    public function handleMenuDelete(int $menuId): void
+    {
+        $this->dispatchWebhook('menu_deleted', ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'deleted']]);
+    }
 
     public function handleSettingsUpdate(array $oldValue, array $value): void
     {
@@ -315,18 +345,26 @@ class BootstrapFree
     public function handleSeoMetaUpdate(int $metaId, int $postId, string $metaKey, mixed $metaValue): void
     {
         unset($metaId, $metaValue);
-        if (! $this->isSeoMetaKey($metaKey)) return;
+        if (! $this->isSeoMetaKey($metaKey)) {
+            return;
+        }
         $post = get_post($postId);
-        if (! $post instanceof WP_Post || ! $this->shouldDispatchForPost($post)) return;
+        if (! $post instanceof WP_Post || ! $this->shouldDispatchForPost($post)) {
+            return;
+        }
         $this->dispatchWebhook('seo_updated', ['resource' => $this->postResource($post), 'meta' => ['metaKey' => $metaKey, 'action' => 'updated']]);
     }
 
     public function handleSeoMetaDelete(array $metaIds, int $postId, string $metaKey, mixed $metaValue): void
     {
         unset($metaIds, $metaValue);
-        if (! $this->isSeoMetaKey($metaKey)) return;
+        if (! $this->isSeoMetaKey($metaKey)) {
+            return;
+        }
         $post = get_post($postId);
-        if (! $post instanceof WP_Post || ! $this->shouldDispatchForPost($post)) return;
+        if (! $post instanceof WP_Post || ! $this->shouldDispatchForPost($post)) {
+            return;
+        }
         $this->dispatchWebhook('seo_updated', ['resource' => $this->postResource($post), 'meta' => ['metaKey' => $metaKey, 'action' => 'deleted']]);
     }
 
@@ -386,10 +424,14 @@ class BootstrapFree
         $c->singleton(EventDeduplicator::class, static fn () => new EventDeduplicator());
         $c->singleton(WebhookEndpointHealthMonitor::class, static fn () => new WebhookEndpointHealthMonitor());
         $c->singleton(WebhookDispatcher::class, fn ($c) => new WebhookDispatcherV2(
-            $c->get(SettingsRepository::class), $c->get(WebhookPayloadFactory::class),
-            $c->get(WebhookDeliveryLog::class), $c->get(WebhookSubscriptionRegistry::class),
-            $c->get(SubscriptionFilter::class), $c->get(ConditionalDeliveryEvaluator::class),
-            $c->get(EventDeduplicator::class),  $c->get(WebhookEndpointHealthMonitor::class),
+            $c->get(SettingsRepository::class),
+            $c->get(WebhookPayloadFactory::class),
+            $c->get(WebhookDeliveryLog::class),
+            $c->get(WebhookSubscriptionRegistry::class),
+            $c->get(SubscriptionFilter::class),
+            $c->get(ConditionalDeliveryEvaluator::class),
+            $c->get(EventDeduplicator::class),
+            $c->get(WebhookEndpointHealthMonitor::class),
         ));
     }
 
@@ -403,17 +445,21 @@ class BootstrapFree
 
         $c->singleton(PreviewTokenCodec::class, static fn () => new PreviewTokenCodec());
         $c->singleton(PreviewManager::class, fn ($c) => new PreviewManager(
-            $c->get(SettingsRepository::class), $c->get(PreviewTokenCodec::class)
+            $c->get(SettingsRepository::class),
+            $c->get(PreviewTokenCodec::class)
         ));
         $c->singleton(SseEmitter::class, static fn () => new SseEmitter());
         $c->singleton(SseBackendInterface::class, static fn () => new TransientSseBackend());
         $c->singleton(ChannelRegistry::class, fn ($c) => new ChannelRegistry($c->get(SseBackendInterface::class)));
         $c->singleton(RealtimeManager::class, fn ($c) => new RealtimeManager(
-            $c->get(SettingsRepository::class), $c->get(SseEmitter::class),
-            $c->get(SseBackendInterface::class), $c->get(ChannelRegistry::class),
+            $c->get(SettingsRepository::class),
+            $c->get(SseEmitter::class),
+            $c->get(SseBackendInterface::class),
+            $c->get(ChannelRegistry::class),
         ));
         $c->singleton(RealtimeEventDispatcher::class, fn ($c) => new RealtimeEventDispatcher(
-            $c->get(RealtimeManager::class), $c->get(SettingsRepository::class),
+            $c->get(RealtimeManager::class),
+            $c->get(SettingsRepository::class),
         ));
     }
 
@@ -442,7 +488,8 @@ class BootstrapFree
         // Field providers — Free: ACF only.
         $c->singleton(FieldValueNormalizer::class, static fn () => new FieldValueNormalizer());
         $c->singleton(AcfFieldProvider::class, fn ($c) => new AcfFieldProvider(
-            $c->get(SettingsRepository::class), $c->get(FieldValueNormalizer::class)
+            $c->get(SettingsRepository::class),
+            $c->get(FieldValueNormalizer::class)
         ));
         $c->singleton(FieldProviderRegistry::class, fn ($c) => new FieldProviderRegistry([
             $c->get(AcfFieldProvider::class),
@@ -451,24 +498,29 @@ class BootstrapFree
         // SEO providers — Free: Yoast only.
         $c->singleton(SeoProviderRegistry::class, static fn () => new SeoProviderRegistry([new YoastSeoProvider()]));
         $c->singleton(SEOTransformer::class, fn ($c) => new SEOTransformer(
-            $c->get(SettingsRepository::class), $c->get(SeoProviderRegistry::class)
+            $c->get(SettingsRepository::class),
+            $c->get(SeoProviderRegistry::class)
         ));
 
         // Multilingual — disabled in Free (empty registry).
         $c->singleton(MultilingualProviderRegistry::class, static fn () => new MultilingualProviderRegistry([]));
 
-        $c->singleton(UserTransformer::class,  static fn () => new UserTransformer());
-        $c->singleton(TermTransformer::class,  static fn () => new TermTransformer());
+        $c->singleton(UserTransformer::class, static fn () => new UserTransformer());
+        $c->singleton(TermTransformer::class, static fn () => new TermTransformer());
         $c->singleton(MediaTransformer::class, static fn () => new MediaTransformer());
-        $c->singleton(MenuTransformer::class,  static fn () => new MenuTransformer());
+        $c->singleton(MenuTransformer::class, static fn () => new MenuTransformer());
         $c->singleton(PostTransformer::class, fn ($c) => new PostTransformer(
-            $c->get(BlockTransformer::class), $c->get(SEOTransformer::class),
-            $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
+            $c->get(BlockTransformer::class),
+            $c->get(SEOTransformer::class),
+            $c->get(FieldProviderRegistry::class),
+            $c->get(UserTransformer::class),
             $c->get(MultilingualProviderRegistry::class),
         ));
         $c->singleton(PageTransformer::class, fn ($c) => new PageTransformer(
-            $c->get(BlockTransformer::class), $c->get(SEOTransformer::class),
-            $c->get(FieldProviderRegistry::class), $c->get(UserTransformer::class),
+            $c->get(BlockTransformer::class),
+            $c->get(SEOTransformer::class),
+            $c->get(FieldProviderRegistry::class),
+            $c->get(UserTransformer::class),
             $c->get(MultilingualProviderRegistry::class),
         ));
     }
@@ -482,7 +534,8 @@ class BootstrapFree
 
         $c->singleton(SchemaBuilder::class, static fn () => new SchemaBuilder());
         $c->singleton(Generator::class, fn ($c) => new Generator(
-            $c->get(SettingsRepository::class), $c->get(SchemaBuilder::class)
+            $c->get(SettingsRepository::class),
+            $c->get(SchemaBuilder::class)
         ));
         $c->singleton(TypeScriptSdkGenerator::class, static fn () => new TypeScriptSdkGenerator());
     }
@@ -495,10 +548,12 @@ class BootstrapFree
         $c = $this->container;
 
         $c->singleton(EdgeCacheManifest::class, fn ($c) => new EdgeCacheManifest(
-            $c->get(SettingsRepository::class), $c->get(CacheManager::class)
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class)
         ));
         $c->singleton(EdgeWorkerRuntime::class, fn ($c) => new EdgeWorkerRuntime(
-            $c->get(SettingsRepository::class), $c->get(EdgeCacheManifest::class)
+            $c->get(SettingsRepository::class),
+            $c->get(EdgeCacheManifest::class)
         ));
         $c->singleton(StreamingResponseEngine::class, fn ($c) => new StreamingResponseEngine(
             $c->get(SettingsRepository::class)
@@ -533,11 +588,15 @@ class BootstrapFree
         $c->singleton(RateLimiter::class, static fn () => new RateLimiter());
         $c->singleton(CorsPolicy::class, fn ($c) => new CorsPolicy($c->get(SettingsRepository::class)));
         $c->singleton(RestPerformanceManager::class, fn ($c) => new RestPerformanceManager(
-            $c->get(SettingsRepository::class), $c->get(RateLimiter::class), $c->get(CorsPolicy::class),
+            $c->get(SettingsRepository::class),
+            $c->get(RateLimiter::class),
+            $c->get(CorsPolicy::class),
         ));
         $c->singleton(BearerTokenAuthenticator::class, fn ($c) => new BearerTokenAuthenticator(
-            $c->get(TokenManager::class), $c->get(SettingsRepository::class),
-            $c->get(RateLimiter::class),  $c->get(RestPerformanceManager::class),
+            $c->get(TokenManager::class),
+            $c->get(SettingsRepository::class),
+            $c->get(RateLimiter::class),
+            $c->get(RestPerformanceManager::class),
         ));
     }
 
@@ -549,8 +608,10 @@ class BootstrapFree
         $c = $this->container;
 
         $c->singleton(SettingsPage::class, fn ($c) => new SettingsPage(
-            $c->get(SettingsRepository::class), $c->get(TokenManager::class),
-            $c->get(PreviewManager::class),      $c->get(WebhookDispatcher::class),
+            $c->get(SettingsRepository::class),
+            $c->get(TokenManager::class),
+            $c->get(PreviewManager::class),
+            $c->get(WebhookDispatcher::class),
             $c->get(WebhookDeliveryLog::class),
         ));
         $c->singleton(DashboardPage::class, fn ($c) => new DashboardPage(
@@ -568,33 +629,43 @@ class BootstrapFree
     {
         $c = $this->container;
 
-        $c->singleton(BatchController::class,         fn ($c) => new BatchController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
-        $c->singleton(PostsController::class,         fn ($c) => new PostsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
-        $c->singleton(PagesController::class,         fn ($c) => new PagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PageTransformer::class)));
-        $c->singleton(PreviewController::class,       fn ($c) => new PreviewController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class), $c->get(PostTransformer::class), $c->get(PageTransformer::class)));
+        $c->singleton(BatchController::class, fn ($c) => new BatchController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(PostsController::class, fn ($c) => new PostsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
+        $c->singleton(PagesController::class, fn ($c) => new PagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PageTransformer::class)));
+        $c->singleton(PreviewController::class, fn ($c) => new PreviewController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class), $c->get(PostTransformer::class), $c->get(PageTransformer::class)));
         $c->singleton(PreviewTokensController::class, fn ($c) => new PreviewTokensController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class)));
-        $c->singleton(MenusController::class,         fn ($c) => new MenusController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MenuTransformer::class)));
-        $c->singleton(RoutesController::class,        fn ($c) => new RoutesController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
-        $c->singleton(SeoController::class,           fn ($c) => new SeoController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(SEOTransformer::class)));
-        $c->singleton(SiteController::class,          fn ($c) => new SiteController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
-        $c->singleton(TaxonomiesController::class,    fn ($c) => new TaxonomiesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TermTransformer::class)));
-        $c->singleton(MediaController::class,         fn ($c) => new MediaController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MediaTransformer::class)));
-        $c->singleton(UsersController::class,         fn ($c) => new UsersController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(UserTransformer::class)));
-        $c->singleton(OpenApiController::class,       fn ($c) => new OpenApiController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class)));
-        $c->singleton(SettingsController::class,      fn ($c) => new SettingsController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(MenusController::class, fn ($c) => new MenusController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MenuTransformer::class)));
+        $c->singleton(RoutesController::class, fn ($c) => new RoutesController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(SeoController::class, fn ($c) => new SeoController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(SEOTransformer::class)));
+        $c->singleton(SiteController::class, fn ($c) => new SiteController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
+        $c->singleton(TaxonomiesController::class, fn ($c) => new TaxonomiesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TermTransformer::class)));
+        $c->singleton(MediaController::class, fn ($c) => new MediaController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MediaTransformer::class)));
+        $c->singleton(UsersController::class, fn ($c) => new UsersController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(UserTransformer::class)));
+        $c->singleton(OpenApiController::class, fn ($c) => new OpenApiController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class)));
+        $c->singleton(SettingsController::class, fn ($c) => new SettingsController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
         $c->singleton(TypeScriptSdkController::class, fn ($c) => new TypeScriptSdkController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class), $c->get(TypeScriptSdkGenerator::class)));
-        $c->singleton(WebhookController::class,       fn ($c) => new WebhookController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(WebhookDeliveryLog::class), $c->get(WebhookDispatcher::class)));
-        $c->singleton(LanguagesController::class,     fn ($c) => new LanguagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
-        $c->singleton(RevisionsController::class,     fn ($c) => new RevisionsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
-        $c->singleton(SitemapController::class,       fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
-        $c->singleton(HealthController::class,        fn ($c) => new HealthController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TokenManager::class), $c->get(WebhookDeliveryLog::class), $c->get(Generator::class), null, null));
-        $c->singleton(EdgeController::class,          fn ($c) => new EdgeController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(EdgeCacheManifest::class), $c->get(EdgeWorkerRuntime::class), $c->get(StreamingResponseEngine::class)));
-        $c->singleton(OmnichannelController::class,   fn ($c) => new OmnichannelController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(OmnichannelChannelRegistry::class), $c->get(AdaptiveContentEngine::class), $c->get(StructuredDataPublisher::class), $c->get(PostTransformer::class)));
+        $c->singleton(WebhookController::class, fn ($c) => new WebhookController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(WebhookDeliveryLog::class), $c->get(WebhookDispatcher::class)));
+        $c->singleton(LanguagesController::class, fn ($c) => new LanguagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
+        $c->singleton(RevisionsController::class, fn ($c) => new RevisionsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
+        $c->singleton(SitemapController::class, fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
+        $c->singleton(HealthController::class, fn ($c) => new HealthController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TokenManager::class), $c->get(WebhookDeliveryLog::class), $c->get(Generator::class), null, null));
+        $c->singleton(EdgeController::class, fn ($c) => new EdgeController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(EdgeCacheManifest::class), $c->get(EdgeWorkerRuntime::class), $c->get(StreamingResponseEngine::class)));
+        $c->singleton(OmnichannelController::class, fn ($c) => new OmnichannelController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(OmnichannelChannelRegistry::class), $c->get(AdaptiveContentEngine::class), $c->get(StructuredDataPublisher::class), $c->get(PostTransformer::class)));
 
         $c->singleton(Commands::class, fn ($c) => new Commands(
-            $c->get(CacheManager::class), $c->get(TokenManager::class),
-            $c->get(Generator::class),    $c->get(TypeScriptSdkGenerator::class),
-            $c->get(WebhookDispatcher::class), null, null, null, null, null, null, null, null,
+            $c->get(CacheManager::class),
+            $c->get(TokenManager::class),
+            $c->get(Generator::class),
+            $c->get(TypeScriptSdkGenerator::class),
+            $c->get(WebhookDispatcher::class),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
         ));
     }
 
@@ -662,15 +733,21 @@ class BootstrapFree
 
     private function shouldDispatchForPost(WP_Post $post): bool
     {
-        if (in_array($post->post_type, ['attachment', 'revision', 'nav_menu_item'], true)) return false;
+        if (in_array($post->post_type, ['attachment', 'revision', 'nav_menu_item'], true)) {
+            return false;
+        }
 
         $settings = $this->container->get(SettingsRepository::class);
 
-        if ($post->post_type === 'page') return $settings->isEnabled('enable_pages');
+        if ($post->post_type === 'page') {
+            return $settings->isEnabled('enable_pages');
+        }
 
         $allowedTypes = $settings->get('exposed_post_types', ['post']);
         $allowedTypes = is_array($allowedTypes) ? $allowedTypes : ['post'];
-        if (! $settings->isEnabled('enable_custom_post_types')) $allowedTypes = ['post'];
+        if (! $settings->isEnabled('enable_custom_post_types')) {
+            $allowedTypes = ['post'];
+        }
         return in_array($post->post_type, $allowedTypes, true);
     }
 
@@ -688,9 +765,13 @@ class BootstrapFree
     private function isSeoMetaKey(string $metaKey): bool
     {
         $prefixes = apply_filters('veloom/seo_meta_prefixes', ['_yoast_wpseo_', 'rank_math_', '_rank_math_', '_aioseo_', '_seopress_']);
-        if (! is_array($prefixes)) return false;
+        if (! is_array($prefixes)) {
+            return false;
+        }
         foreach ($prefixes as $prefix) {
-            if ((string) $prefix !== '' && str_starts_with($metaKey, (string) $prefix)) return true;
+            if ((string) $prefix !== '' && str_starts_with($metaKey, (string) $prefix)) {
+                return true;
+            }
         }
         return false;
     }

@@ -122,9 +122,15 @@ final class SchemaDriftDetector
         $subject  = "[{$siteName}] veloom API schema drift detected";
         $lines    = ["Schema drift has been detected in your veloom OpenAPI spec:\n"];
 
-        if ($added !== [])   $lines[] = 'Added schemas:   ' . implode(', ', $added);
-        if ($removed !== []) $lines[] = 'Removed schemas: ' . implode(', ', $removed);
-        if ($changed !== []) $lines[] = 'Changed schemas: ' . implode(', ', $changed);
+        if ($added !== []) {
+            $lines[] = 'Added schemas:   ' . implode(', ', $added);
+        }
+        if ($removed !== []) {
+            $lines[] = 'Removed schemas: ' . implode(', ', $removed);
+        }
+        if ($changed !== []) {
+            $lines[] = 'Changed schemas: ' . implode(', ', $changed);
+        }
 
         $lines[] = "\nUpdate your frontend type definitions to prevent runtime errors.";
         wp_mail($adminEmail, $subject, implode("\n", $lines));

@@ -197,8 +197,12 @@ final class StructuredDataPublisher
             'url'         => $this->url($post, 'permalink'),
         ];
 
-        if ($sku !== '')   { $schema['sku']   = $sku; }
-        if ($brand !== '') { $schema['brand'] = ['@type' => 'Brand', 'name' => $brand]; }
+        if ($sku !== '') {
+            $schema['sku']   = $sku;
+        }
+        if ($brand !== '') {
+            $schema['brand'] = ['@type' => 'Brand', 'name' => $brand];
+        }
 
         if ($price !== '') {
             $schema['offers'] = [
@@ -238,8 +242,12 @@ final class StructuredDataPublisher
             'eventStatus' => 'https://schema.org/EventScheduled',
         ];
 
-        if ($startDate !== '') { $schema['startDate'] = $startDate; }
-        if ($endDate   !== '') { $schema['endDate']   = $endDate; }
+        if ($startDate !== '') {
+            $schema['startDate'] = $startDate;
+        }
+        if ($endDate   !== '') {
+            $schema['endDate']   = $endDate;
+        }
 
         if ($location !== '') {
             $schema['location'] = [
@@ -352,7 +360,9 @@ final class StructuredDataPublisher
         $url    = (string) ($author['url']  ?? '');
 
         $person = ['@type' => 'Person', 'name' => $name];
-        if ($url !== '') { $person['url'] = $url; }
+        if ($url !== '') {
+            $person['url'] = $url;
+        }
 
         return $person;
     }
@@ -397,9 +407,15 @@ final class StructuredDataPublisher
             'url'   => (string) ($image['url'] ?? ''),
         ];
 
-        if (! empty($image['width']))  { $obj['width']  = (int) $image['width']; }
-        if (! empty($image['height'])) { $obj['height'] = (int) $image['height']; }
-        if (! empty($image['alt']))    { $obj['caption'] = (string) $image['alt']; }
+        if (! empty($image['width'])) {
+            $obj['width']  = (int) $image['width'];
+        }
+        if (! empty($image['height'])) {
+            $obj['height'] = (int) $image['height'];
+        }
+        if (! empty($image['alt'])) {
+            $obj['caption'] = (string) $image['alt'];
+        }
 
         return $obj;
     }

@@ -38,7 +38,8 @@ final class ContentApprovalWorkflow
         private readonly ?AuditLog $auditLog,
         private readonly ?RealtimeManager $realtimeManager,
         private readonly ?WebhookDispatcher $webhookDispatcher,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API

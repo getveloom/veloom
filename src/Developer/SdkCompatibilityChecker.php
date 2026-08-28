@@ -28,7 +28,8 @@ final class SdkCompatibilityChecker
     public function __construct(
         private readonly Generator $openApiGenerator,
         private readonly SettingsRepository $settings,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API

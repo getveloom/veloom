@@ -24,7 +24,7 @@ final class ContractViolation
         public readonly string $type,
         public readonly string $message,
         public readonly mixed $expected = null,
-        public readonly mixed $actual   = null,
+        public readonly mixed $actual = null,
     ) {
     }
 
