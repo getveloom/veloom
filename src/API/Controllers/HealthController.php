@@ -25,8 +25,8 @@ final class HealthController extends BaseController
         private readonly TokenManager $tokens,
         private readonly WebhookDeliveryLog $webhookLog,
         private readonly Generator $openApiGenerator,
-        private readonly AuditLog $auditLog,
-        private readonly MetricsCollector $metrics
+        private readonly ?AuditLog $auditLog = null,
+        private readonly ?MetricsCollector $metrics = null
     ) {
         parent::__construct($settings, $cache);
     }
@@ -120,11 +120,13 @@ final class HealthController extends BaseController
                 ],
                 'audit' => [
                     'enabled' => $this->settings->isEnabled('enable_audit_log'),
-                    'recentEntries' => count($this->auditLog->recent(5)),
+                    // FIX B5-3: AuditLog is Premium-only (null in Free). Guard the access.
+                    'recentEntries' => $this->auditLog !== null ? count($this->auditLog->recent(5)) : 0,
                 ],
                 'observability' => [
                     'prometheusEnabled' => $this->settings->isEnabled('enable_prometheus_metrics'),
-                    'snapshot' => $this->metrics->snapshot(),
+                    // FIX B5-3: MetricsCollector is Premium-only (null in Free). Guard the access.
+                    'snapshot' => $this->metrics !== null ? $this->metrics->snapshot() : [],
                 ],
             ],
         ];
