@@ -145,6 +145,6 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
         // P1 #22: send email asynchronously to avoid blocking the cron delivery job.
         // wp_mail() can block for several seconds on slow SMTP; doing it inline risks
         // cron timeout and unlogged failures.
-        wp_schedule_single_event(time(), 'veloom_send_unhealthy_endpoint_email', [$adminEmail, $url]);
+        wp_schedule_single_event(time(), \Veloom\Webhooks\WebhookDispatcher::HOOK_UNHEALTHY_EMAIL, [$adminEmail, $url]);
     }
 }
