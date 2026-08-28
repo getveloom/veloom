@@ -4,7 +4,7 @@
  * Plugin Name:       veloom Premium
  * Plugin URI:        https://veloom.io
  * Description:       The gold-standard headless WordPress connector. Production-grade JSON APIs, real-time previews, enterprise caching, Redis/Memcached, CDN integration, full SDK ecosystem (React, Next.js, Nuxt, Astro), JWT auth, scoped tokens, IP access control, audit log, Prometheus metrics, OpenTelemetry tracing, GraphQL, and more.
- * Version:           2.0.0-phase29
+ * Version:           2026.9.0
  * Requires at least: 6.8
  * Requires PHP:      8.2
  * Author:            veloom
@@ -28,7 +28,7 @@ if (! defined('ABSPATH')) {
 // -------------------------------------------------------------------------
 // Constants
 // -------------------------------------------------------------------------
-define('VELOOM_VERSION',        '2.0.0-phase29');
+define('VELOOM_VERSION',        '2026.9.0');
 define('VELOOM_FILE',           __FILE__);
 define('VELOOM_DIR',            plugin_dir_path(__FILE__));
 define('VELOOM_URL',            plugin_dir_url(__FILE__));

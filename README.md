@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 2.0.0-phase29</strong>
+  <strong>Current version: 2026.9.0</strong>
 </p>
 
 ---

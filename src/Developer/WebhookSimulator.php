@@ -61,7 +61,8 @@ final class WebhookSimulator
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly WebhookDispatcher $webhookDispatcher,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API

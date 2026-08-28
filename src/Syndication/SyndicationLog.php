@@ -21,7 +21,8 @@ final class SyndicationLog
 
     public function __construct(
         private readonly SettingsRepository $settings,
-    ) {}
+    ) {
+    }
 
     /**
      * Record a push attempt.

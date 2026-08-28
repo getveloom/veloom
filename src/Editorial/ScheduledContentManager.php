@@ -22,7 +22,8 @@ final class ScheduledContentManager
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly ?RealtimeManager $realtimeManager,
-    ) {}
+    ) {
+    }
 
     // ------------------------------------------------------------------
     // Public API

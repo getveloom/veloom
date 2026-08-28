@@ -173,8 +173,7 @@ final class MetricsCollector
         }
 
         return array_values(array_filter($raw, static fn (mixed $p): bool =>
-            is_array($p) && isset($p['t'], $p['v'])
-        ));
+            is_array($p) && isset($p['t'], $p['v'])));
     }
 
     private function increment(string $key): void

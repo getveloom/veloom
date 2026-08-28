@@ -193,8 +193,8 @@ final class Bootstrap
             /** @var RealtimeEventDispatcher $dispatcher */
             $dispatcher = $this->container->get(RealtimeEventDispatcher::class);
 
-            add_action('save_post',              [$dispatcher, 'onSavePost'],        20, 3);
-            add_action('before_delete_post',     [$dispatcher, 'onDeletePost'],      20, 2);
+            add_action('save_post', [$dispatcher, 'onSavePost'], 20, 3);
+            add_action('before_delete_post', [$dispatcher, 'onDeletePost'], 20, 2);
             add_action('transition_post_status', [$dispatcher, 'onTransitionStatus'], 20, 3);
         }
 

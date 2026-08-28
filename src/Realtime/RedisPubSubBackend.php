@@ -112,7 +112,8 @@ final class RedisPubSubBackend implements SseBackendInterface
                     $this->redis->incr(self::CONN_KEY);
                     $this->redis->expire(self::CONN_KEY, 120);
                     return true;
-                } catch (\Throwable) {}
+                } catch (\Throwable) {
+                }
             }
             $this->fallback->connect($channelKey);
             return true;
@@ -131,7 +132,8 @@ final class RedisPubSubBackend implements SseBackendInterface
                     $this->redis->decr(self::CONN_KEY);
                 }
                 return;
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         }
 
         $this->fallback->disconnect($channelKey, $connectionId);
@@ -142,7 +144,8 @@ final class RedisPubSubBackend implements SseBackendInterface
         if ($this->available && $this->redis !== null) {
             try {
                 return (int) ($this->redis->get(self::CONN_KEY) ?: 0);
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         }
 
         return $this->fallback->activeConnectionCount();
@@ -186,8 +189,12 @@ final class RedisPubSubBackend implements SseBackendInterface
             if (extension_loaded('redis')) {
                 $redis = new \Redis();
                 $redis->connect($host, $port, 1.0); // 1 s timeout
-                if ($pass !== null) $redis->auth($pass);
-                if ($db > 0) $redis->select($db);
+                if ($pass !== null) {
+                    $redis->auth($pass);
+                }
+                if ($db > 0) {
+                    $redis->select($db);
+                }
                 $redis->ping();
                 $this->redis = $redis;
                 return true;
@@ -205,7 +212,8 @@ final class RedisPubSubBackend implements SseBackendInterface
                 $this->redis->ping();
                 return true;
             }
-        } catch (\Throwable) {}
+        } catch (\Throwable) {
+        }
 
         return false;
     }
@@ -222,7 +230,8 @@ final class RedisPubSubBackend implements SseBackendInterface
                 $sub->setOption(\Redis::OPT_READ_TIMEOUT, (string) self::TIMEOUT);
                 return $sub;
             }
-        } catch (\Throwable) {}
+        } catch (\Throwable) {
+        }
 
         return null;
     }

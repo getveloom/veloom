@@ -8,8 +8,9 @@
         "psr/container": "^2.0"
     },
     "require-dev": {
+        "brain/monkey": "^2.6",
         "phpunit/phpunit": "^11.5",
-        "brain/monkey": "^2.6"
+        "squizlabs/php_codesniffer": "^3.10"
     },
     "autoload": {
         "psr-4": {
@@ -23,6 +24,8 @@
     },
     "scripts": {
         "test": "phpunit",
+        "lint": "phpcs",
+        "lint:fix": "phpcbf",
         "build:free": "php build/build.php free",
         "build:premium": "php build/build.php premium"
     },

@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Veloom\Tests\Unit\Auth;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use Veloom\Auth\JwtAuthenticator;
 use Veloom\Tests\Unit\veloomTestCase;
 
-/**
- * @covers \veloom\Auth\JwtAuthenticator
- */
+#[CoversClass(JwtAuthenticator::class)]
 final class JwtAuthenticatorTest extends veloomTestCase
 {
     private const SECRET = 'test-jwt-secret-key-minimum-32-chars';

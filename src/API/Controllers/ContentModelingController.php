@@ -112,7 +112,9 @@ final class ContentModelingController extends BaseController
     {
         $cacheKey = 'content:patterns';
         $cached   = $this->cache->get($cacheKey, 'veloom_content');
-        if (is_array($cached)) return $this->respond($cached);
+        if (is_array($cached)) {
+            return $this->respond($cached);
+        }
 
         $data = ['patterns' => $this->patternLibrary->all()];
         $this->cache->set($cacheKey, $data, $this->ttl(), 'veloom_content', ['content:collection']);
@@ -129,7 +131,9 @@ final class ContentModelingController extends BaseController
         $id = (int) $request->get_param('id');
         $cacheKey = 'content:graph:' . $id;
         $cached   = $this->cache->get($cacheKey, 'veloom_content');
-        if (is_array($cached)) return $this->respond($cached);
+        if (is_array($cached)) {
+            return $this->respond($cached);
+        }
 
         $graph = $this->relationshipGraph->forPost($id);
         $this->cache->set($cacheKey, $graph, $this->ttl(), 'veloom_content', ['posts:item:' . $id]);
