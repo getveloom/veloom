@@ -365,6 +365,16 @@ namespace {
             }
 
             /**
+             * @param array<string, string> $headers
+             */
+            public function set_headers(array $headers): void
+            {
+                foreach ($headers as $key => $value) {
+                    $this->headers[$key] = $value;
+                }
+            }
+
+            /**
              * @return array<string, string>
              */
             public function get_headers(): array
@@ -614,6 +624,33 @@ namespace {
         }
     }
 
+    if (! function_exists('esc_url')) {
+        function esc_url(string $url): string
+        {
+            return filter_var($url, FILTER_SANITIZE_URL) ?: '';
+        }
+    }
+
+    if (! function_exists('add_query_arg')) {
+        /**
+         * Minimal stub: supports add_query_arg(array $args, string $url).
+         *
+         * @param array<string, scalar> $args
+         */
+        function add_query_arg(array $args, string $url = ''): string
+        {
+            $sep = str_contains($url, '?') ? '&' : '?';
+            return $url . $sep . http_build_query($args);
+        }
+    }
+
+    if (! function_exists('get_site_icon_url')) {
+        function get_site_icon_url(int $size = 512): string
+        {
+            return '';
+        }
+    }
+
     if (! function_exists('sanitize_text_field')) {
         function sanitize_text_field(string $value): string
         {
@@ -686,6 +723,13 @@ namespace {
 
     if (! function_exists('home_url')) {
         function home_url(string $path = '/'): string
+        {
+            return 'https://example.com' . $path;
+        }
+    }
+
+    if (! function_exists('get_home_url')) {
+        function get_home_url(?int $blogId = null, string $path = '/'): string
         {
             return 'https://example.com' . $path;
         }
