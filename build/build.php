@@ -158,6 +158,33 @@ const PREMIUM_PATHS = [
     'src/API/Controllers/ObservabilityController.php',
     'src/API/Controllers/RealtimeController.php',
     'src/API/Controllers/SdkEcosystemController.php',
+    // Premium-only directories not gated in earlier versions (FIX F-8)
+    'src/Deployment',
+    'src/Developer',
+    'src/Editorial',
+    'src/Extensions',
+    'src/Studio',
+    'src/Syndication',
+    'src/AI',
+    // Premium-only controllers for the above directories
+    'src/API/Controllers/AiContentController.php',
+    'src/API/Controllers/CollaborativeCommentController.php',
+    'src/API/Controllers/ContentApprovalController.php',
+    'src/API/Controllers/ContractsController.php',
+    'src/API/Controllers/DeploymentController.php',
+    'src/API/Controllers/DeveloperPortalController.php',
+    'src/API/Controllers/EditorialStateController.php',
+    'src/API/Controllers/ExtensionRegistryController.php',
+    'src/API/Controllers/ScheduledContentController.php',
+    'src/API/Controllers/SemanticSearchController.php',
+    'src/API/Controllers/StudioController.php',
+    'src/API/Controllers/SyndicationController.php',
+    // Premium-only other files
+    'src/Contracts/ContentContractEngine.php',
+    'src/Contracts/ContentContract.php',
+    'src/Contracts/ContractViolation.php',
+    'src/Contracts/TypedContentRouter.php',
+    'src/Settings/LicenseSettingsPage.php',
 ];
 
 // Always excluded from all builds.
@@ -305,7 +332,7 @@ function writeComposerJson(string $outDir, string $edition): void
             'type'        => 'wordpress-plugin',
             'license'     => 'GPL-2.0-or-later',
             'require'     => ['php' => '^8.2'],
-            'autoload'    => ['psr-4' => ['veloom\\' => 'src/']],
+            'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
             'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
         ];
     } else {
@@ -315,7 +342,7 @@ function writeComposerJson(string $outDir, string $edition): void
             'type'        => 'wordpress-plugin',
             'license'     => 'proprietary',
             'require'     => ['php' => '^8.2'],
-            'autoload'    => ['psr-4' => ['veloom\\' => 'src/']],
+            'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
             'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
         ];
     }

@@ -599,8 +599,9 @@ final class BootstrapPremium extends BootstrapFree
         ));
 
         // Flush Studio config cache when settings or content changes.
-        add_action('update_option_veloom_settings', fn () => $c->get(CacheManager::class)->invalidateTags(['studio:collection']));
-        add_action('save_post', fn () => $c->get(CacheManager::class)->invalidateTags(['studio:collection']), 25);
+        // NOTE: save_post (prio 20) and update_option_veloom_settings cache-batch hooks (registered
+        // earlier in registerServices) already cover 'studio:collection' — no separate hooks needed.
+        // FIX F-4/F-5: removed redundant add_action calls here.
 
         // ---------------------------------------------------------------
         // Type-Safe Content Contracts (Phase 27)
@@ -624,8 +625,9 @@ final class BootstrapPremium extends BootstrapFree
         ));
 
         // Invalidate contracts cache when content or settings change.
-        add_action('save_post', fn () => $c->get(CacheManager::class)->invalidateTags(['contracts:collection']), 25);
-        add_action('update_option_veloom_settings', fn () => $c->get(CacheManager::class)->invalidateTags(['contracts:collection']));
+        // NOTE: save_post (prio 20) and update_option_veloom_settings cache-batch hooks (registered
+        // earlier in registerServices) already cover 'contracts:collection' — no separate hooks needed.
+        // FIX F-4/F-5: removed redundant add_action calls here.
 
         // On post publish, check for contract violations via the drift detector.
         add_action('transition_post_status', function (string $new, string $old, \WP_Post $post) use ($c): void {
@@ -674,6 +676,15 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(\Veloom\Auth\TokenManager::class), $c->get(\Veloom\Webhooks\WebhookDeliveryLog::class),
             $c->get(\Veloom\OpenAPI\Generator::class), $c->get(AuditLog::class),
             $c->get(MetricsCollector::class),
+        ));
+
+        // Upgraded Dashboard page (with audit log + metrics — both non-nullable in DashboardPage).
+        // FIX F-3: Free bootstrap passes null for AuditLog/MetricsCollector; override here with real instances.
+        $c->singleton(\Veloom\Settings\DashboardPage::class, fn ($c) => new \Veloom\Settings\DashboardPage(
+            $c->get(AuditLog::class),
+            $c->get(MetricsCollector::class),
+            $c->get(CacheManager::class),
+            $c->get(SettingsRepository::class),
         ));
 
         // Upgraded WP-CLI (with audit + metrics + embeddings + editorial + deploy + syndication).
