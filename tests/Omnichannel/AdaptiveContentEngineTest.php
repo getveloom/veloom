@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Veloom\Tests\Omnichannel;
 
-use PHPUnit\Framework\TestCase;
 use Veloom\Omnichannel\AdaptiveContentEngine;
 use Veloom\Omnichannel\ChannelRegistry;
 use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class AdaptiveContentEngineTest extends TestCase
+final class AdaptiveContentEngineTest extends veloomTestCase
 {
     private AdaptiveContentEngine $engine;
     private ChannelRegistry $registry;
@@ -17,7 +17,11 @@ final class AdaptiveContentEngineTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->settings = $this->createMock(SettingsRepository::class);
+        parent::setUp();
+
+        // FIX P6-1: SettingsRepository is final and cannot be mocked. Use a real
+        // instance backed by the WordPressState stub (project test convention).
+        $this->settings = $this->settings();
         $this->registry = new ChannelRegistry();
         $this->engine   = new AdaptiveContentEngine($this->settings, $this->registry);
     }
@@ -103,7 +107,9 @@ final class AdaptiveContentEngineTest extends TestCase
         $shaped = $this->engine->shapeForChannel($post, 'signage');
 
         $this->assertArrayHasKey('excerpt', $shaped);
-        $this->assertLessThanOrEqual(201, strlen($shaped['excerpt'])); // 200 + ellipsis
+        // 200 chars + 1 ellipsis char. Use mb_strlen: '…' is one char but 3 bytes,
+        // so strlen() would incorrectly report 203.
+        $this->assertLessThanOrEqual(201, mb_strlen($shaped['excerpt']));
     }
 
     public function testWebChannelDoesNotTruncateExcerpt(): void

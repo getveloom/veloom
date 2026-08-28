@@ -4,21 +4,23 @@ declare(strict_types=1);
 
 namespace Veloom\Tests\Omnichannel;
 
-use PHPUnit\Framework\TestCase;
 use Veloom\Omnichannel\StructuredDataPublisher;
 use Veloom\Settings\SettingsRepository;
+use Veloom\Tests\Unit\veloomTestCase;
 
-final class StructuredDataPublisherTest extends TestCase
+final class StructuredDataPublisherTest extends veloomTestCase
 {
     private StructuredDataPublisher $publisher;
     private SettingsRepository $settings;
 
     protected function setUp(): void
     {
-        $this->settings   = $this->createMock(SettingsRepository::class);
-        $this->publisher  = new StructuredDataPublisher($this->settings);
+        parent::setUp();
 
-        $this->settings->method('get')->willReturn('');
+        // FIX P6-1: SettingsRepository is final and cannot be mocked. Use a real
+        // instance backed by the WordPressState stub (project test convention).
+        $this->settings  = $this->settings();
+        $this->publisher = new StructuredDataPublisher($this->settings);
     }
 
     // ------------------------------------------------------------------
@@ -56,7 +58,9 @@ final class StructuredDataPublisherTest extends TestCase
         $long    = str_repeat('A', 200);
         $payload = $this->publisher->generate($this->samplePost(['title' => $long]));
 
-        $this->assertLessThanOrEqual(111, strlen($payload['headline'])); // 110 + ellipsis
+        // 110 chars + 1 ellipsis char. Use mb_strlen: '…' is one char but 3 bytes,
+        // so strlen() would incorrectly report 112.
+        $this->assertLessThanOrEqual(111, mb_strlen($payload['headline']));
     }
 
     public function testArticleIncludesAuthorObject(): void
