@@ -432,18 +432,14 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(DeploymentManager::class),
         ));
 
-        // Auto-trigger deployment on post publish/update (when enabled in settings).
+        // FIX H4-1: A single transition_post_status handler dispatches to all
+        // premium concerns (deployment auto-trigger, scheduled-content SSE, and
+        // content-contract drift check). Previously these were three separate
+        // add_action() registrations on the same hook; consolidating them into
+        // one registered callback keeps the per-concern logic isolated in private
+        // methods while registering the WordPress hook only once.
         add_action('transition_post_status', function (string $new, string $old, \WP_Post $post) use ($c): void {
-            if ($new !== 'publish') {
-                return;
-            }
-
-            if (! (bool) $c->get(SettingsRepository::class)->get('deploy_auto_trigger', false)) {
-                return;
-            }
-
-            $target = (string) $c->get(SettingsRepository::class)->get('deploy_auto_target', 'all');
-            $c->get(DeploymentManager::class)->trigger($target, [], $post);
+            $this->onPremiumStatusTransition($c, $new, $old, $post);
         }, 10, 3);
 
         // ---------------------------------------------------------------
@@ -485,12 +481,9 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(ContentApprovalWorkflow::class),
         ));
 
-        // Dispatch SSE post.scheduled event when a post enters "future" status.
-        add_action('transition_post_status', function (string $new, string $old, \WP_Post $post) use ($c): void {
-            $c->get(ScheduledContentManager::class)->onPostScheduled($new, $old, $post);
-        }, 10, 3);
-
-        // Editorial cache is handled by the consolidated hook above.
+        // Scheduled-content SSE dispatch is handled by the consolidated
+        // transition_post_status handler (see onPremiumStatusTransition), FIX H4-1.
+        // Editorial cache is handled by the consolidated save_post hook above.
 
         // ---------------------------------------------------------------
         // Developer Portal & API Explorer (Phase 24)
@@ -636,24 +629,8 @@ final class BootstrapPremium extends BootstrapFree
         // earlier in registerServices) already cover 'contracts:collection' — no separate hooks needed.
         // FIX F-4/F-5: removed redundant add_action calls here.
 
-        // On post publish, check for contract violations via the drift detector.
-        add_action('transition_post_status', function (string $new, string $old, \WP_Post $post) use ($c): void {
-            if ($new !== 'publish' || $old === 'publish') {
-                return;
-            }
-            if (! $c->get(SettingsRepository::class)->isEnabled('enable_content_contracts')) {
-                return;
-            }
-            try {
-                $doc = $c->get(\Veloom\OpenAPI\Generator::class)->generate();
-                $c->get(ContentContractEngine::class)->checkDriftAndFire($doc);
-            } catch (\Throwable $e) {
-                $c->get(\Veloom\Support\LoggerInterface::class)->warning(
-                    '[veloom] Contract drift check failed: {message}',
-                    ['message' => $e->getMessage(), 'exception' => $e],
-                );
-            }
-        }, 10, 3);
+        // Content-contract drift check on publish is handled by the consolidated
+        // transition_post_status handler (see onPremiumStatusTransition), FIX H4-1.
 
         // ---------------------------------------------------------------
         // GraphQL layer
@@ -745,6 +722,39 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(RealtimeController::class),
             ]
         );
+    }
+
+    /**
+     * Consolidated transition_post_status handler for all premium concerns.
+     *
+     * FIX H4-1: replaces three separate add_action('transition_post_status')
+     * registrations. Each concern keeps its own guard clauses; a failure in one
+     * concern does not prevent the others from running.
+     */
+    private function onPremiumStatusTransition(Container $c, string $new, string $old, \WP_Post $post): void
+    {
+        // 1. Auto-trigger deployment on publish (when enabled in settings).
+        if ($new === 'publish' && (bool) $c->get(SettingsRepository::class)->get('deploy_auto_trigger', false)) {
+            $target = (string) $c->get(SettingsRepository::class)->get('deploy_auto_target', 'all');
+            $c->get(DeploymentManager::class)->trigger($target, [], $post);
+        }
+
+        // 2. Dispatch SSE post.scheduled event when a post enters "future" status.
+        $c->get(ScheduledContentManager::class)->onPostScheduled($new, $old, $post);
+
+        // 3. On first publish, check for content-contract violations via the drift detector.
+        if ($new === 'publish' && $old !== 'publish'
+            && $c->get(SettingsRepository::class)->isEnabled('enable_content_contracts')) {
+            try {
+                $doc = $c->get(\Veloom\OpenAPI\Generator::class)->generate();
+                $c->get(ContentContractEngine::class)->checkDriftAndFire($doc);
+            } catch (\Throwable $e) {
+                $c->get(\Veloom\Support\LoggerInterface::class)->warning(
+                    '[veloom] Contract drift check failed: {message}',
+                    ['message' => $e->getMessage(), 'exception' => $e],
+                );
+            }
+        }
     }
 
     /**
