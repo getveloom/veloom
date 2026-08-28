@@ -97,7 +97,13 @@ register_activation_hook(__FILE__, static function (): void {
 // Deactivation hook
 // -------------------------------------------------------------------------
 register_deactivation_hook(__FILE__, static function (): void {
+    // FIX F3-1/F3-7: clear all recurring and single-event cron hooks so no
+    // scheduled events fire after the plugin is deactivated.
     wp_clear_scheduled_hook(\Veloom\License\LicenseManager::CRON_HOOK);
+    wp_clear_scheduled_hook(\Veloom\Syndication\ContentMirrorScheduler::CRON_HOOK);
+    wp_clear_scheduled_hook(\Veloom\AI\ContentEmbeddingManager::HOOK_EMBED_POST);
+    wp_clear_scheduled_hook(\Veloom\License\LicenseManager::RECHECK_NOW_HOOK);
+    wp_clear_scheduled_hook(\Veloom\Webhooks\WebhookDispatcher::HOOK_UNHEALTHY_EMAIL);
     flush_rewrite_rules();
 });
 

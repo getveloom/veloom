@@ -144,10 +144,10 @@ final class BootstrapPremium extends BootstrapFree
         // Register daily license re-validation cron.
         add_action(LicenseManager::CRON_HOOK, fn () => $c->get(LicenseManager::class)->revalidate());
         // P1 #21: separate hook for background single-event revalidation (avoids duplicate daily event).
-        add_action('veloom_license_recheck_now', fn () => $c->get(LicenseManager::class)->revalidate());
+        add_action(LicenseManager::RECHECK_NOW_HOOK, fn () => $c->get(LicenseManager::class)->revalidate());
 
         // P1 #22: async unhealthy-endpoint email notification.
-        add_action('veloom_send_unhealthy_endpoint_email', static function (string $adminEmail, string $url): void {
+        add_action(\Veloom\Webhooks\WebhookDispatcher::HOOK_UNHEALTHY_EMAIL, static function (string $adminEmail, string $url): void {
             $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'veloom';
             $subject  = "[{$siteName}] Webhook endpoint marked unhealthy";
             $message  = "The following webhook endpoint has been automatically suspended after repeated failures:\n\n"
@@ -158,8 +158,15 @@ final class BootstrapPremium extends BootstrapFree
         }, 10, 2);
 
         // Wire the License tab into the shared SettingsPage.
+        // FIX F3-5: LicenseSettingsPage is now a registered singleton so it is
+        // resolved from the container instead of being instantiated inline on
+        // every admin_init invocation.
+        $c->singleton(\Veloom\Settings\LicenseSettingsPage::class, fn ($c) => new \Veloom\Settings\LicenseSettingsPage(
+            $c->get(LicenseManager::class)
+        ));
+
         add_action('admin_init', function () use ($c): void {
-            $licenseTab = new \Veloom\Settings\LicenseSettingsPage($c->get(LicenseManager::class));
+            $licenseTab = $c->get(\Veloom\Settings\LicenseSettingsPage::class);
             $licenseTab->registerActions();
             $c->get(\Veloom\Settings\SettingsPage::class)->setLicenseTab($licenseTab);
         });

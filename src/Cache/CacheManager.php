@@ -23,7 +23,7 @@ final class CacheManager
      */
     private ?CdnPurgeManager $cdnPurgeManager;
 
-    /** Stored for deferred construction of CdnPurgeManager. */
+    /** @deprecated Internal — was used by the removed lazy CdnPurgeManager getter. No longer read after F3-2 fix. */
     private ?SettingsRepository $settings;
 
     public function __construct(
@@ -38,16 +38,16 @@ final class CacheManager
 
     /**
      * Returns the CDN purge manager, constructing it lazily on first use.
+     *
+     * FIX F3-2: The lazy fallback no longer calls `new CdnPurgeManager()`
+     * directly (which bypassed the container). CdnPurgeManager is now always
+     * injected via the constructor (BootstrapPremium passes it explicitly).
+     * The lazy path below is kept only for the Free edition where
+     * $cdnPurgeManager is never injected — it returns null immediately,
+     * so no CdnPurgeManager instance is ever created in the Free build.
      */
     private function cdnPurgeManager(): ?CdnPurgeManager
     {
-        if ($this->cdnPurgeManager === null && $this->settings !== null) {
-            // Only spin up the manager when CDN purge is actually enabled.
-            if ($this->settings->isEnabled('enable_cdn_purge')) {
-                $this->cdnPurgeManager = new CdnPurgeManager(null, $this->settings);
-            }
-        }
-
         return $this->cdnPurgeManager;
     }
 
@@ -271,11 +271,13 @@ final class CacheManager
 
     private function resolveAdapter(?SettingsRepository $settingsRepository): CacheAdapterInterface
     {
-        // P2 #30: Use the injected SettingsRepository's defaults rather than
-        // creating a second instance, which would cause a duplicate get_option call.
+        // FIX F3-3: Use the injected SettingsRepository when available.
+        // If none is provided (e.g. zero-arg construction in tests), fall back
+        // to sensible defaults WITHOUT creating a second SettingsRepository
+        // instance (which would trigger a duplicate get_option() call).
         $settings = $settingsRepository !== null
             ? $settingsRepository->all()
-            : (new SettingsRepository())->defaults();
+            : SettingsRepository::defaultValues();
 
         $driver = defined('VELOOM_CACHE_DRIVER')
             ? (string) VELOOM_CACHE_DRIVER
