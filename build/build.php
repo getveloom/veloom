@@ -215,6 +215,8 @@ const ALWAYS_EXCLUDE = [
     'ROADMAP.md',
     'composer.lock',
     '.gitignore',
+    // The proprietary Premium licence must never ship in the GPLv2 Free package.
+    'LICENSE-PREMIUM',
 ];
 
 // ---------------------------------------------------------------------------
