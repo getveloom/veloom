@@ -29,6 +29,11 @@ Welcome to the documentation for veloom, the gold-standard headless WordPress co
   - How the Free edition reaches `main`/WordPress.org without Premium code
   - Pre-release checklist
 
+- **[PREMIUM_BACKLOG.md](./PREMIUM_BACKLOG.md)** — Premium release backlog
+  - Why Premium is not yet release-ready
+  - Open blockers (licensing server, purchase flow, update server, tests)
+  - Definition of Done for a Premium release
+
 - **[SECURITY.md](../SECURITY.md)** — Security policy
   - Supported versions
   - Vulnerability reporting process
