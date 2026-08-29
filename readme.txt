@@ -96,7 +96,7 @@ veloom Premium adds the features teams need when moving from prototype to produc
 * **All SEO plugins** — Rank Math, All-in-One SEO, SEOPress (in addition to Yoast)
 * **Multilingual** — WPML and Polylang with hreflang sitemap alternates
 
-[Learn more and upgrade at veloom.io](https://veloom.io)
+[Learn more and upgrade at veloom.co](https://veloom.co)
 
 == Installation ==
 
@@ -154,7 +154,7 @@ veloom only runs on REST API requests — it does not load on frontend page requ
 
 = Can I extend veloom? =
 
-Yes. veloom exposes a set of WordPress filters for custom block mappings, route permissions, webhook subscriptions, SEO meta keys, and more. See the plugin documentation at [veloom.io/docs](https://veloom.io/docs).
+Yes. veloom exposes a set of WordPress filters for custom block mappings, route permissions, webhook subscriptions, SEO meta keys, and more. See the plugin documentation at [veloom.co/docs](https://veloom.co/docs).
 
 == Screenshots ==
 

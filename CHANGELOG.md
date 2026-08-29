@@ -218,7 +218,7 @@ and release-hardening pass.
 - `BootstrapPremium`: extends `BootstrapFree` with all Premium services — all field providers, all SEO providers, WPML/Polylang, Redis/Memcached cache, CDN purge, full media optimization, JWT auth, scoped tokens, IP ACL, audit log, multisite isolation, Redis SSE, Webhook Platform v2, full SDK ecosystem, Observability, Content Modeling, GraphQL
 - Conflict guard prevents Free and Premium running simultaneously; admin notice guides deactivation
 - `veloom-free.php`: GPL-licensed entry point, boots `BootstrapFree`
-- `veloom-premium.php`: Proprietary entry point, boots `BootstrapPremium`, includes update checker against `veloom.io/api/updates`
+- `veloom-premium.php`: Proprietary entry point, boots `BootstrapPremium`, includes update checker against `veloom.co/api/updates`
 
 **License Manager**
 - `LicenseManager`: handles license key activation, deactivation, silent daily re-validation via WP-Cron, and status caching (24 h TTL with stale-while-revalidate)

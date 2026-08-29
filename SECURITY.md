@@ -13,7 +13,7 @@
 
 If you discover a security vulnerability in veloom, please report it responsibly:
 
-1. **Email:** security@veloom.io
+1. **Email:** security@veloom.co
 2. **Subject:** `[SECURITY] Brief description of the issue`
 3. **Include:**
    - A description of the vulnerability

@@ -72,8 +72,8 @@ final class LicenseSettingsPage
             $this->renderStatusCard($status);
         } else {
             echo '<p>' . esc_html__('Enter your license key to activate veloom Premium features on this site.', 'veloom') . '</p>';
-            echo '<p><a href="https://veloom.io/#pricing" target="_blank" rel="noopener noreferrer">';
-            echo esc_html__('Get a license key at veloom.io →', 'veloom');
+            echo '<p><a href="https://veloom.co/#pricing" target="_blank" rel="noopener noreferrer">';
+            echo esc_html__('Get a license key at veloom.co →', 'veloom');
             echo '</a></p>';
         }
 
@@ -91,7 +91,7 @@ final class LicenseSettingsPage
             echo '<td>';
             echo '<input id="veloom_license_key" name="license_key" type="text" class="regular-text" ';
             echo 'placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" required />';
-            echo '<p class="description">' . esc_html__('Find your key in your veloom.io account dashboard.', 'veloom') . '</p>';
+            echo '<p class="description">' . esc_html__('Find your key in your veloom.co account dashboard.', 'veloom') . '</p>';
             echo '</td>';
             echo '</tr>';
             echo '</tbody></table>';
