@@ -2,18 +2,18 @@
 
 /**
  * Plugin Name:       veloom Premium
- * Plugin URI:        https://veloom.io
+ * Plugin URI:        https://veloom.co
  * Description:       The gold-standard headless WordPress connector. Production-grade JSON APIs, real-time previews, enterprise caching, Redis/Memcached, CDN integration, full SDK ecosystem (React, Next.js, Nuxt, Astro), JWT auth, scoped tokens, IP access control, audit log, Prometheus metrics, OpenTelemetry tracing, GraphQL, and more.
  * Version:           2026.9.0
  * Requires at least: 6.8
  * Requires PHP:      8.2
  * Author:            veloom
- * Author URI:        https://veloom.io
+ * Author URI:        https://veloom.co
  * License:           Proprietary
- * License URI:       https://veloom.io/license
+ * License URI:       https://veloom.co/license
  * Text Domain:       veloom
  * Domain Path:       /languages
- * Update URI:        https://veloom.io/api/updates
+ * Update URI:        https://veloom.co/api/updates
  *
  * @package Veloom
  */
@@ -108,14 +108,16 @@ register_deactivation_hook(__FILE__, static function (): void {
 });
 
 // -------------------------------------------------------------------------
-// Update checker — pulls update metadata from veloom.io
+// Update checker — pulls update metadata from veloom.co
 // -------------------------------------------------------------------------
-add_filter('update_plugins_veloom.io', static function (array|false $update, array $pluginData, string $url): array|false {
+// NOTE: the `update_plugins_{$hostname}` hook name must match the host of the
+// `Update URI` plugin header (veloom.co) exactly, or WordPress never calls it.
+add_filter('update_plugins_veloom.co', static function (array|false $update, array $pluginData, string $url): array|false {
     if ($update !== false) {
         return $update;
     }
 
-    $response = wp_remote_get('https://veloom.io/api/updates/veloom-premium', [
+    $response = wp_remote_get('https://veloom.co/api/updates/veloom-premium', [
         'timeout'   => 5,
         'sslverify' => true,
         'headers'   => [
@@ -140,7 +142,7 @@ add_filter('update_plugins_veloom.io', static function (array|false $update, arr
 
     return [
         'version'     => (string) $data['version'],
-        'url'         => (string) ($data['details_url'] ?? 'https://veloom.io/changelog'),
+        'url'         => (string) ($data['details_url'] ?? 'https://veloom.co/changelog'),
         'package'     => (string) ($data['download_url'] ?? ''),
         'requires'    => '6.8',
         'requires_php' => '8.2',

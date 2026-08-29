@@ -34,7 +34,7 @@ server that does not exist yet.
 
 There is **no way to buy Premium** anywhere in the codebase. No checkout, no
 pricing, no payment integration (Stripe / WooCommerce / EDD / Freemius / Paddle).
-The only "purchase" references are marketing links to `veloom.io/#pricing` — a
+The only "purchase" references are marketing links to `veloom.co/#pricing` — a
 page for which no code exists.
 
 **What's needed:**
@@ -47,7 +47,7 @@ page for which no code exists.
 
 ### 🔴 B2 — No licensing server (endpoint is a placeholder)
 
-`LicenseManager` calls `https://veloom.io/api/licenses/{activate,deactivate,validate}`
+`LicenseManager` calls `https://veloom.co/api/licenses/{activate,deactivate,validate}`
 (`src/License/LicenseManager.php`, `API_BASE` constant). **No server serves these
 endpoints.** Consequently:
 - Every activation attempt fails with *"Could not connect to the veloom licensing
@@ -70,7 +70,7 @@ endpoints.** Consequently:
 ### 🟠 B3 — No update server (endpoint is a placeholder)
 
 The update checker in `veloom-premium.php` queries
-`https://veloom.io/api/updates/veloom-premium` (also declared as `Update URI`
+`https://veloom.co/api/updates/veloom-premium` (also declared as `Update URI`
 in the plugin header and `update_uri` in `composer.json`). No server serves it,
 so Premium would never receive updates. `download_url` also defaults to an empty
 string, so even a responding server must serve a real signed package.
@@ -118,7 +118,7 @@ stored key as secret.
 
 ### 🟡 C3 — Placeholder domain hardcoded throughout
 
-`veloom.io` is hardcoded in `LicenseManager` (API base), `veloom-premium.php`
+`veloom.co` is hardcoded in `LicenseManager` (API base), `veloom-premium.php`
 (update URI + changelog fallback), `composer.json` (`update_uri`), and
 `LicenseSettingsPage` (pricing link). Once the real endpoints exist, confirm
 these URLs or move them behind a filter/constant for environment overrides.
