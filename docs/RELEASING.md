@@ -3,7 +3,7 @@
 veloom ships as **two editions from one monorepo**:
 
 - **veloom (Free)** — GPLv2, distributed on WordPress.org.
-- **veloom Premium** — proprietary, distributed from veloom.io.
+- **veloom Premium** — proprietary, distributed from veloom.co.
 
 Both editions live together on the `development` branch. The Free and Premium
 code is **separated at build time** by `build/build.php`, not by Git merges.

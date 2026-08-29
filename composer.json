@@ -47,7 +47,7 @@
                     "slug": "veloom-premium",
                     "license": "proprietary",
                     "wporg": false,
-                    "update_uri": "https://veloom.io/api/updates"
+                    "update_uri": "https://veloom.co/api/updates"
                 }
             }
         }

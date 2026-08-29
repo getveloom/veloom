@@ -2,13 +2,13 @@
 
 /**
  * Plugin Name:       veloom
- * Plugin URI:        https://veloom.io
+ * Plugin URI:        https://veloom.co
  * Description:       The headless WordPress connector for modern frontends. Structured JSON APIs, Gutenberg block transformer, ACF + Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more — all in one plugin.
  * Version:           2026.9.0
  * Requires at least: 6.8
  * Requires PHP:      8.2
  * Author:            veloom
- * Author URI:        https://veloom.io
+ * Author URI:        https://veloom.co
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       veloom

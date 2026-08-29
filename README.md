@@ -1185,4 +1185,4 @@ composer test
 
 veloom Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
 
-veloom Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition; the Premium commercial license terms ship with the Premium edition and are available at [veloom.io](https://veloom.io).
+veloom Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition; the Premium commercial license terms ship with the Premium edition and are available at [veloom.co](https://veloom.co).
