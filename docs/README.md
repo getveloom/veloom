@@ -34,6 +34,12 @@ Welcome to the documentation for veloom, the gold-standard headless WordPress co
   - Open blockers (licensing server, purchase flow, update server, tests)
   - Definition of Done for a Premium release
 
+- **[LICENSE_MANAGER_PLAN.md](./LICENSE_MANAGER_PLAN.md)** — License manager implementation plan
+  - The server contract the existing plugin client already expects
+  - Cloud (Lemon Squeezy) vs self-hosted (EDD) options + recommendation
+  - Data model, purchase flow, update server, security, test plan
+  - Step-by-step build order and Definition of Done
+
 - **[SECURITY.md](../SECURITY.md)** — Security policy
   - Supported versions
   - Vulnerability reporting process
