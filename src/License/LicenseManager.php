@@ -32,7 +32,7 @@ final class LicenseManager
     /** Single-event hook for immediate background re-validation (avoids duplicating the daily cron). */
     public const RECHECK_NOW_HOOK  = 'veloom_license_recheck_now';
 
-    private const API_BASE    = 'https://veloom.io/api/licenses';
+    private const API_BASE    = 'https://veloom.co/api/licenses';
     private const CACHE_TTL   = DAY_IN_SECONDS;
     private const TIMEOUT     = 10;
 
