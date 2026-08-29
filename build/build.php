@@ -197,18 +197,26 @@ const PREMIUM_PATHS = [
 ];
 
 // Always excluded from all builds.
+// The distributed plugin ships user-facing docs via readme.txt + README.md only.
+// Everything under docs/ is maintainer/developer material (architecture notes,
+// the release process, the Premium backlog, the wp-config guide) and must not
+// end up in the public WordPress.org package. Dev tooling configs are excluded too.
 const ALWAYS_EXCLUDE = [
     '.git',
     '.github',
     'tests',
     'builds',
     'build',
+    'docs',
     '.DS_Store',
     'phpunit.xml.dist',
+    'phpcs.xml.dist',
     '.phpunit.result.cache',
     'ROADMAP.md',
     'composer.lock',
     '.gitignore',
+    // The proprietary Premium licence must never ship in the GPLv2 Free package.
+    'LICENSE-PREMIUM',
 ];
 
 // ---------------------------------------------------------------------------
