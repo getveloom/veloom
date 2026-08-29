@@ -47,7 +47,9 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 
 ## Free vs Premium
 
-| Area | Free | Premium |
+> **veloom Premium is coming soon.** The Premium column below is the planned feature set and is not yet available for purchase. Everything in the Free column is available today.
+
+| Area | Free | Premium (coming soon) |
 | :--- | :--- | :--- |
 | Core content API | ✅ Posts, pages, taxonomies, menus, routes, users, media, revisions | ✅ Included in Free + Premium adds deeper enterprise features |
 | Gutenberg block transformation | ✅ Core block conversion and typed JSON output | ✅ Included |
@@ -1185,4 +1187,4 @@ composer test
 
 veloom Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
 
-veloom Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition; the Premium commercial license terms ship with the Premium edition and are available at [veloom.co](https://veloom.co).
+veloom Premium (coming soon) will be licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition. Follow along at [veloom.co](https://veloom.co).
