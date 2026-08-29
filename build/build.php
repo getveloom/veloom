@@ -213,6 +213,10 @@ const ALWAYS_EXCLUDE = [
     'phpcs.xml.dist',
     '.phpunit.result.cache',
     'ROADMAP.md',
+    // The internal Keep-a-Changelog file carries class-level implementation and
+    // Premium internals; the distributed package ships the user-facing changelog
+    // inside readme.txt (which is what WordPress.org renders) instead.
+    'CHANGELOG.md',
     'composer.lock',
     '.gitignore',
     // The proprietary Premium licence must never ship in the GPLv2 Free package.
