@@ -103,7 +103,9 @@ final class SdkCompatibilityChecker
                 'sdk_version'      => $clientVersion,
                 'spec_version'     => $specVersion,
                 'breaking_changes' => $breakingChanges,
-                'summary'          => "SDK version {$clientVersion} compatibility is unknown — no OpenAPI snapshot available for comparison. Regenerate the SDK against the current API (version {$specVersion}) to be certain.",
+                'summary'          => "SDK version {$clientVersion} compatibility is unknown — no OpenAPI snapshot "
+                    . "available for comparison. Regenerate the SDK against the current API "
+                    . "(version {$specVersion}) to be certain.",
             ];
         }
 

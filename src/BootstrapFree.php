@@ -339,7 +339,10 @@ class BootstrapFree
 
     public function handleSettingsUpdate(array $oldValue, array $value): void
     {
-        $this->dispatchWebhook('settings_updated', ['resource' => ['type' => 'settings', 'id' => SettingsRepository::OPTION_NAME], 'meta' => ['changedKeys' => array_values(array_keys(array_diff_assoc($value, $oldValue)))]]);
+        $this->dispatchWebhook('settings_updated', [
+            'resource' => ['type' => 'settings', 'id' => SettingsRepository::OPTION_NAME],
+            'meta'     => ['changedKeys' => array_values(array_keys(array_diff_assoc($value, $oldValue)))],
+        ]);
     }
 
     public function handleSeoMetaUpdate(int $metaId, int $postId, string $metaKey, mixed $metaValue): void
@@ -632,7 +635,13 @@ class BootstrapFree
         $c->singleton(BatchController::class, fn ($c) => new BatchController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
         $c->singleton(PostsController::class, fn ($c) => new PostsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
         $c->singleton(PagesController::class, fn ($c) => new PagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PageTransformer::class)));
-        $c->singleton(PreviewController::class, fn ($c) => new PreviewController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class), $c->get(PostTransformer::class), $c->get(PageTransformer::class)));
+        $c->singleton(PreviewController::class, fn ($c) => new PreviewController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(PreviewManager::class),
+            $c->get(PostTransformer::class),
+            $c->get(PageTransformer::class)
+        ));
         $c->singleton(PreviewTokensController::class, fn ($c) => new PreviewTokensController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PreviewManager::class)));
         $c->singleton(MenusController::class, fn ($c) => new MenusController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MenuTransformer::class)));
         $c->singleton(RoutesController::class, fn ($c) => new RoutesController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
@@ -643,14 +652,45 @@ class BootstrapFree
         $c->singleton(UsersController::class, fn ($c) => new UsersController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(UserTransformer::class)));
         $c->singleton(OpenApiController::class, fn ($c) => new OpenApiController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class)));
         $c->singleton(SettingsController::class, fn ($c) => new SettingsController($c->get(SettingsRepository::class), $c->get(CacheManager::class)));
-        $c->singleton(TypeScriptSdkController::class, fn ($c) => new TypeScriptSdkController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(Generator::class), $c->get(TypeScriptSdkGenerator::class)));
-        $c->singleton(WebhookController::class, fn ($c) => new WebhookController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(WebhookDeliveryLog::class), $c->get(WebhookDispatcher::class)));
+        $c->singleton(TypeScriptSdkController::class, fn ($c) => new TypeScriptSdkController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(Generator::class),
+            $c->get(TypeScriptSdkGenerator::class)
+        ));
+        $c->singleton(WebhookController::class, fn ($c) => new WebhookController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(WebhookDeliveryLog::class),
+            $c->get(WebhookDispatcher::class)
+        ));
         $c->singleton(LanguagesController::class, fn ($c) => new LanguagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
         $c->singleton(RevisionsController::class, fn ($c) => new RevisionsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
         $c->singleton(SitemapController::class, fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
-        $c->singleton(HealthController::class, fn ($c) => new HealthController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(TokenManager::class), $c->get(WebhookDeliveryLog::class), $c->get(Generator::class), null, null));
-        $c->singleton(EdgeController::class, fn ($c) => new EdgeController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(EdgeCacheManifest::class), $c->get(EdgeWorkerRuntime::class), $c->get(StreamingResponseEngine::class)));
-        $c->singleton(OmnichannelController::class, fn ($c) => new OmnichannelController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(OmnichannelChannelRegistry::class), $c->get(AdaptiveContentEngine::class), $c->get(StructuredDataPublisher::class), $c->get(PostTransformer::class)));
+        $c->singleton(HealthController::class, fn ($c) => new HealthController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(TokenManager::class),
+            $c->get(WebhookDeliveryLog::class),
+            $c->get(Generator::class),
+            null,
+            null
+        ));
+        $c->singleton(EdgeController::class, fn ($c) => new EdgeController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(EdgeCacheManifest::class),
+            $c->get(EdgeWorkerRuntime::class),
+            $c->get(StreamingResponseEngine::class)
+        ));
+        $c->singleton(OmnichannelController::class, fn ($c) => new OmnichannelController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(OmnichannelChannelRegistry::class),
+            $c->get(AdaptiveContentEngine::class),
+            $c->get(StructuredDataPublisher::class),
+            $c->get(PostTransformer::class)
+        ));
 
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class),

@@ -464,7 +464,10 @@ final class DashboardPage
         wp_nonce_field('veloom_flush_cache');
         echo '<input type="hidden" name="action" value="veloom_flush_cache" />';
         echo '<p>';
-        echo '<button type="submit" class="button button-secondary" style="margin-right:12px;" onclick="return confirm(\'' . esc_js(__('Flush the entire veloom cache? This may temporarily increase database load.', 'veloom')) . '\')">';
+        $flushConfirm = esc_js(
+            __('Flush the entire veloom cache? This may temporarily increase database load.', 'veloom')
+        );
+        echo '<button type="submit" class="button button-secondary" style="margin-right:12px;" onclick="return confirm(\'' . $flushConfirm . '\')">';
         echo esc_html__('Flush All Cache', 'veloom');
         echo '</button>';
         echo '<span style="color:#6b7280;font-size:12px;">' . esc_html__('Equivalent to: wp veloom cache flush', 'veloom') . '</span>';
