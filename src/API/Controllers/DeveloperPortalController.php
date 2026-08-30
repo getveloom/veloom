@@ -336,7 +336,8 @@ final class DeveloperPortalController extends BaseController
   tr:last-child td { border-bottom: none; }
   .badge { display: inline-block; padding: 0.15em 0.55em; border-radius: 4px; font-size: 0.75rem; font-weight: 700; color: #fff; letter-spacing: 0.03em; }
   .input-row { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
-  .input-row input, .input-row select { background: {$code}; border: 1px solid {$border}; border-radius: 6px; padding: 0.5em 0.75em; font-size: 0.875rem; color: {$text}; flex: 1; min-width: 200px; outline: none; }
+  .input-row input, .input-row select { background: {$code}; border: 1px solid {$border}; border-radius: 6px; padding: 0.5em 0.75em;
+    font-size: 0.875rem; color: {$text}; flex: 1; min-width: 200px; outline: none; }
   .input-row input:focus, .input-row select:focus { border-color: {$accent}; }
   #explorer-result { margin-top: 1rem; }
   .footer { padding: 2rem 0; color: {$muted}; font-size: 0.825rem; text-align: center; }

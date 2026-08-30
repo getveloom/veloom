@@ -670,7 +670,11 @@ final class SchemaBuilder
                     'typescriptSdk' => ['type' => 'boolean'],
                     'authentication' => ['type' => 'boolean'],
                 ],
-                'required' => ['site', 'posts', 'pages', 'users', 'customPostTypes', 'taxonomies', 'menus', 'seo', 'acf', 'metabox', 'cmb2', 'carbonFields', 'preview', 'webhooks', 'webhookLog', 'webhookDelivery', 'openapi', 'typescriptSdk', 'authentication'],
+                'required' => [
+                    'site', 'posts', 'pages', 'users', 'customPostTypes', 'taxonomies', 'menus',
+                    'seo', 'acf', 'metabox', 'cmb2', 'carbonFields', 'preview', 'webhooks',
+                    'webhookLog', 'webhookDelivery', 'openapi', 'typescriptSdk', 'authentication',
+                ],
             ],
             'SitePostType' => [
                 'type' => 'object',
