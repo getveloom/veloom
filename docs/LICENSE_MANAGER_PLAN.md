@@ -1,6 +1,6 @@
 # veloom License Manager — Implementation Plan
 
-**Status:** Planning — ready to implement.
+**Status:** Decisions locked (Section 0). Client-side plugin work done (`feat/license-manager-client`). Server (veloom.co) still to build to this spec.
 **Goal:** Stand up the commercial infrastructure so a customer can **buy → receive a key → activate → use** veloom Premium, and so Premium can **auto-update**.
 **Context:** The plugin already ships a complete *client-side* `LicenseManager`. What is missing is everything on the **server side** (a licensing API, a purchase/checkout flow, an update server) plus tests. This document is the build spec.
 
@@ -8,16 +8,29 @@
 
 ---
 
-## 0. TL;DR — the decision to make first
+## 0. TL;DR — decisions locked in
 
-We choose **one** of two hosting models. Everything else in this doc branches from that choice:
+The hosting model and commercial terms are **decided**. This section is now the source of truth; the rest of the doc has been aligned to it.
 
-- **Option A — Cloud / managed (fastest):** use **Lemon Squeezy** (Merchant of Record) for checkout + tax + license keys, and add a thin veloom.co adapter for the two endpoints WordPress needs. Least to build, no PCI/tax burden, revenue share.
-- **Option B — Self-hosted (most control):** run **Easy Digital Downloads (EDD) + Software Licensing** on `veloom.co`. Our existing client contract already matches the EDD mental model 1:1. No revenue share, but we own hosting, payments (Stripe), tax, and uptime.
+- **Hosting model: Option A — Lemon Squeezy (chosen).** Lemon Squeezy is the Merchant of Record: it handles checkout, global tax/VAT, and issues the license keys. A thin **veloom.co adapter** (non-WordPress) exposes our own `/api/licenses/*` + `/api/updates/*` endpoints so the plugin never talks to Lemon Squeezy directly. Rationale in Section 6.
+- **Migration path A → B kept open.** Because the plugin only ever talks to `veloom.co/api/*`, swapping the commerce backend to self-hosted (Option B — EDD + Software Licensing) later is a backend change with **zero plugin changes**. See Section 6.1.
+- **Key format: Lemon Squeezy native keys.** We do **not** mint a custom `VLM-XXXX` format. The client already treats the key as an opaque string, so native keys work unchanged.
+- **Billing: yearly subscription (recurring).** No one-off annual, no lifetime as a public plan. Matches the market (WP Rocket, SearchWP, ACF are all subscription/annual; none sell lifetime anymore — see Section 12).
+- **Pricing & activation limits (public plans):**
 
-**Recommendation:** Start with **Option A (Lemon Squeezy)** to reach "customers can pay and activate" in days, not weeks; keep the server contract (Section 3) as our own stable interface so we can migrate to Option B later without changing the plugin. Rationale in Section 6.
+  | Plan (slug) | Price / year | Site activations |
+  | :--- | ---: | ---: |
+  | `pro` | €99 | 1 |
+  | `team` | €249 | 5 |
+  | `agency` | €499 | 25 |
 
-Either way, the plugin talks to **our** endpoints under `https://veloom.co/api/...` (Section 3). The commerce platform sits *behind* those endpoints. This indirection is the single most important design decision: **the plugin never talks to Lemon Squeezy/EDD directly**, only to our adapter. That keeps the plugin stable and the backend swappable.
+  Renewals discounted (~30% is the market norm; final number TBD before launch).
+- **Non-public slugs kept in code, not launched as tiers:** `lifetime` (∞ activations) and `developer`. They remain in the client allowlist so we can issue **one-off special keys** (founders, investors, giveaways, internal/dev) without a plugin change, but they are **not** shown on the pricing page. This mirrors how `developer` was already handled.
+- **Dev/staging sites consume a slot: No.** The server should not count `.test` / `.local` / `localhost` (and similar) against the activation cap. See Section 7.5.
+- **Premium ZIP delivery:** download is **license-gated**, served by the license manager after key + active-plan verification. The raw ZIP alone is useless without a key, so we don't ship it publicly. Storage backend TBD (private object storage).
+- **Revocation speed:** faster than the old 24 h stale window. Implemented client-side already — see Section 8.4.
+
+Everything below is aligned to these decisions.
 
 ---
 
@@ -34,9 +47,9 @@ All of this is implemented in the plugin today and must be treated as the fixed 
 | Boot wiring | `src/BootstrapPremium.php` | Singleton `LicenseManager`; daily cron `veloom_license_check`; single-event `veloom_license_recheck_now` |
 
 **Client behaviour that constrains the server:**
-- Status is cached in the `veloom_license_status` option for **24 h**, using **stale-while-revalidate**: reads never block on the network, and an expired cache still grants access until a background `revalidate()` writes a fresh `valid:false`. Only `deactivate()` clears access immediately. → **Revocation is not instant; it takes effect within ~24 h.** Acceptable for v1; note it in the DoD.
+- Status is cached in the `veloom_license_status` option for **24 h**, using **stale-while-revalidate**: reads never block on the network, and an expired cache still grants access until a background `revalidate()` runs. **Fast revocation is now implemented:** when a background `revalidate()` receives an explicit `valid:false` from the server, the cached status is **dropped immediately** so `isPremiumActive()` denies at once — the 24 h window no longer keeps a revoked license alive. `deactivate()` also clears access immediately. → Effective revocation latency is now "next background re-check" (a stale cache schedules one within seconds; the daily cron is the floor), not a guaranteed 24 h. See Section 8.4.
 - On HTTP `5xx` or transport error the client treats the server as *offline* and keeps the stale cache. Only `2xx`–`4xx` JSON bodies are parsed. → The server should return **`4xx` with a JSON body** for "invalid/expired", never `5xx`, so the client acts on it.
-- `isPremiumActive()` requires `valid === true` **and** `plan` ∈ allowlist. The allowlist is `['pro','agency','lifetime','team','developer']`, filterable via `veloom/premium_plan_names`. **Plan strings are matched case-sensitively (lowercase).**
+- `isPremiumActive()` requires `valid === true` **and** `plan` ∈ allowlist. The allowlist is `['pro','agency','lifetime','team','developer']`, filterable via `veloom/premium_plan_names`. **Plan strings are matched case-sensitively (lowercase).** Public tiers are `pro|team|agency`; `lifetime` and `developer` stay in the allowlist for special/internal keys but are not sold (Section 0).
 
 ---
 
@@ -125,8 +138,8 @@ Client maps `tested_up_to → tested`, `details_url → url`, `download_url → 
 Minimal schema that satisfies the contract, regardless of Option A or B:
 
 - **product** — `id`, `slug` (`veloom-premium`), `name`.
-- **plan** — `id`, `slug` (`pro|agency|lifetime|team|developer`), `activation_limit` (int), `term` (`monthly|yearly|lifetime`).
-- **license** — `id`, `key` (unique, format `VLM-XXXX-XXXX-XXXX`), `plan_id`, `customer_id`, `status` (`active|expired|refunded|revoked`), `expires_at` (nullable for lifetime), `created_at`.
+- **plan** — `id`, `slug` (`pro|team|agency` public; `lifetime|developer` internal-only), `activation_limit` (int: pro=1, team=5, agency=25, lifetime=∞/`NULL`), `price_year` (minor units, EUR), `term` (`yearly` for all public plans; `lifetime` reserved for the internal slug). No monthly billing.
+- **license** — `id`, `key` (unique; **Lemon Squeezy native key** — opaque string, mirrored into our DB, no custom format), `plan_id`, `customer_id`, `status` (`active|expired|refunded|revoked`), `expires_at` (nullable for the internal lifetime slug), `created_at`.
 - **activation** — `id`, `license_id`, `site_url` (normalised: lowercase, trailing slash), `activated_at`, `last_seen_at`. Unique on `(license_id, site_url)`.
 - **customer** — `id`, `email`, external billing id (Lemon Squeezy order id / EDD customer id).
 - **release** — `product_id`, `version`, `zip_url` (private storage), `changelog_url`, `tested_up_to`, `min_wp`, `min_php`, `published_at`.
@@ -136,27 +149,26 @@ Minimal schema that satisfies the contract, regardless of Option A or B:
 
 ---
 
-## 5. Purchase / checkout flow
+## 5. Purchase / checkout flow (Option A — decided)
 
 This is Blocker **B1** from `PREMIUM_BACKLOG.md` — currently entirely absent.
 
-**Option A (Lemon Squeezy):**
-1. Create products + variants (plans) in Lemon Squeezy; enable its License Keys feature.
-2. Pricing page at `veloom.co/#pricing` (already linked from `LicenseSettingsPage`) → Lemon Squeezy checkout.
-3. On successful order, Lemon Squeezy issues a license key and fires a **webhook** (`order_created`, `subscription_created/updated/cancelled`, `license_key_created`).
-4. Our veloom.co backend consumes the webhook and upserts our own `license`/`activation` tables (Section 4), so our `/api/licenses/*` endpoints stay the source of truth for the plugin.
-5. Renewals/refunds/cancellations arrive as webhooks → update `license.status`/`expires_at` → the plugin picks it up on the next daily `validate`.
+**Lemon Squeezy flow (the plan of record):**
+1. Create one product (`veloom-premium`) with three **yearly-subscription** variants → plans `pro` (€99), `team` (€249), `agency` (€499). Enable Lemon Squeezy's **License Keys** feature; set the per-variant activation limits (1 / 5 / 25) as our own cap (enforced in our adapter — see Section 7.5).
+2. Pricing page at `veloom.co/#pricing` (already linked from `LicenseSettingsPage`) → Lemon Squeezy checkout. `lifetime`/`developer` are **not** listed here.
+3. On successful order, Lemon Squeezy issues a native license key and fires a **webhook** (`order_created`, `subscription_created/updated/cancelled/expired`, `license_key_created`).
+4. Our veloom.co adapter consumes the webhook (verifying its signature) and upserts our own `license`/`activation` tables (Section 4), so our `/api/licenses/*` endpoints stay the single source of truth for the plugin.
+5. Renewals/refunds/cancellations/expiry arrive as webhooks → update `license.status`/`expires_at` → the plugin reflects it on the next background `validate` (dropped immediately on `valid:false` — Section 8.4).
 
-**Option B (EDD + Software Licensing):**
-1. EDD store on veloom.co with Stripe; the Software Licensing addon issues keys and exposes its own `activate/deactivate/check` API.
-2. Our `/api/licenses/*` endpoints become a thin translation layer over EDD's API (field-name mapping only), or we point the client at EDD directly (EDD's response shape is close to ours — see Section 6).
-3. Tax handling is on us (or an EDD tax addon).
+**Special/internal keys (`lifetime`, `developer`):** issued manually in our adapter DB (not via the public checkout), e.g. founder/investor/giveaway or internal QA. They flow through the identical `/api/licenses/*` contract, so no plugin change is needed.
+
+> Option B (self-hosted EDD + Software Licensing) is retained as the documented fallback in Section 6.1, not the current build.
 
 ---
 
-## 6. Option comparison & recommendation
+## 6. Option comparison (why A was chosen)
 
-| Criterion | A — Lemon Squeezy (cloud) | B — EDD + Software Licensing (self-hosted) |
+| Criterion | A — Lemon Squeezy (cloud) — **chosen** | B — EDD + Software Licensing (self-hosted) |
 | :--- | :--- | :--- |
 | Time to first sale | **Days** | Weeks |
 | Checkout + PCI | Handled | We integrate Stripe |
@@ -167,9 +179,20 @@ This is Blocker **B1** from `PREMIUM_BACKLOG.md` — currently entirely absent.
 | Ownership / lock-in | Platform-dependent | Full control |
 | Ops burden | Low | Higher (uptime, security, backups) |
 
-**Recommendation:** **Option A now, keep the door open for B.** Because the plugin only ever talks to `veloom.co/api/*` (our adapter), the commerce backend is an implementation detail we can swap later with zero plugin changes. Ship revenue fast, avoid tax/PCI complexity, migrate to self-hosted once volume justifies it.
+**Decision:** **Option A (Lemon Squeezy) now, door kept open for B.** Because the plugin only ever talks to `veloom.co/api/*` (our adapter), the commerce backend is an implementation detail we can swap later with zero plugin changes. Ship revenue fast, avoid tax/PCI complexity, migrate to self-hosted once volume justifies it.
 
-**Key insight for B if chosen:** EDD Software Licensing's native API (`edd_action=activate_license`, response fields `license` (`valid`/`invalid`/`expired`), `expires`, `license_limit`, `site_count`) is *close but not identical* to our contract. Our adapter maps `license == 'valid' → valid:true`, `item plan → plan`, `expires → expires_at`, `license_limit → activations_allowed`, `site_count → activations_used`. Keeping our own contract (not adopting EDD's raw shape) is what makes A↔B migration painless.
+### 6.1 A → B migration (if we ever self-host)
+
+The migration is a **backend swap only** — the plugin, its cached contract, and the customer's stored key are untouched. Steps, when/if triggered (e.g. volume makes the MoR fee dominate):
+
+1. Stand up EDD + Software Licensing on veloom.co with Stripe.
+2. Import existing licenses/activations from our mirror DB (Section 4) into EDD.
+3. Re-point our `/api/licenses/*` adapter from the Lemon Squeezy webhook mirror to EDD's native API (field-name mapping only — see below).
+4. Cut over checkout links on the pricing page from Lemon Squeezy to EDD.
+
+Nothing on the plugin changes because it never knew which backend was behind `veloom.co/api/*`. This is exactly why we keep our **own** contract (Section 3) rather than exposing a vendor's raw shape.
+
+**Field mapping for B:** EDD Software Licensing's native API (`edd_action=activate_license`, response fields `license` (`valid`/`invalid`/`expired`), `expires`, `license_limit`, `site_count`) is *close but not identical* to our contract. The adapter maps `license == 'valid' → valid:true`, `item plan → plan`, `expires → expires_at`, `license_limit → activations_allowed`, `site_count → activations_used`.
 
 ---
 
@@ -179,25 +202,36 @@ This is Blocker **B1** from `PREMIUM_BACKLOG.md` — currently entirely absent.
 2. **Update ZIP must be gated** — `download_url` has to verify key + active plan before serving the ZIP. An ungated URL = free Premium. This is the single most important server-side security control.
 3. **Signed release metadata** (recommended) — sign the update JSON (or verify the ZIP checksum) so a MITM can't push a malicious "update". At minimum: HTTPS + checksum field.
 4. **Rate limiting & abuse** — throttle `/activate` per key and per IP; cap activations per plan; log activation attempts with `site_url`.
-5. **Site URL normalisation** — normalise `site_url` (scheme, trailing slash, `www`) server-side so staging/prod aren't double-counted unfairly; consider a "local/dev site doesn't consume a slot" rule (`.test`, `.local`, `localhost`).
+5. **Site URL normalisation + dev-site exemption (decided)** — normalise `site_url` (scheme, trailing slash, `www`) server-side so staging/prod aren't double-counted. **Dev/staging sites do NOT consume an activation slot** (decided): the adapter must exempt local/dev hosts — at minimum `localhost`, `127.0.0.1`, and the `.test` / `.local` / `.localhost` / `*.ddev.site` / `*.lndo.site` TLDs — from the per-plan cap. They may still be recorded for telemetry but must not count toward `activations_used`.
 6. **Webhook verification** — verify Lemon Squeezy/EDD/Stripe webhook signatures before mutating license state.
 
 ---
 
-## 8. Plugin-side changes (small, well-scoped)
+## 8. Plugin-side changes
 
-The client mostly stays as-is. Planned changes:
+Status of the small, well-scoped client changes:
 
-1. **Resolve the dead `premiumGate()` (Backlog C1)** — pick ONE gate. Recommendation: keep `Routes::wrapPremiumEndpoints()` (it already gates every premium route centrally and is what runs in production) and **delete** `BaseController::premiumGate()`, or vice-versa. One gate, tested.
-2. **Grace-period / offline messaging** — surface "license check pending / offline" state in the status card so a transient outage doesn't look like a failure. (Client already keeps working; this is UX only.)
-3. **Optional constant override** — allow `VELOOM_LICENSE_API_BASE` in `wp-config.php` to point the client at a staging licensing server for testing (mirrors the existing `VELOOM_JWT_SECRET` pattern; see `docs/WP_CONFIG_GUIDE.md`). Small change in `LicenseManager` (read constant, fall back to `API_BASE`).
-4. **Nothing else** — activate/deactivate/validate/update field names are already correct for the contract above.
+1. ✅ **Resolved the dead `premiumGate()` (Backlog C1)** — `BaseController::premiumGate()` was **removed**. `Routes::wrapPremiumEndpoints()` is the single, tested gate (HTTP 402 when inactive). Covered by `tests/Unit/API/RoutesGateTest.php`.
+2. ⏳ **Grace-period / offline messaging** — surface "license check pending / offline" state in the status card so a transient outage doesn't look like a failure. (Client already keeps working; this is UX only.) *Not yet done — deferred.*
+3. ✅ **Constant override `VELOOM_LICENSE_API_BASE`** — implemented in `LicenseManager::apiBase()` (reads the constant, strips a trailing slash, falls back to the production `API_BASE`). Documented in `docs/WP_CONFIG_GUIDE.md`.
+4. ✅ **Contract field names** — activate/deactivate/validate/update field names are already correct for the contract above; no change needed.
+
+### 8.4 Fast revocation (implemented)
+
+Old behaviour: a background `revalidate()` cached whatever the server returned, and the 24 h stale-while-revalidate window could keep a **revoked** license active until the cache aged out.
+
+New behaviour in `LicenseManager::revalidate()`:
+- Server returns **`valid:false`** (refund, cancellation, revocation, expiry) → the cached status option is **deleted immediately**. `isPremiumActive()` denies on the very next check. No 24 h grace for revoked licenses.
+- Server is **offline** (`WP_Error` / `5xx`) → cache is **preserved** (stale-while-revalidate is intact; a transient outage never locks a paying customer out).
+- Server returns **`valid:true`** → cache is refreshed as before (e.g. plan/expiry changes on renewal).
+
+Because a stale cache also schedules a near-immediate background re-check (`RECHECK_NOW_HOOK`, within seconds), effective revocation latency is "next background re-check", with the daily cron as the floor. Covered by `LicenseManagerTest`.
 
 ---
 
 ## 9. Test plan (Backlog B4 — currently 0 tests)
 
-All client-side, using the existing `veloomTestCase` + `WordPressState` stub convention (real `LicenseManager`, `wp_remote_*` mocked via Brain Monkey):
+All client-side, using the existing `veloomTestCase` + `WordPressState` stub convention (real `LicenseManager`; `wp_remote_post` responses are canned via `WordPressState::$remotePosts[$url]` in `tests/Stubs/wordpress.php` — no Brain Monkey needed). ✅ **Landed** in `feat/license-manager-client`: `LicenseManagerTest` (incl. fast-revocation cases) + `RoutesGateTest`.
 
 **`tests/Unit/License/LicenseManagerTest.php`**
 - `activate()` success → stores key + status, schedules cron, returns `success:true`.
@@ -222,7 +256,7 @@ Target: green suite stays green; add ~25–30 tests.
 ## 10. Step-by-step implementation order (for tomorrow)
 
 **Phase 1 — Backend foundation (server, veloom.co)**
-1. Decide Option A vs B (Section 0/6).
+1. ✅ Option decided — **A (Lemon Squeezy)** (Section 0/6).
 2. Stand up the data model (Section 4).
 3. Implement `/api/licenses/activate|validate|deactivate` to the exact contract (Section 3), returning correct HTTP statuses (Section 3.5).
 4. Implement `/api/updates/veloom-premium` + a **license-gated** `download_url` (Section 3.4, 7.2).
@@ -232,32 +266,58 @@ Target: green suite stays green; add ~25–30 tests.
 6. Consume order/subscription webhooks → upsert license/activation state (Section 5).
 7. Build the `veloom.co/#pricing` page (already linked from the plugin).
 
-**Phase 3 — Plugin hardening**
-8. Add `VELOOM_LICENSE_API_BASE` override for staging (Section 8.3).
-9. Resolve `premiumGate()` duplication (Section 8.1).
-10. Write the test suite (Section 9).
+**Phase 3 — Plugin hardening** ✅ *(done in `feat/license-manager-client`)*
+8. ✅ `VELOOM_LICENSE_API_BASE` override for staging (Section 8, item 3).
+9. ✅ Resolve `premiumGate()` duplication → removed; single gate (Section 8, item 1).
+10. ✅ Fast revocation (Section 8.4).
+11. ✅ Test suite — `LicenseManagerTest` + `RoutesGateTest` (Section 9).
 
 **Phase 4 — End-to-end verification (Definition of Done)**
 - [ ] Buy a plan on `veloom.co` → receive a key by email.
 - [ ] Enter the key in **Settings → veloom → License** → activates, status card shows plan/expiry/activations.
 - [ ] A premium REST endpoint returns 200 with a valid license; returns **402 `veloom_license_required`** without one.
 - [ ] Deactivate frees a slot; re-activating on another site works within the plan cap.
+- [ ] Dev/staging host (`localhost`, `*.test`) does **not** consume a slot.
 - [ ] A published release makes WP Admin show an available update; updating pulls the **license-gated** ZIP.
-- [ ] Refund/cancel/expiry flips the plugin to inactive within ~24 h (documented grace period).
-- [ ] Client test suite green.
-- [ ] `PREMIUM_BACKLOG.md` items B1–B4 + C1 checked off.
+- [ ] Refund/cancel/expiry flips the plugin to inactive **on the next background re-check** (fast revocation — Section 8.4), not after a full 24 h.
+- [x] Client test suite green (client-side license + gate tests landed).
+- [ ] `PREMIUM_BACKLOG.md` items B1–B4 checked off. **C1 done.**
 
 ---
 
-## 11. Open questions to settle before coding
+## 11. Open questions — resolved
 
-1. **Option A or B?** (drives everything).
-2. **Plan slugs** — confirm the final set matches the client allowlist (`pro|agency|lifetime|team|developer`) or update the `veloom/premium_plan_names` filter default.
-3. **Activation limits per plan** — what caps? (e.g. pro=1, team=5, agency=25, lifetime=∞).
-4. **Do dev/staging sites consume a slot?** (recommend: no, for `.test/.local/localhost`).
-5. **Key format** — confirm `VLM-XXXX-XXXX-XXXX` (the UI placeholder is `XXXX-XXXX-XXXX-XXXX`).
-6. **Renewal model** — subscriptions (recurring) vs one-off annual vs lifetime.
+All pre-coding questions are now settled (see Section 0 for the authoritative summary):
+
+1. **Option A or B?** → **Option A (Lemon Squeezy)**, with A→B migration kept open (Section 6.1).
+2. **Plan slugs** → public `pro|team|agency`; `lifetime` + `developer` kept in the allowlist as non-public/internal keys (no filter change needed — they were already in the default allowlist).
+3. **Activation limits** → `pro`=1, `team`=5, `agency`=25, `lifetime`=∞ (internal only).
+4. **Do dev/staging sites consume a slot?** → **No** (Section 7.5).
+5. **Key format** → **Lemon Squeezy native keys** (no custom `VLM-` format). The UI placeholder is cosmetic only; the client treats the key as opaque.
+6. **Renewal model** → **yearly subscription** (recurring). No one-off annual, no public lifetime.
+7. **Pricing** → pro €99 / team €249 / agency €499 per year (Section 0). Benchmarks in Section 12.
+8. **Premium ZIP delivery** → license-gated download from the license manager; private storage backend TBD.
 
 ---
 
-*Owner: veloom maintainers · Companion to `docs/PREMIUM_BACKLOG.md` and `docs/RELEASING.md`. The plugin-side contract in Section 3 is authoritative and already implemented.*
+## 12. Pricing benchmarks (verified market data)
+
+Gathered to sanity-check our numbers (all annual/subscription pricing, verified late-2026):
+
+| Tool | Entry (1 site) | Mid | Top tier | Model |
+| :--- | :--- | :--- | :--- | :--- |
+| ACF Pro | Personal $49/yr (1) | — | unlimited sites | yearly, domain-based |
+| WP Rocket | Single $59/yr (1) | Plus $119 (3) | Multi $299 (50) | yearly, **no lifetime** |
+| SearchWP | from $99/yr (1) | — | $399/yr (top) | yearly |
+
+Takeaways that back our decisions:
+- **Yearly subscription is the norm.** WP Rocket and SearchWP dropped lifetime; ACF is yearly. → validates our yearly-only, no-public-lifetime choice.
+- **Renewal discount ~30%** is common (WP Rocket). → plan a similar renewal incentive.
+- **Site-count is the standard tiering lever** (1 → 3/5 → 50/unlimited). → our 1 / 5 / 25 ladder fits.
+- Our prices (€99/€249/€499) sit **above** single-purpose plugins, justified by veloom's broader headless/enterprise surface — closer to headless suites than to a single caching/search plugin.
+
+*Sources: advancedcustomfields.com, wp-rocket.me, searchwp.com (accessed 2026). Content paraphrased for licensing compliance.*
+
+---
+
+*Owner: veloom maintainers · Companion to `docs/PREMIUM_BACKLOG.md` and `docs/RELEASING.md`. The plugin-side contract in Section 3 is authoritative and already implemented. Client-side plugin work (Section 8) landed in `feat/license-manager-client`; the server (veloom.co, non-WordPress) remains to be built to this spec.*

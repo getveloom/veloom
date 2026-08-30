@@ -103,7 +103,11 @@ final class SitemapController extends BaseController
             }
             if (! empty($entry['alternates'])) {
                 foreach ($entry['alternates'] as $lang => $altUrl) {
-                    $xml .= '    <xhtml:link rel="alternate" hreflang="' . htmlspecialchars((string) $lang, ENT_QUOTES, 'UTF-8') . '" href="' . htmlspecialchars((string) $altUrl, ENT_QUOTES, 'UTF-8') . '"/>' . "\n";
+                    $xml .= '    <xhtml:link rel="alternate" hreflang="'
+                        . htmlspecialchars((string) $lang, ENT_QUOTES, 'UTF-8')
+                        . '" href="'
+                        . htmlspecialchars((string) $altUrl, ENT_QUOTES, 'UTF-8')
+                        . '"/>' . "\n";
                 }
             }
             $xml .= '  </url>' . "\n";

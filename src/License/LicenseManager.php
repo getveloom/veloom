@@ -15,7 +15,10 @@ namespace Veloom\License;
  *   2. activate() sends key + site URL to the licensing API
  *   3. API response is cached as a WordPress option (LicenseStatus)
  *   4. isPremiumActive() is checked on every premium feature gate
- *   5. A daily cron re-validates silently to handle revocations
+ *   5. A daily cron (and a background single-event recheck on stale cache)
+ *      re-validates silently. When the server reports valid:false, the cached
+ *      status is dropped immediately so revocations take effect at once rather
+ *      than lingering for the full 24 h cache window.
  *
  * Security:
  *   - The raw license key is stored encrypted (XOR + base64) in the DB.
@@ -32,9 +35,31 @@ final class LicenseManager
     /** Single-event hook for immediate background re-validation (avoids duplicating the daily cron). */
     public const RECHECK_NOW_HOOK  = 'veloom_license_recheck_now';
 
+    /** Default licensing API base. Override with the VELOOM_LICENSE_API_BASE constant (e.g. for staging). */
     private const API_BASE    = 'https://veloom.co/api/licenses';
     private const CACHE_TTL   = DAY_IN_SECONDS;
     private const TIMEOUT     = 10;
+
+    /**
+     * Resolve the licensing API base URL.
+     *
+     * Allows pointing the client at a staging licensing server via a
+     * wp-config.php constant, mirroring the VELOOM_JWT_SECRET pattern.
+     * Falls back to the production endpoint when the constant is absent
+     * or not a non-empty string.
+     */
+    private function apiBase(): string
+    {
+        if (defined('VELOOM_LICENSE_API_BASE')) {
+            $override = (string) constant('VELOOM_LICENSE_API_BASE');
+
+            if ($override !== '') {
+                return rtrim($override, '/');
+            }
+        }
+
+        return self::API_BASE;
+    }
 
     // -----------------------------------------------------------------------
     // Public API
@@ -169,9 +194,22 @@ final class LicenseManager
             'plugin'      => 'veloom-premium',
         ]);
 
-        if ($response !== null) {
-            $this->cacheStatus($response);
+        if ($response === null) {
+            // Offline / server error — keep the existing cache (stale-while-revalidate).
+            return;
         }
+
+        // Fast revocation: when the server explicitly reports the license as
+        // no longer valid (refund, cancellation, revocation, expiry), drop the
+        // cached status immediately instead of letting the 24 h stale window
+        // keep granting access. isPremiumActive() denies as soon as this runs.
+        if (! ($response['valid'] ?? false)) {
+            delete_option(self::STATUS_OPTION_KEY);
+
+            return;
+        }
+
+        $this->cacheStatus($response);
     }
 
     /**
@@ -194,7 +232,7 @@ final class LicenseManager
      */
     private function apiRequest(string $endpoint, array $body): ?array
     {
-        $url = self::API_BASE . '/' . $endpoint;
+        $url = $this->apiBase() . '/' . $endpoint;
 
         $response = wp_remote_post($url, [
             'timeout'   => self::TIMEOUT,

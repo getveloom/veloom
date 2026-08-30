@@ -28,7 +28,7 @@ final class BearerTokenAuthenticator
     }
 
     /**
-     * Public IP access check for use by BaseController::premiumGate().
+     * Public IP access check.
      * Returns true when the client IP is allowed, WP_Error when blocked.
      */
     public function checkIp(\WP_REST_Request $request): bool|\WP_Error

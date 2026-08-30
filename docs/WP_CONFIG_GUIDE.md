@@ -63,6 +63,31 @@ define('VELOOM_DEV_MODE', false);
 
 ---
 
+## Optional: License API Base Override (Premium)
+
+```php
+/**
+ * Point the Premium license client at an alternate licensing server.
+ *
+ * Defaults to the production endpoint (https://veloom.co/api/licenses) when
+ * this constant is absent. Use it to validate against a staging licensing
+ * server without touching the plugin code.
+ *
+ *  - Must be the base URL WITHOUT a trailing slash and WITHOUT the
+ *    /activate|/deactivate|/validate suffix (the client appends those).
+ *  - HTTPS is strongly recommended; the client verifies the TLS certificate.
+ *
+ * Example (staging):
+ */
+define('VELOOM_LICENSE_API_BASE', 'https://staging.veloom.co/api/licenses');
+```
+
+> Only affects the Premium edition. Has no effect in the Free build, which
+> ships no license client. Leave this undefined in production to use the
+> default `https://veloom.co/api/licenses` endpoint.
+
+---
+
 ## Complete Example Block
 
 ```php
