@@ -578,6 +578,60 @@ namespace {
         }
     }
 
+    if (! function_exists('wp_remote_retrieve_body')) {
+        function wp_remote_retrieve_body(mixed $response): string
+        {
+            if (is_wp_error($response)) {
+                return '';
+            }
+
+            if (is_array($response) && isset($response['body'])) {
+                return (string) $response['body'];
+            }
+
+            return '';
+        }
+    }
+
+    if (! function_exists('wp_salt')) {
+        function wp_salt(string $scheme = 'auth'): string
+        {
+            return 'veloom-test-salt-' . $scheme;
+        }
+    }
+
+    if (! function_exists('wp_schedule_event')) {
+        function wp_schedule_event(int $timestamp, string $recurrence, string $hook, array $args = []): bool
+        {
+            \Veloom\Stubs\WordPressState::$cron[] = $hook;
+            \Veloom\Stubs\WordPressState::$cronArgs[] = [$hook, $args];
+
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_clear_scheduled_hook')) {
+        function wp_clear_scheduled_hook(string $hook, array $args = []): int
+        {
+            $cleared = 0;
+
+            foreach (\Veloom\Stubs\WordPressState::$cronArgs as $index => $entry) {
+                if ($entry[0] === $hook && $entry[1] === $args) {
+                    unset(\Veloom\Stubs\WordPressState::$cronArgs[$index]);
+                    $cleared++;
+                }
+            }
+            \Veloom\Stubs\WordPressState::$cronArgs = array_values(\Veloom\Stubs\WordPressState::$cronArgs);
+
+            \Veloom\Stubs\WordPressState::$cron = array_values(array_filter(
+                \Veloom\Stubs\WordPressState::$cron,
+                static fn (string $h): bool => $h !== $hook
+            ));
+
+            return $cleared;
+        }
+    }
+
     if (! function_exists('is_wp_error')) {
         function is_wp_error(mixed $thing): bool
         {

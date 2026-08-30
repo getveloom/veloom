@@ -97,16 +97,17 @@ There are **no tests** for `LicenseManager`, `LicenseSettingsPage`, or the
 
 ## Cleanup / smaller items
 
-### 🟡 C1 — Dead code: `BaseController::premiumGate()`
+### ✅ C1 — Dead code: `BaseController::premiumGate()` — RESOLVED
 
-`src/API/Controllers/BaseController.php` defines a fully-implemented
-`premiumGate()` permission callback, but **no controller calls it**. The active
-gate is `Routes::wrapPremiumEndpoints()`. Having two gating mechanisms is
-confusing. Decide one of:
-- remove `premiumGate()` and rely solely on the Routes wrapper, or
-- adopt `premiumGate()` per-endpoint and drop the Routes wrapper.
+`src/API/Controllers/BaseController.php` previously defined a fully-implemented
+`premiumGate()` permission callback that **no controller called**. The active
+gate is `Routes::wrapPremiumEndpoints()`, which wraps every Premium `/veloom/v1`
+route centrally and returns HTTP 402 when the license is inactive.
 
-Whichever is chosen, keep exactly one gating path and test it.
+**Resolution:** `premiumGate()` was removed. `Routes::wrapPremiumEndpoints()` is
+now the single, tested gating path (see `tests/Unit/API/RoutesGateTest.php`).
+`BearerTokenAuthenticator::checkIp()` — originally added for `premiumGate()` —
+was kept as a general-purpose public method.
 
 ### 🟡 C2 — License key storage is obfuscation, not encryption
 

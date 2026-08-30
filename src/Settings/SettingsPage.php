@@ -100,7 +100,10 @@ final class SettingsPage
             'enable_typescript_sdk' => $this->settings->flagDefinitions()['enable_typescript_sdk'] ?? ['label' => __('Enable TypeScript SDK', 'veloom'), 'description' => ''],
             'enable_authentication' => $this->settings->flagDefinitions()['enable_authentication'] ?? ['label' => __('Enable Authentication', 'veloom'), 'description' => ''],
             'enable_cors' => $this->settings->flagDefinitions()['enable_cors'] ?? ['label' => __('Enable CORS Policy', 'veloom'), 'description' => ''],
-            'cors_allow_credentials' => ['label' => __('Allow CORS Credentials', 'veloom'), 'description' => __('Allow credentialed browser requests for authenticated cross-origin access.', 'veloom')],
+            'cors_allow_credentials' => [
+                'label'       => __('Allow CORS Credentials', 'veloom'),
+                'description' => __('Allow credentialed browser requests for authenticated cross-origin access.', 'veloom'),
+            ],
             'enable_anonymous_rate_limit' => $this->settings->flagDefinitions()['enable_anonymous_rate_limit'] ?? ['label' => __('Enable Anonymous Rate Limiting', 'veloom'), 'description' => ''],
         ];
 
@@ -527,8 +530,14 @@ final class SettingsPage
 
         echo '<hr />';
         echo '<h2>' . esc_html__('Preview Mode', 'veloom') . '</h2>';
-        echo '<p>' . esc_html__('Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'veloom') . '</p>';
-        echo '<p><strong>' . esc_html__('Secret status:', 'veloom') . '</strong> ' . esc_html($this->previewManager->hasSecret() ? __('Configured', 'veloom') : __('Not generated yet', 'veloom')) . '</p>';
+        echo '<p>' . esc_html__(
+            'Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.',
+            'veloom'
+        ) . '</p>';
+        $secretStatus = $this->previewManager->hasSecret()
+            ? __('Configured', 'veloom')
+            : __('Not generated yet', 'veloom');
+        echo '<p><strong>' . esc_html__('Secret status:', 'veloom') . '</strong> ' . esc_html($secretStatus) . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('veloom_regenerate_preview_secret');
         echo '<input type="hidden" name="action" value="veloom_regenerate_preview_secret" />';

@@ -85,7 +85,11 @@ final class SettingsRepository
             'cors_allow_credentials' => ! empty($input['cors_allow_credentials']) ? 1 : 0,
             'enable_anonymous_rate_limit' => ! empty($input['enable_anonymous_rate_limit']) ? 1 : 0,
             'cache_ttl' => max(60, (int) ($input['cache_ttl'] ?? $current['cache_ttl'] ?? 300)),
-            'cache_driver' => in_array((string) ($input['cache_driver'] ?? $current['cache_driver'] ?? 'transient'), ['transient', 'object_cache', 'redis', 'memcached'], true) ? (string) ($input['cache_driver'] ?? $current['cache_driver'] ?? 'transient') : 'transient',
+            'cache_driver' => in_array(
+                (string) ($input['cache_driver'] ?? $current['cache_driver'] ?? 'transient'),
+                ['transient', 'object_cache', 'redis', 'memcached'],
+                true
+            ) ? (string) ($input['cache_driver'] ?? $current['cache_driver'] ?? 'transient') : 'transient',
             'redis_host' => sanitize_text_field((string) ($input['redis_host'] ?? $current['redis_host'] ?? '127.0.0.1')),
             'redis_port' => max(1, (int) ($input['redis_port'] ?? $current['redis_port'] ?? 6379)),
             'redis_password' => sanitize_text_field((string) ($input['redis_password'] ?? $current['redis_password'] ?? '')),
@@ -95,7 +99,11 @@ final class SettingsRepository
             'enable_cache_fallback' => ! empty($input['enable_cache_fallback']) ? 1 : 0,
             'enable_cdn_purge' => ! empty($input['enable_cdn_purge']) ? 1 : 0,
             'enable_cdn_headers' => ! empty($input['enable_cdn_headers']) ? 1 : 0,
-            'cdn_provider' => in_array((string) ($input['cdn_provider'] ?? $current['cdn_provider'] ?? 'none'), ['none', 'cloudflare', 'fastly', 'bunny', 'vercel'], true) ? (string) ($input['cdn_provider'] ?? $current['cdn_provider'] ?? 'none') : 'none',
+            'cdn_provider' => in_array(
+                (string) ($input['cdn_provider'] ?? $current['cdn_provider'] ?? 'none'),
+                ['none', 'cloudflare', 'fastly', 'bunny', 'vercel'],
+                true
+            ) ? (string) ($input['cdn_provider'] ?? $current['cdn_provider'] ?? 'none') : 'none',
             'cdn_api_key' => sanitize_text_field((string) ($input['cdn_api_key'] ?? $current['cdn_api_key'] ?? '')),
             'cdn_zone_id' => sanitize_text_field((string) ($input['cdn_zone_id'] ?? $current['cdn_zone_id'] ?? '')),
             'cdn_service_id' => sanitize_text_field((string) ($input['cdn_service_id'] ?? $current['cdn_service_id'] ?? '')),
@@ -115,8 +123,16 @@ final class SettingsRepository
             'anonymous_rate_limit_window' => max(1, (int) ($input['anonymous_rate_limit_window'] ?? $current['anonymous_rate_limit_window'] ?? 60)),
             'cors_allowed_origins' => $this->sanitizeOriginList($input['cors_allowed_origins'] ?? $current['cors_allowed_origins'] ?? []),
             'cors_allowed_methods' => $this->sanitizeCorsMethods($input['cors_allowed_methods'] ?? $current['cors_allowed_methods'] ?? ['GET', 'HEAD', 'OPTIONS']),
-            'cors_allowed_headers' => $this->sanitizeHeaderList($input['cors_allowed_headers'] ?? $current['cors_allowed_headers'] ?? ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since']),
-            'cors_exposed_headers' => $this->sanitizeHeaderList($input['cors_exposed_headers'] ?? $current['cors_exposed_headers'] ?? ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After']),
+            'cors_allowed_headers' => $this->sanitizeHeaderList(
+                $input['cors_allowed_headers']
+                    ?? $current['cors_allowed_headers']
+                    ?? ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since']
+            ),
+            'cors_exposed_headers' => $this->sanitizeHeaderList(
+                $input['cors_exposed_headers']
+                    ?? $current['cors_exposed_headers']
+                    ?? ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After']
+            ),
             'cors_max_age' => max(0, (int) ($input['cors_max_age'] ?? $current['cors_max_age'] ?? 600)),
             'exposed_post_types' => $this->sanitizeStringList($input['exposed_post_types'] ?? ['post', 'page']),
             'exposed_taxonomies' => $this->sanitizeStringList($input['exposed_taxonomies'] ?? ['category', 'post_tag']),

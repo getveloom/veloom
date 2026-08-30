@@ -47,7 +47,7 @@ Tokens are stored sharded across 256 `wp_options` buckets using the first 2 hex 
 
 ### Scope Enforcement
 
-Scopes are written to request attributes via `TokenScopeValidator::REQUEST_ATTR_SCOPES` after successful authentication. `premiumGate()` in `BaseController` checks for existing scopes before calling `authenticate()` again — preventing double bcrypt on routes that use both `maybeRequire()` and `premiumGate()`.
+Scopes are written to request attributes via `TokenScopeValidator::REQUEST_ATTR_SCOPES` after successful authentication. `BearerTokenAuthenticator::maybeRequire()` checks for existing scopes before calling `authenticate()` again — preventing double bcrypt on routes that authenticate more than once in a request lifecycle.
 
 When `enable_scoped_tokens` is disabled, `TokenScopeValidator` grants wildcard access for backwards compatibility. When enabled, a request with an explicit empty scope list (`[]`) is denied; a request with no scope attribute set at all falls back to the `default_token_scopes` setting.
 
@@ -200,7 +200,7 @@ A third deep audit pass after v1.6.4 found 18 additional issues. All fixed in v1
 
 **Critical:** TokenManager legacy shard bcrypt scan was O(N) — capped at 10 shards; successful matches now auto-reshard to the correct plain-text bucket (eliminating future legacy scans for that token).
 
-**Security:** `premiumGate()` bypassed IP access control by calling `authenticate()` directly. Fixed by adding a public `checkIp()` method to `BearerTokenAuthenticator` and calling it first in `premiumGate()`.
+**Security:** A former per-controller `premiumGate()` helper bypassed IP access control by calling `authenticate()` directly. Fixed by adding a public `checkIp()` method to `BearerTokenAuthenticator`. That helper was later removed entirely (premium routes are gated centrally by `Routes::wrapPremiumEndpoints()`); `checkIp()` remains available on the authenticator.
 
 **Security:** `TokenScopeValidator::resolveGrantedScopes()` returned WILDCARD when scoped tokens were enabled but no scopes were set on the request. Fixed: returns `[]` (deny) when `enable_scoped_tokens` is active.
 

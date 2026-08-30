@@ -43,72 +43,15 @@ abstract class BaseController extends WP_REST_Controller
     }
 
     // ------------------------------------------------------------------
-    // Per-request license gate
+    // Premium license gate
     // ------------------------------------------------------------------
-
-    /**
-     * Returns a permission_callback that checks:
-     *   1. Bearer token / JWT authentication (when required)
-     *   2. Active Premium license
-     *
-     * Reads the cached license status from wp_options — a single in-process
-     * array lookup with no HTTP call. Fast enough for every REST request.
-     *
-     * Usage in a Premium controller's register_routes():
-     *
-     *   'permission_callback' => $this->premiumGate('read:posts'),
-     *
-     * @param string $requiredScope  Optional scope to enforce alongside the license check.
-     */
-    protected function premiumGate(string $requiredScope = ''): callable
-    {
-        return function (\WP_REST_Request $request) use ($requiredScope): bool|\WP_Error {
-            // License check.
-            if ($this->licenseManager !== null && ! $this->licenseManager->isPremiumActive()) {
-                return new \WP_Error(
-                    'veloom_license_required',
-                    'This endpoint requires an active veloom Premium license.',
-                    ['status' => 402]
-                );
-            }
-
-            // IP access control — must run before authentication (matches maybeRequire order).
-            // premiumGate() calls authenticate() directly, so we must replicate
-            // the IP check here to avoid bypassing the allowlist/blocklist.
-            if ($this->authenticator !== null) {
-                $ipCheck = method_exists($this->authenticator, 'checkIp')
-                    ? $this->authenticator->checkIp($request)
-                    : null;
-
-                if ($ipCheck instanceof \WP_Error) {
-                    return $ipCheck;
-                }
-            }
-
-            // Auth check — skip if BearerTokenAuthenticator already ran for
-            // this request (scopes were already written to request attributes).
-            $alreadyAuthenticated = isset(
-                $request->get_attributes()[\Veloom\Auth\TokenScopeValidator::REQUEST_ATTR_SCOPES]
-            );
-
-            if (! $alreadyAuthenticated && $this->authenticator !== null) {
-                $authResult = $this->authenticator->authenticate($request);
-                if ($authResult instanceof \WP_Error) {
-                    return $authResult;
-                }
-            }
-
-            // Scope enforcement.
-            if ($requiredScope !== '' && $this->scopeValidator !== null) {
-                $scopeCheck = $this->scopeValidator->require($request, $requiredScope);
-                if ($scopeCheck instanceof \WP_Error) {
-                    return $scopeCheck;
-                }
-            }
-
-            return true;
-        };
-    }
+    //
+    // Premium routes are gated centrally in Routes::wrapPremiumEndpoints(),
+    // which wraps every premium /veloom/v1 endpoint with a per-request
+    // license check (HTTP 402 when inactive). That is the single, tested
+    // gating path. A former per-controller premiumGate() helper lived here
+    // but was never wired up by any controller and has been removed to avoid
+    // two competing gate mechanisms.
 
     // ------------------------------------------------------------------
     // Standard helpers
