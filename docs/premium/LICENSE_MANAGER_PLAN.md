@@ -135,11 +135,11 @@ Leave the existing client untouched and implement a **thin adapter** (small serv
 **Client-side bridge implemented (`feat/freemius-sdk-integration`):**
 - `src/License/FreemiusManager.php` boots the SDK via `fs_dynamic_init()` (Premium-only) using `VELOOM_FS_*` constants, maps the Freemius plan → veloom allowlist slug, and registers a **`veloom/premium_is_active`** filter that short-circuits `LicenseManager::isPremiumActive()`. The central gate stays `Routes::wrapPremiumEndpoints()`.
 - `LicenseManager::isPremiumActive()` gained a provider bridge: a non-null `veloom/premium_is_active` result wins; `null` defers to the built-in `/api/licenses` contract (so the existing path + its tests stay intact — this is what keeps Path B available).
-- The SDK is **vendored under `freemius/`** and ships **Premium-only** (`build/build.php` `PREMIUM_PATHS`); the bulky payload is git-ignored and dropped in at build/deploy time (`freemius/README.md`).
+- The official Freemius SDK (**v2.13.4**) is **vendored under `freemius/`** and ships **Premium-only** (`build/build.php` `PREMIUM_PATHS`); verified present in the premium build and absent from the free build.
 - Booted from `veloom-premium.php` on `plugins_loaded`; **no-op until** the SDK is vendored *and* `VELOOM_FS_*` are set — until then Premium uses the built-in contract unchanged. Credentials documented in `docs/guides/WP_CONFIG_GUIDE.md`.
 - Covered by `tests/Unit/License/FreemiusManagerTest.php` + new bridge cases in `LicenseManagerTest`.
 
-**Still to do (needs the Freemius account):** create the product/plans in the Freemius dashboard, vendor the real SDK into `freemius/`, set `VELOOM_FS_*`, then verify end-to-end (Section 12). Optionally retire the now-redundant custom `/api/licenses` client once Freemius is live.
+**Still to do (needs the Freemius account):** create the product/plans in the Freemius dashboard, set `VELOOM_FS_ID` + `VELOOM_FS_PUBLIC_KEY`, then verify end-to-end (Section 12). The SDK is already vendored (v2.13.4). Optionally retire the now-redundant custom `/api/licenses` client once Freemius is live.
 
 > Whichever path: the **central premium gate stays `Routes::wrapPremiumEndpoints()`** and the **plan allowlist** stays the mapping point (`veloom/premium_plan_names`).
 
@@ -155,8 +155,9 @@ Leave the existing client untouched and implement a **thin adapter** (small serv
 
 ### 7.2 Freemius integration — status
 
-- ✅ **Path A client bridge implemented** (`feat/freemius-sdk-integration`): `FreemiusManager` + `veloom/premium_is_active` bridge + vendored `freemius/` (Premium-only) + `VELOOM_FS_*` config + tests. Dormant until the SDK + credentials are present (Section 6).
-- ⏳ **Needs the Freemius account:** create product/plans, vendor the real SDK, set `VELOOM_FS_*`, verify end-to-end.
+- ✅ **Path A client bridge implemented**: `FreemiusManager` + `veloom/premium_is_active` bridge + `VELOOM_FS_*` config + tests. Dormant until credentials are present (Section 6).
+- ✅ **SDK vendored:** official Freemius WordPress SDK **v2.13.4** under `freemius/` (Premium-only build path).
+- ⏳ **Needs the Freemius account:** create product/plans, set `VELOOM_FS_ID` + `VELOOM_FS_PUBLIC_KEY`, verify end-to-end.
 - ⏳ **Optional later:** retire the redundant custom `/api/licenses` client + `update_plugins_veloom.co` checker once Freemius owns licensing + updates in production.
 - ⏳ **Grace-period / offline messaging** — surface "license check pending / offline" in the status card so a transient outage doesn't look like a failure. *Deferred.*
 
