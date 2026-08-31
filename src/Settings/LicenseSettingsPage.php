@@ -19,7 +19,7 @@ use Veloom\License\LicenseManager;
  *
  * Status display:
  *   - License key (masked: first 4 chars visible, rest as ••••)
- *   - Plan name (e.g. "Professional", "Agency")
+ *   - Plan name (e.g. "Solo", "Studio", "Scale")
  *   - Status badge (Active / Inactive / Expired)
  *   - Expiry date (if applicable)
  *   - Activations used / allowed

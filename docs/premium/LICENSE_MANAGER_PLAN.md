@@ -14,17 +14,18 @@
   - **A — Adopt the Freemius SDK** in the Premium build (recommended by Freemius; least code, native updates + licensing UI).
   - **B — Keep our existing `LicenseManager`** and point it at Freemius's REST API behind our own thin adapter (keeps our current client untouched, more glue code).
   Recommendation and trade-offs in Section 6. This is the one open architectural choice.
-- **Pricing & activation limits (public plans):**
+- **Tiers, pricing & activation limits (public plans).** Names are **Solo / Studio / Scale** (slugs `solo` / `studio` / `scale`). Both **monthly** and **yearly** billing; **USD = EUR** (same round number per currency, no FX conversion):
 
-  | Plan (slug) | Price / year | Site activations |
-  | :--- | ---: | ---: |
-  | `pro` | €99 | 1 |
-  | `team` | €249 | 5 |
-  | `agency` | €499 | 25 |
+  | Tier (slug) | Sites | Monthly | Yearly | Yearly effective/mo | Save |
+  | :--- | ---: | ---: | ---: | ---: | ---: |
+  | **Solo** (`solo`) | 1 | €12 / $12 | €99 / $99 | €8.25 | ~31% |
+  | **Studio** (`studio`) | 5 | €29 / $29 | €249 / $249 | €20.75 | ~28% |
+  | **Scale** (`scale`) | 25 | €59 / $59 | €499 / $499 | €41.58 | ~30% |
 
-  Renewals discounted (~30% is the market norm; final number TBD before launch — Section 10).
+  Yearly is the cheaper path (~30% off the monthly run-rate), which also reduces our per-transaction fee load (Section 3) versus 12 monthly charges. Renewal discount TBD (~30% market norm — Section 10).
 - **Non-public slugs kept in code, not launched as tiers:** `lifetime` (∞ activations) and `developer`. Kept in the client plan allowlist so we can issue **one-off special licenses** (founders, investors, giveaways, internal/dev) without a plugin change; **not** shown on the pricing page.
-- **Billing: yearly subscription (recurring).** No one-off annual, no public lifetime. Matches the market (WP Rocket, SearchWP, ACF are all subscription/annual — Section 9).
+- **Billing: monthly + yearly subscription (recurring).** No one-off/lifetime public plan. Yearly is positioned as the default (best value); monthly lowers the entry barrier.
+- **Currencies: EUR + USD**, same round figure in each (e.g. €99/$99). No auto-conversion; each currency's price is set explicitly per plan in Freemius.
 - **Dev/staging sites don't consume a paid activation.** Freemius does this **natively** — by default a license can be activated on localhost/staging/dev environments without consuming a paid seat (Section 4).
 - **Premium ZIP delivery:** handled by Freemius (license-gated updates + downloads). We do not host or gate the ZIP ourselves.
 - **Fast revocation:** already implemented client-side (Section 7.3); complements Freemius's own activation/deactivation.
@@ -50,7 +51,7 @@ This code is provider-agnostic: it expects a `valid`/`plan` JSON contract and ga
 **Client behaviour worth keeping regardless of path:**
 - Status cached in `veloom_license_status` for **24 h**, **stale-while-revalidate**: reads never block on the network. **Fast revocation** is implemented — an explicit `valid:false` drops the cache immediately (Section 7.3).
 - Feature gate is central in `Routes::wrapPremiumEndpoints()` (single, tested gate; HTTP 402 when inactive).
-- Plan allowlist `['pro','agency','lifetime','team','developer']`, filterable via `veloom/premium_plan_names`; public tiers `pro|team|agency`.
+- Plan allowlist `['solo','studio','scale','lifetime','developer']`, filterable via `veloom/premium_plan_names`; public tiers `solo|studio|scale`.
 
 ---
 
@@ -100,7 +101,7 @@ Verified from [freemius.com/help/documentation/getting-started/our-pricing](http
 
 This is Blocker **B1** from `PREMIUM_BACKLOG.md`.
 
-1. Create the veloom product in the Freemius dashboard; define plans `pro` (€99), `team` (€249), `agency` (€499) as **yearly subscriptions** with activation limits 1 / 5 / 25. Keep `lifetime`/`developer` as unlisted/internal plans.
+1. Create the veloom product in the Freemius dashboard; define plans **Solo** (`solo`), **Studio** (`studio`), **Scale** (`scale`) with **both monthly and yearly** prices in **EUR and USD** (Solo €12/$12·mo / €99/$99·yr; Studio €29/$29·mo / €249/$249·yr; Scale €59/$59·mo / €499/$499·yr) and activation limits 1 / 5 / 25. Keep `lifetime`/`developer` as unlisted/internal plans. Ensure the Freemius plan titles map to the slugs in `FreemiusManager::PLAN_MAP`.
 2. Freemius hosts the **pricing/checkout** (embeddable on `veloom.co/#pricing`, already linked from `LicenseSettingsPage`). It collects payment, applies VAT as MoR, and issues the license + invoice.
 3. On purchase the customer gets a license key + a download of the Premium build; auto-updates flow through Freemius thereafter.
 4. Renewals/refunds/cancellations/expiry are handled by Freemius; the plugin reflects license state via the SDK (A) or a periodic validate against Freemius's API (B).
@@ -190,10 +191,10 @@ All annual/subscription pricing, verified late-2026:
 | WP Rocket | Single $59/yr (1) | Plus $119 (3) | Multi $299 (50) | yearly, **no lifetime** |
 | SearchWP | from $99/yr (1) | — | $399/yr (top) | yearly |
 
-- **Yearly subscription is the norm** (WP Rocket + SearchWP dropped lifetime; ACF is yearly) → validates our yearly-only, no-public-lifetime choice.
+- **Subscription (not lifetime) is the norm** (WP Rocket + SearchWP dropped lifetime; ACF is yearly) → validates our no-public-lifetime choice. We add monthly alongside yearly to lower the entry barrier, with yearly as the best-value default.
 - **Renewal discount ~30%** is common (WP Rocket) → plan a similar incentive; net it against the ~10.5% Freemius+gateway cost (Section 3).
 - **Site-count tiering** (1 → 3/5 → 50/unlimited) → our 1 / 5 / 25 ladder fits.
-- Our prices (€99/€249/€499) sit **above** single-purpose plugins, justified by veloom's broader headless/enterprise surface.
+- Our yearly prices (€99/€249/€499) sit **above** single-purpose plugins, justified by veloom's broader headless/enterprise surface.
 
 *Sources: advancedcustomfields.com, wp-rocket.me, searchwp.com (accessed 2026). Paraphrased for licensing compliance.*
 
@@ -201,16 +202,17 @@ All annual/subscription pricing, verified late-2026:
 
 ## 10. Open questions to settle
 
-1. **Integration path A vs B** (Section 6) — the main decision. *Recommendation: A.*
-2. **Freemius freemium mode?** — do we also route the **Free** plugin through the Freemius SDK's freemium/opt-in (analytics, upgrade prompts), or keep Free completely SDK-free and use Freemius only for Premium? (Leaning: Premium-only to keep the WordPress.org build clean.)
-3. **Renewal discount %** — confirm (market ~30%), net against ~10.5% fees.
-4. **Trial?** — offer a Premium trial (Freemius supports it) or not.
+1. ✅ **Integration path** — **Path A chosen and client bridge implemented** (Section 6/7.2).
+2. ✅ **Tiers, names, pricing, currencies** — Solo/Studio/Scale; monthly €12/€29/€59 + yearly €99/€249/€499; EUR = USD (Section 0).
+3. **Freemius freemium mode?** — do we also route the **Free** plugin through the Freemius SDK's freemium/opt-in (analytics, upgrade prompts), or keep Free completely SDK-free and use Freemius only for Premium? (Leaning: Premium-only to keep the WordPress.org build clean.)
+4. **Renewal discount %** — confirm (market ~30%), net against ~10.5% fees.
+5. **Trial?** — offer a Premium trial (Freemius supports it) or not.
 
 ---
 
 ## 11. Step-by-step implementation order
 
-1. Create the veloom product + plans (`pro`/`team`/`agency`, yearly, limits 1/5/25) in the Freemius dashboard; keep `lifetime`/`developer` unlisted.
+1. Create the veloom product + plans (`solo`/`studio`/`scale`, monthly + yearly, EUR + USD, limits 1/5/25) in the Freemius dashboard; keep `lifetime`/`developer` unlisted.
 2. **Decide path A vs B** (Section 6).
 3. **Path A:** integrate the Freemius SDK into the Premium bootstrap; map plan/license → `isPremiumActive()`; keep `Routes::wrapPremiumEndpoints()` as the gate; retire redundant custom licensing/update code; verify the SDK is excluded from the Free build.
    **Path B:** build the Freemius→`/api/licenses/*` adapter + update path.

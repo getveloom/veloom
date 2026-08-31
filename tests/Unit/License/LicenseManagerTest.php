@@ -63,7 +63,7 @@ final class LicenseManagerTest extends veloomTestCase
     {
         $this->stubResponse(self::ACTIVATE_URL, [
             'valid'               => true,
-            'plan'                => 'pro',
+            'plan'                => 'solo',
             'message'             => 'License activated.',
             'expires_at'          => '2027-09-01',
             'activations_used'    => 1,
@@ -81,7 +81,7 @@ final class LicenseManagerTest extends veloomTestCase
     #[Test]
     public function activateSchedulesDailyCronOnSuccess(): void
     {
-        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'pro']);
+        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'solo']);
 
         $this->manager->activate('KEY');
 
@@ -131,7 +131,7 @@ final class LicenseManagerTest extends veloomTestCase
     public function activateServerErrorIsTreatedAsOffline(): void
     {
         // 5xx must be treated as "offline" — cache/keys untouched.
-        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'pro'], 503);
+        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'solo'], 503);
 
         $result = $this->manager->activate('KEY');
 
@@ -146,7 +146,7 @@ final class LicenseManagerTest extends veloomTestCase
     #[Test]
     public function isPremiumActiveTrueForKnownPlans(): void
     {
-        foreach (['pro', 'team', 'agency', 'lifetime', 'developer'] as $plan) {
+        foreach (['solo', 'studio', 'scale', 'lifetime', 'developer'] as $plan) {
             WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
                 'valid'      => true,
                 'plan'       => $plan,
@@ -163,7 +163,7 @@ final class LicenseManagerTest extends veloomTestCase
     #[Test]
     public function isPremiumActiveFalseForUnknownOrInactivePlans(): void
     {
-        foreach (['free', '', 'trial_expired', 'PRO'] as $plan) {
+        foreach (['free', '', 'trial_expired', 'SOLO'] as $plan) {
             WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
                 'valid'      => true,
                 'plan'       => $plan,
@@ -182,7 +182,7 @@ final class LicenseManagerTest extends veloomTestCase
     {
         WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
             'valid'      => false,
-            'plan'       => 'pro',
+            'plan'       => 'solo',
             '_cached_at' => time(),
         ];
 
@@ -230,7 +230,7 @@ final class LicenseManagerTest extends veloomTestCase
         // A valid cached pro license would normally grant access...
         WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
             'valid'      => true,
-            'plan'       => 'pro',
+            'plan'       => 'solo',
             '_cached_at' => time(),
         ];
         // ...but the provider bridge returns false and must win.
@@ -251,7 +251,7 @@ final class LicenseManagerTest extends veloomTestCase
         // Contract path: valid pro cache → active.
         WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
             'valid'      => true,
-            'plan'       => 'pro',
+            'plan'       => 'solo',
             '_cached_at' => time(),
         ];
         $this->assertTrue($this->manager->isPremiumActive());
@@ -270,7 +270,7 @@ final class LicenseManagerTest extends veloomTestCase
     {
         WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
             'valid'      => true,
-            'plan'       => 'pro',
+            'plan'       => 'solo',
             '_cached_at' => time() - (DAY_IN_SECONDS + 100),
         ];
 
@@ -283,7 +283,7 @@ final class LicenseManagerTest extends veloomTestCase
     {
         WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
             'valid'      => true,
-            'plan'       => 'pro',
+            'plan'       => 'solo',
             '_cached_at' => time() - (DAY_IN_SECONDS + 100),
         ];
 
@@ -306,7 +306,7 @@ final class LicenseManagerTest extends veloomTestCase
     public function revalidateDropsCacheImmediatelyWhenServerReportsInvalid(): void
     {
         // Arrange: an active, freshly cached license.
-        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'pro']);
+        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'solo']);
         $this->manager->activate('KEY');
         $this->assertTrue($this->manager->isPremiumActive());
 
@@ -326,7 +326,7 @@ final class LicenseManagerTest extends veloomTestCase
     #[Test]
     public function revalidateKeepsStaleCacheWhenServerIsOffline(): void
     {
-        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'pro']);
+        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'solo']);
         $this->manager->activate('KEY');
 
         $this->stubTransportError(self::VALIDATE_URL);
@@ -340,18 +340,18 @@ final class LicenseManagerTest extends veloomTestCase
     #[Test]
     public function revalidateRefreshesCacheOnValidResponse(): void
     {
-        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'pro']);
+        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'solo']);
         $this->manager->activate('KEY');
 
         $this->stubResponse(self::VALIDATE_URL, [
             'valid' => true,
-            'plan'  => 'agency',
+            'plan'  => 'scale',
         ]);
         $this->manager->revalidate();
 
         $status = $this->manager->getStatus();
         $this->assertNotNull($status);
-        $this->assertSame('agency', $status['plan']);
+        $this->assertSame('scale', $status['plan']);
     }
 
     #[Test]
@@ -370,7 +370,7 @@ final class LicenseManagerTest extends veloomTestCase
     #[Test]
     public function deactivateClearsKeyStatusAndCron(): void
     {
-        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'pro']);
+        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'solo']);
         $this->manager->activate('KEY');
         $this->stubResponse(self::DEACTIVATE_URL, ['valid' => false, 'message' => 'Deactivated.']);
 
@@ -386,7 +386,7 @@ final class LicenseManagerTest extends veloomTestCase
     #[Test]
     public function deactivateSucceedsEvenWhenApiCallFails(): void
     {
-        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'pro']);
+        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'solo']);
         $this->manager->activate('KEY');
         $this->stubTransportError(self::DEACTIVATE_URL);
 
@@ -403,7 +403,7 @@ final class LicenseManagerTest extends veloomTestCase
     #[Test]
     public function licenseKeyRoundTripsThroughObfuscation(): void
     {
-        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'pro']);
+        $this->stubResponse(self::ACTIVATE_URL, ['valid' => true, 'plan' => 'solo']);
 
         $this->manager->activate('VLM-1234-ABCD-6789');
 
