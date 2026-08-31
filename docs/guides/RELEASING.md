@@ -5,8 +5,10 @@ veloom ships as **two editions from one monorepo**:
 - **veloom (Free)** — GPLv2, distributed on WordPress.org.
 - **veloom Premium** — proprietary, distributed from veloom.co.
 
-Both editions live together on the `development` branch. The Free and Premium
-code is **separated at build time** by `build/build.php`, not by Git merges.
+Both editions live together in the repository (`main` = production, `development`
+= active development). The Free and Premium code is **separated at build time**
+by `build/build.php`, not by Git branches. WordPress.org is served over **SVN**,
+completely separate from Git.
 
 ---
 
@@ -26,20 +28,32 @@ Patch releases within a month bump the third segment (`2026.9.1`, `2026.9.2`, �
 
 ---
 
-## How the Free edition reaches `main` without Premium code
+## Branch model (standard git-flow)
 
-**Key point:** `main` does **not** receive a `git merge` from `development`. A merge
-would drag the Premium source into `main`. Instead, `main` holds the **Free build
-artefact** produced by stripping Premium code at build time.
-
-### Branch model
+`main` is the **production branch** and holds the **complete production code**
+(Free + Premium + the vendored Freemius SDK). `development` is where features are
+merged day to day. This is a normal git-flow — `development → main` is a plain
+fast-forward/merge at release time; **no history rewriting, no force-push.**
 
 | Branch | Contains | Purpose |
 |---|---|---|
-| `development` | Full monorepo (Free + Premium) | Day-to-day work, PR target |
-| `main` | Free edition only (build output) | WordPress.org distribution source |
+| `development` | Full code (Free + Premium) | Day-to-day work, PR target |
+| `main` | Full code (Free + Premium) — production | Stable production, tags/releases |
 
-### The build strips Premium code
+### Why it's safe for `main` to contain Premium
+
+The private Git repository never ships to anyone. **WordPress.org is served only
+over SVN**, and we push the **stripped Free build artefact** to that SVN — never
+`main`, never a Git branch. Because the public Free distribution comes from the
+artefact (not from `main`), it is impossible for Premium code to reach
+WordPress.org even though `main` contains it.
+
+| Distribution | Source | Destination |
+|---|---|---|
+| **Free** (public, GPLv2) | `php build/build.php free` artefact (Premium stripped) | WordPress.org **SVN** |
+| **Premium** (paid, proprietary) | `php build/build.php premium` artefact | **Freemius** dashboard upload |
+
+### The build strips Premium code (Free artefact)
 
 `php build/build.php free` copies the tree to `builds/veloom/` and removes every
 Premium path listed in `PREMIUM_PATHS` (see `build/build.php`), including:
@@ -60,39 +74,38 @@ runs `composer install --no-dev --optimize-autoloader`, and removes dev artefact
 The Free build has been boot-verified: it contains no references to stripped Premium
 classes on its boot path (see the release-hardening audit shipped in `2026.9.0`).
 
-### Recommended release procedure (Option A — build-to-main)
+### Release procedure
 
-1. Merge the release PR into `development` (as usual).
-2. From `development`, run the Free build:
+1. Merge all release PRs into `development` (as usual).
+2. Run the pre-release checklist below on `development`.
+3. **Promote to production:** merge `development → main` (plain merge/fast-forward,
+   no force-push). `main` now holds the complete, released production code.
+4. **Tag** the release on `main`: `git tag 2026.9.0 && git push origin 2026.9.0`.
+5. **Publish the Free edition to WordPress.org (SVN only):**
    ```bash
    composer install
-   php build/build.php free --out=builds/veloom
+   php build/build.php free            # → builds/veloom/  (Premium stripped)
+   # copy builds/veloom/ into the WordPress.org SVN checkout:
+   #   trunk/  and  tags/2026.9.0/
+   svn ci -m "veloom 2026.9.0"
    ```
-3. Publish the **contents of `builds/veloom/`** to `main`. Two equivalent options:
-   - **Squash-commit the artefact**: check out `main`, replace its contents with
-     `builds/veloom/`, commit, and tag `2026.9.0`. `main` then mirrors exactly what
-     WordPress.org ships — no Premium code, ever.
-   - **Push straight to the WordPress.org SVN** `trunk` + `tags/2026.9.0` from the
-     build output and skip storing it in `main` at all.
-4. Tag the release on `development` too (`git tag 2026.9.0`) so the source that
-   produced the build is traceable.
+   Only the **stripped artefact** goes to SVN — never `main`, never a Git branch.
+6. **Publish the Premium edition to Freemius:**
+   ```bash
+   php build/build.php premium         # → builds/veloom-premium/  (incl. Freemius SDK)
+   # upload builds/veloom-premium/ (zipped) in the Freemius dashboard
+   ```
+7. Cut a GitHub Release for the tag (notes + optional artefact) for changelog/history.
 
-Because step 3 publishes the **stripped artefact** (not a branch merge), Premium code
-can never leak into `main` or WordPress.org.
+Because WordPress.org is fed the **stripped Free artefact over SVN** — not `main` —
+Premium code can never reach the public listing even though `main` contains it.
 
-### Why not a plain `git merge development → main`?
+### Never push `main` (or any Git branch) to WordPress.org SVN
 
-A merge copies the whole tree, including `src/GraphQL`, `src/License`, the Premium
-bootstrap, and `veloom-premium.php`. That would ship proprietary code under the GPLv2
-WordPress.org listing — both a licensing problem and a leak of paid features. The
-build-and-publish flow is the only correct path.
-
-### Alternative — Option B (two repositories)
-
-If you prefer `main` to stay a normal branch of the monorepo, keep the public Free
-release in a **separate repository** and have CI push the `build/build.php free`
-output there on each tag. Same stripping guarantee, different destination. Choose this
-if the private monorepo should never be public at all.
+`main` contains `src/GraphQL`, `src/License`, `veloom-premium.php`, the Premium
+bootstrap, and the vendored Freemius SDK. Publishing that to the GPLv2 WordPress.org
+listing would be both a licensing violation and a leak of paid features. The public
+Free channel is **always** the `build/build.php free` artefact via SVN.
 
 ---
 
