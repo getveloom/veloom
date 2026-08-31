@@ -59,6 +59,14 @@ use Veloom\Content\ContentDiffEngine;
 use Veloom\Content\ContentRelationshipGraph;
 use Veloom\Content\PostTypeRegistrar;
 use Veloom\Content\SchemaDriftDetector;
+use Veloom\API\Controllers\EdgeController;
+use Veloom\API\Controllers\OmnichannelController;
+use Veloom\Edge\EdgeCacheManifest;
+use Veloom\Edge\EdgeWorkerRuntime;
+use Veloom\Edge\StreamingResponseEngine;
+use Veloom\Omnichannel\AdaptiveContentEngine;
+use Veloom\Omnichannel\ChannelRegistry as OmnichannelChannelRegistry;
+use Veloom\Omnichannel\StructuredDataPublisher;
 use Veloom\Fields\AcfFieldProvider;
 use Veloom\Fields\CarbonFieldsProvider;
 use Veloom\Fields\Cmb2Provider;
@@ -325,6 +333,50 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(MetricsCollector::class),
             $c->get(Tracer::class),
             $c->get(EdgeWorkerDocGenerator::class),
+        ));
+
+        // ---------------------------------------------------------------
+        // Edge delivery layer (Phase 28): manifest, worker runtime, streaming.
+        // Premium-only: moved out of Free so the edge endpoints are license-gated.
+        // ---------------------------------------------------------------
+        $c->singleton(EdgeCacheManifest::class, fn ($c) => new EdgeCacheManifest(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class)
+        ));
+        $c->singleton(EdgeWorkerRuntime::class, fn ($c) => new EdgeWorkerRuntime(
+            $c->get(SettingsRepository::class),
+            $c->get(EdgeCacheManifest::class)
+        ));
+        $c->singleton(StreamingResponseEngine::class, fn ($c) => new StreamingResponseEngine(
+            $c->get(SettingsRepository::class)
+        ));
+        $c->singleton(EdgeController::class, fn ($c) => new EdgeController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(EdgeCacheManifest::class),
+            $c->get(EdgeWorkerRuntime::class),
+            $c->get(StreamingResponseEngine::class)
+        ));
+
+        // ---------------------------------------------------------------
+        // Omnichannel delivery layer (Phase 29): channel registry, adaptive
+        // engine, structured-data publisher. Premium-only (license-gated).
+        // ---------------------------------------------------------------
+        $c->singleton(OmnichannelChannelRegistry::class, static fn () => new OmnichannelChannelRegistry());
+        $c->singleton(AdaptiveContentEngine::class, fn ($c) => new AdaptiveContentEngine(
+            $c->get(SettingsRepository::class),
+            $c->get(OmnichannelChannelRegistry::class),
+        ));
+        $c->singleton(StructuredDataPublisher::class, fn ($c) => new StructuredDataPublisher(
+            $c->get(SettingsRepository::class),
+        ));
+        $c->singleton(OmnichannelController::class, fn ($c) => new OmnichannelController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(OmnichannelChannelRegistry::class),
+            $c->get(AdaptiveContentEngine::class),
+            $c->get(StructuredDataPublisher::class),
+            $c->get(PostTransformer::class)
         ));
 
         // ---------------------------------------------------------------
@@ -754,6 +806,8 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(ContentModelingController::class),
                 $c->get(GraphQLController::class),
                 $c->get(RealtimeController::class),
+                $c->get(EdgeController::class),
+                $c->get(OmnichannelController::class),
             ]
         );
     }
