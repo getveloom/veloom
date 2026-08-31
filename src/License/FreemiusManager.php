@@ -52,15 +52,18 @@ final class FreemiusManager
      * veloom's internal plan allowlist slugs. Keys are matched case-insensitively.
      *
      * Keep the veloom-side slugs in sync with LicenseManager's allowlist and the
-     * `veloom/premium_plan_names` filter default: pro | team | agency (public),
+     * `veloom/premium_plan_names` filter default: solo | studio | scale (public),
      * lifetime | developer (internal-only).
+     *
+     * The left-hand keys are the Freemius dashboard plan titles; if you name the
+     * plans differently in Freemius, add aliases here (e.g. 'solo plan' => 'solo').
      *
      * @var array<string, string>
      */
     private const PLAN_MAP = [
-        'pro'       => 'pro',
-        'team'      => 'team',
-        'agency'    => 'agency',
+        'solo'      => 'solo',
+        'studio'    => 'studio',
+        'scale'     => 'scale',
         'lifetime'  => 'lifetime',
         'developer' => 'developer',
     ];
