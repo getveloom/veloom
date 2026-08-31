@@ -217,9 +217,19 @@ Stripe's own onboarding, filled out for our Austrian account, **recommends Manag
 - **Tax coverage exceptions:** Managed Payments handles domestic indirect tax everywhere it's available **except Singapore (B2B domestic) and Japan (all domestic)**. Irrelevant for an Austria-based seller, but noted.
 - **Stripe customer portal limits:** the hosted portal lets customers update payment methods, view/download invoices, and **update or cancel existing** subscriptions — but **not create new** ones (new subs must go through our Checkout/API). Branding is limited (logo, colors, headline). → Our own account UI wraps/augments the portal for anything beyond that.
 
-**Fees (confirm exact numbers in the dashboard):** base Stripe card processing is ~**2.9% + €0.30**-class (varies by region/card/currency). Managed Payments adds a **MoR/tax-handling layer on top** whose exact surcharge Stripe does not publish as a single public number; independent analyses put the *effective* all-in rate for global software subscription sellers materially higher than the headline (~7–12% once cross-border, currency, and compliance layers are included). **Action:** read the exact Managed Payments fee for the Austrian account in the Stripe dashboard before finalising pricing, and factor it into the renewal-discount math (Section 12).
+**Fees:** the Managed Payments **MoR surcharge is +3.5% per transaction**, charged **on top of** normal Stripe card processing (EEA consumer cards are cheaper than international/non-EEA cards; confirm the exact card-processing line for the Austrian account in the dashboard). Plan the MoR layer as a firm **+3.5% per sale** in the pricing/renewal math.
 
-*Sources: docs.stripe.com/payments/managed-payments, .../managed-payments/eligibility, .../managed-payments/changelog, .../managed-payments/tax-compliance, .../managed-payments/update-checkout, support.stripe.com billing customer portal; independent fee analysis (freemius.com, fungies.io), accessed 2026. Content paraphrased/summarised for licensing compliance.*
+Worked example (illustrative, EU card, ignoring currency-conversion fees):
+
+| Plan | Price/yr | MoR +3.5% | + card processing (~1.5% + €0.25, EEA card) | Net (approx.) |
+| :--- | ---: | ---: | ---: | ---: |
+| pro | €99 | −€3.47 | −€1.74 | ~€93.79 |
+| team | €249 | −€8.72 | −€3.99 | ~€236.29 |
+| agency | €499 | −€17.47 | −€7.74 | ~€473.79 |
+
+So the MoR layer costs roughly **3.5% of gross**; total payment cost lands around **~5%** for EEA cards and higher for international cards. That is the price of never touching tax/VAT/invoicing/chargebacks ourselves — acceptable, and well below the double-digit effective rates typical of self-managed global tax. **Action:** confirm the exact card-processing rate (and any FX fees) for the Austrian account in the Stripe dashboard, then factor the full stack into the renewal-discount decision (Section 12).
+
+*Sources: docs.stripe.com/payments/managed-payments, .../managed-payments/eligibility, .../managed-payments/changelog, .../managed-payments/tax-compliance, .../managed-payments/update-checkout, support.stripe.com billing customer portal, accessed 2026. The **+3.5% MoR surcharge** is Stripe's stated Managed Payments fee (confirmed for our account). Content paraphrased/summarised for licensing compliance.*
 
 ### 6.3 The platform is a Laravel app (not WooCommerce)
 
@@ -316,7 +326,7 @@ Target: green suite stays green; add ~25–30 tests.
 ## 10. Step-by-step implementation order (for tomorrow)
 
 **Stage 1 — Platform + backend foundation (Laravel app, veloom.co)**
-1. ✅ Hosting decided — **own Laravel platform on Stripe Managed Payments (MoR)**, no interim LS (Section 0/6). Eligibility confirmed (digital subs, EU seller, global sales — Section 6.2). Remaining pre-build check: read the exact Managed Payments **fee** for the Austrian account in the Stripe dashboard and confirm Austria as a supported business location at signup.
+1. ✅ Hosting decided — **own Laravel platform on Stripe Managed Payments (MoR)**, no interim LS (Section 0/6). Eligibility confirmed (digital subs, EU seller, global sales — Section 6.2). MoR surcharge known (**+3.5%/transaction**). Remaining pre-build check: confirm the exact card-processing rate (+ any FX fees) for the Austrian account in the Stripe dashboard and confirm Austria as a supported business location at signup.
 2. Stand up the data model (Section 4).
 3. Implement `/api/licenses/activate|validate|deactivate` to the exact contract (Section 3), returning correct HTTP statuses (Section 3.5).
 4. Implement `/api/updates/veloom-premium` + a **license-gated** `download_url` (Section 3.4, 7.2).
