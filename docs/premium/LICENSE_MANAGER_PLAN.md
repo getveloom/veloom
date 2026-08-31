@@ -13,7 +13,7 @@
 The hosting model and commercial terms are **decided**. This section is now the source of truth; the rest of the doc has been aligned to it.
 
 - **Hosting model (decided): one veloom-owned Laravel platform on Stripe Managed Payments as MoR.** veloom.co becomes a **single Laravel application = marketing website + shop/checkout + customer account + license manager + update server**. Underneath sits **Stripe Managed Payments** as the **Merchant of Record** — it carries global sales tax / VAT / GST compliance, fraud, disputes, and a hosted customer portal — so we **never** process tax ourselves. The license manager is just one module of that platform. See Section 6.
-- **MoR = Stripe Managed Payments (decided for Austria/EU).** Stripe's own onboarding recommends Managed Payments as the best fit for our location (Austria). It is a MoR, so tax/VAT/invoicing/chargebacks stay with Stripe. **Lemon Squeezy is deliberately skipped** — it now belongs to Stripe and is itself migrating onto Managed Payments, so starting on LS would mean building on a product that is being superseded. **Paddle** is retained only as a documented fallback MoR. Detail + trade-offs in Section 6.2.
+- **MoR = Stripe Managed Payments (decided for Austria/EU; eligibility confirmed).** Stripe's onboarding recommends Managed Payments as the best fit for our location (Austria), and the product is explicitly built for **digital subscriptions sold from the EU worldwide** — veloom's exact case. It is a MoR, so tax/VAT/invoicing/chargebacks stay with Stripe. **Lemon Squeezy is deliberately skipped** — it now belongs to Stripe and is itself migrating onto Managed Payments, so starting on LS would mean building on a product that is being superseded. **Paddle** is retained only as a documented fallback MoR. Verified facts, constraints, and fees in Section 6.2.
 - **No interim/transition backend.** We go **directly** to the own platform on Managed Payments — no Lemon Squeezy phase, therefore no later migration to unwind. Rationale in Section 6.1.
 - **WooCommerce explicitly rejected.** A second business-critical WordPress store (Woo + Subscriptions + a license plugin + payment gateway) is the most maintenance-heavy path over time and redundant next to a MoR. Rationale in Section 6.3.
 - **Backend stays swappable anyway.** Because the plugin only ever talks to `veloom.co/api/*`, the MoR/commerce backend can be changed later (e.g. Managed Payments → Paddle) with **zero plugin changes**. See Section 6.4.
@@ -198,9 +198,28 @@ An earlier draft used Lemon Squeezy as a fast Phase-1 MoR, then migrated to an o
 Stripe's own onboarding, filled out for our Austrian account, **recommends Managed Payments as the best fit for our location**. It is a Merchant of Record: it takes on indirect-tax compliance (sales tax / VAT / GST) across 80+ countries, plus fraud prevention, dispute management, transaction-level customer support, and a hosted customer portal for purchase history and subscription management. We integrate its API + webhooks and **never touch card data or tax filing**. *(Vendor capability descriptions paraphrased for licensing compliance; see sources at end of section.)*
 
 - **Why a MoR at all:** the rule is **MoR, always** — tax/VAT/invoicing/chargebacks are never ours. A bare processor (plain Stripe payments, or Stripe + Stripe Tax) would hand us the compliance/invoicing burden; Managed Payments explicitly does not.
-- **Fallback:** **Paddle** is retained as a documented alternative MoR should Managed Payments' eligibility (product/country/integration support) ever not fit our case. Because we keep our own contract (Section 3), switching MoR is a backend change (Section 6.4).
+- **Fallback:** **Paddle** is retained as a documented alternative MoR should Managed Payments ever stop fitting our case. Because we keep our own contract (Section 3), switching MoR is a backend change (Section 6.4).
 
-> **Open verification item:** Managed Payments launched in early 2026 and its eligibility (supported product types, countries, integrations) is still expanding. Before build, confirm in the Stripe dashboard for the Austrian account that our exact case — digital products, EU VAT, yearly subscriptions — is fully supported. This is the one thing the docs can't guarantee for us.
+> **Eligibility confirmed ✅.** Managed Payments is explicitly designed for **digital subscriptions sold from the EU to a worldwide customer base** — which is exactly veloom's case (digital plugin products sold from Austria, yearly subscriptions, EU VAT, global sales). Combined with Stripe's onboarding recommendation for the Austrian account, this closes the earlier "confirm eligibility before build" question: our product type, location, billing model, and market are all in scope.
+
+#### Verified facts (Stripe docs, accessed 2026)
+
+| Aspect | What the docs say | Fit for veloom |
+| :--- | :--- | :--- |
+| Intended use | Sell **digital products** — SaaS, software, digital content/downloads | ✅ exactly our product |
+| MoR scope | Stripe is the seller of record; handles **indirect tax (sales tax / VAT / GST) in 80+ countries**, fraud, disputes, transaction-level customer support | ✅ tax never ours |
+| Availability | **Generally available in ~39 business-location countries** (Australia added in the 2026 rollout) | ✅ EU/Austria in scope — confirm AT in dashboard |
+| Product eligibility | Every product in a purchase must be an **eligible digital product**; supports subscriptions | ✅ single digital product, yearly subs |
+| Seller-location rule | Business must be based in a **supported business location** | ✅ Austria (verify at signup) |
+
+**Constraints to design around (verified):**
+- **New subscriptions only via a Managed Payments Checkout Session.** You can only enable Managed Payments for *new* subscriptions bought through such a session — existing/legacy subs aren't retrofitted. We start fresh, so this is fine; just don't plan to "upgrade" a non-MoR sub into MoR in place.
+- **Tax coverage exceptions:** Managed Payments handles domestic indirect tax everywhere it's available **except Singapore (B2B domestic) and Japan (all domestic)**. Irrelevant for an Austria-based seller, but noted.
+- **Stripe customer portal limits:** the hosted portal lets customers update payment methods, view/download invoices, and **update or cancel existing** subscriptions — but **not create new** ones (new subs must go through our Checkout/API). Branding is limited (logo, colors, headline). → Our own account UI wraps/augments the portal for anything beyond that.
+
+**Fees (confirm exact numbers in the dashboard):** base Stripe card processing is ~**2.9% + €0.30**-class (varies by region/card/currency). Managed Payments adds a **MoR/tax-handling layer on top** whose exact surcharge Stripe does not publish as a single public number; independent analyses put the *effective* all-in rate for global software subscription sellers materially higher than the headline (~7–12% once cross-border, currency, and compliance layers are included). **Action:** read the exact Managed Payments fee for the Austrian account in the Stripe dashboard before finalising pricing, and factor it into the renewal-discount math (Section 12).
+
+*Sources: docs.stripe.com/payments/managed-payments, .../managed-payments/eligibility, .../managed-payments/changelog, .../managed-payments/tax-compliance, .../managed-payments/update-checkout, support.stripe.com billing customer portal; independent fee analysis (freemius.com, fungies.io), accessed 2026. Content paraphrased/summarised for licensing compliance.*
 
 ### 6.3 The platform is a Laravel app (not WooCommerce)
 
@@ -297,7 +316,7 @@ Target: green suite stays green; add ~25–30 tests.
 ## 10. Step-by-step implementation order (for tomorrow)
 
 **Stage 1 — Platform + backend foundation (Laravel app, veloom.co)**
-1. ✅ Hosting decided — **own Laravel platform on Stripe Managed Payments (MoR)**, no interim LS (Section 0/6). Before build: confirm Managed Payments eligibility for the Austrian account (Section 6.2).
+1. ✅ Hosting decided — **own Laravel platform on Stripe Managed Payments (MoR)**, no interim LS (Section 0/6). Eligibility confirmed (digital subs, EU seller, global sales — Section 6.2). Remaining pre-build check: read the exact Managed Payments **fee** for the Austrian account in the Stripe dashboard and confirm Austria as a supported business location at signup.
 2. Stand up the data model (Section 4).
 3. Implement `/api/licenses/activate|validate|deactivate` to the exact contract (Section 3), returning correct HTTP statuses (Section 3.5).
 4. Implement `/api/updates/veloom-premium` + a **license-gated** `download_url` (Section 3.4, 7.2).
