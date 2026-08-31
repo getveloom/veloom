@@ -55,6 +55,12 @@ require_once VELOOM_DIR . 'vendor/autoload.php';
 // -------------------------------------------------------------------------
 add_action('plugins_loaded', static function (): void {
 
+    // Boot the Freemius integration first so its premium-gate bridge
+    // (veloom/premium_is_active) is registered before isPremiumActive() runs.
+    // No-ops when the SDK is not vendored or VELOOM_FS_* is not configured, in
+    // which case the built-in /api/licenses contract is used unchanged.
+    (new \Veloom\License\FreemiusManager(VELOOM_FILE))->boot();
+
     $licenseManager = new \Veloom\License\LicenseManager();
 
     if (! $licenseManager->isPremiumActive()) {
