@@ -211,6 +211,57 @@ final class LicenseManagerTest extends veloomTestCase
     }
 
     // ------------------------------------------------------------------
+    // Provider bridge: veloom/premium_is_active
+    // ------------------------------------------------------------------
+
+    #[Test]
+    public function premiumIsActiveFilterCanGrantAccessWithoutCachedStatus(): void
+    {
+        // No cached status at all — built-in contract would deny.
+        WordPressState::$filters['veloom/premium_is_active'][] =
+            static fn ($current) => true;
+
+        $this->assertTrue($this->manager->isPremiumActive());
+    }
+
+    #[Test]
+    public function premiumIsActiveFilterCanRevokeAccessDespiteValidCache(): void
+    {
+        // A valid cached pro license would normally grant access...
+        WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
+            'valid'      => true,
+            'plan'       => 'pro',
+            '_cached_at' => time(),
+        ];
+        // ...but the provider bridge returns false and must win.
+        WordPressState::$filters['veloom/premium_is_active'][] =
+            static fn ($current) => false;
+
+        $this->assertFalse($this->manager->isPremiumActive());
+    }
+
+    #[Test]
+    public function premiumIsActiveFilterNullDefersToBuiltInContract(): void
+    {
+        // Returning null (e.g. provider can't decide) must fall through to the
+        // built-in cached-status contract, unchanged.
+        WordPressState::$filters['veloom/premium_is_active'][] =
+            static fn ($current) => $current; // stays null
+
+        // Contract path: valid pro cache → active.
+        WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
+            'valid'      => true,
+            'plan'       => 'pro',
+            '_cached_at' => time(),
+        ];
+        $this->assertTrue($this->manager->isPremiumActive());
+
+        // Contract path: no cache → inactive.
+        unset(WordPressState::$options[LicenseManager::STATUS_OPTION_KEY]);
+        $this->assertFalse($this->manager->isPremiumActive());
+    }
+
+    // ------------------------------------------------------------------
     // Cache TTL / stale-while-revalidate
     // ------------------------------------------------------------------
 
