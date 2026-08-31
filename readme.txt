@@ -168,8 +168,6 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 = 2026.9.0 =
 * New: Switched to a predictable monthly release schedule (calendar versioning).
-* New: Omnichannel content delivery — request the same content shaped for the web, mobile apps, email, voice, or digital signage, plus ready-to-use Schema.org (JSON-LD) output for richer search results.
-* New: Edge-ready delivery — a cache manifest and surrogate-key headers so your CDN can cache and purge veloom responses precisely.
 * Improved: Faster admin and API responses through smarter caching across settings, tokens, and content.
 * Improved: Hardened security around API tokens and JWT handling.
 * Quality: Full architecture and release-readiness audit; the plugin now ships with a green automated test suite and a consistent, modern codebase.
@@ -182,4 +180,4 @@ For older internal development history, see the project repository.
 == Upgrade Notice ==
 
 = 2026.9.0 =
-Recommended update. Adds omnichannel delivery and edge caching, improves performance and security, and moves veloom to monthly releases. No manual upgrade steps required.
+Recommended update. Improves performance and security, and moves veloom to monthly releases. No manual upgrade steps required.

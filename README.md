@@ -239,7 +239,9 @@ veloom generates production-ready packages for every major frontend framework, s
 | `GET /sdk/workflows/nuxt` | Nuxt 3 example app scaffold + CI publish workflow |
 | `GET /sdk/workflows/astro` | Astro example app scaffold + CI publish workflow |
 
-### 🌍 Edge-Native Delivery Layer (Phase 28)
+### 🌍 Edge-Native Delivery Layer (Phase 28) — Premium
+
+> **veloom Premium.** Not included in the Free edition.
 
 In 2026, the performance bar is set by edge-rendered pages served from 300+ PoPs worldwide. veloom delivers content at edge speed without requiring separate CDN configuration.
 
@@ -277,7 +279,9 @@ const worker = await fetch('/wp-json/veloom/v1/edge/worker/cloudflare', {
 
 **Why this wins:** Contentful charges for its CDN. Sanity's CDN is opaque. veloom gives you the actual edge runtime code — you own the infrastructure, you own the performance.
 
-### 📡 Omnichannel Content Distribution (Phase 29)
+### 📡 Omnichannel Content Distribution (Phase 29) — Premium
+
+> **veloom Premium.** Not included in the Free edition.
 
 Modern content does not live on one website. veloom becomes the single source of truth for every delivery target — web, mobile apps, email newsletters, voice interfaces, and digital signage — without building channel-specific APIs.
 

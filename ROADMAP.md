@@ -85,7 +85,7 @@ The #1 developer complaint about WordPress REST API is the lack of type safety a
 
 ---
 
-### Phase 28 — Edge-Native Delivery Layer (`v2.0.0`) — **Shipped**
+### Phase 28 — Edge-Native Delivery Layer (`v2.0.0`) — **Shipped (Premium)**
 
 In 2026, the performance bar is set by edge-rendered pages served from 300+ PoPs worldwide. veloom must serve content at edge speed without requiring a separate CDN configuration.
 
@@ -108,7 +108,7 @@ In 2026, the performance bar is set by edge-rendered pages served from 300+ PoPs
 
 ---
 
-### ✅ Phase 29 — Omnichannel Content Distribution (`v2.0.0`) — **Shipped**
+### ✅ Phase 29 — Omnichannel Content Distribution (`v2.0.0`) — **Shipped (Premium)**
 
 Modern content does not live on one website. It lives in apps, voice interfaces, digital signage, email, IoT displays, and AI assistants simultaneously. veloom becomes the single source of truth for all of them.
 
