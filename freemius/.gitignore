@@ -1,6 +1,3 @@
-# The bulky official Freemius WordPress SDK payload is dropped in at build/deploy
-# time (see README.md) and is intentionally NOT committed to this repo.
-# Track only this directory's README + gitignore; ignore everything else.
-*
-!.gitignore
-!README.md
+# The official Freemius WordPress SDK is vendored here (tracked in git so it
+# ships in the Premium build). Ignore only local junk.
+.DS_Store
