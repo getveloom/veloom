@@ -72,9 +72,9 @@ final class FreemiusManagerTest extends veloomTestCase
     #[Test]
     public function mapPlanMapsKnownFreemiusPlansToAllowlistSlugs(): void
     {
-        $this->assertSame('pro', $this->manager->mapPlan('pro'));
-        $this->assertSame('team', $this->manager->mapPlan('team'));
-        $this->assertSame('agency', $this->manager->mapPlan('agency'));
+        $this->assertSame('solo', $this->manager->mapPlan('solo'));
+        $this->assertSame('studio', $this->manager->mapPlan('studio'));
+        $this->assertSame('scale', $this->manager->mapPlan('scale'));
         $this->assertSame('lifetime', $this->manager->mapPlan('lifetime'));
         $this->assertSame('developer', $this->manager->mapPlan('developer'));
     }
@@ -82,8 +82,8 @@ final class FreemiusManagerTest extends veloomTestCase
     #[Test]
     public function mapPlanIsCaseInsensitiveAndTrims(): void
     {
-        $this->assertSame('pro', $this->manager->mapPlan('PRO'));
-        $this->assertSame('agency', $this->manager->mapPlan('  Agency  '));
+        $this->assertSame('solo', $this->manager->mapPlan('SOLO'));
+        $this->assertSame('scale', $this->manager->mapPlan('  Scale  '));
     }
 
     #[Test]

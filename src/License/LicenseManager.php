@@ -89,7 +89,7 @@ final class LicenseManager
 
         // P0 #10: allowlist known premium plans instead of blocklisting 'free'.
         // Any unknown plan value (null, '', 'trial_expired') must NOT grant access.
-        $premiumPlans = (array) apply_filters('veloom/premium_plan_names', ['pro', 'agency', 'lifetime', 'team', 'developer']);
+        $premiumPlans = (array) apply_filters('veloom/premium_plan_names', ['solo', 'studio', 'scale', 'lifetime', 'developer']);
 
         return $status !== null
             && $status['valid'] === true
