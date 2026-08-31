@@ -44,8 +44,9 @@ page for which no code exists.
   server. (Stripe Managed Payments was evaluated and rejected: it does payments/
   tax but **not** software licensing.)
 - A pricing page and plan definitions matching the plan allowlist already coded
-  in `LicenseManager::isPremiumActive()` — public tiers `pro` / `team` /
-  `agency`; `lifetime` / `developer` kept internal-only.
+  in `LicenseManager::isPremiumActive()` — public tiers **Solo** / **Studio** /
+  **Scale** (slugs `solo` / `studio` / `scale`); `lifetime` / `developer` kept
+  internal-only.
 - An in-plugin upgrade CTA that deep-links into the real checkout.
 
 ### 🔴 B2 — No licensing server (endpoint is a placeholder)

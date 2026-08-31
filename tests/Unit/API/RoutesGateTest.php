@@ -40,7 +40,7 @@ final class RoutesGateTest extends veloomTestCase
     {
         WordPressState::$options[LicenseManager::STATUS_OPTION_KEY] = [
             'valid'      => $active,
-            'plan'       => $active ? 'pro' : '',
+            'plan'       => $active ? 'solo' : '',
             '_cached_at' => time(),
         ];
     }
