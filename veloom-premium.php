@@ -57,9 +57,17 @@ add_action('plugins_loaded', static function (): void {
 
     // Boot the Freemius integration first so its premium-gate bridge
     // (veloom/premium_is_active) is registered before isPremiumActive() runs.
-    // No-ops when the SDK is not vendored or VELOOM_FS_* is not configured, in
-    // which case the built-in /api/licenses contract is used unchanged.
-    (new \Veloom\License\FreemiusManager(VELOOM_FILE))->boot();
+    // No-ops when the vendored SDK is absent, in which case the built-in
+    // /api/licenses contract is used unchanged.
+    $freemius = new \Veloom\License\FreemiusManager(VELOOM_FILE);
+    $freemius->boot();
+
+    // When Freemius is live it owns plugin updates end-to-end, so veloom's own
+    // update checker stands down to avoid a double update source / conflict with
+    // the Update URI header. Only register our checker when Freemius is inactive.
+    if (! $freemius->isActive()) {
+        veloom_register_self_update_checker();
+    }
 
     $licenseManager = new \Veloom\License\LicenseManager();
 
@@ -116,44 +124,58 @@ register_deactivation_hook(__FILE__, static function (): void {
 // -------------------------------------------------------------------------
 // Update checker — pulls update metadata from veloom.co
 // -------------------------------------------------------------------------
+// This is veloom's built-in fallback update source. It is only registered when
+// the Freemius integration is NOT active (see the plugins_loaded closure): once
+// Freemius is live it owns plugin updates end-to-end, and running both would be
+// a double update source that conflicts with the Update URI header.
+//
 // NOTE: the `update_plugins_{$hostname}` hook name must match the host of the
 // `Update URI` plugin header (veloom.co) exactly, or WordPress never calls it.
-add_filter('update_plugins_veloom.co', static function (array|false $update, array $pluginData, string $url): array|false {
-    if ($update !== false) {
-        return $update;
+if (! function_exists('veloom_register_self_update_checker')) {
+    /**
+     * Register veloom's own update checker against veloom.co.
+     * Called only when Freemius is inactive.
+     */
+    function veloom_register_self_update_checker(): void
+    {
+        add_filter('update_plugins_veloom.co', static function (array|false $update, array $pluginData, string $url): array|false {
+            if ($update !== false) {
+                return $update;
+            }
+
+            $response = wp_remote_get('https://veloom.co/api/updates/veloom-premium', [
+                'timeout'   => 5,
+                'sslverify' => true,
+                'headers'   => [
+                    'Accept'     => 'application/json',
+                    'User-Agent' => 'veloom/' . VELOOM_VERSION . '; ' . home_url('/'),
+                ],
+            ]);
+
+            if (is_wp_error($response)) {
+                return false;
+            }
+
+            $data = json_decode(wp_remote_retrieve_body($response), true);
+
+            if (! is_array($data) || empty($data['version'])) {
+                return false;
+            }
+
+            if (version_compare((string) $data['version'], VELOOM_VERSION, '<=')) {
+                return false;
+            }
+
+            return [
+                'version'     => (string) $data['version'],
+                'url'         => (string) ($data['details_url'] ?? 'https://veloom.co/changelog'),
+                'package'     => (string) ($data['download_url'] ?? ''),
+                'requires'    => '6.8',
+                'requires_php' => '8.2',
+                'tested'      => (string) ($data['tested_up_to'] ?? ''),
+                'icons'       => ['1x' => VELOOM_URL . 'assets/squared/veloom_background.svg'],
+                'banners'     => [],
+            ];
+        }, 10, 3);
     }
-
-    $response = wp_remote_get('https://veloom.co/api/updates/veloom-premium', [
-        'timeout'   => 5,
-        'sslverify' => true,
-        'headers'   => [
-            'Accept'     => 'application/json',
-            'User-Agent' => 'veloom/' . VELOOM_VERSION . '; ' . home_url('/'),
-        ],
-    ]);
-
-    if (is_wp_error($response)) {
-        return false;
-    }
-
-    $data = json_decode(wp_remote_retrieve_body($response), true);
-
-    if (! is_array($data) || empty($data['version'])) {
-        return false;
-    }
-
-    if (version_compare((string) $data['version'], VELOOM_VERSION, '<=')) {
-        return false;
-    }
-
-    return [
-        'version'     => (string) $data['version'],
-        'url'         => (string) ($data['details_url'] ?? 'https://veloom.co/changelog'),
-        'package'     => (string) ($data['download_url'] ?? ''),
-        'requires'    => '6.8',
-        'requires_php' => '8.2',
-        'tested'      => (string) ($data['tested_up_to'] ?? ''),
-        'icons'       => ['1x' => VELOOM_URL . 'assets/squared/veloom_background.svg'],
-        'banners'     => [],
-    ];
-}, 10, 3);
+}
