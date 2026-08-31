@@ -88,6 +88,36 @@ define('VELOOM_LICENSE_API_BASE', 'https://staging.veloom.co/api/licenses');
 
 ---
 
+## Optional: Freemius Credentials (Premium)
+
+veloom Premium uses **Freemius** as its Merchant of Record + licensing/update
+backend. The integration (`FreemiusManager`) stays dormant until these constants
+are set — until then Premium falls back to the built-in licensing contract.
+
+```php
+/**
+ * Freemius integration for veloom Premium.
+ *
+ *  - VELOOM_FS_ID          Freemius plugin/module ID (from the Freemius dashboard).
+ *  - VELOOM_FS_PUBLIC_KEY  Freemius public key (safe to ship; not a secret).
+ *  - VELOOM_FS_SECRET_KEY  Freemius secret key — OPTIONAL and SENSITIVE.
+ *                          Never commit it; inject via environment only.
+ *
+ * When VELOOM_FS_ID and VELOOM_FS_PUBLIC_KEY are both set AND the Freemius SDK
+ * is vendored at `freemius/start.php`, veloom Premium delegates the licensing
+ * decision to Freemius (via the `veloom/premium_is_active` bridge).
+ */
+define('VELOOM_FS_ID',         '12345');
+define('VELOOM_FS_PUBLIC_KEY', 'pk_replace_with_your_freemius_public_key');
+// define('VELOOM_FS_SECRET_KEY', getenv('VELOOM_FS_SECRET_KEY') ?: '');
+```
+
+> Free edition ignores these entirely (the Freemius SDK and `FreemiusManager`
+> ship only in the Premium build). See `docs/premium/LICENSE_MANAGER_PLAN.md` and
+> `freemius/README.md` for how to vendor the SDK.
+
+---
+
 ## Complete Example Block
 
 ```php
