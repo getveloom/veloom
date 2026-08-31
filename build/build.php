@@ -150,6 +150,12 @@ const PREMIUM_PATHS = [
     'src/Media/MediaTransformRequest.php',
     // Realtime — Redis backend
     'src/Realtime/RedisPubSubBackend.php',
+    // Edge delivery layer (Phase 28) — Premium-only
+    'src/Edge',
+    'src/API/Controllers/EdgeController.php',
+    // Omnichannel delivery layer (Phase 29) — Premium-only
+    'src/Omnichannel',
+    'src/API/Controllers/OmnichannelController.php',
     // SDK — premium generators
     'src/SDK/ZodSchemaGenerator.php',
     'src/SDK/ReactHooksGenerator.php',
