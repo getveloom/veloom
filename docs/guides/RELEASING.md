@@ -20,7 +20,7 @@ veloom uses **calendar-based monthly versioning**: `YYYY.M.PATCH`.
   - `veloom-premium.php` — same two spots
   - `readme.txt` — `Stable tag:` and the top `== Changelog ==` heading
   - `CHANGELOG.md` — top entry
-  - `README.md` / `ROADMAP.md` / `docs/ROADMAP.md` — "Current version"
+  - `README.md` / `ROADMAP.md` (root) / `docs/product/ROADMAP.md` — "Current version"
 
 Patch releases within a month bump the third segment (`2026.9.1`, `2026.9.2`, …).
 

@@ -12,8 +12,12 @@
 
 The hosting model and commercial terms are **decided**. This section is now the source of truth; the rest of the doc has been aligned to it.
 
-- **Hosting model: Option A — Lemon Squeezy (chosen).** Lemon Squeezy is the Merchant of Record: it handles checkout, global tax/VAT, and issues the license keys. A thin **veloom.co adapter** (non-WordPress) exposes our own `/api/licenses/*` + `/api/updates/*` endpoints so the plugin never talks to Lemon Squeezy directly. Rationale in Section 6.
-- **Migration path A → B kept open.** Because the plugin only ever talks to `veloom.co/api/*`, swapping the commerce backend to self-hosted (Option B — EDD + Software Licensing) later is a backend change with **zero plugin changes**. See Section 6.1.
+- **Two-phase hosting strategy (decided).** We always keep a **Merchant of Record (MoR)** underneath so we never carry global tax/VAT ourselves.
+  - **Phase 1 (transition, now): Lemon Squeezy.** LS is the MoR — checkout, tax, invoicing, license keys. A thin **veloom.co adapter** exposes our own `/api/licenses/*` + `/api/updates/*` endpoints so the plugin never talks to LS directly.
+  - **Phase 2 (end state): our own Laravel platform.** veloom.co becomes a **single Laravel application = marketing website + shop/checkout + customer account + license manager + update server**, with a **MoR (Paddle recommended) underneath** for payment + tax. The license manager is just one module of that platform, not a standalone tool. See Section 6.
+- **MoR always, never self-processed tax.** We pick a MoR (LS now, Paddle for the end state) rather than a bare payment processor (Stripe), so tax/VAT/invoicing/chargebacks stay with the provider. Full detail + the MoR-vs-Stripe trade-off in Section 6.2.
+- **WooCommerce explicitly rejected.** A second business-critical WordPress store (Woo + Subscriptions + a license plugin + payment gateway) is the most maintenance-heavy path over time and redundant next to a MoR. Rationale in Section 6.3.
+- **Migration between backends is a zero-plugin-change swap.** Because the plugin only ever talks to `veloom.co/api/*`, moving from LS (Phase 1) to the own Laravel platform (Phase 2) — or to any other backend — never touches the plugin. See Section 6.4.
 - **Key format: Lemon Squeezy native keys.** We do **not** mint a custom `VLM-XXXX` format. The client already treats the key as an opaque string, so native keys work unchanged.
 - **Billing: yearly subscription (recurring).** No one-off annual, no lifetime as a public plan. Matches the market (WP Rocket, SearchWP, ACF are all subscription/annual; none sell lifetime anymore — see Section 12).
 - **Pricing & activation limits (public plans):**
@@ -135,13 +139,13 @@ Client maps `tested_up_to → tested`, `details_url → url`, `download_url → 
 
 ## 4. Data model (server side)
 
-Minimal schema that satisfies the contract, regardless of Option A or B:
+Minimal schema that satisfies the contract. It is the **same store in both phases** — the Phase 1 LS adapter mirrors into it, and the Phase 2 Laravel platform owns it directly:
 
 - **product** — `id`, `slug` (`veloom-premium`), `name`.
 - **plan** — `id`, `slug` (`pro|team|agency` public; `lifetime|developer` internal-only), `activation_limit` (int: pro=1, team=5, agency=25, lifetime=∞/`NULL`), `price_year` (minor units, EUR), `term` (`yearly` for all public plans; `lifetime` reserved for the internal slug). No monthly billing.
 - **license** — `id`, `key` (unique; **Lemon Squeezy native key** — opaque string, mirrored into our DB, no custom format), `plan_id`, `customer_id`, `status` (`active|expired|refunded|revoked`), `expires_at` (nullable for the internal lifetime slug), `created_at`.
 - **activation** — `id`, `license_id`, `site_url` (normalised: lowercase, trailing slash), `activated_at`, `last_seen_at`. Unique on `(license_id, site_url)`.
-- **customer** — `id`, `email`, external billing id (Lemon Squeezy order id / EDD customer id).
+- **customer** — `id`, `email`, external billing id (Phase 1: Lemon Squeezy order/customer id · Phase 2: Paddle customer id).
 - **release** — `product_id`, `version`, `zip_url` (private storage), `changelog_url`, `tested_up_to`, `min_wp`, `min_php`, `published_at`.
 
 `isPremiumActive()` on the client maps to server logic:
@@ -162,37 +166,71 @@ This is Blocker **B1** from `PREMIUM_BACKLOG.md` — currently entirely absent.
 
 **Special/internal keys (`lifetime`, `developer`):** issued manually in our adapter DB (not via the public checkout), e.g. founder/investor/giveaway or internal QA. They flow through the identical `/api/licenses/*` contract, so no plugin change is needed.
 
-> Option B (self-hosted EDD + Software Licensing) is retained as the documented fallback in Section 6.1, not the current build.
+> The commerce backend behind `veloom.co/api/*` evolves in two phases (Section 6). Phase 1 = Lemon Squeezy. Phase 2 = our own Laravel platform on a MoR. The plugin never changes.
 
 ---
 
-## 6. Option comparison (why A was chosen)
+## 6. Hosting strategy — two phases, MoR always
 
-| Criterion | A — Lemon Squeezy (cloud) — **chosen** | B — EDD + Software Licensing (self-hosted) |
-| :--- | :--- | :--- |
-| Time to first sale | **Days** | Weeks |
-| Checkout + PCI | Handled | We integrate Stripe |
-| Global tax / VAT (MoR) | **Handled** | On us |
-| License API | We add a thin adapter | Built-in, near-1:1 to our contract |
-| Update server | We build (Section 3.4) | We build (or EDD SL serves it) |
-| Revenue share | Yes (platform fee) | No (only hosting + addon licence) |
-| Ownership / lock-in | Platform-dependent | Full control |
-| Ops burden | Low | Higher (uptime, security, backups) |
+The commercial goal is **one veloom-owned platform** where everything runs: marketing website, shop/checkout, customer account, license manager, and update server. We get there in two phases, and in **both** a **Merchant of Record (MoR)** sits underneath so we never process tax/VAT ourselves.
 
-**Decision:** **Option A (Lemon Squeezy) now, door kept open for B.** Because the plugin only ever talks to `veloom.co/api/*` (our adapter), the commerce backend is an implementation detail we can swap later with zero plugin changes. Ship revenue fast, avoid tax/PCI complexity, migrate to self-hosted once volume justifies it.
+```
+                 ┌──────────────────────────── veloom.co ────────────────────────────┐
+Phase 1 (now)    │  thin adapter  →  /api/licenses/*  /api/updates/*                  │
+                 │      ▲ mirrors keys/subs via webhooks                              │
+                 │      └───────────── Lemon Squeezy (MoR: checkout + tax + keys)     │
+                 └───────────────────────────────────────────────────────────────────┘
 
-### 6.1 A → B migration (if we ever self-host)
+                 ┌──────────────────────────── veloom.co ────────────────────────────┐
+Phase 2 (goal)   │  ONE Laravel app:                                                  │
+                 │   marketing site + shop/checkout + account + licenses + updates    │
+                 │      ▲ payment/tax delegated                                       │
+                 │      └───────────── Paddle (MoR: payment + tax + invoicing)        │
+                 └───────────────────────────────────────────────────────────────────┘
 
-The migration is a **backend swap only** — the plugin, its cached contract, and the customer's stored key are untouched. Steps, when/if triggered (e.g. volume makes the MoR fee dominate):
+The plugin only ever sees /api/licenses/* + /api/updates/* — identical in both phases.
+```
 
-1. Stand up EDD + Software Licensing on veloom.co with Stripe.
-2. Import existing licenses/activations from our mirror DB (Section 4) into EDD.
-3. Re-point our `/api/licenses/*` adapter from the Lemon Squeezy webhook mirror to EDD's native API (field-name mapping only — see below).
-4. Cut over checkout links on the pricing page from Lemon Squeezy to EDD.
+### 6.1 Phase 1 — Lemon Squeezy (transition, current build)
 
-Nothing on the plugin changes because it never knew which backend was behind `veloom.co/api/*`. This is exactly why we keep our **own** contract (Section 3) rather than exposing a vendor's raw shape.
+Fastest path to "customers can pay and activate". LS is the MoR (checkout, global tax/VAT, invoicing, native license keys). A thin veloom.co adapter mirrors LS webhooks into our own license/activation store (Section 4) and serves our contract (Section 3). Detail in Section 5.
 
-**Field mapping for B:** EDD Software Licensing's native API (`edd_action=activate_license`, response fields `license` (`valid`/`invalid`/`expired`), `expires`, `license_limit`, `site_count`) is *close but not identical* to our contract. The adapter maps `license == 'valid' → valid:true`, `item plan → plan`, `expires → expires_at`, `license_limit → activations_allowed`, `site_count → activations_used`.
+### 6.2 Phase 2 — our own Laravel platform (end state)
+
+veloom.co becomes a **single Laravel application** in which the license manager is just one module:
+
+- **Marketing website** — landing, features, docs, pricing, blog. The public face of veloom.
+- **Shop / checkout** — our own pricing + checkout UX (not a hosted third-party page).
+- **Customer account** — login, licenses, sites/activations, invoices, downloads, subscription management.
+- **License manager** — the `/api/licenses/*` contract (Section 3), now first-party instead of a webhook mirror.
+- **Update server** — `/api/updates/*` + license-gated ZIP delivery (Section 3.4), served from private object storage.
+- **MoR underneath (Paddle recommended)** — payment, tax, invoicing, chargebacks stay with Paddle. We integrate its Billing API + webhooks; we never touch card data or tax filing.
+
+**Why Paddle (not Stripe) for Phase 2:** the decision is **MoR, always** — tax/VAT is never ours. Paddle is a MoR with a proper API + webhooks suited to a self-built platform UX, so we own the whole storefront while Paddle owns the tax/compliance burden. A bare processor like Stripe would hand us the tax/invoicing/compliance load (even with Stripe Tax), which contradicts the decision. Stripe stays a *possible* future option only if we ever deliberately choose to become our own merchant for margin — explicitly not the plan now.
+
+**Why Laravel (not a second WordPress/Woo store):** we want a platform we **own and operate with low ongoing maintenance**, deployed via managed hosting (Laravel Cloud / Forge / Railway / Render) with git-push deploys and no server patching. Our license contract (Section 3) maps almost directly onto a Laravel resource + queued webhook consumers. See Section 6.3 for why Woo was rejected.
+
+### 6.3 Rejected: WooCommerce / self-hosted WordPress store
+
+WooCommerce (+ Subscriptions + a License-Manager plugin + a payment gateway) *can* do all of this, but it was **rejected**:
+
+- **Operational load over time.** It means running a second business-critical WordPress install with several interdependent plugins that must stay updated, compatible, and secure — the opposite of "low maintenance". Convenient on day 1, expensive on day 300.
+- **Redundant next to a MoR.** With Paddle/LS handling payment + tax, a full Woo commerce stack is duplicated machinery.
+- **Contract impedance.** Woo license plugins expose their own API shapes; we'd still need a mapping layer to our contract, so we don't even save the adapter work.
+
+Woo would only make sense if we wanted the *entire* store inside WordPress **and** accepted self-processed tax — neither is true here.
+
+### 6.4 Migration Phase 1 → Phase 2 (zero plugin change)
+
+Because the plugin only talks to `veloom.co/api/*`, cutting over is a **backend swap**; the plugin, its cached contract, and the customer's stored key are untouched:
+
+1. Build the Laravel platform; stand up its license/activation tables (reuse the Section 4 schema — it's the same store we already mirror into).
+2. Move payment to Paddle (create products/prices; wire Billing webhooks → our license state).
+3. Migrate existing customers/licenses/activations from the LS-era mirror DB into the platform (same schema → largely a data copy).
+4. Re-point `/api/licenses/*` + `/api/updates/*` from the LS webhook mirror to first-party Laravel controllers.
+5. Cut over checkout links from the LS hosted checkout to our own shop.
+
+Keeping our **own** contract (Section 3) — rather than exposing any vendor's raw shape — is exactly what makes this swap painless.
 
 ---
 
@@ -203,7 +241,7 @@ Nothing on the plugin changes because it never knew which backend was behind `ve
 3. **Signed release metadata** (recommended) — sign the update JSON (or verify the ZIP checksum) so a MITM can't push a malicious "update". At minimum: HTTPS + checksum field.
 4. **Rate limiting & abuse** — throttle `/activate` per key and per IP; cap activations per plan; log activation attempts with `site_url`.
 5. **Site URL normalisation + dev-site exemption (decided)** — normalise `site_url` (scheme, trailing slash, `www`) server-side so staging/prod aren't double-counted. **Dev/staging sites do NOT consume an activation slot** (decided): the adapter must exempt local/dev hosts — at minimum `localhost`, `127.0.0.1`, and the `.test` / `.local` / `.localhost` / `*.ddev.site` / `*.lndo.site` TLDs — from the per-plan cap. They may still be recorded for telemetry but must not count toward `activations_used`.
-6. **Webhook verification** — verify Lemon Squeezy/EDD/Stripe webhook signatures before mutating license state.
+6. **Webhook verification** — verify the MoR's webhook signatures (Phase 1: Lemon Squeezy · Phase 2: Paddle) before mutating license state.
 
 ---
 
@@ -213,7 +251,7 @@ Status of the small, well-scoped client changes:
 
 1. ✅ **Resolved the dead `premiumGate()` (Backlog C1)** — `BaseController::premiumGate()` was **removed**. `Routes::wrapPremiumEndpoints()` is the single, tested gate (HTTP 402 when inactive). Covered by `tests/Unit/API/RoutesGateTest.php`.
 2. ⏳ **Grace-period / offline messaging** — surface "license check pending / offline" state in the status card so a transient outage doesn't look like a failure. (Client already keeps working; this is UX only.) *Not yet done — deferred.*
-3. ✅ **Constant override `VELOOM_LICENSE_API_BASE`** — implemented in `LicenseManager::apiBase()` (reads the constant, strips a trailing slash, falls back to the production `API_BASE`). Documented in `docs/WP_CONFIG_GUIDE.md`.
+3. ✅ **Constant override `VELOOM_LICENSE_API_BASE`** — implemented in `LicenseManager::apiBase()` (reads the constant, strips a trailing slash, falls back to the production `API_BASE`). Documented in `docs/guides/WP_CONFIG_GUIDE.md`.
 4. ✅ **Contract field names** — activate/deactivate/validate/update field names are already correct for the contract above; no change needed.
 
 ### 8.4 Fast revocation (implemented)
@@ -262,7 +300,7 @@ Target: green suite stays green; add ~25–30 tests.
 4. Implement `/api/updates/veloom-premium` + a **license-gated** `download_url` (Section 3.4, 7.2).
 
 **Phase 2 — Commerce**
-5. Wire checkout (Lemon Squeezy products/variants or EDD+Stripe).
+5. Wire checkout — Phase 1: Lemon Squeezy products/variants. Phase 2: own shop on Paddle Billing (Section 6.2).
 6. Consume order/subscription webhooks → upsert license/activation state (Section 5).
 7. Build the `veloom.co/#pricing` page (already linked from the plugin).
 
@@ -289,7 +327,7 @@ Target: green suite stays green; add ~25–30 tests.
 
 All pre-coding questions are now settled (see Section 0 for the authoritative summary):
 
-1. **Option A or B?** → **Option A (Lemon Squeezy)**, with A→B migration kept open (Section 6.1).
+1. **How do we host commerce + licensing?** → **Two phases, MoR always** (Section 6): Phase 1 Lemon Squeezy (now); Phase 2 our own Laravel platform (marketing site + shop + account + licenses + updates) on **Paddle** as MoR. WooCommerce rejected (Section 6.3). Migration is a zero-plugin-change backend swap (Section 6.4).
 2. **Plan slugs** → public `pro|team|agency`; `lifetime` + `developer` kept in the allowlist as non-public/internal keys (no filter change needed — they were already in the default allowlist).
 3. **Activation limits** → `pro`=1, `team`=5, `agency`=25, `lifetime`=∞ (internal only).
 4. **Do dev/staging sites consume a slot?** → **No** (Section 7.5).
@@ -320,4 +358,4 @@ Takeaways that back our decisions:
 
 ---
 
-*Owner: veloom maintainers · Companion to `docs/PREMIUM_BACKLOG.md` and `docs/RELEASING.md`. The plugin-side contract in Section 3 is authoritative and already implemented. Client-side plugin work (Section 8) landed in `feat/license-manager-client`; the server (veloom.co, non-WordPress) remains to be built to this spec.*
+*Owner: veloom maintainers · Companion to the Premium backlog and release guide. The plugin-side contract in Section 3 is authoritative and already implemented. Client-side plugin work (Section 8) landed in `feat/license-manager-client`; the commerce/licensing backend on veloom.co (Phase 1 Lemon Squeezy → Phase 2 own Laravel platform on Paddle) remains to be built to this spec.*
