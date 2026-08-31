@@ -28,7 +28,7 @@ docs/
 
 ### premium/
 - **[PREMIUM_BACKLOG.md](./premium/PREMIUM_BACKLOG.md)** — Premium release backlog: why Premium is not yet release-ready, open blockers, Definition of Done.
-- **[LICENSE_MANAGER_PLAN.md](./premium/LICENSE_MANAGER_PLAN.md)** — License manager + commerce plan: the server contract the plugin client already expects, the two-phase hosting strategy (Lemon Squeezy → own Laravel platform on a MoR), data model, purchase flow, update server, security, and test plan.
+- **[LICENSE_MANAGER_PLAN.md](./premium/LICENSE_MANAGER_PLAN.md)** — License manager + commerce plan: the server contract the plugin client already expects, the hosting strategy (one veloom-owned Laravel platform on Stripe Managed Payments as MoR), data model, purchase flow, update server, security, and test plan.
 
 ### Root-level
 - **[SECURITY.md](../SECURITY.md)** — Security policy: supported versions, vulnerability reporting, responsible disclosure.
