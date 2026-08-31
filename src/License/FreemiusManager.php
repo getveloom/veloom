@@ -33,19 +33,36 @@ namespace Veloom\License;
  *     functions/classes through `function_exists()` / dynamic calls, so the file
  *     is safe to autoload even when `freemius/start.php` has not been dropped in.
  *
- * Configuration (set in wp-config.php — see docs/guides/WP_CONFIG_GUIDE.md):
+ * Configuration: the live veloom product ID + public key are built in as
+ * defaults (DEFAULT_ID / DEFAULT_PUBLIC_KEY), so no wp-config is needed in
+ * production. To point a build at a different Freemius product (e.g. a staging
+ * sandbox) override them in wp-config.php — see docs/guides/WP_CONFIG_GUIDE.md:
  *
- *   define('VELOOM_FS_ID',         '12345');            // Freemius plugin/module ID
- *   define('VELOOM_FS_PUBLIC_KEY', 'pk_xxxxxxxxxxxxx');  // Freemius public key
- *   define('VELOOM_FS_SECRET_KEY', 'sk_xxxxxxxxxxxxx');  // optional; NEVER commit — env/wp-config only
+ *   define('VELOOM_FS_ID',         '12345');            // overrides the default ID
+ *   define('VELOOM_FS_PUBLIC_KEY', 'pk_xxxxxxxxxxxxx');  // overrides the default public key
  *
- * When VELOOM_FS_ID / VELOOM_FS_PUBLIC_KEY are missing, the integration stays
- * dormant and isPremiumActive() falls back to the built-in contract logic.
+ * The integration only stays dormant if the vendored SDK (`freemius/start.php`)
+ * is absent, in which case isPremiumActive() falls back to the built-in contract.
  */
 final class FreemiusManager
 {
     /** Unique identifier for veloom within the Freemius SDK. */
     private const SLUG = 'veloom-premium';
+
+    /**
+     * veloom's Freemius product ID and public key.
+     *
+     * These are the built-in defaults for the live veloom product. The Freemius
+     * public key is public by design (it ships inside the distributed plugin),
+     * so hard-coding it here is expected and safe. Both can still be overridden
+     * per environment via the VELOOM_FS_ID / VELOOM_FS_PUBLIC_KEY constants
+     * (e.g. to point a staging build at a Freemius sandbox product).
+     */
+    private const DEFAULT_ID         = '38183';
+    private const DEFAULT_PUBLIC_KEY = 'pk_94960ea846cff3d50dfcd24dc8e7c';
+
+    /** Premium trial length in days (14-day trial, no card required up front). */
+    private const TRIAL_DAYS = 14;
 
     /**
      * Maps Freemius plan titles (as configured in the Freemius dashboard) to
@@ -82,15 +99,48 @@ final class FreemiusManager
     }
 
     /**
-     * Returns true when the required Freemius credentials are present. When
-     * false, the whole integration stays dormant (built-in contract is used).
+     * Resolve the Freemius product ID (wp-config override, else built-in default).
+     */
+    public static function productId(): string
+    {
+        if (defined('VELOOM_FS_ID') && (string) constant('VELOOM_FS_ID') !== '') {
+            return (string) constant('VELOOM_FS_ID');
+        }
+
+        return self::DEFAULT_ID;
+    }
+
+    /**
+     * Resolve the Freemius public key (wp-config override, else built-in default).
+     */
+    public static function publicKey(): string
+    {
+        if (defined('VELOOM_FS_PUBLIC_KEY') && (string) constant('VELOOM_FS_PUBLIC_KEY') !== '') {
+            return (string) constant('VELOOM_FS_PUBLIC_KEY');
+        }
+
+        return self::DEFAULT_PUBLIC_KEY;
+    }
+
+    /**
+     * Returns true when Freemius credentials are available (always true now that
+     * the live product ID + public key are built in; still overridable). Kept as
+     * a guard so a build could be shipped credential-less by blanking the
+     * defaults + constants if ever needed.
      */
     public static function isConfigured(): bool
     {
-        return defined('VELOOM_FS_ID')
-            && defined('VELOOM_FS_PUBLIC_KEY')
-            && (string) constant('VELOOM_FS_ID') !== ''
-            && (string) constant('VELOOM_FS_PUBLIC_KEY') !== '';
+        return self::productId() !== '' && self::publicKey() !== '';
+    }
+
+    /**
+     * Whether the Freemius integration is live this request — i.e. configured
+     * AND the SDK actually booted. Used by the entry file to hand plugin updates
+     * over to Freemius (and stand down veloom's own update checker).
+     */
+    public function isActive(): bool
+    {
+        return $this->fs !== null;
     }
 
     /**
@@ -182,13 +232,19 @@ final class FreemiusManager
         try {
             // @phpstan-ignore-next-line — external SDK function.
             return fs_dynamic_init([
-                'id'                => (string) constant('VELOOM_FS_ID'),
+                'id'                => self::productId(),
                 'slug'              => self::SLUG,
                 'type'              => 'plugin',
-                'public_key'        => (string) constant('VELOOM_FS_PUBLIC_KEY'),
+                'public_key'        => self::publicKey(),
                 'is_premium'        => true,
+                'is_premium_only'   => true,
                 'has_addons'        => false,
                 'has_paid_plans'    => true,
+                // 14-day trial, no payment method required up front.
+                'trial'             => [
+                    'days'               => self::TRIAL_DAYS,
+                    'is_require_payment' => false,
+                ],
                 'menu'              => [
                     'slug'    => 'veloom',
                     'account' => true,

@@ -91,30 +91,44 @@ define('VELOOM_LICENSE_API_BASE', 'https://staging.veloom.co/api/licenses');
 ## Optional: Freemius Credentials (Premium)
 
 veloom Premium uses **Freemius** as its Merchant of Record + licensing/update
-backend. The integration (`FreemiusManager`) stays dormant until these constants
-are set — until then Premium falls back to the built-in licensing contract.
+backend. **No configuration is required in normal use** — the live veloom
+product ID and public key are built into the Premium build (`FreemiusManager`),
+and the Freemius SDK is vendored under `freemius/`.
+
+**These constants are OPTIONAL overrides**, only needed to point a build at a
+different Freemius product (e.g. a staging sandbox):
 
 ```php
 /**
- * Freemius integration for veloom Premium.
+ * Freemius overrides for veloom Premium (optional).
  *
- *  - VELOOM_FS_ID          Freemius plugin/module ID (from the Freemius dashboard).
- *  - VELOOM_FS_PUBLIC_KEY  Freemius public key (safe to ship; not a secret).
- *  - VELOOM_FS_SECRET_KEY  Freemius secret key — OPTIONAL and SENSITIVE.
- *                          Never commit it; inject via environment only.
+ *  - VELOOM_FS_ID          Overrides the built-in Freemius product ID.
+ *  - VELOOM_FS_PUBLIC_KEY  Overrides the built-in Freemius public key.
  *
- * When VELOOM_FS_ID and VELOOM_FS_PUBLIC_KEY are both set AND the Freemius SDK
- * is vendored at `freemius/start.php`, veloom Premium delegates the licensing
- * decision to Freemius (via the `veloom/premium_is_active` bridge).
+ * The public key is public BY DESIGN — it ships inside the distributed plugin
+ * and only permits client-side/read operations (license check, activation,
+ * updates). Hard-coding it is expected; overriding it is only for sandboxes.
  */
-define('VELOOM_FS_ID',         '12345');
-define('VELOOM_FS_PUBLIC_KEY', 'pk_replace_with_your_freemius_public_key');
-// define('VELOOM_FS_SECRET_KEY', getenv('VELOOM_FS_SECRET_KEY') ?: '');
+define('VELOOM_FS_ID',         '38183');
+define('VELOOM_FS_PUBLIC_KEY', 'pk_your_sandbox_public_key');
 ```
 
-> Free edition ignores these entirely (the Freemius SDK and `FreemiusManager`
+### About the Freemius **secret** key (`sk_…`)
+
+**Do NOT put the secret key in wp-config.php, the plugin, or git.** The plugin
+(the Freemius SDK client) never needs it — client-side licensing works with the
+public key alone.
+
+The secret key is only for **server-side administrative** Freemius REST API
+calls (issuing/revoking licenses programmatically, reading revenue/customers,
+uploading new plugin versions via API). If you build such server-side tooling,
+inject the secret key there as an **environment variable** (e.g. in your CI or
+a separate backend), never in the distributed plugin. Rotate it in the Freemius
+dashboard if it is ever exposed.
+
+> Free edition ignores all of this (the Freemius SDK and `FreemiusManager`
 > ship only in the Premium build). See `docs/premium/LICENSE_MANAGER_PLAN.md` and
-> `freemius/README.md` for how to vendor the SDK.
+> `freemius/README.md`.
 
 ---
 

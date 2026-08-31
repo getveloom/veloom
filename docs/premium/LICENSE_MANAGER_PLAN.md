@@ -136,10 +136,14 @@ Leave the existing client untouched and implement a **thin adapter** (small serv
 - `src/License/FreemiusManager.php` boots the SDK via `fs_dynamic_init()` (Premium-only) using `VELOOM_FS_*` constants, maps the Freemius plan → veloom allowlist slug, and registers a **`veloom/premium_is_active`** filter that short-circuits `LicenseManager::isPremiumActive()`. The central gate stays `Routes::wrapPremiumEndpoints()`.
 - `LicenseManager::isPremiumActive()` gained a provider bridge: a non-null `veloom/premium_is_active` result wins; `null` defers to the built-in `/api/licenses` contract (so the existing path + its tests stay intact — this is what keeps Path B available).
 - The official Freemius SDK (**v2.13.4**) is **vendored under `freemius/`** and ships **Premium-only** (`build/build.php` `PREMIUM_PATHS`); verified present in the premium build and absent from the free build.
-- Booted from `veloom-premium.php` on `plugins_loaded`; **no-op until** the SDK is vendored *and* `VELOOM_FS_*` are set — until then Premium uses the built-in contract unchanged. Credentials documented in `docs/guides/WP_CONFIG_GUIDE.md`.
-- Covered by `tests/Unit/License/FreemiusManagerTest.php` + new bridge cases in `LicenseManagerTest`.
+- Booted from `veloom-premium.php` on `plugins_loaded`. The live product ID (`38183`) + public key are **built in** as defaults, so it activates as soon as the vendored SDK loads — no wp-config needed. Overridable via `VELOOM_FS_*` for a staging sandbox (`docs/guides/WP_CONFIG_GUIDE.md`).
+- **14-day trial** configured (no payment method required up front); `is_premium_only` set.
+- **Updates handed to Freemius:** when the SDK is active, `veloom-premium.php` does **not** register its own `update_plugins_veloom.co` checker (extracted to `veloom_register_self_update_checker()`, called only when Freemius is inactive) — avoiding a double update source.
+- Covered by `tests/Unit/License/FreemiusManagerTest.php` + bridge cases in `LicenseManagerTest`.
 
-**Still to do (needs the Freemius account):** create the product/plans in the Freemius dashboard, set `VELOOM_FS_ID` + `VELOOM_FS_PUBLIC_KEY`, then verify end-to-end (Section 12). The SDK is already vendored (v2.13.4). Optionally retire the now-redundant custom `/api/licenses` client once Freemius is live.
+**Live product:** Freemius product **ID 38183**, public key `pk_94960ea846cff3d50dfcd24dc8e7c` (public by design; built into the Premium build). The **secret key is never** in the plugin/repo — server-side admin API only (see `WP_CONFIG_GUIDE.md`).
+
+**Still to do (needs the dashboard):** create the Solo/Studio/Scale plans (monthly + yearly, EUR + USD, limits 1/5/25; titles must map to `FreemiusManager::PLAN_MAP`), upload the Premium build to Freemius, then verify end-to-end (Section 12). Optionally retire the redundant custom `/api/licenses` client once Freemius is confirmed live.
 
 > Whichever path: the **central premium gate stays `Routes::wrapPremiumEndpoints()`** and the **plan allowlist** stays the mapping point (`veloom/premium_plan_names`).
 
@@ -155,11 +159,13 @@ Leave the existing client untouched and implement a **thin adapter** (small serv
 
 ### 7.2 Freemius integration — status
 
-- ✅ **Path A client bridge implemented**: `FreemiusManager` + `veloom/premium_is_active` bridge + `VELOOM_FS_*` config + tests. Dormant until credentials are present (Section 6).
+- ✅ **Path A client bridge implemented**: `FreemiusManager` + `veloom/premium_is_active` bridge + tests.
 - ✅ **SDK vendored:** official Freemius WordPress SDK **v2.13.4** under `freemius/` (Premium-only build path).
-- ⏳ **Needs the Freemius account:** create product/plans, set `VELOOM_FS_ID` + `VELOOM_FS_PUBLIC_KEY`, verify end-to-end.
-- ⏳ **Optional later:** retire the redundant custom `/api/licenses` client + `update_plugins_veloom.co` checker once Freemius owns licensing + updates in production.
-- ⏳ **Grace-period / offline messaging** — surface "license check pending / offline" in the status card so a transient outage doesn't look like a failure. *Deferred.*
+- ✅ **Live credentials wired:** product ID 38183 + public key built in (overridable via `VELOOM_FS_*`); 14-day trial configured.
+- ✅ **Updates handed to Freemius** when active (own checker stands down).
+- ⏳ **Needs the dashboard:** create Solo/Studio/Scale plans + upload the Premium build to Freemius; then end-to-end verify (Section 12).
+- ⏳ **Optional later:** retire the redundant custom `/api/licenses` client once Freemius is confirmed live in production.
+- ⏳ **Grace-period / offline messaging** — status-card UX. *Deferred.*
 
 ### 7.3 Fast revocation (implemented)
 
@@ -205,9 +211,10 @@ All annual/subscription pricing, verified late-2026:
 
 1. ✅ **Integration path** — **Path A chosen and client bridge implemented** (Section 6/7.2).
 2. ✅ **Tiers, names, pricing, currencies** — Solo/Studio/Scale; monthly €12/€29/€59 + yearly €99/€249/€499; EUR = USD (Section 0).
-3. **Freemius freemium mode?** — do we also route the **Free** plugin through the Freemius SDK's freemium/opt-in (analytics, upgrade prompts), or keep Free completely SDK-free and use Freemius only for Premium? (Leaning: Premium-only to keep the WordPress.org build clean.)
-4. **Renewal discount %** — confirm (market ~30%), net against ~10.5% fees.
-5. **Trial?** — offer a Premium trial (Freemius supports it) or not.
+3. ✅ **Freemius freemium mode?** → **Premium-only** (Free stays SDK-free; the WordPress.org build never contains the Freemius SDK).
+4. ✅ **Trial?** → **14-day trial**, no payment method required up front (configured in `FreemiusManager`).
+5. ✅ **Updates?** → **Freemius owns updates** when active; veloom's own checker stands down (Section 7.2).
+6. **Renewal discount %** — confirm (market ~30%), net against ~10.5% fees. *(Set in the Freemius dashboard.)*
 
 ---
 
