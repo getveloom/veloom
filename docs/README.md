@@ -1,88 +1,67 @@
 # veloom Documentation
 
-Welcome to the documentation for veloom, the gold-standard headless WordPress connector.
+Maintainer and developer documentation for veloom, the headless WordPress connector.
+Everything under `docs/` is internal material and is **excluded from the distributed
+plugin** (the public package ships user-facing docs via `readme.txt` + `README.md` only).
 
 ---
 
-## 📚 Documentation Structure
+## 📁 Structure
 
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — System architecture overview
-  - Component breakdown
-  - Layered architecture
-  - Service interactions
-  - Data flow diagrams
+```
+docs/
+├── architecture/   System design & internals
+├── guides/         Operational how-tos (config, releasing)
+├── product/        Roadmap & feature timeline
+└── premium/        Commercial: Premium backlog & license manager plan
+```
 
-- **[ROADMAP.md](./ROADMAP.md)** — Product roadmap and feature timeline
-  - Completed phases (through Phase 29, shipped in `2026.9.0`)
-  - Planned monthly releases (`2026.10.0` onward)
-  - Competitive matrix
-  - Timeline and milestones
+### architecture/
+- **[ARCHITECTURE.md](./architecture/ARCHITECTURE.md)** — System architecture overview: component breakdown, layered architecture, service interactions, data flow, and the historical audit notes.
 
-- **[WP_CONFIG_GUIDE.md](./WP_CONFIG_GUIDE.md)** — Required `wp-config.php` constants
-  - `VELOOM_JWT_SECRET` — JWT signing secret (must NOT be in database)
-  - Cache driver override
-  - Environment variable injection patterns
-  - Secret rotation procedure
+### guides/
+- **[WP_CONFIG_GUIDE.md](./guides/WP_CONFIG_GUIDE.md)** — Required/optional `wp-config.php` constants: `VELOOM_JWT_SECRET`, cache driver override, `VELOOM_LICENSE_API_BASE`, env-var injection, secret rotation.
+- **[RELEASING.md](./guides/RELEASING.md)** — Release process: monthly calendar versioning (`YYYY.M.PATCH`), how the Free edition reaches `main`/WordPress.org without Premium code, pre-release checklist.
 
-- **[RELEASING.md](./RELEASING.md)** — Release process
-  - Monthly calendar versioning (`YYYY.M.PATCH`)
-  - How the Free edition reaches `main`/WordPress.org without Premium code
-  - Pre-release checklist
+### product/
+- **[ROADMAP.md](./product/ROADMAP.md)** — Product roadmap and feature timeline: completed phases, planned monthly releases, competitive matrix, milestones.
 
-- **[PREMIUM_BACKLOG.md](./PREMIUM_BACKLOG.md)** — Premium release backlog
-  - Why Premium is not yet release-ready
-  - Open blockers (licensing server, purchase flow, update server, tests)
-  - Definition of Done for a Premium release
+### premium/
+- **[PREMIUM_BACKLOG.md](./premium/PREMIUM_BACKLOG.md)** — Premium release backlog: why Premium is not yet release-ready, open blockers, Definition of Done.
+- **[LICENSE_MANAGER_PLAN.md](./premium/LICENSE_MANAGER_PLAN.md)** — License manager + commerce plan: the server contract the plugin client already expects, the two-phase hosting strategy (Lemon Squeezy → own Laravel platform on a MoR), data model, purchase flow, update server, security, and test plan.
 
-- **[LICENSE_MANAGER_PLAN.md](./LICENSE_MANAGER_PLAN.md)** — License manager implementation plan
-  - The server contract the existing plugin client already expects
-  - Cloud (Lemon Squeezy) vs self-hosted (EDD) options + recommendation
-  - Data model, purchase flow, update server, security, test plan
-  - Step-by-step build order and Definition of Done
-
-- **[SECURITY.md](../SECURITY.md)** — Security policy
-  - Supported versions
-  - Vulnerability reporting process
-  - Responsible disclosure policy
+### Root-level
+- **[SECURITY.md](../SECURITY.md)** — Security policy: supported versions, vulnerability reporting, responsible disclosure.
 
 ---
 
-## 🎯 Getting Started
+## 🎯 Getting started
 
-### For New Developers
-1. Start with [ARCHITECTURE.md](./ARCHITECTURE.md)
-2. Review [ROADMAP.md](./ROADMAP.md) for feature context
-3. Check [SECURITY.md](../SECURITY.md) for security guidelines
+**New developers:** [architecture/ARCHITECTURE.md](./architecture/ARCHITECTURE.md) → [product/ROADMAP.md](./product/ROADMAP.md) → [../SECURITY.md](../SECURITY.md).
 
-### For Architects
-1. Study [ARCHITECTURE.md](./ARCHITECTURE.md)
-2. Reference [ROADMAP.md](./ROADMAP.md) for future planning
+**DevOps:** [guides/WP_CONFIG_GUIDE.md](./guides/WP_CONFIG_GUIDE.md) → [guides/RELEASING.md](./guides/RELEASING.md).
 
-### For Project Managers
-1. Check [ROADMAP.md](./ROADMAP.md) for timeline
-2. Track [SECURITY.md](../SECURITY.md) compliance
+**Commercial / Premium:** [premium/LICENSE_MANAGER_PLAN.md](./premium/LICENSE_MANAGER_PLAN.md) → [premium/PREMIUM_BACKLOG.md](./premium/PREMIUM_BACKLOG.md).
 
 ---
 
-## 📖 Quick Navigation
+## 📖 Quick navigation
 
-| Document | Purpose | Audience | Time |
-|---|---|---|---|
-| ARCHITECTURE.md | System design overview | Architects, Developers | 30 min |
-| ROADMAP.md | Feature timeline & status | Everyone | 15 min |
-| WP_CONFIG_GUIDE.md | Required wp-config constants | DevOps | 10 min |
-| SECURITY.md | Security policy | Security, DevOps | 10 min |
+| Document | Purpose | Audience |
+|---|---|---|
+| architecture/ARCHITECTURE.md | System design overview | Architects, Developers |
+| guides/WP_CONFIG_GUIDE.md | Required wp-config constants | DevOps |
+| guides/RELEASING.md | Release process | Maintainers |
+| product/ROADMAP.md | Feature timeline & status | Everyone |
+| premium/LICENSE_MANAGER_PLAN.md | Commerce + licensing plan | Maintainers |
+| premium/PREMIUM_BACKLOG.md | Premium blockers & DoD | Maintainers |
+| ../SECURITY.md | Security policy | Security, DevOps |
 
 ---
 
-## 🚀 Related Resources
+## 🚀 Related resources
 
 - **Main README** — [../README.md](../README.md)
 - **Source Code** — [../src/](../src/)
 - **Tests** — [../tests/](../tests/)
 - **Changelog** — [../CHANGELOG.md](../CHANGELOG.md)
-
----
-
-**Last Updated:** September 1, 2026
-**veloom Version:** 2026.9.0
