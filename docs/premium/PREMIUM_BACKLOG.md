@@ -37,12 +37,14 @@ pricing, no payment integration (Stripe / WooCommerce / EDD / Freemius / Paddle)
 The only "purchase" references are marketing links to `veloom.co/#pricing` — a
 page for which no code exists.
 
-**What's needed:**
-- A commerce system that sells license keys (hosted store or a provider such as
-  Freemius / Paddle / Lemon Squeezy / EDD + Software Licensing).
+**What's needed** (approach decided — see `LICENSE_MANAGER_PLAN.md` §6):
+- A commerce system that sells license keys. **Decided:** our own Laravel
+  platform on **Stripe Managed Payments** (Merchant of Record — handles
+  tax/VAT), built directly (no interim Lemon Squeezy). Paddle kept only as a
+  fallback MoR; WooCommerce rejected.
 - A pricing page and plan definitions matching the plan allowlist already coded
-  in `LicenseManager::isPremiumActive()` (`pro`, `agency`, `lifetime`, `team`,
-  `developer`).
+  in `LicenseManager::isPremiumActive()` — public tiers `pro` / `team` /
+  `agency`; `lifetime` / `developer` kept internal-only.
 - An in-plugin upgrade CTA that deep-links into the real checkout.
 
 ### 🔴 B2 — No licensing server (endpoint is a placeholder)
