@@ -1,0 +1,52 @@
+{
+    "name": "veloom/veloom",
+    "description": "The headless WordPress connector — structured JSON APIs, Gutenberg block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": "^8.2",
+        "psr/container": "^2.0"
+    },
+    "require-dev": {
+        "brain/monkey": "^2.6",
+        "phpunit/phpunit": "^11.5",
+        "squizlabs/php_codesniffer": "^3.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "Veloom\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Veloom\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "phpcs",
+        "lint:fix": "phpcbf",
+        "smoke": "php tests/smoke-free-build.php",
+        "build:free": "php build/build.php free",
+        "build:premium": "php build/build.php premium",
+        "zip:free": "php build/build.php free --zip",
+        "zip:premium": "php build/build.php premium --zip",
+        "zip:all": [
+            "@zip:free",
+            "@zip:premium"
+        ],
+        "zip:freemius": "php build/build.php freemius --zip"
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    },
+    "extra": {
+        "veloom": {
+            "entry": "veloom.php",
+            "slug": "veloom",
+            "distribution": "freemius-single-package",
+            "notes": "One codebase, one entry file. Freemius' deployment generates the free (WordPress.org) and premium packages from this single upload by stripping the @fs_premium_only paths declared in veloom.php. build/build.php can still produce stripped zips locally for verification."
+        }
+    }
+}
