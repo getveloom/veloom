@@ -2,41 +2,52 @@
 
 declare(strict_types=1);
 
-namespace Veloom\Tests\Unit\License;
+namespace Veloom\Tests\Unit\Freemius;
 
 use PHPUnit\Framework\Attributes\Test;
-use Veloom\License\FreemiusManager;
+use Veloom\Freemius\FreemiusManager;
 use Veloom\Stubs\WordPressState;
 use Veloom\Tests\Unit\veloomTestCase;
 
 /**
- * Unit tests for the Freemius bridge.
+ * Unit tests for the Freemius bridge (shipped in both editions).
  *
- * The live veloom product ID + public key are built in, so `isConfigured()` is
- * true. These tests use a plugin-file path whose sibling `freemius/` directory
- * does NOT exist (`/tmp/...`), so `boot()` cannot load the vendored SDK and stays
- * dormant — which is exactly how the built-in licensing contract must keep
- * working when the SDK is unavailable. This lets us exercise the bridge logic
- * without booting the real (WordPress-dependent) Freemius SDK in a unit test.
+ * The live product ID + public key are built in, so `isConfigured()` is true.
+ * The tests use a plugin-file path whose sibling `freemius/` directory does NOT
+ * exist (`/tmp/...`), so `boot()` cannot load the vendored SDK and stays dormant
+ * — exercising the bridge logic without booting the real (WordPress-dependent)
+ * Freemius SDK in a unit test.
  */
 final class FreemiusManagerTest extends veloomTestCase
 {
     private FreemiusManager $manager;
 
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['__veloom_edition']);
+        parent::tearDown();
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
         // Path with no sibling freemius/start.php → SDK load fails → dormant.
-        $this->manager = new FreemiusManager('/tmp/veloom-premium.php');
+        $this->manager = new FreemiusManager('/tmp/veloom.php');
     }
 
     #[Test]
     public function isConfiguredIsTrueViaBuiltInDefaults(): void
     {
-        // The live product ID + public key are built in, so no wp-config needed.
         $this->assertTrue(FreemiusManager::isConfigured());
         $this->assertSame('38183', FreemiusManager::productId());
         $this->assertStringStartsWith('pk_', FreemiusManager::publicKey());
+    }
+
+    #[Test]
+    public function isPremiumEditionDefaultsToFalseWithoutConstant(): void
+    {
+        // VELOOM_EDITION is not defined in the test runtime → treated as Free.
+        $this->assertFalse(FreemiusManager::isPremiumEdition());
     }
 
     #[Test]
@@ -44,9 +55,6 @@ final class FreemiusManagerTest extends veloomTestCase
     {
         $this->manager->boot();
 
-        // SDK not found at the test path → no instance, not active, and — crucially
-        // — no premium-gate bridge registered, so LicenseManager's built-in
-        // contract remains the sole decision path.
         $this->assertNull($this->manager->instance());
         $this->assertFalse($this->manager->isActive());
         $this->assertArrayNotHasKey('veloom/premium_is_active', WordPressState::$filters);
@@ -65,8 +73,6 @@ final class FreemiusManagerTest extends veloomTestCase
     #[Test]
     public function decideActiveDefersWhenNoSdkInstance(): void
     {
-        // With no booted SDK, the bridge must return null (defer to contract),
-        // never a hard false that would lock out a validly-licensed customer.
         $this->assertNull($this->manager->decideActive());
     }
 
@@ -96,7 +102,6 @@ final class FreemiusManagerTest extends veloomTestCase
     #[Test]
     public function mapPlanReturnsEmptyForUnknownPlans(): void
     {
-        // Unknown plans must NOT silently grant access.
         $this->assertSame('', $this->manager->mapPlan('enterprise'));
         $this->assertSame('', $this->manager->mapPlan(''));
         $this->assertSame('', $this->manager->mapPlan('free'));

@@ -64,6 +64,11 @@ add_action('plugins_loaded', static function (): void {
         return;
     }
 
+    // Boot the Freemius integration (freemium funnel: opt-in analytics + upgrade
+    // prompts). No-ops when the vendored SDK is absent. Usage tracking is
+    // strictly opt-in (Freemius default), keeping this WordPress.org-compliant.
+    (new \Veloom\Freemius\FreemiusManager(VELOOM_FILE))->boot();
+
     // Boot the Free edition.
     (new \Veloom\BootstrapFree(VELOOM_FILE))->boot();
 }, 5);

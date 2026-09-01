@@ -59,7 +59,7 @@ add_action('plugins_loaded', static function (): void {
     // (veloom/premium_is_active) is registered before isPremiumActive() runs.
     // No-ops when the vendored SDK is absent, in which case the built-in
     // /api/licenses contract is used unchanged.
-    $freemius = new \Veloom\License\FreemiusManager(VELOOM_FILE);
+    $freemius = new \Veloom\Freemius\FreemiusManager(VELOOM_FILE);
     $freemius->boot();
 
     // When Freemius is live it owns plugin updates end-to-end, so veloom's own
