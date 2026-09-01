@@ -1,0 +1,238 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Veloom\API\Controllers;
+
+use Veloom\Transformers\PostTransformer;
+use WP_Post;
+use WP_Query;
+use WP_REST_Request;
+
+final class PostsController extends BaseController
+{
+    protected $namespace = 'veloom/v1';
+
+    protected $rest_base = 'posts';
+
+    public function __construct(
+        \Veloom\Settings\SettingsRepository $settings,
+        \Veloom\Cache\CacheManager $cache,
+        private readonly PostTransformer $transformer
+    ) {
+        parent::__construct($settings, $cache);
+    }
+
+    public function register_routes(): void
+    {
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base,
+            [
+                [
+                    'methods' => 'GET',
+                    'callback' => [$this, 'get_items'],
+                    'permission_callback' => '__return_true',
+                    'args' => $this->get_collection_params(),
+                ],
+            ]
+        );
+
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>\d+)',
+            [
+                [
+                    'methods' => 'GET',
+                    'callback' => [$this, 'get_item'],
+                    'permission_callback' => '__return_true',
+                    'args' => [
+                        'id' => [
+                            'type' => 'integer',
+                            'required' => true,
+                        ],
+                    ],
+                ],
+            ]
+        );
+    }
+
+    // Untyped to match WP_REST_Controller::get_items($request) (PHP 8.x compat).
+    public function get_items($request)
+    {
+        if (! $this->settings->isEnabled('enable_posts')) {
+            return $this->error('posts_disabled', 'Posts endpoint is disabled.', 404);
+        }
+
+        $cacheKey = $this->requestParams($request);
+
+        $payload = $this->cache->remember(
+            'posts',
+            $cacheKey,
+            $this->ttl(),
+            function () use ($request): array {
+                $query = new WP_Query($this->buildQueryArgs($request));
+                $items = array_map(
+                    fn (WP_Post $post): array => $this->transformer->transform($post),
+                    $query->posts
+                );
+
+                return [
+                    'items' => $items,
+                    'pagination' => [
+                        'page' => max(1, (int) $request->get_param('page')),
+                        // Report the EFFECTIVE per-page (capped at 50, matching
+                        // the posts_per_page query arg below) so the metadata
+                        // never overstates the page size a client actually got.
+                        // Mirrors Pages/Media/Taxonomies/Users controllers.
+                        'perPage' => min(50, max(1, (int) $request->get_param('per_page'))),
+                        'totalItems' => (int) $query->found_posts,
+                        'totalPages' => (int) $query->max_num_pages,
+                    ],
+                ];
+            },
+            ['posts:collection']
+        );
+
+        return $this->respond($payload);
+    }
+
+    // Untyped to match WP_REST_Controller::get_item($request) (PHP 8.x compat).
+    public function get_item($request)
+    {
+        if (! $this->settings->isEnabled('enable_posts')) {
+            return $this->error('posts_disabled', 'Posts endpoint is disabled.', 404);
+        }
+
+        $id = (int) $request->get_param('id');
+
+        $payload = $this->cache->remember(
+            'posts',
+            ['id' => $id],
+            $this->ttl(),
+            function () use ($id): array|\WP_Error {
+                $post = get_post($id);
+
+                if (! $post instanceof WP_Post || ! in_array($post->post_status, ['publish', 'private'], true)) {
+                    return $this->error('post_not_found', 'The requested post does not exist.', 404);
+                }
+
+                if (! in_array($post->post_type, $this->allowedPostTypes(), true) || $post->post_type === 'page') {
+                    return $this->error('post_not_found', 'The requested post does not exist.', 404);
+                }
+
+                return [
+                    'item' => $this->transformer->transform($post),
+                ];
+            },
+            ['posts:item:' . $id]
+        );
+
+        return $payload instanceof \WP_Error ? $payload : $this->respond($payload);
+    }
+
+    public function get_collection_params(): array
+    {
+        return [
+            'page' => [
+                'type' => 'integer',
+                'default' => 1,
+            ],
+            'per_page' => [
+                'type' => 'integer',
+                'default' => 10,
+            ],
+            'slug' => [
+                'type' => 'string',
+            ],
+            'search' => [
+                'type' => 'string',
+            ],
+            'orderby' => [
+                'type' => 'string',
+                'default' => 'date',
+            ],
+            'order' => [
+                'type' => 'string',
+                'default' => 'DESC',
+            ],
+            'post_type' => [
+                'type' => 'string',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildQueryArgs(WP_REST_Request $request): array
+    {
+        $allowedTypes = $this->allowedPostTypes();
+        $requestedType = sanitize_key((string) $request->get_param('post_type'));
+
+        $queryArgs = [
+            'post_status' => 'publish',
+            'post_type' => in_array($requestedType, $allowedTypes, true) ? $requestedType : $allowedTypes,
+            'paged' => max(1, (int) $request->get_param('page')),
+            'posts_per_page' => min(50, max(1, (int) $request->get_param('per_page'))),
+            'orderby' => sanitize_key((string) $request->get_param('orderby') ?: 'date'),
+            'order' => strtoupper((string) $request->get_param('order') ?: 'DESC') === 'ASC' ? 'ASC' : 'DESC',
+            's' => sanitize_text_field((string) $request->get_param('search')),
+        ];
+
+        $slug = sanitize_title((string) $request->get_param('slug'));
+
+        if ($slug !== '') {
+            $queryArgs['name'] = $slug;
+            $queryArgs['posts_per_page'] = 1;
+        }
+
+        $taxQuery = [];
+
+        foreach ($this->allowedTaxonomies() as $taxonomy) {
+            $terms = $request->get_param($taxonomy);
+
+            if (! is_string($terms) || $terms === '') {
+                continue;
+            }
+
+            $taxQuery[] = [
+                'taxonomy' => $taxonomy,
+                'field' => 'slug',
+                'terms' => array_filter(array_map('sanitize_title', explode(',', $terms))),
+            ];
+        }
+
+        if ($taxQuery !== []) {
+            $queryArgs['tax_query'] = $taxQuery;
+        }
+
+        return apply_filters('veloom/posts_query_args', $queryArgs, $request);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function allowedPostTypes(): array
+    {
+        $types = $this->settings->get('exposed_post_types', ['post']);
+        $types = is_array($types) ? $types : ['post'];
+        $types = array_values(array_filter($types, static fn (string $type): bool => $type !== 'page'));
+
+        if (! $this->settings->isEnabled('enable_custom_post_types')) {
+            return ['post'];
+        }
+
+        return $types !== [] ? $types : ['post'];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function allowedTaxonomies(): array
+    {
+        $taxonomies = $this->settings->get('exposed_taxonomies', []);
+
+        return is_array($taxonomies) ? array_values($taxonomies) : [];
+    }
+}
