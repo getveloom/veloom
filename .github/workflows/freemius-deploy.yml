@@ -78,20 +78,20 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Resolved version: $VERSION"
 
-      - name: Stage ZIP at repository root
-        # The Freemius deploy action requires the file in the repo root.
-        run: cp "builds/veloom-freemius-${{ steps.version.outputs.version }}.zip" "veloom-${{ steps.version.outputs.version }}.zip"
-
       - name: Deploy to Freemius
-        uses: buttonizer/freemius-deploy@v0.1.2
-        with:
-          file_name: veloom-${{ steps.version.outputs.version }}.zip
-          version: ${{ steps.version.outputs.version }}
-          release_mode: ${{ github.event.inputs.release_mode || 'pending' }}
-          sandbox: ${{ github.event.inputs.sandbox || 'false' }}
+        # Self-contained deploy via the official Freemius PHP SDK. We do NOT use
+        # buttonizer/freemius-deploy: its container reads credentials via $_ENV,
+        # which is empty under PHP CLI's default variables_order, producing a
+        # broken API path (/developers/developer_id/…) even with correct secrets.
+        # build/freemius-deploy.php reads getenv() and fails the job on any API
+        # error (the action silently went green on rejected uploads).
         env:
-          PUBLIC_KEY: ${{ secrets.FREEMIUS_PUBLIC_KEY }}
-          DEV_ID: ${{ secrets.FREEMIUS_DEV_ID }}
-          SECRET_KEY: ${{ secrets.FREEMIUS_SECRET_KEY }}
-          PLUGIN_SLUG: ${{ secrets.FREEMIUS_PLUGIN_SLUG }}
-          PLUGIN_ID: ${{ secrets.FREEMIUS_PLUGIN_ID }}
+          FS_DEV_ID: ${{ secrets.FREEMIUS_DEV_ID }}
+          FS_PUBLIC_KEY: ${{ secrets.FREEMIUS_PUBLIC_KEY }}
+          FS_SECRET_KEY: ${{ secrets.FREEMIUS_SECRET_KEY }}
+          FS_PLUGIN_ID: ${{ secrets.FREEMIUS_PLUGIN_ID }}
+          FS_ZIP: builds/veloom-freemius-${{ steps.version.outputs.version }}.zip
+          FS_VERSION: ${{ steps.version.outputs.version }}
+          FS_RELEASE_MODE: ${{ github.event.inputs.release_mode || 'pending' }}
+          FS_SANDBOX: ${{ github.event.inputs.sandbox || 'false' }}
+        run: php build/freemius-deploy.php
