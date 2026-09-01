@@ -27,7 +27,8 @@ final class SiteController extends BaseController
         );
     }
 
-    public function get_item(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_item($request) (PHP 8.x compat).
+    public function get_item($request)
     {
         $payload = $this->cache->remember(
             'site',

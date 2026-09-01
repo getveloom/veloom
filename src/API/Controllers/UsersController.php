@@ -56,7 +56,8 @@ final class UsersController extends BaseController
         );
     }
 
-    public function get_items(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_items($request) (PHP 8.x compat).
+    public function get_items($request)
     {
         $payload = $this->cache->remember(
             'users',
@@ -92,7 +93,8 @@ final class UsersController extends BaseController
         return $this->respond($payload);
     }
 
-    public function get_item(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_item($request) (PHP 8.x compat).
+    public function get_item($request)
     {
         $id = (int) $request->get_param('id');
 

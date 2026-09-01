@@ -66,9 +66,9 @@ final class CorsPolicy
         }
     }
 
-    private function allowedOrigin(string $origin): ?string
+    private function allowedOrigin(?string $origin): ?string
     {
-        $origin = trim($origin);
+        $origin = trim((string) $origin);
 
         if ($origin === '') {
             return null;
@@ -111,7 +111,7 @@ final class CorsPolicy
     {
         $headers = $this->settings->get('cors_allowed_headers', []);
         $headers = is_array($headers) ? $headers : [];
-        $requested = trim($request->get_header('access-control-request-headers'));
+        $requested = trim((string) $request->get_header('access-control-request-headers'));
 
         if ($requested !== '') {
             foreach (explode(',', $requested) as $header) {
