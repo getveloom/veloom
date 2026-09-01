@@ -6,28 +6,37 @@ declare(strict_types=1);
 /**
  * veloom build pipeline — PHP CLI script.
  *
+ * SINGLE-PACKAGE MODEL: veloom ships as ONE codebase with ONE entry file
+ * (veloom.php). Freemius' deployment generates the free (WordPress.org) and
+ * premium packages from a single uploaded ZIP by stripping the @fs_premium_only
+ * paths declared in veloom.php. See docs/guides/RELEASING.md.
+ *
  * Usage:
- *   php build/build.php free    [--out=builds/veloom]         [--zip]
- *   php build/build.php premium [--out=builds/veloom-premium] [--zip]
+ *   php build/build.php freemius [--out=builds/veloom-freemius] [--zip]
+ *   php build/build.php premium  [--out=builds/veloom-premium]  [--zip]
+ *   php build/build.php free     [--out=builds/veloom]          [--zip]
  *
  *   --zip  After building, package the output directory into a distributable
- *          ZIP at builds/<slug>-<version>.zip. The plugin folder is the ZIP's
+ *          ZIP at builds/<name>-<version>.zip. The plugin folder is the ZIP's
  *          top-level directory (required by WordPress), and <version> is read
- *          from the plugin entry file's VELOOM_VERSION constant.
+ *          from veloom.php's VELOOM_VERSION constant.
  *
- * What it does for the FREE build:
- *   1. Copies all plugin source files to the output directory.
- *   2. Strips Premium-only source directories entirely.
- *   3. Removes the premium entry-point and replaces it with the free one.
- *   4. Runs `composer install --no-dev --optimize-autoloader` in the output dir.
- *   5. Removes dev artifacts (.git, tests/, phpunit.xml.dist, etc.).
- *   6. Writes a sanitized composer.json (no proprietary fields).
+ * Editions:
+ *   freemius — FULL source, no strip. THIS is the single ZIP uploaded to
+ *              Freemius; Freemius derives free + premium from it. Zip folder:
+ *              veloom/.
+ *   premium  — FULL source (alias of freemius) for local premium testing. Zip
+ *              folder: veloom-premium/.
+ *   free     — LOCAL reproduction of what Freemius strips to generate the free
+ *              package (removes PREMIUM_PATHS). For verification only; NOT the
+ *              upload artefact. Zip folder: veloom/.
  *
- * What it does for the PREMIUM build:
- *   1. Copies all plugin source files to the output directory.
- *   2. Includes ALL source directories.
- *   3. Runs `composer install --no-dev --optimize-autoloader`.
- *   4. Removes dev artifacts.
+ * All editions:
+ *   1. Copy the source tree (minus ALWAYS_EXCLUDE + legacy src/Bootstrap.php).
+ *   2. (free only) additionally strip PREMIUM_PATHS.
+ *   3. Keep the single veloom.php entry (no renaming; it self-detects edition).
+ *   4. Run `composer install --no-dev --optimize-autoloader` in the output dir.
+ *   5. Remove dev artifacts.
  *
  * Premium-only directories stripped from the FREE build:
  *   src/CDN/
@@ -79,10 +88,19 @@ declare(strict_types=1);
 
 $edition = $argv[1] ?? null;
 
-if (! in_array($edition, ['free', 'premium'], true)) {
-    fwrite(STDERR, "Usage: php build/build.php <free|premium> [--out=<dir>] [--zip]\n");
+// Editions:
+//   freemius — FULL source (no strip). This is the ONE package uploaded to
+//              Freemius; Freemius generates the free + premium packages from it.
+//   premium  — FULL source (alias of freemius; kept for local premium testing).
+//   free     — locally stripped build, for verifying what Freemius will
+//              generate for WordPress.org. Not the upload artefact.
+if (! in_array($edition, ['free', 'premium', 'freemius'], true)) {
+    fwrite(STDERR, "Usage: php build/build.php <free|premium|freemius> [--out=<dir>] [--zip]\n");
     exit(1);
 }
+
+// freemius and premium are both full-source builds.
+$isFullSource = ($edition === 'premium' || $edition === 'freemius');
 
 $outDir  = null;
 $makeZip = false;
@@ -95,7 +113,8 @@ foreach (array_slice($argv, 2) as $arg) {
 }
 
 $root    = dirname(__DIR__);
-$outDir  = $outDir ?? ($root . '/builds/veloom' . ($edition === 'premium' ? '-premium' : ''));
+$slugSuffix = $edition === 'free' ? '' : ($edition === 'freemius' ? '-freemius' : '-premium');
+$outDir  = $outDir ?? ($root . '/builds/veloom' . $slugSuffix);
 $outDir  = rtrim($outDir, '/');
 
 echo "[veloom build] Edition  : {$edition}\n";
@@ -122,9 +141,9 @@ const PREMIUM_PATHS = [
     // and PostTransformer/PageTransformer type-hint it; the registry itself is
     // Free infrastructure. Only the WPML/Polylang providers are Premium.)
     'src/Multilingual/Providers',
-    // Premium-only files
+    // Premium-only files. (The single entry file veloom.php is NOT stripped —
+    // it self-detects the edition and guards every premium reference.)
     'src/BootstrapPremium.php',
-    'veloom-premium.php',
     // NOTE: the vendored Freemius SDK (`freemius/`) and `src/Freemius/` are
     // intentionally NOT stripped — the SDK ships in BOTH editions. In Free it
     // runs in freemium mode (opt-in analytics + upgrade prompts, no paid
@@ -316,37 +335,27 @@ if (is_dir($outDir)) {
 mkdir($outDir, 0755, true);
 
 // 2. Determine exclusions.
-$excludes = ALWAYS_EXCLUDE;
+// The legacy monolith src/Bootstrap.php is dead code (both entries use
+// BootstrapFree/BootstrapPremium) — never ship it in any edition.
+$excludes = array_merge(ALWAYS_EXCLUDE, ['src/Bootstrap.php']);
 
 if ($edition === 'free') {
+    // Local reproduction of what Freemius strips to generate the free package.
     $excludes = array_merge($excludes, PREMIUM_PATHS);
-    // Also exclude the original Bootstrap.php (we use BootstrapFree/Premium instead).
-    $excludes[] = 'src/Bootstrap.php';
 }
 
 // 3. Copy source tree.
 echo "[veloom build] Copying source files...\n";
 rcopy($root, $outDir, $excludes);
 
-// 4. For Free: rename entry point to veloom.php (WP.org slug).
-if ($edition === 'free') {
-    $freeEntry    = $outDir . '/veloom-free.php';
-    $canonicalEntry = $outDir . '/veloom.php';
-    if (file_exists($freeEntry)) {
-        rename($freeEntry, $canonicalEntry);
-        echo "[veloom build] Renamed veloom-free.php -> veloom.php\n";
-    }
-} else {
-    // For Premium: rename premium entry point to veloom.php.
-    $premiumEntry   = $outDir . '/veloom-premium.php';
-    $canonicalEntry = $outDir . '/veloom.php';
-    if (file_exists($premiumEntry)) {
-        rename($premiumEntry, $canonicalEntry);
-        // Remove free entry from premium build.
-        @unlink($outDir . '/veloom-free.php');
-        echo "[veloom build] Renamed veloom-premium.php -> veloom.php\n";
-    }
+// 4. Entry point. veloom.php is the single canonical entry for ALL editions
+// (it self-detects free vs premium at runtime via the BootstrapPremium
+// sentinel). Nothing to rename — it already exists in the copied tree.
+if (! file_exists($outDir . '/veloom.php')) {
+    fwrite(STDERR, "[veloom build] ERROR: veloom.php entry file missing from build output\n");
+    exit(1);
 }
+echo "[veloom build] Entry point: veloom.php (single-package, edition self-detected)\n";
 
 // 5. Write edition-specific composer.json.
 echo "[veloom build] Writing composer.json...\n";
@@ -414,10 +423,14 @@ function writeComposerJson(string $outDir, string $edition): void
  */
 function makeZip(string $outDir, string $edition): string
 {
-    $slug    = basename($outDir);                 // veloom | veloom-premium
+    // The zip's top-level folder must be the plugin slug WordPress installs.
+    // For the freemius upload and the free strip-verification that slug is
+    // "veloom"; the premium local build keeps "veloom-premium" for clarity.
+    $slug    = $edition === 'premium' ? 'veloom-premium' : 'veloom';
     $parent  = dirname($outDir);                  // builds/
     $version = readBuiltVersion($outDir . '/veloom.php');
-    $zipPath = $parent . '/' . $slug . '-' . $version . '.zip';
+    $zipName = ($edition === 'freemius' ? 'veloom-freemius' : $slug) . '-' . $version;
+    $zipPath = $parent . '/' . $zipName . '.zip';
 
     if (! class_exists(\ZipArchive::class)) {
         // Fallback to the system `zip` binary (folder as top-level entry).
