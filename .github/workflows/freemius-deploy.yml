@@ -1,21 +1,22 @@
-name: Deploy Premium to Freemius
+name: Deploy to Freemius
 
-# Deploys the veloom Premium build to Freemius.
+# Deploys the single veloom package to Freemius.
 #
 # Trigger:
 #   - Automatically when a GitHub Release is published.
 #   - Manually via "Run workflow" (choose the release mode + optional sandbox).
 #
-# The Premium build (build/build.php premium) bundles the vendored Freemius SDK
-# and all proprietary code. The stripped Free edition is published separately to
-# WordPress.org over SVN and is NOT handled here.
+# Single-package model: ONE full-source ZIP (build/build.php freemius) is
+# uploaded. Freemius generates BOTH the free (WordPress.org) and premium
+# packages from it by stripping the @fs_premium_only paths declared in
+# veloom.php. We do not build or upload separate free/premium zips.
 #
 # Required repository secrets (Settings → Secrets and variables → Actions):
 #   FREEMIUS_DEV_ID       Freemius developer ID
 #   FREEMIUS_PLUGIN_ID    Freemius plugin/product ID (e.g. 38183)
 #   FREEMIUS_PUBLIC_KEY   Freemius public key (pk_...)
 #   FREEMIUS_SECRET_KEY   Freemius secret key (sk_...) — SENSITIVE, never commit it
-#   FREEMIUS_PLUGIN_SLUG  Freemius product slug (e.g. veloom-premium)
+#   FREEMIUS_PLUGIN_SLUG  Freemius product slug (e.g. veloom)
 
 on:
   release:
@@ -41,7 +42,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build & deploy Premium
+    name: Build & deploy to Freemius
     runs-on: ubuntu-latest
 
     steps:
@@ -58,17 +59,20 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --no-progress
 
-      - name: Build Premium ZIP
-        run: composer zip:premium
+      - name: Verify generated free build boots (strip smoke test)
+        run: composer smoke
+
+      - name: Build single full-source ZIP
+        run: composer zip:freemius
 
       - name: Resolve version
         id: version
         # Prefer the release tag when triggered by a release; otherwise read the
-        # Version: header from the premium entry file.
+        # Version: header from the single entry file.
         run: |
           VERSION="${GITHUB_REF_NAME}"
           if [ "${GITHUB_EVENT_NAME}" != "release" ] || [ -z "$VERSION" ]; then
-            VERSION="$(grep -m1 -E '^\s*\*\s*Version:' veloom-premium.php | sed -E 's/.*Version:\s*//' | tr -d '[:space:]')"
+            VERSION="$(grep -m1 -E '^\s*\*\s*Version:' veloom.php | sed -E 's/.*Version:\s*//' | tr -d '[:space:]')"
           fi
           if [ -z "$VERSION" ]; then echo "Could not resolve version"; exit 1; fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -76,12 +80,12 @@ jobs:
 
       - name: Stage ZIP at repository root
         # The Freemius deploy action requires the file in the repo root.
-        run: cp "builds/veloom-premium-${{ steps.version.outputs.version }}.zip" "veloom-premium-${{ steps.version.outputs.version }}.zip"
+        run: cp "builds/veloom-freemius-${{ steps.version.outputs.version }}.zip" "veloom-${{ steps.version.outputs.version }}.zip"
 
       - name: Deploy to Freemius
         uses: buttonizer/freemius-deploy@v0.1.2
         with:
-          file_name: veloom-premium-${{ steps.version.outputs.version }}.zip
+          file_name: veloom-${{ steps.version.outputs.version }}.zip
           version: ${{ steps.version.outputs.version }}
           release_mode: ${{ github.event.inputs.release_mode || 'pending' }}
           sandbox: ${{ github.event.inputs.sandbox || 'false' }}
