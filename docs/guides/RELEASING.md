@@ -92,17 +92,18 @@ classes on its boot path (see the release-hardening audit shipped in `2026.9.0`)
 6. **Publish the Free edition to WordPress.org (SVN only):**
    ```bash
    composer install
-   php build/build.php free            # → builds/veloom/  (Premium stripped)
+   composer zip:free                   # → builds/veloom/  +  builds/veloom-<version>.zip
    # copy builds/veloom/ into the WordPress.org SVN checkout:
-   #   trunk/  and  tags/2026.9.0/
+   #   trunk/  and  tags/2026.9.0/    (or unzip the .zip there)
    svn ci -m "veloom 2026.9.0"
    ```
    Only the **stripped artefact** goes to SVN — never `main`, never a Git branch.
 7. **Publish the Premium edition to Freemius:**
    ```bash
-   php build/build.php premium         # → builds/veloom-premium/  (incl. Freemius SDK)
-   # upload builds/veloom-premium/ (zipped) in the Freemius dashboard
+   composer zip:premium                # → builds/veloom-premium-<version>.zip (incl. Freemius SDK)
+   # upload builds/veloom-premium-<version>.zip in the Freemius dashboard
    ```
+   (Or `composer zip:all` to build + zip both editions in one go.)
 8. Cut a GitHub Release for the tag (notes + optional artefact) for changelog/history.
 
 Because WordPress.org is fed the **stripped Free artefact over SVN** — not `main` —

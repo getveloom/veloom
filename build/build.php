@@ -7,8 +7,13 @@ declare(strict_types=1);
  * veloom build pipeline — PHP CLI script.
  *
  * Usage:
- *   php build/build.php free    [--out=builds/veloom]
- *   php build/build.php premium [--out=builds/veloom-premium]
+ *   php build/build.php free    [--out=builds/veloom]         [--zip]
+ *   php build/build.php premium [--out=builds/veloom-premium] [--zip]
+ *
+ *   --zip  After building, package the output directory into a distributable
+ *          ZIP at builds/<slug>-<version>.zip. The plugin folder is the ZIP's
+ *          top-level directory (required by WordPress), and <version> is read
+ *          from the plugin entry file's VELOOM_VERSION constant.
  *
  * What it does for the FREE build:
  *   1. Copies all plugin source files to the output directory.
@@ -75,14 +80,17 @@ declare(strict_types=1);
 $edition = $argv[1] ?? null;
 
 if (! in_array($edition, ['free', 'premium'], true)) {
-    fwrite(STDERR, "Usage: php build/build.php <free|premium> [--out=<dir>]\n");
+    fwrite(STDERR, "Usage: php build/build.php <free|premium> [--out=<dir>] [--zip]\n");
     exit(1);
 }
 
-$outDir = null;
+$outDir  = null;
+$makeZip = false;
 foreach (array_slice($argv, 2) as $arg) {
     if (str_starts_with($arg, '--out=')) {
         $outDir = trim(substr($arg, 6));
+    } elseif ($arg === '--zip') {
+        $makeZip = true;
     }
 }
 
@@ -350,6 +358,12 @@ echo $composerOut . "\n";
 
 echo "[veloom build] Done! Output: {$outDir}\n";
 
+// 8. Optionally package the build into a distributable ZIP.
+if ($makeZip) {
+    $zipPath = makeZip($outDir, $edition);
+    echo "[veloom build] Zipped: {$zipPath}\n";
+}
+
 // ---------------------------------------------------------------------------
 // Writer helpers
 // ---------------------------------------------------------------------------
@@ -382,4 +396,77 @@ function writeComposerJson(string $outDir, string $edition): void
         $outDir . '/composer.json',
         json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n"
     );
+}
+
+/**
+ * Package a built output directory into a distributable ZIP.
+ *
+ * The plugin folder is the ZIP's top-level directory (WordPress installs the
+ * folder, not loose files). The ZIP is written next to the build output as
+ * builds/<slug>-<version>.zip, where <slug> is the folder name (veloom /
+ * veloom-premium) and <version> is read from the built entry file's
+ * VELOOM_VERSION constant. Returns the absolute path to the ZIP.
+ */
+function makeZip(string $outDir, string $edition): string
+{
+    $slug    = basename($outDir);                 // veloom | veloom-premium
+    $parent  = dirname($outDir);                  // builds/
+    $version = readBuiltVersion($outDir . '/veloom.php');
+    $zipPath = $parent . '/' . $slug . '-' . $version . '.zip';
+
+    if (! class_exists(\ZipArchive::class)) {
+        // Fallback to the system `zip` binary (folder as top-level entry).
+        @unlink($zipPath);
+        $cmd = 'cd ' . escapeshellarg($parent) . ' && zip -rqX '
+            . escapeshellarg(basename($zipPath)) . ' ' . escapeshellarg($slug);
+        shell_exec($cmd);
+
+        return $zipPath;
+    }
+
+    @unlink($zipPath);
+    $zip = new \ZipArchive();
+    if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+        fwrite(STDERR, "[veloom build] ERROR: could not create {$zipPath}\n");
+        exit(1);
+    }
+
+    $iter = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($outDir, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::SELF_FIRST
+    );
+
+    foreach ($iter as $item) {
+        $rel = str_replace($outDir . DIRECTORY_SEPARATOR, '', $item->getRealPath());
+        $rel = str_replace(DIRECTORY_SEPARATOR, '/', $rel);
+        $entry = $slug . '/' . $rel;             // top-level plugin folder
+
+        if ($item->isDir()) {
+            $zip->addEmptyDir($entry);
+        } else {
+            $zip->addFile($item->getRealPath(), $entry);
+        }
+    }
+
+    $zip->close();
+
+    return $zipPath;
+}
+
+/**
+ * Read the VELOOM_VERSION define from a built entry file. Falls back to
+ * "0.0.0" if it cannot be found, so packaging never hard-fails the build.
+ */
+function readBuiltVersion(string $entryFile): string
+{
+    if (! is_readable($entryFile)) {
+        return '0.0.0';
+    }
+
+    $contents = (string) file_get_contents($entryFile);
+    if (preg_match('/define\(\s*[\'"]VELOOM_VERSION[\'"]\s*,\s*[\'"]([^\'"]+)[\'"]/', $contents, $m) === 1) {
+        return $m[1];
+    }
+
+    return '0.0.0';
 }
