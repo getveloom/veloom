@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Veloom\Auth;
+
+use Veloom\Settings\SettingsRepository;
+use WP_REST_Request;
+
+/**
+ * IP-based allowlist / blocklist for the veloom REST API.
+ *
+ * When enabled, every authenticated API request is checked against:
+ *   - An allowlist (CIDR ranges or exact IPs) — if set, only matching IPs pass
+ *   - A blocklist (CIDR ranges or exact IPs) — matching IPs are always rejected
+ *
+ * Lists are configured in Settings → veloom → IP Access Control.
+ * Both IPv4 and IPv6 are supported via PHP's ip2long / inet_pton.
+ *
+ * Filters:
+ *   veloom/ip_allowlist  — override or extend the allowlist at runtime
+ *   veloom/ip_blocklist  — override or extend the blocklist at runtime
+ */
+final class IpAccessControl
+{
+    public function __construct(
+        private readonly SettingsRepository $settings,
+    ) {
+    }
+
+    /**
+     * Check whether the current request IP is allowed.
+     * Returns true to allow, WP_Error 403 to block.
+     */
+    public function check(WP_REST_Request $request): bool|\WP_Error
+    {
+        if (! $this->settings->isEnabled('enable_ip_access_control')) {
+            return true;
+        }
+
+        $clientIp = $this->resolveClientIp();
+
+        if ($clientIp === '') {
+            // Cannot determine IP — fail open to avoid blocking legitimate traffic.
+            return true;
+        }
+
+        // Blocklist takes priority.
+        $blocklist = $this->resolvedList('ip_blocklist', 'veloom/ip_blocklist');
+
+        foreach ($blocklist as $range) {
+            if ($this->ipMatchesCidr($clientIp, $range)) {
+                return new \WP_Error(
+                    'veloom_ip_blocked',
+                    'Your IP address has been blocked from accessing this API.',
+                    ['status' => 403]
+                );
+            }
+        }
+
+        // Allowlist — if set, client must be in it.
+        $allowlist = $this->resolvedList('ip_allowlist', 'veloom/ip_allowlist');
+
+        if ($allowlist === []) {
+            return true; // No allowlist configured — allow all non-blocked IPs.
+        }
+
+        foreach ($allowlist as $range) {
+            if ($this->ipMatchesCidr($clientIp, $range)) {
+                return true;
+            }
+        }
+
+        return new \WP_Error(
+            'veloom_ip_not_allowed',
+            'Your IP address is not on the allowlist for this API.',
+            ['status' => 403]
+        );
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function resolvedList(string $settingKey, string $filterName): array
+    {
+        $raw = $this->settings->get($settingKey, []);
+        $raw = is_array($raw) ? $raw : [];
+        $filtered = apply_filters($filterName, $raw);
+
+        return is_array($filtered) ? array_values(array_filter(array_map('strval', $filtered))) : [];
+    }
+
+    private function resolveClientIp(): string
+    {
+        $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);
+
+        if ($trustProxy) {
+            foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
+                if (! empty($_SERVER[$header])) {
+                    $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+
+                    if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                        return $ip;
+                    }
+                }
+            }
+        }
+
+        return filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP) !== false
+            ? (string) ($_SERVER['REMOTE_ADDR'] ?? '')
+            : '';
+    }
+
+    private function ipMatchesCidr(string $ip, string $cidr): bool
+    {
+        if (! str_contains($cidr, '/')) {
+            return $ip === $cidr;
+        }
+
+        [$network, $prefix] = explode('/', $cidr, 2);
+        $prefix = (int) $prefix;
+
+        // IPv4
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            $ipLong  = ip2long($ip);
+            $netLong = ip2long($network);
+
+            if ($ipLong === false || $netLong === false) {
+                return false;
+            }
+
+            $mask = $prefix > 0 ? ~((1 << (32 - $prefix)) - 1) : 0;
+            return ($ipLong & $mask) === ($netLong & $mask);
+        }
+
+        // IPv6
+        $ipBin  = inet_pton($ip);
+        $netBin = inet_pton($network);
+
+        if ($ipBin === false || $netBin === false) {
+            return false;
+        }
+
+        $ipBytes  = unpack('C*', $ipBin)  ?: [];
+        $netBytes = unpack('C*', $netBin) ?: [];
+        $fullBytes = (int) ($prefix / 8);
+        $remainder = $prefix % 8;
+
+        for ($i = 1; $i <= $fullBytes; $i++) {
+            if (($ipBytes[$i] ?? 0) !== ($netBytes[$i] ?? 0)) {
+                return false;
+            }
+        }
+
+        if ($remainder > 0 && $fullBytes < 16) {
+            $mask = 0xFF & (0xFF << (8 - $remainder));
+            if ((($ipBytes[$fullBytes + 1] ?? 0) & $mask) !== (($netBytes[$fullBytes + 1] ?? 0) & $mask)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
