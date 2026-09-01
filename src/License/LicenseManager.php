@@ -255,7 +255,7 @@ final class LicenseManager
                 'Content-Type' => 'application/json',
                 'Accept'       => 'application/json',
                 // P0 #9: guard against undefined constant before plugin boot.
-                'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : 'unknown') . '; ' . home_url('/'),
+                'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '2026.9.0') . '; ' . home_url('/'),
             ],
             'body'      => (string) wp_json_encode($body),
         ]);

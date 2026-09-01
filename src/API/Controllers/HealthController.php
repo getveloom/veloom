@@ -67,7 +67,7 @@ final class HealthController extends BaseController
 
         $payload = [
             'status' => 'healthy',
-            'version' => defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.5',
+            'version' => defined('VELOOM_VERSION') ? VELOOM_VERSION : '2026.9.0',
             'timestamp' => gmdate('Y-m-d\TH:i:sP'),
             'checks' => [
                 'redis' => [
