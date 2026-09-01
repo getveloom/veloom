@@ -157,7 +157,8 @@ final class TaxonomiesController extends BaseController
         return $this->respond($payload);
     }
 
-    public function get_item(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_item($request) (PHP 8.x compat).
+    public function get_item($request)
     {
         if (! $this->settings->isEnabled('enable_taxonomies')) {
             return $this->error('taxonomies_disabled', 'Taxonomies endpoint is disabled.', 404);

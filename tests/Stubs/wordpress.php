@@ -289,15 +289,9 @@ namespace {
                 return $this->headers[strtolower($key)] ?? '';
             }
 
-            public function set_attribute(string $key, mixed $value): void
-            {
-                $this->attributes[$key] = $value;
-            }
-
-            public function get_attribute(string $key): mixed
-            {
-                return $this->attributes[$key] ?? null;
-            }
+            // NOTE: real WP_REST_Request has NO set_attribute()/get_attribute()
+            // (singular) — only the plural attributes array below. The stub must
+            // mirror reality so tests can't pass against a nonexistent API.
 
             /**
              * @return array<string, mixed>

@@ -84,12 +84,18 @@ final class RestPerformanceManager
      */
     public function storeRateLimitHeaders(WP_REST_Request $request, array $headers): void
     {
-        $request->set_attribute(self::RATE_LIMIT_ATTRIBUTE, $headers);
+        // WP_REST_Request has no set_attribute()/get_attribute() (singular) —
+        // only the plural attributes array (get_attributes()/set_attributes()).
+        // Stash the rate-limit headers there so applyRateLimitHeaders() can read
+        // them back on the response, consistent with how scopes are stored.
+        $attributes = $request->get_attributes();
+        $attributes[self::RATE_LIMIT_ATTRIBUTE] = $headers;
+        $request->set_attributes($attributes);
     }
 
     private function applyRateLimitHeaders(WP_REST_Response $response, WP_REST_Request $request): void
     {
-        $headers = $request->get_attribute(self::RATE_LIMIT_ATTRIBUTE);
+        $headers = $request->get_attributes()[self::RATE_LIMIT_ATTRIBUTE] ?? null;
 
         if (! is_array($headers)) {
             return;
@@ -136,7 +142,7 @@ final class RestPerformanceManager
 
     private function matchesConditionalRequest(WP_REST_Request $request, string $etag, ?int $lastModified): bool
     {
-        $ifNoneMatch = trim($request->get_header('if-none-match'));
+        $ifNoneMatch = trim((string) $request->get_header('if-none-match'));
 
         if ($ifNoneMatch !== '') {
             foreach (explode(',', $ifNoneMatch) as $candidate) {
@@ -152,7 +158,7 @@ final class RestPerformanceManager
             return false;
         }
 
-        $ifModifiedSince = trim($request->get_header('if-modified-since'));
+        $ifModifiedSince = trim((string) $request->get_header('if-modified-since'));
 
         if ($ifModifiedSince === '') {
             return false;
@@ -173,7 +179,7 @@ final class RestPerformanceManager
             return false;
         }
 
-        return trim($request->get_header('authorization')) === '';
+        return trim((string) $request->get_header('authorization')) === '';
     }
 
     private function clientIdentifier(): string
