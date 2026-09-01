@@ -32,13 +32,18 @@ Patch releases within a month bump the third segment (`2026.9.1`, `2026.9.2`, �
 
 `main` is the **production branch** and holds the **complete production code**
 (Free + Premium + the vendored Freemius SDK). `development` is where features are
-merged day to day. This is a normal git-flow — `development → main` is a plain
-fast-forward/merge at release time; **no history rewriting, no force-push.**
+merged day to day. Releases reach `main` **only through a dedicated release
+branch, via pull request** — never a direct `development → main` merge.
 
 | Branch | Contains | Purpose |
 |---|---|---|
-| `development` | Full code (Free + Premium) | Day-to-day work, PR target |
+| `development` | Full code (Free + Premium) | Day-to-day work, feature-PR target |
+| `release/X.Y.Z` | Snapshot of `development` for a release | Version bump, changelog, release fixes; PR'd into `main` |
 | `main` | Full code (Free + Premium) — production | Stable production, tags/releases |
+
+> **Rule:** never merge `development` straight into `main`. Always cut a
+> `release/X.Y.Z` branch from `development`, finalize the release on it, and open
+> a PR into `main`. This keeps `main` a clean sequence of release merges.
 
 ### Why it's safe for `main` to contain Premium
 
@@ -76,12 +81,15 @@ classes on its boot path (see the release-hardening audit shipped in `2026.9.0`)
 
 ### Release procedure
 
-1. Merge all release PRs into `development` (as usual).
-2. Run the pre-release checklist below on `development`.
-3. **Promote to production:** merge `development → main` (plain merge/fast-forward,
-   no force-push). `main` now holds the complete, released production code.
-4. **Tag** the release on `main`: `git tag 2026.9.0 && git push origin 2026.9.0`.
-5. **Publish the Free edition to WordPress.org (SVN only):**
+1. Merge all feature PRs into `development` (as usual).
+2. **Cut a release branch** from `development`: `git checkout -b release/2026.9.0`.
+   Do the version bump, changelog finalization, and any release-only fixes here.
+3. Run the pre-release checklist below on the release branch.
+4. **Promote to production via PR:** open a pull request `release/2026.9.0 → main`
+   and merge it. `main` now holds the complete, released production code. Never
+   merge `development` directly into `main`.
+5. **Tag** the release on `main`: `git tag 2026.9.0 && git push origin 2026.9.0`.
+6. **Publish the Free edition to WordPress.org (SVN only):**
    ```bash
    composer install
    php build/build.php free            # → builds/veloom/  (Premium stripped)
@@ -90,12 +98,12 @@ classes on its boot path (see the release-hardening audit shipped in `2026.9.0`)
    svn ci -m "veloom 2026.9.0"
    ```
    Only the **stripped artefact** goes to SVN — never `main`, never a Git branch.
-6. **Publish the Premium edition to Freemius:**
+7. **Publish the Premium edition to Freemius:**
    ```bash
    php build/build.php premium         # → builds/veloom-premium/  (incl. Freemius SDK)
    # upload builds/veloom-premium/ (zipped) in the Freemius dashboard
    ```
-7. Cut a GitHub Release for the tag (notes + optional artefact) for changelog/history.
+8. Cut a GitHub Release for the tag (notes + optional artefact) for changelog/history.
 
 Because WordPress.org is fed the **stripped Free artefact over SVN** — not `main` —
 Premium code can never reach the public listing even though `main` contains it.
