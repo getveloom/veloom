@@ -18,6 +18,9 @@ Thumbs.db
 # Build output
 /dist/
 /builds/
+# Root-staged distributable ZIPs (Freemius deploy action requires the file at
+# the repo root; produced in CI, never committed).
+/veloom-*.zip
 
 # PHPUnit
 /phpunit.xml
