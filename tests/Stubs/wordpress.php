@@ -1121,6 +1121,20 @@ namespace {
         }
     }
 
+    if (! function_exists('add_menu_page')) {
+        function add_menu_page(string $pageTitle, string $menuTitle, string $capability, string $menuSlug, $callback = '', string $icon = '', $position = null): string
+        {
+            return 'toplevel_page_' . $menuSlug;
+        }
+    }
+
+    if (! function_exists('add_submenu_page')) {
+        function add_submenu_page(string $parentSlug, string $pageTitle, string $menuTitle, string $capability, string $menuSlug, $callback = '', $position = null): string
+        {
+            return $parentSlug . '_page_' . $menuSlug;
+        }
+    }
+
     if (! function_exists('get_registered_nav_menus')) {
         function get_registered_nav_menus(): array
         {

@@ -237,12 +237,14 @@ final class FreemiusManager
                     'days'               => self::TRIAL_DAYS,
                     'is_require_payment' => false,
                 ],
+                // Nest Freemius' Account + Pricing pages under veloom's own
+                // top-level admin menu (registered by SettingsPage via
+                // add_menu_page with slug "veloom"), not under Settings.
                 'menu'                => [
                     'slug'    => 'veloom',
                     'account' => true,
                     'contact' => false,
                     'support' => false,
-                    'parent'  => ['slug' => 'options-general.php'],
                 ],
             ]);
         } catch (\Throwable) {

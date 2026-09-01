@@ -165,19 +165,13 @@ final class BootstrapPremium extends BootstrapFree
             wp_mail($adminEmail, $subject, $message);
         }, 10, 2);
 
-        // Wire the License tab into the shared SettingsPage.
-        // FIX F3-5: LicenseSettingsPage is now a registered singleton so it is
-        // resolved from the container instead of being instantiated inline on
-        // every admin_init invocation.
-        $c->singleton(\Veloom\Settings\LicenseSettingsPage::class, fn ($c) => new \Veloom\Settings\LicenseSettingsPage(
-            $c->get(LicenseManager::class)
-        ));
-
-        add_action('admin_init', function () use ($c): void {
-            $licenseTab = $c->get(\Veloom\Settings\LicenseSettingsPage::class);
-            $licenseTab->registerActions();
-            $c->get(\Veloom\Settings\SettingsPage::class)->setLicenseTab($licenseTab);
-        });
+        // Licensing UI is owned entirely by the Freemius SDK (its Account +
+        // Pricing admin pages). veloom no longer renders its own License tab —
+        // a second, veloom.co-backed licence UI would be a divergent source of
+        // truth versus Freemius. LicenseManager remains as the internal premium
+        // gate (bridged from FreemiusManager via the veloom/premium_is_active
+        // filter); only its admin-facing tab has been retired.
+        // See docs/premium/LICENSE_MANAGER_PLAN.md.
 
         // ---------------------------------------------------------------
         // Upgraded cache: Redis / Memcached adapters + coalescing
