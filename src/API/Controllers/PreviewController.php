@@ -51,7 +51,8 @@ final class PreviewController extends BaseController
         );
     }
 
-    public function get_item(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_item($request) (PHP 8.x compat).
+    public function get_item($request)
     {
         if (! $this->settings->isEnabled('enable_preview')) {
             return $this->error('preview_disabled', 'Preview mode is disabled.', 404);

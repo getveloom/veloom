@@ -34,7 +34,7 @@ final class BearerTokenAuthenticatorTest extends veloomTestCase
         self::assertTrue($authenticator->authenticate($firstRequest));
         self::assertSame(
             '0',
-            $firstRequest->get_attribute('veloom_rate_limit_headers')['X-RateLimit-Remaining']
+            $firstRequest->get_attributes()['veloom_rate_limit_headers']['X-RateLimit-Remaining']
         );
 
         $secondRequest = new WP_REST_Request('GET', '/veloom/v1/openapi');
@@ -46,7 +46,7 @@ final class BearerTokenAuthenticatorTest extends veloomTestCase
         self::assertSame('rate_limit_exceeded', $result->get_error_code());
         self::assertArrayHasKey(
             'Retry-After',
-            $secondRequest->get_attribute('veloom_rate_limit_headers')
+            $secondRequest->get_attributes()['veloom_rate_limit_headers']
         );
     }
 }

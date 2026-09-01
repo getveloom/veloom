@@ -39,7 +39,8 @@ final class TypeScriptSdkController extends BaseController
         );
     }
 
-    public function get_item(WP_REST_Request $request): WP_REST_Response|\WP_Error
+    // Untyped param + no return type to match WP_REST_Controller::get_item($request) (PHP 8.x compat).
+    public function get_item($request)
     {
         if (! $this->settings->isEnabled('enable_typescript_sdk')) {
             return $this->error('typescript_sdk_disabled', 'TypeScript SDK endpoint is disabled.', 404);
