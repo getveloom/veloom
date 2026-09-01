@@ -126,9 +126,10 @@ inject the secret key there as an **environment variable** (e.g. in your CI or
 a separate backend), never in the distributed plugin. Rotate it in the Freemius
 dashboard if it is ever exposed.
 
-> Free edition ignores all of this (the Freemius SDK and `FreemiusManager`
-> ship only in the Premium build). See `docs/premium/LICENSE_MANAGER_PLAN.md` and
-> `freemius/README.md`.
+> The Freemius SDK now ships in **both** editions. In Free it runs in freemium
+> mode (opt-in analytics + upgrade prompts, no paid features unlocked), which is
+> WordPress.org-compliant because tracking is strictly opt-in. See
+> `docs/premium/LICENSE_MANAGER_PLAN.md` and `freemius/README.md`.
 
 ---
 
