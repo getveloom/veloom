@@ -968,8 +968,51 @@ namespace {
         }
     }
 
+    if (! function_exists('plugin_dir_path')) {
+        function plugin_dir_path(string $file): string
+        {
+            return rtrim(dirname($file), '/\\') . '/';
+        }
+    }
+
+    if (! function_exists('plugin_dir_url')) {
+        function plugin_dir_url(string $file): string
+        {
+            return 'http://example.test/wp-content/plugins/' . basename(dirname($file)) . '/';
+        }
+    }
+
+    if (! function_exists('register_activation_hook')) {
+        function register_activation_hook(string $file, callable $callback): void
+        {
+            // No-op in the test/smoke environment.
+        }
+    }
+
+    if (! function_exists('register_deactivation_hook')) {
+        function register_deactivation_hook(string $file, callable $callback): void
+        {
+            // No-op in the test/smoke environment.
+        }
+    }
+
+    if (! function_exists('get_theme_root')) {
+        function get_theme_root(string $stylesheetOrTemplate = ''): string
+        {
+            return sys_get_temp_dir() . '/themes';
+        }
+    }
+
+    if (! function_exists('get_stylesheet')) {
+        function get_stylesheet(): string
+        {
+            return 'veloom-test-theme';
+        }
+    }
+
     if (! function_exists('load_plugin_textdomain')) {
-        function load_plugin_textdomain(string $domain, string $deprecated = '', string $pluginRelPath = ''): bool
+        // Real WP signature allows `false` for the deprecated arg.
+        function load_plugin_textdomain(string $domain, string|false $deprecated = false, string|false $pluginRelPath = false): bool
         {
             return true;
         }
@@ -999,6 +1042,19 @@ namespace {
         function register_rest_route(string $namespace, string $route, array $args = [], bool $override = false): bool
         {
             return true;
+        }
+    }
+
+    if (! function_exists('rest_get_server')) {
+        function rest_get_server(): object
+        {
+            return new class {
+                /** @return array<string, mixed> */
+                public function get_routes(): array
+                {
+                    return [];
+                }
+            };
         }
     }
 
