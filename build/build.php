@@ -125,10 +125,10 @@ const PREMIUM_PATHS = [
     // Premium-only files
     'src/BootstrapPremium.php',
     'veloom-premium.php',
-    // Freemius WordPress SDK (vendored) — Premium MoR + licensing/updates.
-    // Ships in Premium only; must never appear in the GPLv2 Free package.
-    // (FreemiusManager.php itself lives under src/License, already excluded above.)
-    'freemius',
+    // NOTE: the vendored Freemius SDK (`freemius/`) and `src/Freemius/` are
+    // intentionally NOT stripped — the SDK ships in BOTH editions. In Free it
+    // runs in freemium mode (opt-in analytics + upgrade prompts, no paid
+    // features), which is WordPress.org-compliant. See docs/guides/RELEASING.md.
     // Auth — premium additions
     'src/Auth/AuditLog.php',
     'src/Auth/IpAccessControl.php',
