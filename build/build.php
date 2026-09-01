@@ -226,6 +226,11 @@ const ALWAYS_EXCLUDE = [
     'builds',
     'build',
     'docs',
+    // The committed vendor/ tree carries dev dependencies (PHPUnit, Mockery,
+    // PHP_CodeSniffer, etc.). Never ship it. Step 6 runs a fresh
+    // `composer install --no-dev` in the output dir to produce a clean,
+    // production-only vendor/ from scratch.
+    'vendor',
     '.DS_Store',
     'phpunit.xml.dist',
     'phpcs.xml.dist',
