@@ -14,6 +14,8 @@
  * Text Domain:       veloom
  * Domain Path:       /languages
  *
+ * @fs_ignore /freemius, /vendor
+ *
  * @package Veloom
  */
 
