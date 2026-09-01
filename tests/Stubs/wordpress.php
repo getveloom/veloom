@@ -1234,6 +1234,89 @@ namespace {
         }
     }
 
+    if (! function_exists('get_post_type')) {
+        function get_post_type(mixed $post = null): string|false
+        {
+            if ($post instanceof \WP_Post) {
+                return $post->post_type;
+            }
+            $id = (int) $post;
+            $stored = \Veloom\Stubs\WordPressState::$posts[$id] ?? null;
+
+            return $stored instanceof \WP_Post ? $stored->post_type : 'post';
+        }
+    }
+
+    if (! function_exists('get_object_taxonomies')) {
+        function get_object_taxonomies(string|array $object, string $output = 'names'): array
+        {
+            return [];
+        }
+    }
+
+    if (! function_exists('get_the_terms')) {
+        function get_the_terms(int $postId, string $taxonomy): array|false
+        {
+            return false;
+        }
+    }
+
+    if (! function_exists('get_term')) {
+        function get_term(int $termId, string $taxonomy = ''): mixed
+        {
+            return null;
+        }
+    }
+
+    if (! function_exists('trailingslashit')) {
+        function trailingslashit(string $value): string
+        {
+            return rtrim($value, '/\\') . '/';
+        }
+    }
+
+    if (! function_exists('wp_get_attachment_metadata')) {
+        function wp_get_attachment_metadata(int $attachmentId, bool $unfiltered = false): mixed
+        {
+            return \Veloom\Stubs\WordPressState::$options['__attachment_meta'][$attachmentId] ?? false;
+        }
+    }
+
+    if (! function_exists('wp_get_attachment_url')) {
+        function wp_get_attachment_url(int $attachmentId): string|false
+        {
+            return \Veloom\Stubs\WordPressState::$options['__attachment_url'][$attachmentId] ?? false;
+        }
+    }
+
+    if (! function_exists('wp_upload_dir')) {
+        function wp_upload_dir(): array
+        {
+            return ['baseurl' => 'https://example.com/wp-content/uploads'];
+        }
+    }
+
+    if (! function_exists('wp_calculate_image_sizes')) {
+        function wp_calculate_image_sizes(array $size, ?string $imageSrc = null, ?array $imageMeta = null, int $attachmentId = 0): string|false
+        {
+            return '(max-width: ' . ((int) ($size[0] ?? 0)) . 'px) 100vw, ' . ((int) ($size[0] ?? 0)) . 'px';
+        }
+    }
+
+    if (! function_exists('is_multisite')) {
+        function is_multisite(): bool
+        {
+            return ! empty($GLOBALS['__veloom_is_multisite']);
+        }
+    }
+
+    if (! function_exists('get_current_blog_id')) {
+        function get_current_blog_id(): int
+        {
+            return (int) ($GLOBALS['__veloom_current_blog_id'] ?? 1);
+        }
+    }
+
     if (! function_exists('wp_using_ext_object_cache')) {
         function wp_using_ext_object_cache(?bool $using = null): bool
         {
