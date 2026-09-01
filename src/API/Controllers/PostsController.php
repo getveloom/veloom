@@ -81,7 +81,11 @@ final class PostsController extends BaseController
                     'items' => $items,
                     'pagination' => [
                         'page' => max(1, (int) $request->get_param('page')),
-                        'perPage' => max(1, (int) $request->get_param('per_page')),
+                        // Report the EFFECTIVE per-page (capped at 50, matching
+                        // the posts_per_page query arg below) so the metadata
+                        // never overstates the page size a client actually got.
+                        // Mirrors Pages/Media/Taxonomies/Users controllers.
+                        'perPage' => min(50, max(1, (int) $request->get_param('per_page'))),
                         'totalItems' => (int) $query->found_posts,
                         'totalPages' => (int) $query->max_num_pages,
                     ],
