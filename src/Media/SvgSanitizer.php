@@ -132,27 +132,41 @@ final class SvgSanitizer
                 $name  = strtolower($attr->name);
                 $value = strtolower(trim($attr->value));
 
+                // Namespaced attributes report ->name without the prefix (e.g.
+                // xlink:href → "href"); include the prefixed form for matching.
+                $qualified = $attr->prefix !== '' ? strtolower($attr->prefix . ':' . $attr->localName) : $name;
+
                 // Remove event-handler attributes (onclick, onload, onerror…).
                 foreach (self::EVENT_ATTR_PREFIXES as $prefix) {
-                    if (str_starts_with($name, $prefix)) {
-                        $toRemove[] = [$element, $attr->name];
+                    if (str_starts_with($name, $prefix) || str_starts_with($qualified, $prefix)) {
+                        $toRemove[] = [$element, $attr];
                         continue 2;
                     }
                 }
 
                 // Remove javascript: and data: URIs from href / src / action.
-                if (in_array($name, ['href', 'xlink:href', 'src', 'action'], true)) {
-                    if (str_starts_with($value, 'javascript:') || str_starts_with($value, 'data:')) {
-                        $toRemove[] = [$element, $attr->name];
-                    }
+                $urlAttrs      = ['href', 'xlink:href', 'src', 'action'];
+                $isUrlAttr     = in_array($name, $urlAttrs, true) || in_array($qualified, $urlAttrs, true);
+                $isDangerousUri = str_starts_with($value, 'javascript:') || str_starts_with($value, 'data:');
+
+                if ($isUrlAttr && $isDangerousUri) {
+                    $toRemove[] = [$element, $attr];
                 }
             }
         }
 
         // Remove after iteration to avoid modifying the live NodeList.
-        foreach ($toRemove as [$element, $attrName]) {
+        foreach ($toRemove as [$element, $attrNode]) {
             /** @var \DOMElement $element */
-            $element->removeAttribute($attrName);
+            /** @var \DOMAttr $attrNode */
+            // Remove the attribute node directly. removeAttribute() by name does
+            // NOT remove namespaced attributes (e.g. xlink:href, whose ->name is
+            // reported as "href" with prefix "xlink"), which would leave a
+            // javascript:/data: URI in place — a real XSS bypass. Removing the
+            // node itself works for both plain and namespaced attributes.
+            if ($attrNode->parentNode !== null) {
+                $element->removeAttributeNode($attrNode);
+            }
         }
     }
 }

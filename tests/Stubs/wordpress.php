@@ -1234,6 +1234,20 @@ namespace {
         }
     }
 
+    if (! function_exists('is_multisite')) {
+        function is_multisite(): bool
+        {
+            return ! empty($GLOBALS['__veloom_is_multisite']);
+        }
+    }
+
+    if (! function_exists('get_current_blog_id')) {
+        function get_current_blog_id(): int
+        {
+            return (int) ($GLOBALS['__veloom_current_blog_id'] ?? 1);
+        }
+    }
+
     if (! function_exists('wp_using_ext_object_cache')) {
         function wp_using_ext_object_cache(?bool $using = null): bool
         {
