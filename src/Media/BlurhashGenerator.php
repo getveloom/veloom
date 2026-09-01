@@ -81,12 +81,10 @@ final class BlurhashGenerator
         $resampled = imagecreatetruecolor($sampleW, $sampleH);
 
         if ($resampled === false) {
-            imagedestroy($src);
             return null;
         }
 
         imagecopyresampled($resampled, $src, 0, 0, 0, 0, $sampleW, $sampleH, (int) $info[0], (int) $info[1]);
-        imagedestroy($src);
 
         $pixels = [];
 
@@ -100,8 +98,6 @@ final class BlurhashGenerator
                 ];
             }
         }
-
-        imagedestroy($resampled);
 
         return $pixels;
     }
@@ -256,17 +252,14 @@ final class BlurhashGenerator
         $thumb = imagecreatetruecolor(32, 32);
 
         if ($thumb === false) {
-            imagedestroy($src);
             return null;
         }
 
         imagecopyresampled($thumb, $src, 0, 0, 0, 0, 32, 32, (int) $info[0], (int) $info[1]);
-        imagedestroy($src);
 
         ob_start();
         imagejpeg($thumb, null, 20);
         $data = ob_get_clean();
-        imagedestroy($thumb);
 
         if ($data === false || $data === '') {
             return null;

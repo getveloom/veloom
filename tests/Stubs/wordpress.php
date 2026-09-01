@@ -1234,6 +1234,41 @@ namespace {
         }
     }
 
+    if (! function_exists('trailingslashit')) {
+        function trailingslashit(string $value): string
+        {
+            return rtrim($value, '/\\') . '/';
+        }
+    }
+
+    if (! function_exists('wp_get_attachment_metadata')) {
+        function wp_get_attachment_metadata(int $attachmentId, bool $unfiltered = false): mixed
+        {
+            return \Veloom\Stubs\WordPressState::$options['__attachment_meta'][$attachmentId] ?? false;
+        }
+    }
+
+    if (! function_exists('wp_get_attachment_url')) {
+        function wp_get_attachment_url(int $attachmentId): string|false
+        {
+            return \Veloom\Stubs\WordPressState::$options['__attachment_url'][$attachmentId] ?? false;
+        }
+    }
+
+    if (! function_exists('wp_upload_dir')) {
+        function wp_upload_dir(): array
+        {
+            return ['baseurl' => 'https://example.com/wp-content/uploads'];
+        }
+    }
+
+    if (! function_exists('wp_calculate_image_sizes')) {
+        function wp_calculate_image_sizes(array $size, ?string $imageSrc = null, ?array $imageMeta = null, int $attachmentId = 0): string|false
+        {
+            return '(max-width: ' . ((int) ($size[0] ?? 0)) . 'px) 100vw, ' . ((int) ($size[0] ?? 0)) . 'px';
+        }
+    }
+
     if (! function_exists('is_multisite')) {
         function is_multisite(): bool
         {
