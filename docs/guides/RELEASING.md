@@ -98,13 +98,37 @@ classes on its boot path (see the release-hardening audit shipped in `2026.9.0`)
    svn ci -m "veloom 2026.9.0"
    ```
    Only the **stripped artefact** goes to SVN — never `main`, never a Git branch.
-7. **Publish the Premium edition to Freemius:**
+7. **Publish the Premium edition to Freemius** — automated via CI (see below), or manually:
    ```bash
    composer zip:premium                # → builds/veloom-premium-<version>.zip (incl. Freemius SDK)
    # upload builds/veloom-premium-<version>.zip in the Freemius dashboard
    ```
    (Or `composer zip:all` to build + zip both editions in one go.)
 8. Cut a GitHub Release for the tag (notes + optional artefact) for changelog/history.
+
+### Automated Freemius deploy (CI)
+
+`.github/workflows/freemius-deploy.yml` builds the Premium ZIP and deploys it to
+Freemius **when a GitHub Release is published** (or manually via *Actions → Deploy
+Premium to Freemius → Run workflow*, where you pick `pending` / `beta` / `released`
+and an optional sandbox run).
+
+It uses the [buttonizer/freemius-deploy](https://github.com/marketplace/actions/deploy-on-freemius)
+action. New uploads land in **pending** mode by default — you still promote them
+in the Freemius dashboard, so an accidental release is not possible.
+
+Required repository **secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| :--- | :--- |
+| `FREEMIUS_DEV_ID` | Developer ID (Freemius dashboard) |
+| `FREEMIUS_PLUGIN_ID` | Product ID (e.g. `38183`) |
+| `FREEMIUS_PLUGIN_SLUG` | Product slug (e.g. `veloom-premium`) |
+| `FREEMIUS_PUBLIC_KEY` | Public key (`pk_…`) |
+| `FREEMIUS_SECRET_KEY` | **Secret** key (`sk_…`) — store as a secret only; never commit it |
+
+> The Freemius **secret key** is only ever used here, injected from GitHub
+> Secrets at runtime. It must never appear in the plugin, the repo, or logs.
 
 Because WordPress.org is fed the **stripped Free artefact over SVN** — not `main` —
 Premium code can never reach the public listing even though `main` contains it.
