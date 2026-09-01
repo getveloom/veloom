@@ -50,15 +50,99 @@ final class SettingsPage
         $this->dashboardPage = $dashboardPage;
     }
 
+    /**
+     * Register the top-level veloom admin menu (not under Settings) with the
+     * brand mark as the menu icon.
+     */
     public function registerMenu(): void
     {
-        add_options_page(
+        add_menu_page(
             __('veloom', 'veloom'),
             __('veloom', 'veloom'),
             'manage_options',
             'veloom',
+            [$this, 'render'],
+            // Pass 'none': WordPress recolours icons supplied as a data-URI/
+            // dashicon to match the admin scheme. The veloom mark is a fixed
+            // brand gradient (#625DFF → #FF00F6) that must NOT be recoloured, so
+            // we paint it ourselves as a CSS background in enqueueMenuIcon().
+            'none',
+            58 // just below Comments
+        );
+
+        // Rename the auto-created first submenu item from "veloom" to "Settings".
+        add_submenu_page(
+            'veloom',
+            __('veloom Settings', 'veloom'),
+            __('Settings', 'veloom'),
+            'manage_options',
+            'veloom',
             [$this, 'render']
         );
+    }
+
+    /**
+     * The brand mark as a data-URI (used only as a CSS background, never as the
+     * WordPress menu-icon arg, so its gradient is preserved and not recoloured).
+     * Returns '' when the asset is missing.
+     */
+    private function markDataUri(): string
+    {
+        $iconPath = defined('VELOOM_DIR') ? constant('VELOOM_DIR') . 'assets/admin/veloom-mark.svg' : '';
+
+        if ($iconPath !== '' && is_readable($iconPath)) {
+            $svg = (string) file_get_contents($iconPath);
+            if ($svg !== '') {
+                return 'data:image/svg+xml;base64,' . base64_encode($svg);
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Print the menu-icon CSS in the admin head. Because the icon is a fixed
+     * brand gradient it is painted as a background image on the menu item's
+     * icon slot with no filter, so WordPress' scheme-colour tinting never
+     * touches it. Runs on every admin page (the menu is global), so it is kept
+     * tiny and does not depend on the veloom page being active.
+     */
+    public function printMenuIconStyle(): void
+    {
+        $uri = $this->markDataUri();
+        if ($uri === '') {
+            return;
+        }
+
+        echo '<style id="veloom-menu-icon">'
+            . '#adminmenu #toplevel_page_veloom .wp-menu-image{'
+            . 'background:url("' . esc_url($uri) . '") no-repeat center center;'
+            . 'background-size:20px 20px;opacity:1;}'
+            . '#adminmenu #toplevel_page_veloom .wp-menu-image img,'
+            . '#adminmenu #toplevel_page_veloom .wp-menu-image:before{display:none!important;}'
+            . '</style>';
+    }
+
+    /**
+     * Enqueue the branded admin stylesheet only on veloom's own pages.
+     */
+    public function enqueueAssets(string $hookSuffix): void
+    {
+        // veloom pages carry the "veloom" page slug in the hook suffix
+        // (e.g. "toplevel_page_veloom", "veloom_page_*").
+        if (! str_contains($hookSuffix, 'veloom')) {
+            return;
+        }
+
+        $css = defined('VELOOM_URL') ? constant('VELOOM_URL') . 'assets/admin/veloom-admin.css' : '';
+        if ($css !== '') {
+            wp_enqueue_style(
+                'veloom-admin',
+                $css,
+                [],
+                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '1.0.0'
+            );
+        }
     }
 
     public function registerSettings(): void
@@ -73,47 +157,63 @@ final class SettingsPage
             ]
         );
 
-        add_settings_section(
-            'veloom_general',
-            __('API Features', 'veloom'),
-            static function (): void {
-                echo '<p>' . esc_html__('Configure exposed content, authentication, and cache settings.', 'veloom') . '</p>';
-            },
-            'veloom'
-        );
-
-        $checkboxFields = [
-            'enable_posts' => $this->settings->flagDefinitions()['enable_posts'] ?? ['label' => __('Enable Posts', 'veloom'), 'description' => ''],
-            'enable_pages' => $this->settings->flagDefinitions()['enable_pages'] ?? ['label' => __('Enable Pages', 'veloom'), 'description' => ''],
-            'enable_custom_post_types' => $this->settings->flagDefinitions()['enable_custom_post_types'] ?? ['label' => __('Enable Custom Post Types', 'veloom'), 'description' => ''],
-            'enable_taxonomies' => $this->settings->flagDefinitions()['enable_taxonomies'] ?? ['label' => __('Enable Taxonomies', 'veloom'), 'description' => ''],
-            'enable_menus' => $this->settings->flagDefinitions()['enable_menus'] ?? ['label' => __('Enable Menus', 'veloom'), 'description' => ''],
-            'enable_seo' => $this->settings->flagDefinitions()['enable_seo'] ?? ['label' => __('Enable SEO', 'veloom'), 'description' => ''],
-            'enable_acf' => $this->settings->flagDefinitions()['enable_acf'] ?? ['label' => __('Enable ACF Integration', 'veloom'), 'description' => ''],
-            'enable_metabox' => $this->settings->flagDefinitions()['enable_metabox'] ?? ['label' => __('Enable Meta Box Integration', 'veloom'), 'description' => ''],
-            'enable_cmb2' => $this->settings->flagDefinitions()['enable_cmb2'] ?? ['label' => __('Enable CMB2 Integration', 'veloom'), 'description' => ''],
-            'enable_carbon_fields' => $this->settings->flagDefinitions()['enable_carbon_fields'] ?? ['label' => __('Enable Carbon Fields Integration', 'veloom'), 'description' => ''],
-            'enable_preview' => $this->settings->flagDefinitions()['enable_preview'] ?? ['label' => __('Enable Preview Mode', 'veloom'), 'description' => ''],
-            'enable_webhooks' => $this->settings->flagDefinitions()['enable_webhooks'] ?? ['label' => __('Enable Webhooks', 'veloom'), 'description' => ''],
-            'enable_webhook_log' => $this->settings->flagDefinitions()['enable_webhook_log'] ?? ['label' => __('Enable Webhook Delivery Log', 'veloom'), 'description' => ''],
-            'enable_openapi' => $this->settings->flagDefinitions()['enable_openapi'] ?? ['label' => __('Enable OpenAPI', 'veloom'), 'description' => ''],
-            'enable_typescript_sdk' => $this->settings->flagDefinitions()['enable_typescript_sdk'] ?? ['label' => __('Enable TypeScript SDK', 'veloom'), 'description' => ''],
-            'enable_authentication' => $this->settings->flagDefinitions()['enable_authentication'] ?? ['label' => __('Enable Authentication', 'veloom'), 'description' => ''],
-            'enable_cors' => $this->settings->flagDefinitions()['enable_cors'] ?? ['label' => __('Enable CORS Policy', 'veloom'), 'description' => ''],
-            'cors_allow_credentials' => [
-                'label'       => __('Allow CORS Credentials', 'veloom'),
-                'description' => __('Allow credentialed browser requests for authenticated cross-origin access.', 'veloom'),
-            ],
-            'enable_anonymous_rate_limit' => $this->settings->flagDefinitions()['enable_anonymous_rate_limit'] ?? ['label' => __('Enable Anonymous Rate Limiting', 'veloom'), 'description' => ''],
+        // Grouped sections — each renders as its own branded card on the page.
+        $sections = [
+            'veloom_content'     => [__('Content & Delivery', 'veloom'), __('Choose which content types, taxonomies, and menus are exposed through the API.', 'veloom')],
+            'veloom_integrations' => [__('Integrations', 'veloom'), __('Custom-field and SEO plugin integrations, plus preview and SDK tooling.', 'veloom')],
+            'veloom_auth'        => [__('Authentication & Security', 'veloom'), __('Bearer tokens, CORS policy, and rate limiting for API access.', 'veloom')],
+            'veloom_cache'       => [__('Caching & Performance', 'veloom'), __('Response caching backend and TTLs. Redis/Memcached require the matching PHP extension.', 'veloom')],
+            'veloom_cdn'         => [__('CDN & Edge', 'veloom'), __('Edge cache purging and Surrogate-Key headers for your CDN provider.', 'veloom')],
+            'veloom_webhooks'    => [__('Webhooks & Revalidation', 'veloom'), __('Signed events to trigger frontend rebuilds and cache revalidation.', 'veloom')],
         ];
 
-        foreach ($checkboxFields as $key => $definition) {
+        foreach ($sections as $id => [$title, $blurb]) {
+            add_settings_section(
+                $id,
+                $title,
+                static function () use ($blurb): void {
+                    echo '<p class="veloom-section-blurb">' . esc_html($blurb) . '</p>';
+                },
+                'veloom'
+            );
+        }
+
+        $flags = $this->settings->flagDefinitions();
+        $flag = static fn (string $k, string $label): array => $flags[$k] ?? ['label' => $label, 'description' => ''];
+
+        // Each checkbox is assigned to a grouped section [section, definition].
+        $checkboxFields = [
+            'enable_posts'                => ['veloom_content', $flag('enable_posts', __('Enable Posts', 'veloom'))],
+            'enable_pages'                => ['veloom_content', $flag('enable_pages', __('Enable Pages', 'veloom'))],
+            'enable_custom_post_types'    => ['veloom_content', $flag('enable_custom_post_types', __('Enable Custom Post Types', 'veloom'))],
+            'enable_taxonomies'           => ['veloom_content', $flag('enable_taxonomies', __('Enable Taxonomies', 'veloom'))],
+            'enable_menus'                => ['veloom_content', $flag('enable_menus', __('Enable Menus', 'veloom'))],
+            'enable_seo'                  => ['veloom_integrations', $flag('enable_seo', __('Enable SEO', 'veloom'))],
+            'enable_acf'                  => ['veloom_integrations', $flag('enable_acf', __('Enable ACF Integration', 'veloom'))],
+            'enable_metabox'              => ['veloom_integrations', $flag('enable_metabox', __('Enable Meta Box Integration', 'veloom'))],
+            'enable_cmb2'                 => ['veloom_integrations', $flag('enable_cmb2', __('Enable CMB2 Integration', 'veloom'))],
+            'enable_carbon_fields'        => ['veloom_integrations', $flag('enable_carbon_fields', __('Enable Carbon Fields Integration', 'veloom'))],
+            'enable_openapi'              => ['veloom_integrations', $flag('enable_openapi', __('Enable OpenAPI', 'veloom'))],
+            'enable_typescript_sdk'       => ['veloom_integrations', $flag('enable_typescript_sdk', __('Enable TypeScript SDK', 'veloom'))],
+            'enable_preview'              => ['veloom_integrations', $flag('enable_preview', __('Enable Preview Mode', 'veloom'))],
+            'enable_authentication'       => ['veloom_auth', $flag('enable_authentication', __('Enable Authentication', 'veloom'))],
+            'enable_cors'                 => ['veloom_auth', $flag('enable_cors', __('Enable CORS Policy', 'veloom'))],
+            'cors_allow_credentials'      => ['veloom_auth', [
+                'label'       => __('Allow CORS Credentials', 'veloom'),
+                'description' => __('Allow credentialed browser requests for authenticated cross-origin access.', 'veloom'),
+            ]],
+            'enable_anonymous_rate_limit' => ['veloom_auth', $flag('enable_anonymous_rate_limit', __('Enable Anonymous Rate Limiting', 'veloom'))],
+            'enable_webhooks'             => ['veloom_webhooks', $flag('enable_webhooks', __('Enable Webhooks', 'veloom'))],
+            'enable_webhook_log'          => ['veloom_webhooks', $flag('enable_webhook_log', __('Enable Webhook Delivery Log', 'veloom'))],
+        ];
+
+        foreach ($checkboxFields as $key => [$section, $definition]) {
             add_settings_field(
                 $key,
                 $definition['label'],
                 [$this, 'renderCheckboxField'],
                 'veloom',
-                'veloom_general',
+                $section,
                 ['key' => $key, 'description' => $definition['description'] ?? '']
             );
         }
@@ -123,7 +223,7 @@ final class SettingsPage
             __('Cache TTL (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_cache',
             ['key' => 'cache_ttl', 'min' => 60, 'step' => 60]
         );
 
@@ -132,7 +232,7 @@ final class SettingsPage
             __('Cache Backend Driver', 'veloom'),
             [$this, 'renderSelectField'],
             'veloom',
-            'veloom_general',
+            'veloom_cache',
             [
                 'key' => 'cache_driver',
                 'options' => [
@@ -149,7 +249,7 @@ final class SettingsPage
             __('Enable Cache Fallback', 'veloom'),
             [$this, 'renderCheckboxField'],
             'veloom',
-            'veloom_general',
+            'veloom_cache',
             ['key' => 'enable_cache_fallback']
         );
 
@@ -158,7 +258,7 @@ final class SettingsPage
             __('Redis Host', 'veloom'),
             [$this, 'renderTextField'],
             'veloom',
-            'veloom_general',
+            'veloom_cache',
             ['key' => 'redis_host']
         );
 
@@ -167,7 +267,7 @@ final class SettingsPage
             __('Redis Port', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_cache',
             ['key' => 'redis_port', 'min' => 1]
         );
 
@@ -176,7 +276,7 @@ final class SettingsPage
             __('Memcached Host', 'veloom'),
             [$this, 'renderTextField'],
             'veloom',
-            'veloom_general',
+            'veloom_cache',
             ['key' => 'memcached_host']
         );
 
@@ -185,7 +285,7 @@ final class SettingsPage
             __('Memcached Port', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_cache',
             ['key' => 'memcached_port', 'min' => 1]
         );
 
@@ -194,7 +294,7 @@ final class SettingsPage
             __('Enable Edge CDN Purge Integration', 'veloom'),
             [$this, 'renderCheckboxField'],
             'veloom',
-            'veloom_general',
+            'veloom_cdn',
             ['key' => 'enable_cdn_purge']
         );
 
@@ -203,7 +303,7 @@ final class SettingsPage
             __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'veloom'),
             [$this, 'renderCheckboxField'],
             'veloom',
-            'veloom_general',
+            'veloom_cdn',
             ['key' => 'enable_cdn_headers']
         );
 
@@ -212,7 +312,7 @@ final class SettingsPage
             __('CDN Provider', 'veloom'),
             [$this, 'renderSelectField'],
             'veloom',
-            'veloom_general',
+            'veloom_cdn',
             [
                 'key' => 'cdn_provider',
                 'options' => [
@@ -230,7 +330,7 @@ final class SettingsPage
             __('CDN API Key / Token', 'veloom'),
             [$this, 'renderTextField'],
             'veloom',
-            'veloom_general',
+            'veloom_cdn',
             ['key' => 'cdn_api_key', 'type' => 'password']
         );
 
@@ -239,7 +339,7 @@ final class SettingsPage
             __('CDN Zone ID (Cloudflare)', 'veloom'),
             [$this, 'renderTextField'],
             'veloom',
-            'veloom_general',
+            'veloom_cdn',
             ['key' => 'cdn_zone_id']
         );
 
@@ -248,7 +348,7 @@ final class SettingsPage
             __('CDN Service ID (Fastly)', 'veloom'),
             [$this, 'renderTextField'],
             'veloom',
-            'veloom_general',
+            'veloom_cdn',
             ['key' => 'cdn_service_id']
         );
 
@@ -257,7 +357,7 @@ final class SettingsPage
             __('CDN Custom Purge / Revalidate URL', 'veloom'),
             [$this, 'renderTextField'],
             'veloom',
-            'veloom_general',
+            'veloom_cdn',
             ['key' => 'cdn_custom_purge_url', 'type' => 'url', 'placeholder' => 'https://frontend.example.com/api/revalidate']
         );
 
@@ -266,7 +366,7 @@ final class SettingsPage
             __('Preview Token TTL (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_integrations',
             ['key' => 'preview_token_ttl', 'min' => 60, 'step' => 60]
         );
 
@@ -275,7 +375,7 @@ final class SettingsPage
             __('Default Webhook URL', 'veloom'),
             [$this, 'renderTextField'],
             'veloom',
-            'veloom_general',
+            'veloom_webhooks',
             ['key' => 'webhook_url', 'type' => 'url', 'placeholder' => 'https://frontend.example.com/api/revalidate']
         );
 
@@ -284,7 +384,7 @@ final class SettingsPage
             __('Default Webhook Secret', 'veloom'),
             [$this, 'renderTextField'],
             'veloom',
-            'veloom_general',
+            'veloom_webhooks',
             ['key' => 'webhook_secret', 'type' => 'password', 'placeholder' => __('Shared secret for request signatures', 'veloom')]
         );
 
@@ -293,7 +393,7 @@ final class SettingsPage
             __('Webhook Timeout (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_webhooks',
             ['key' => 'webhook_timeout', 'min' => 1, 'step' => 1]
         );
 
@@ -302,7 +402,7 @@ final class SettingsPage
             __('Webhook Retry Attempts', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_webhooks',
             ['key' => 'webhook_retry_max_attempts', 'min' => 0, 'step' => 1]
         );
 
@@ -311,7 +411,7 @@ final class SettingsPage
             __('Webhook Retry Base Delay (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_webhooks',
             ['key' => 'webhook_retry_base_delay', 'min' => 1, 'step' => 1]
         );
 
@@ -320,7 +420,7 @@ final class SettingsPage
             __('Webhook Log Retention (days)', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_webhooks',
             ['key' => 'webhook_log_retention', 'min' => 1, 'step' => 1]
         );
 
@@ -329,7 +429,7 @@ final class SettingsPage
             __('Additional Webhook Endpoints', 'veloom'),
             [$this, 'renderWebhookEndpointsField'],
             'veloom',
-            'veloom_general'
+            'veloom_webhooks'
         );
 
         add_settings_field(
@@ -337,7 +437,7 @@ final class SettingsPage
             __('Rate Limit Max Requests', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'rate_limit_max_requests', 'min' => 1, 'step' => 1]
         );
 
@@ -346,7 +446,7 @@ final class SettingsPage
             __('Rate Limit Window (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'rate_limit_window', 'min' => 1, 'step' => 1]
         );
 
@@ -355,7 +455,7 @@ final class SettingsPage
             __('Anonymous Rate Limit Max Requests', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'anonymous_rate_limit_max_requests', 'min' => 1, 'step' => 1]
         );
 
@@ -364,7 +464,7 @@ final class SettingsPage
             __('Anonymous Rate Limit Window (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'anonymous_rate_limit_window', 'min' => 1, 'step' => 1]
         );
 
@@ -373,7 +473,7 @@ final class SettingsPage
             __('CORS Allowed Origins', 'veloom'),
             [$this, 'renderTextareaField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'cors_allowed_origins', 'placeholder' => "https://app.example.com\nhttps://preview.example.com\n*"]
         );
 
@@ -382,7 +482,7 @@ final class SettingsPage
             __('CORS Allowed Methods', 'veloom'),
             [$this, 'renderTextareaField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'cors_allowed_methods', 'placeholder' => "GET\nHEAD\nOPTIONS"]
         );
 
@@ -391,7 +491,7 @@ final class SettingsPage
             __('CORS Allowed Headers', 'veloom'),
             [$this, 'renderTextareaField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'cors_allowed_headers', 'placeholder' => "Authorization\nContent-Type\nIf-None-Match\nIf-Modified-Since"]
         );
 
@@ -400,7 +500,7 @@ final class SettingsPage
             __('CORS Exposed Headers', 'veloom'),
             [$this, 'renderTextareaField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'cors_exposed_headers', 'placeholder' => "ETag\nLast-Modified\nX-RateLimit-Limit\nX-RateLimit-Remaining\nX-RateLimit-Reset\nRetry-After"]
         );
 
@@ -409,7 +509,7 @@ final class SettingsPage
             __('CORS Max Age (seconds)', 'veloom'),
             [$this, 'renderNumberField'],
             'veloom',
-            'veloom_general',
+            'veloom_auth',
             ['key' => 'cors_max_age', 'min' => 0, 'step' => 1]
         );
 
@@ -418,7 +518,7 @@ final class SettingsPage
             __('Exposed Post Types', 'veloom'),
             [$this, 'renderPostTypeField'],
             'veloom',
-            'veloom_general'
+            'veloom_content'
         );
 
         add_settings_field(
@@ -426,7 +526,7 @@ final class SettingsPage
             __('Exposed Taxonomies', 'veloom'),
             [$this, 'renderTaxonomyField'],
             'veloom',
-            'veloom_general'
+            'veloom_content'
         );
 
         add_settings_field(
@@ -434,7 +534,7 @@ final class SettingsPage
             __('Exposed Menu Locations', 'veloom'),
             [$this, 'renderMenuLocationField'],
             'veloom',
-            'veloom_general'
+            'veloom_content'
         );
 
         add_settings_field(
@@ -442,7 +542,7 @@ final class SettingsPage
             __('Protected Endpoints', 'veloom'),
             [$this, 'renderProtectedEndpointsField'],
             'veloom',
-            'veloom_general'
+            'veloom_auth'
         );
 
         add_settings_field(
@@ -450,7 +550,7 @@ final class SettingsPage
             __('Webhook Events', 'veloom'),
             [$this, 'renderWebhookEventsField'],
             'veloom',
-            'veloom_general'
+            'veloom_webhooks'
         );
     }
 
@@ -471,23 +571,14 @@ final class SettingsPage
 
         $activeTab = sanitize_key((string) ($_GET['tab'] ?? 'settings'));
 
-        // Delegate license tab entirely to LicenseSettingsPage.
-        if ($activeTab === 'license' && $this->licenseTab !== null) {
-            echo '<div class="wrap">';
-            echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
-            $this->renderTabNav($activeTab);
-            $this->licenseTab->renderTab();
-            echo '</div>';
-            return;
-        }
-
         // Delegate dashboard tabs to DashboardPage.
         if (in_array($activeTab, ['audit', 'metrics', 'cache'], true) && $this->dashboardPage !== null) {
-            echo '<div class="wrap">';
-            echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
+            echo '<div class="wrap veloom-admin">';
+            $this->renderHeader();
             $this->renderTabNav($activeTab);
+            echo '<div class="veloom-panel">';
             $this->dashboardPage->renderTab($activeTab);
-            echo '</div>';
+            echo '</div></div>';
             return;
         }
 
@@ -502,8 +593,8 @@ final class SettingsPage
         $deliveryCounts = $this->deliveryLog->countByStatus();
         $endpoints = $this->webhookDispatcher->endpoints();
 
-        echo '<div class="wrap">';
-        echo '<h1>' . esc_html__('veloom', 'veloom') . '</h1>';
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader();
         $this->renderTabNav($activeTab);
 
         if ($createdToken !== null) {
@@ -522,7 +613,7 @@ final class SettingsPage
             echo '<div class="notice ' . esc_attr($noticeClass) . '"><p>' . esc_html($testResult['message']) . '</p></div>';
         }
 
-        echo '<form method="post" action="options.php">';
+        echo '<form method="post" action="options.php" class="veloom-settings-form">';
         settings_fields('veloom');
         do_settings_sections('veloom');
         submit_button(__('Save Settings', 'veloom'));
@@ -689,7 +780,7 @@ final class SettingsPage
             set_transient($this->createdTokenTransientKey(), $token['plain_text'], MINUTE_IN_SECONDS * 10);
         }
 
-        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom'));
         exit;
     }
 
@@ -702,7 +793,7 @@ final class SettingsPage
         check_admin_referer('veloom_regenerate_preview_secret');
         $this->previewManager->regenerateSecret();
 
-        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom'));
         exit;
     }
 
@@ -720,7 +811,7 @@ final class SettingsPage
             $this->tokenManager->revokeToken($tokenId);
         }
 
-        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom'));
         exit;
     }
 
@@ -750,7 +841,7 @@ final class SettingsPage
 
         set_transient($this->testResultTransientKey(), $result, MINUTE_IN_SECONDS * 5);
 
-        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom'));
         exit;
     }
 
@@ -764,7 +855,7 @@ final class SettingsPage
         $this->deliveryLog->clear();
         set_transient($this->clearedFlagTransientKey(), 1, MINUTE_IN_SECONDS);
 
-        wp_safe_redirect(admin_url('options-general.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom'));
         exit;
     }
 
@@ -1086,23 +1177,42 @@ final class SettingsPage
             $tabs['cache']   = __('Cache Health', 'veloom');
         }
 
-        if ($this->licenseTab !== null) {
-            $tabs['license'] = __('License', 'veloom');
-        }
+        // NOTE: no License tab. Licensing is owned entirely by the Freemius SDK
+        // (its Account + Pricing admin pages). A second, veloom.co-backed licence
+        // UI would be a divergent source of truth — see docs/premium/LICENSE_MANAGER_PLAN.md.
 
         if (count($tabs) < 2) {
             // No tab bar needed if there's only one tab.
             return;
         }
 
-        echo '<nav class="nav-tab-wrapper" style="margin-bottom:20px;">';
+        echo '<nav class="nav-tab-wrapper veloom-tabs">';
         foreach ($tabs as $slug => $label) {
-            $url    = admin_url('options-general.php?page=veloom&tab=' . $slug);
+            $url    = admin_url('admin.php?page=veloom&tab=' . $slug);
             $active = $activeTab === $slug ? ' nav-tab-active' : '';
             echo '<a href="' . esc_url($url) . '" class="nav-tab' . esc_attr($active) . '">';
             echo esc_html($label);
             echo '</a>';
         }
         echo '</nav>';
+    }
+
+    /**
+     * Branded page header: the veloom brand mark + wordmark + tagline. The mark
+     * is the fixed-gradient SVG rendered inline (never recoloured).
+     */
+    private function renderHeader(): void
+    {
+        $markUri = $this->markDataUri();
+
+        echo '<div class="veloom-header">';
+        if ($markUri !== '') {
+            echo '<img class="veloom-header__mark" src="' . esc_url($markUri) . '" alt="veloom" width="40" height="40" />';
+        }
+        echo '<div class="veloom-header__text">';
+        echo '<h1 class="veloom-header__title">veloom</h1>';
+        echo '<p class="veloom-header__tagline">' . esc_html__('WordPress everywhere — headless content delivery.', 'veloom') . '</p>';
+        echo '</div>';
+        echo '</div>';
     }
 }

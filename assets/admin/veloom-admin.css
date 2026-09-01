@@ -1,0 +1,213 @@
+/**
+ * veloom admin — branded, grouped settings UI.
+ * Brand gradient: #625DFF (indigo) -> #FF00F6 (magenta).
+ */
+
+.veloom-admin {
+    --veloom-indigo: #625DFF;
+    --veloom-magenta: #FF00F6;
+    --veloom-grad: linear-gradient(120deg, #625DFF 0%, #FF00F6 100%);
+    --veloom-ink: #1c1033;
+    --veloom-muted: #6b6580;
+    --veloom-border: #e6e3f0;
+    --veloom-card-bg: #ffffff;
+    max-width: 1040px;
+}
+
+/* ---------- Header ---------- */
+.veloom-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 24px;
+    margin: 16px 0 8px;
+    border-radius: 16px;
+    background:
+        radial-gradient(120% 140% at 100% 0%, rgba(255, 0, 246, 0.10), transparent 60%),
+        radial-gradient(120% 140% at 0% 100%, rgba(98, 93, 255, 0.12), transparent 60%),
+        #fff;
+    border: 1px solid var(--veloom-border);
+    box-shadow: 0 1px 2px rgba(28, 16, 51, 0.04);
+}
+
+.veloom-header__mark {
+    width: 40px;
+    height: 40px;
+    display: block;
+    flex: 0 0 auto;
+}
+
+.veloom-header__title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--veloom-ink);
+}
+
+.veloom-header__tagline {
+    margin: 2px 0 0;
+    color: var(--veloom-muted);
+    font-size: 13px;
+}
+
+/* ---------- Tabs ---------- */
+.veloom-admin .veloom-tabs {
+    margin: 8px 0 20px;
+    border-bottom: 1px solid var(--veloom-border);
+}
+
+.veloom-admin .veloom-tabs .nav-tab {
+    border: 0;
+    background: transparent;
+    color: var(--veloom-muted);
+    font-weight: 600;
+    padding: 10px 4px;
+    margin: 0 18px 0 0;
+    box-shadow: none;
+}
+
+.veloom-admin .veloom-tabs .nav-tab-active,
+.veloom-admin .veloom-tabs .nav-tab:hover {
+    color: var(--veloom-ink);
+    border-bottom: 2px solid transparent;
+    border-image: var(--veloom-grad);
+    border-image-slice: 1;
+}
+
+/* ---------- Grouped settings as cards ---------- */
+/* WordPress renders each add_settings_section as an <h2> then a .form-table.
+   Style those into distinct branded cards. */
+.veloom-settings-form h2 {
+    position: relative;
+    margin: 26px 0 0;
+    padding: 16px 20px 12px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--veloom-ink);
+    background: var(--veloom-card-bg);
+    border: 1px solid var(--veloom-border);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+}
+
+/* Gradient accent bar on each section heading */
+.veloom-settings-form h2::before {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 0;
+    width: 44px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--veloom-grad);
+}
+
+.veloom-settings-form .veloom-section-blurb {
+    margin: 0;
+    padding: 0 20px 14px;
+    color: var(--veloom-muted);
+    font-size: 13px;
+    background: var(--veloom-card-bg);
+    border: 1px solid var(--veloom-border);
+    border-top: 0;
+    border-bottom: 0;
+}
+
+.veloom-settings-form .form-table {
+    margin: 0;
+    padding: 6px 20px 14px;
+    background: var(--veloom-card-bg);
+    border: 1px solid var(--veloom-border);
+    border-top: 0;
+    border-radius: 0 0 14px 14px;
+    margin-bottom: 4px;
+}
+
+.veloom-settings-form .form-table th {
+    padding: 14px 10px 14px 0;
+    font-weight: 600;
+    color: var(--veloom-ink);
+}
+
+.veloom-settings-form .form-table td {
+    padding: 12px 10px;
+}
+
+.veloom-settings-form .form-table input[type="text"],
+.veloom-settings-form .form-table input[type="url"],
+.veloom-settings-form .form-table input[type="password"],
+.veloom-settings-form .form-table input[type="number"],
+.veloom-settings-form .form-table select,
+.veloom-settings-form .form-table textarea {
+    border-radius: 8px;
+    border-color: var(--veloom-border);
+}
+
+.veloom-settings-form .form-table input:focus,
+.veloom-settings-form .form-table select:focus,
+.veloom-settings-form .form-table textarea:focus {
+    border-color: var(--veloom-indigo);
+    box-shadow: 0 0 0 1px var(--veloom-indigo);
+    outline: 2px solid transparent;
+}
+
+/* ---------- Primary button in brand gradient ---------- */
+.veloom-admin .button-primary {
+    background: var(--veloom-grad);
+    border: 0;
+    border-radius: 8px;
+    padding: 4px 18px;
+    text-shadow: none;
+    box-shadow: 0 1px 2px rgba(98, 93, 255, 0.35);
+}
+
+.veloom-admin .button-primary:hover,
+.veloom-admin .button-primary:focus {
+    opacity: 0.94;
+    box-shadow: 0 2px 6px rgba(255, 0, 246, 0.35);
+}
+
+/* ---------- Generic panels (dashboard tabs, inline blocks) ---------- */
+.veloom-panel {
+    background: var(--veloom-card-bg);
+    border: 1px solid var(--veloom-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin: 16px 0;
+}
+
+/* Section headings that live directly in render() (Preview, Webhooks, SDK, Tokens) */
+.veloom-admin > .wrap > h2,
+.veloom-admin h2:not(.veloom-settings-form h2) {
+    color: var(--veloom-ink);
+}
+
+/* Tables in the inline blocks get the card treatment too */
+.veloom-admin .widefat {
+    border: 1px solid var(--veloom-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Tighten the default WP page title spacing since we render our own header */
+.veloom-admin > h1:first-child {
+    display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    /* Keep it readable in dark admin schemes without fighting WP too hard. */
+    .veloom-admin {
+        --veloom-ink: #ece9f6;
+        --veloom-muted: #b7b1c9;
+        --veloom-border: #35304a;
+        --veloom-card-bg: #221b38;
+    }
+    .veloom-header {
+        background:
+            radial-gradient(120% 140% at 100% 0%, rgba(255, 0, 246, 0.16), transparent 60%),
+            radial-gradient(120% 140% at 0% 100%, rgba(98, 93, 255, 0.18), transparent 60%),
+            #1c1630;
+    }
+}
