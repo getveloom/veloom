@@ -1234,6 +1234,40 @@ namespace {
         }
     }
 
+    if (! function_exists('get_post_type')) {
+        function get_post_type(mixed $post = null): string|false
+        {
+            if ($post instanceof \WP_Post) {
+                return $post->post_type;
+            }
+            $id = (int) $post;
+            $stored = \Veloom\Stubs\WordPressState::$posts[$id] ?? null;
+
+            return $stored instanceof \WP_Post ? $stored->post_type : 'post';
+        }
+    }
+
+    if (! function_exists('get_object_taxonomies')) {
+        function get_object_taxonomies(string|array $object, string $output = 'names'): array
+        {
+            return [];
+        }
+    }
+
+    if (! function_exists('get_the_terms')) {
+        function get_the_terms(int $postId, string $taxonomy): array|false
+        {
+            return false;
+        }
+    }
+
+    if (! function_exists('get_term')) {
+        function get_term(int $termId, string $taxonomy = ''): mixed
+        {
+            return null;
+        }
+    }
+
     if (! function_exists('trailingslashit')) {
         function trailingslashit(string $value): string
         {
