@@ -153,7 +153,7 @@ final class SyndicationPusher
 
         $headers = [
             'Content-Type' => 'application/json',
-            'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.5'),
+            'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '2026.9.0'),
         ];
 
         if ($token !== '') {
