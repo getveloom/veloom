@@ -1,0 +1,246 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Veloom\Auth;
+
+use Veloom\Settings\SettingsRepository;
+use WP_REST_Request;
+
+/**
+ * Tamper-evident audit log for authenticated veloom API calls.
+ *
+ * Every authenticated request produces a log entry recording:
+ *   - Token ID (hashed — never the raw token)
+ *   - Endpoint path and HTTP method
+ *   - HTTP response code
+ *   - Client IP
+ *   - UTC timestamp
+ *   - Request UUID
+ *
+ * Entries are stored in a custom database table `{prefix}veloom_audit_log`
+ * and pruned automatically based on the configured retention period.
+ *
+ * Tamper-evidence: each row includes an HMAC-SHA256 integrity tag computed
+ * from the row data + a server-side secret so any modification is detectable.
+ */
+final class AuditLog
+{
+    private const TABLE_NAME      = 'veloom_audit_log';
+    private const DEFAULT_MAX_AGE = 90; // days
+
+    public function __construct(
+        private readonly SettingsRepository $settings,
+    ) {
+    }
+
+    /**
+     * Record an API call. Call this after the response code is known.
+     *
+     * @param array<string, mixed> $token  Decoded token array (id, scopes, etc.)
+     */
+    public function record(WP_REST_Request $request, int $responseCode, array $token): void
+    {
+        if (! $this->settings->isEnabled('enable_audit_log')) {
+            return;
+        }
+
+        global $wpdb;
+
+        $entry = [
+            'request_id'  => wp_generate_uuid4(),
+            'token_id'     => hash('sha256', (string) ($token['id'] ?? '')),
+            'scopes'       => implode(',', (array) ($token['scopes'] ?? [])),
+            'method'       => (string) $request->get_method(),
+            'route'        => (string) $request->get_route(),
+            'status_code'  => $responseCode,
+            'client_ip'    => $this->clientIp(),
+            'created_at'   => gmdate('Y-m-d H:i:s'),
+        ];
+
+        $entry['integrity'] = $this->computeIntegrity($entry);
+
+        $wpdb->insert(
+            $wpdb->prefix . self::TABLE_NAME,
+            $entry,
+            ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s']
+        );
+    }
+
+    /**
+     * P0 #6: Log an internal workflow event (approval, rejection, syndication, etc.)
+     * without requiring a WP_REST_Request context.
+     *
+     * @param array<string, mixed> $context  Arbitrary metadata to record.
+     */
+    public function logAction(string $action, array $context = []): void
+    {
+        if (! $this->settings->isEnabled('enable_audit_log')) {
+            return;
+        }
+
+        global $wpdb;
+
+        $entry = [
+            'request_id'  => wp_generate_uuid4(),
+            'token_id'     => 'internal',
+            'scopes'       => $action,
+            'method'       => 'INTERNAL',
+            'route'        => $action,
+            'status_code'  => 200,
+            'client_ip'    => $this->clientIp(),
+            'created_at'   => gmdate('Y-m-d H:i:s'),
+        ];
+
+        // Embed context as a JSON suffix on the scopes field, truncated to fit VARCHAR(512).
+        if (! empty($context)) {
+            $contextJson = json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
+            $combined    = $action . '|' . $contextJson;
+            // VARCHAR(512) — truncate gracefully rather than silently corrupting JSON.
+            $entry['scopes'] = mb_substr($combined, 0, 512);
+        }
+
+        $entry['integrity'] = $this->computeIntegrity($entry);
+
+        $wpdb->insert(
+            $wpdb->prefix . self::TABLE_NAME,
+            $entry,
+            ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s']
+        );
+    }
+
+    /**
+     * Retrieve recent audit log entries (latest first).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recent(int $limit = 100, int $offset = 0): array
+    {
+        global $wpdb;
+
+        if (! isset($wpdb) || ! is_object($wpdb)) {
+            return [];
+        }
+
+        $table = $wpdb->prefix . self::TABLE_NAME;
+        $rows  = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d OFFSET %d",
+                $limit,
+                $offset
+            ),
+            ARRAY_A
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * Verify the integrity tag of a single audit log row.
+     *
+     * @param array<string, mixed> $row
+     */
+    public function verifyIntegrity(array $row): bool
+    {
+        $stored = (string) ($row['integrity'] ?? '');
+        unset($row['integrity'], $row['id']);
+        return hash_equals($this->computeIntegrity($row), $stored);
+    }
+
+    /**
+     * Prune log entries older than the configured retention period.
+     */
+    public function prune(): int
+    {
+        global $wpdb;
+
+        $maxAge = (int) $this->settings->get('audit_log_retention_days', self::DEFAULT_MAX_AGE);
+        $table  = $wpdb->prefix . self::TABLE_NAME;
+
+        $deleted = $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$table} WHERE created_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)",
+                $maxAge
+            )
+        );
+
+        return is_int($deleted) ? $deleted : 0;
+    }
+
+    /**
+     * Create the audit log table on plugin activation.
+     */
+    public static function createTable(): void
+    {
+        global $wpdb;
+
+        $table    = $wpdb->prefix . self::TABLE_NAME;
+        $charset  = $wpdb->get_charset_collate();
+
+        $sql = "CREATE TABLE IF NOT EXISTS {$table} (
+            id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            request_id   CHAR(36)        NOT NULL,
+            token_id     CHAR(64)        NOT NULL,
+            scopes       VARCHAR(512)    NOT NULL DEFAULT '',
+            method       VARCHAR(10)     NOT NULL,
+            route        VARCHAR(512)    NOT NULL,
+            status_code  SMALLINT        NOT NULL,
+            client_ip    VARCHAR(45)     NOT NULL DEFAULT '',
+            created_at   DATETIME        NOT NULL,
+            integrity    CHAR(64)        NOT NULL,
+            PRIMARY KEY (id),
+            KEY token_id   (token_id),
+            KEY created_at (created_at)
+        ) {$charset};";
+
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        dbDelta($sql);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function computeIntegrity(array $data): string
+    {
+        $secret = (string) $this->settings->get('audit_log_secret', wp_salt('auth'));
+        ksort($data);
+
+        // json_encode is safer than serialize() here:
+        // - no PHP object-injection vector
+        // - portable/deterministic across environments
+        $payload = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($payload === false) {
+            // Fallback: stringify individually to avoid false-positive tamper hits
+            $payload = implode('|', array_map(
+                static fn ($v): string => (string) $v,
+                $data
+            ));
+        }
+
+        return hash_hmac('sha256', $payload, $secret);
+    }
+
+    private function clientIp(): string
+    {
+        // Return a meaningful value for non-HTTP contexts (CLI, cron).
+        if (php_sapi_name() === 'cli' || (defined('DOING_CRON') && DOING_CRON)) {
+            return defined('DOING_CRON') && DOING_CRON ? 'cron' : 'cli';
+        }
+
+        $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);
+
+        if ($trustProxy) {
+            foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
+                if (! empty($_SERVER[$header])) {
+                    $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+                    if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                        return $ip;
+                    }
+                }
+            }
+        }
+
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        return filter_var($ip, FILTER_VALIDATE_IP) !== false ? (string) $ip : '';
+    }
+}
