@@ -60,7 +60,7 @@ final class RestPerformanceManagerTest extends veloomTestCase
         self::assertSame('anonymous_rate_limit_exceeded', $result->get_error_code());
         self::assertSame(
             '0',
-            $secondRequest->get_attribute('veloom_rate_limit_headers')['X-RateLimit-Remaining']
+            $secondRequest->get_attributes()['veloom_rate_limit_headers']['X-RateLimit-Remaining']
         );
     }
 

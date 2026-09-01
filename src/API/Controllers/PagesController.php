@@ -57,7 +57,8 @@ final class PagesController extends BaseController
         );
     }
 
-    public function get_items(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_items($request) (PHP 8.x compat).
+    public function get_items($request)
     {
         if (! $this->settings->isEnabled('enable_pages')) {
             return $this->error('pages_disabled', 'Pages endpoint is disabled.', 404);
@@ -100,7 +101,8 @@ final class PagesController extends BaseController
         return $this->respond($payload);
     }
 
-    public function get_item(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_item($request) (PHP 8.x compat).
+    public function get_item($request)
     {
         if (! $this->settings->isEnabled('enable_pages')) {
             return $this->error('pages_disabled', 'Pages endpoint is disabled.', 404);

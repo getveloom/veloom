@@ -36,7 +36,8 @@ final class MenusController extends BaseController
         );
     }
 
-    public function get_items(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_items($request) (PHP 8.x compat).
+    public function get_items($request)
     {
         if (! $this->settings->isEnabled('enable_menus')) {
             return $this->error('menus_disabled', 'Menus endpoint is disabled.', 404);

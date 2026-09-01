@@ -27,7 +27,9 @@ final class BatchController extends BaseController
         );
     }
 
-    public function create_item(WP_REST_Request $request)
+    // NOTE: parameter is intentionally untyped to match WP_REST_Controller::create_item($request).
+    // PHP 8.x fatals on an incompatible override signature (adding WP_REST_Request).
+    public function create_item($request)
     {
         $payload = $request->get_json_params();
 

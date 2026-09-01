@@ -57,7 +57,8 @@ final class MediaController extends BaseController
         );
     }
 
-    public function get_items(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_items($request) (PHP 8.x compat).
+    public function get_items($request)
     {
         if (! $this->settings->isEnabled('enable_taxonomies') && ! $this->settings->isEnabled('enable_posts')) {
             return $this->error('media_disabled', 'Media endpoint is disabled.', 404);
@@ -108,7 +109,8 @@ final class MediaController extends BaseController
         return $this->respond($payload);
     }
 
-    public function get_item(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_item($request) (PHP 8.x compat).
+    public function get_item($request)
     {
         $id = (int) $request->get_param('id');
 

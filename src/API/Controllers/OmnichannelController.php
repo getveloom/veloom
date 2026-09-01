@@ -33,7 +33,10 @@ final class OmnichannelController extends BaseController
         CacheManager $cache,
         private readonly ChannelRegistry $channels,
         private readonly AdaptiveContentEngine $adaptive,
-        private readonly StructuredDataPublisher $schema,
+        // NOTE: named $structuredData, NOT $schema — WP_REST_Controller has a
+        // non-readonly $schema property, and redeclaring it as readonly fatals
+        // on PHP 8.x ("Cannot redeclare non-readonly property as readonly").
+        private readonly StructuredDataPublisher $structuredData,
         private readonly PostTransformer $transformer,
     ) {
         parent::__construct($settings, $cache);
@@ -254,7 +257,7 @@ final class OmnichannelController extends BaseController
             function () use ($wpPost, $id): array {
                 $transformed = $this->transformer->transform($wpPost);
                 $normalised  = $this->normaliseTransformerKeys($transformed);
-                $schemaOrg   = $this->schema->generate($normalised);
+                $schemaOrg   = $this->structuredData->generate($normalised);
 
                 // Build breadcrumbs from parent hierarchy.
                 $ancestors    = get_ancestors($id, $wpPost->post_type, 'post_type');
@@ -271,7 +274,7 @@ final class OmnichannelController extends BaseController
                     }
                 }
 
-                $breadcrumb = $this->schema->buildBreadcrumbList($ancestorData, $transformed);
+                $breadcrumb = $this->structuredData->buildBreadcrumbList($ancestorData, $transformed);
 
                 return [
                     'id'         => $id,

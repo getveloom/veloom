@@ -28,7 +28,8 @@ final class RoutesController extends BaseController
         );
     }
 
-    public function get_items(WP_REST_Request $request)
+    // Untyped to match WP_REST_Controller::get_items($request) (PHP 8.x compat).
+    public function get_items($request)
     {
         $payload = $this->cache->remember(
             'routes',
