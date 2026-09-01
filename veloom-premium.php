@@ -15,6 +15,8 @@
  * Domain Path:       /languages
  * Update URI:        https://veloom.co/api/updates
  *
+ * @fs_ignore /freemius, /vendor
+ *
  * @package Veloom
  */
 
