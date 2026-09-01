@@ -1,16 +1,43 @@
-/.DS_Store
+# OS
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# IDEs
 /.idea/
 /.vscode/
+*.swp
+*.swo
 
+# PHP dependencies
 /vendor/
 
+# Node dependencies
 /node_modules/
-/dist/
-/build/
 
+# Build output
+/dist/
+/builds/
+
+# PHPUnit
 /phpunit.xml
 /.phpunit.result.cache
 /coverage/
 
-/*.log
+# PHP_CodeSniffer
+/phpcs.xml
+/.phpcs-cache
+/.phpcbf-cache
+
+# Logs
+*.log
 /tmp/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Package manager locks (not committed for libraries; committed for applications)
+# composer.lock is intentionally committed — it ensures reproducible installs
+# package-lock.json / pnpm-lock.yaml same rationale
