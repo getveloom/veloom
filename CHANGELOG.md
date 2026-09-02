@@ -72,6 +72,42 @@ stream — no separate socket server. All state lives in post meta.
 
 All Phase 31 features are Premium (stripped from the Free build). +15 unit tests.
 
+### Added — Phase 32: Composable Content Blocks (Premium)
+
+Infrastructure for component-based, composable headless content, built on the
+existing block transformer, custom block-mapping registry, and tag-based cache.
+
+- **`ComponentContentMap`** — component tree for a post:
+  - `GET /content/{id}/component-map` — every Gutenberg block mapped to its
+    framework component name, resolved props, and a stable per-node cache key;
+    inner/nested blocks are recursed into first-class `children`, so the
+    front-end needs no block-to-component mapping logic.
+  - Filter `veloom/component_map_{block_name}` — override the mapping for any
+    block type (`{block_name}` is the sanitized slug, e.g. `core_heading`).
+- **`ComposableContentEngine`** — reusable-block fragments (`wp_block`):
+  - `GET /content/fragments` — list reusable-block fragments.
+  - `GET /content/fragments/{id}` — a fragment plus the published posts that
+    reference it (reverse `wp:block {"ref":…}` scan).
+  - `POST /content/fragments/{id}/invalidate` — purges the fragment's cache tag
+    plus every referencing post's item tag; the primitive for fragment-based
+    ISR revalidation. Also runs automatically on `save_post_wp_block`.
+    Fires `veloom/fragment_invalidated`.
+- **`ContentVariantEngine`** — A/B content variants:
+  - `GET /posts/{id}?variant=b` — serves a named variant; each variant is cached
+    independently (variant-aware cache key). Explicit `?variant=` wins; otherwise
+    a variant is chosen by a configurable, deterministic (sticky per post +
+    visitor) weighted split (`content_variants`, `variant_split` settings).
+  - `GET /content/variants` — the active variant configuration.
+  - Filters `veloom/variant_select` (plug in any experimentation platform) and
+    `veloom/post_variant` (rewrite the payload for the chosen variant).
+
+All Phase 32 features are Premium (stripped from the Free build; the Free
+PostsController ignores `?variant=`). +21 unit tests.
+
+### Docs
+- `docs/guides/RELEASING.md` — documented the rule that **version strings change
+  only on release branches, never on `development`**.
+
 ---
 
 ## [2026.9.0] — 2026-09-01

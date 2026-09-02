@@ -197,8 +197,13 @@ const PREMIUM_PATHS = [
     'src/Content/SchemaDriftDetector.php',
     'src/Content/PostTypeRegistrar.php',
     'src/Content/BlockPatternLibrary.php',
+    // Composable Content Blocks (Phase 32) — premium features
+    'src/Content/ComponentContentMap.php',
+    'src/Content/ComposableContentEngine.php',
+    'src/Content/ContentVariantEngine.php',
     // Premium controllers
     'src/API/Controllers/ContentModelingController.php',
+    'src/API/Controllers/ComposableContentController.php',
     'src/API/Controllers/GraphQLController.php',
     'src/API/Controllers/MediaOptimizationController.php',
     'src/API/Controllers/ObservabilityController.php',
