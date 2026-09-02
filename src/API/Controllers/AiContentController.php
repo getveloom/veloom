@@ -119,7 +119,7 @@ final class AiContentController extends BaseController
         $postId = (int) $request->get_param('id');
 
         $cacheKey = 'ai:context:' . $postId;
-        $cached   = $this->cache->get($cacheKey, 'veloom_ai');
+        $cached   = $this->cache->get('veloom_ai', $cacheKey);
         if (is_array($cached)) {
             return $this->respond($cached);
         }
@@ -157,7 +157,7 @@ final class AiContentController extends BaseController
             'provider'      => $this->searchProvider->name(),
         ];
 
-        $this->cache->set($cacheKey, $payload, $this->ttl(), 'veloom_ai', [
+        $this->cache->set('veloom_ai', $cacheKey, $payload, $this->ttl(), [
             'ai:collection',
             'ai:item:' . $postId,
         ]);
@@ -179,14 +179,14 @@ final class AiContentController extends BaseController
         $perPage = (int) $request->get_param('per_page');
 
         $cacheKey = "ai:sitemap:{$page}:{$perPage}";
-        $cached   = $this->cache->get($cacheKey, 'veloom_ai');
+        $cached   = $this->cache->get('veloom_ai', $cacheKey);
         if (is_array($cached)) {
             return $this->respond($cached);
         }
 
         $result = $this->embeddingManager->sitemapEmbeddings($page, $perPage);
 
-        $this->cache->set($cacheKey, $result, $this->ttl(), 'veloom_ai', ['ai:collection']);
+        $this->cache->set('veloom_ai', $cacheKey, $result, $this->ttl(), ['ai:collection']);
 
         return $this->respond($result);
     }
