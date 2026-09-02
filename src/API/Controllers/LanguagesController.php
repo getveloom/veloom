@@ -40,8 +40,8 @@ final class LanguagesController extends BaseController
 
     public function getLanguages(WP_REST_Request $request)
     {
-        $cacheKey = $this->cache->generateKey('languages', ['default' => $this->multilingual->getDefaultLanguage()]);
-        $cached = $this->cache->get($cacheKey, 'site');
+        $cacheParts = ['languages', 'default' => $this->multilingual->getDefaultLanguage()];
+        $cached     = $this->cache->get('site', $cacheParts);
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -56,7 +56,7 @@ final class LanguagesController extends BaseController
             'languages' => $this->multilingual->getActiveLanguages(),
         ];
 
-        $this->cache->set($cacheKey, $payload, 'site', $this->ttl(), ['site:collection']);
+        $this->cache->set('site', $cacheParts, $payload, $this->ttl(), ['site:collection']);
 
         return $this->respond($payload);
     }
