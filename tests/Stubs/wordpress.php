@@ -512,6 +512,21 @@ namespace {
         }
     }
 
+    if (! function_exists('wp_is_post_revision')) {
+        function wp_is_post_revision(mixed $post): int|false
+        {
+            // Test stub: fixtures registered as normal posts are never revisions.
+            return false;
+        }
+    }
+
+    if (! function_exists('wp_is_post_autosave')) {
+        function wp_is_post_autosave(mixed $post): int|false
+        {
+            return false;
+        }
+    }
+
     if (! function_exists('wp_schedule_single_event')) {
         function wp_schedule_single_event(int $timestamp, string $hook, array $args = []): bool
         {
@@ -1502,13 +1517,17 @@ namespace {
     if (! function_exists('get_posts')) {
         function get_posts(array $args = []): array
         {
-            $postType = (string) ($args['post_type'] ?? 'post');
+            // Real WP get_posts() accepts a string OR an array of post types.
+            $postTypes = (array) ($args['post_type'] ?? 'post');
             $fields   = (string) ($args['fields'] ?? '');
-            $number   = (int) ($args['numberposts'] ?? -1);
+            $number   = (int) ($args['numberposts'] ?? ($args['posts_per_page'] ?? -1));
+            $exclude  = array_map('intval', (array) ($args['post__not_in'] ?? []));
 
             $matching = array_values(array_filter(
                 \Veloom\Stubs\WordPressState::$posts,
-                fn ($p) => $p instanceof \WP_Post && $p->post_type === $postType
+                fn ($p) => $p instanceof \WP_Post
+                    && in_array($p->post_type, $postTypes, true)
+                    && ! in_array((int) $p->ID, $exclude, true)
             ));
 
             if ($number > 0) {

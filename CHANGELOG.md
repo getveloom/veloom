@@ -10,6 +10,41 @@ for historical continuity.
 
 ---
 
+## [Unreleased] — 2026.10.0 (in development)
+
+### Added — Phase 30: AI Content Intelligence Layer (Premium)
+
+Active, privacy-preserving content intelligence built entirely on veloom's local
+embedding/similarity primitives — no external API calls, no infrastructure.
+
+- **`ContentIntelligenceEngine`** — draft suggestions, a site content graph, and
+  channel rewrites:
+  - `POST /ai/suggest` — from a partial draft (title + paragraph): related posts to
+    link, suggested taxonomy terms, word count, reading time, a Flesch readability
+    score + grade, and SEO keyword gaps.
+  - `GET /ai/content-graph` — a weighted content-similarity graph across published
+    content: nodes with degree, edges with similarity weight, connected-component
+    clusters, orphaned posts, and underserved taxonomy terms.
+  - `POST /ai/rewrite-for-channel` — a local, deterministic channel adaptation of a
+    post (voice, email, signage, mobile, summary); always flagged `review_required`.
+    Filter: `veloom/ai_rewrite_{channel}`.
+- **`AutoTaggingEngine`** — non-destructive taxonomy-term suggestions:
+  - On `save_post`, asynchronously scores terms shared by a post's related content
+    (0–1) and stores suggestions in post meta `_veloom_autotag_suggestions` — never
+    auto-applied.
+  - Filters: `veloom/autotag_confidence_threshold` (default `0.75`),
+    `veloom/autotag_skip_taxonomies`.
+  - WP-CLI: `wp veloom autotag backfill [--post-type=…] [--dry-run]`.
+- **`ContentFreshnessMonitor`** — a freshness score (0–1) from content recency +
+  inbound internal-link density:
+  - `GET /ai/stale-content` — content flagged for review below a freshness threshold.
+  - Filter: `veloom/freshness_score` (lets external SEO/analytics tools contribute).
+
+All Phase 30 features are Premium (gated behind the license via the standard
+per-endpoint 402 wrapper) and are stripped from the Free build. +26 unit tests.
+
+---
+
 ## [2026.9.0] — 2026-09-01
 
 First public release under calendar-based monthly versioning. This release rolls up
