@@ -43,6 +43,35 @@ embedding/similarity primitives — no external API calls, no infrastructure.
 All Phase 30 features are Premium (gated behind the license via the standard
 per-endpoint 402 wrapper) and are stripped from the Free build. +26 unit tests.
 
+### Added — Phase 31: Live Collaboration Engine (Premium)
+
+Real-time, multi-user editing surfaced through the REST API + the existing SSE
+stream — no separate socket server. All state lives in post meta.
+
+- **`CollaborativeEditingSession`** — presence and concurrent editing:
+  - `GET /editorial/presence/{id}` — active participants with cursor position;
+    `POST /editorial/presence/{id}` joins/heartbeats; `POST …/leave` exits.
+    Stale participants (no heartbeat within 45 s) are pruned automatically.
+  - `POST /editorial/edit/{id}` — submit an edit op under optimistic concurrency
+    control (block-level last-writer-wins; a stale write returns `409` with the
+    current version so the client reconciles). Accepted ops broadcast on the
+    post's SSE channel.
+  - Taxonomy term selection merges as a CRDT-lite add/remove set (remove wins
+    over a concurrent add) so multiple editors converge without conflicts.
+  - `GET /editorial/history/{id}` — paginated, newest-first operation history
+    (author + timestamp), retained as a 500-entry ring buffer.
+- **`AnnotationEngine`** — inline content annotations:
+  - `GET /editorial/annotations/{id}` (state filter), `POST /editorial/annotations/{id}`
+    to create an annotation anchored to a text range in a field, and
+    `POST /editorial/annotations/{id}/{annotation_id}/state` to transition
+    `open → resolved → archived`.
+  - Open/resolved annotations are attached to every post payload as an
+    `_annotations` sidecar (via `veloom/transform_post`).
+  - Fires `veloom/annotation_notify` on creation; the default handler emails the
+    post author.
+
+All Phase 31 features are Premium (stripped from the Free build). +15 unit tests.
+
 ---
 
 ## [2026.9.0] — 2026-09-01

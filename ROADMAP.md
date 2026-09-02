@@ -4,7 +4,7 @@ veloom is the **gold-standard headless WordPress connector** — the definitive 
 
 > **Current version:** `2026.9.0` — first release under monthly calendar versioning; all phases through Phase 29 shipped and audit-hardened
 > **Versioning:** calendar-based monthly versioning (`YYYY.M.PATCH`). The next feature drop targets `2026.10.0`.
-> **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer) **implemented on `development`**; Content Fragments (Phase 32) next
+> **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer) and Phase 31 (Live Collaboration Engine) **implemented on `development`**
 
 ---
 
@@ -173,6 +173,8 @@ Phase 21 shipped editorial workflow. Phase 31 adds **true real-time multi-user c
 - `veloom/annotation_notify` action — Fires when an annotation is created; default behavior sends an email to the post author
 
 **Why this wins:** Sanity Studio charges for real-time collaboration as a paid plan feature. veloom ships it free, self-hosted, with full audit history.
+
+> **Status:** ✅ Implemented on `development` (targets `2026.10.0`). Delivered over the REST API + the existing SSE stream rather than a dedicated socket server: presence with heartbeat/TTL pruning, block-level last-writer-wins editing under optimistic version control (`409` on conflict), CRDT-lite term merging, a 500-entry operation history, and inline annotations exposed as an `_annotations` sidecar. Full OT (character-level transform) is deferred; edits reconcile at block/field granularity.
 
 ---
 

@@ -47,9 +47,9 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 
 ## Free vs Premium
 
-> **veloom Premium is coming soon.** The Premium column below is the planned feature set and is not yet available for purchase. Everything in the Free column is available today.
+> **veloom Premium is available now**, released alongside Free. Everything in the Free column is GPLv2 and free forever; the Premium column unlocks with a veloom Premium license.
 
-| Area | Free | Premium (coming soon) |
+| Area | Free | Premium |
 | :--- | :--- | :--- |
 | Core content API | ✅ Posts, pages, taxonomies, menus, routes, users, media, revisions | ✅ Included in Free + Premium adds deeper enterprise features |
 | Gutenberg block transformation | ✅ Core block conversion and typed JSON output | ✅ Included |
@@ -64,6 +64,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, schema drift, API post-type registration |
 | AI-native content API | ❌ Not included | ✅ LLM context export, semantic search, embedding manager, sitemap embeddings |
 | Editorial workflow & collaboration | ❌ Not included | ✅ Editorial queue, edit locks, status transitions, comment threads, approval chains, scheduled content |
+| Live collaboration | ❌ Not included | ✅ Presence, concurrent block-level editing with conflict handling, operation history, inline annotations |
 | Universal deployment adapters | ❌ Not included | ✅ Vercel, Netlify, Cloudflare Pages, generic webhook — deploy control plane with condition gating |
 | Content syndication & federation | ❌ Not included | ✅ Cross-instance push/pull, conflict detection, mirror scheduler, delivery log |
 | Developer portal & API explorer | ❌ Not included | ✅ Self-hosted portal, interactive explorer, changelog API, SDK compatibility checker, webhook simulator |
@@ -323,6 +324,39 @@ const schema = await fetch('/wp-json/veloom/v1/content/42/schema-org', {
 
 **Why this wins:** Every competitor requires you to build channel-specific APIs yourself. veloom ships the channel contract as a first-class primitive.
 
+### 👥 Live Collaboration Engine (Phase 31) — Premium
+
+> **veloom Premium.** Not included in the Free edition. Delivered over the REST API + the existing SSE stream — no separate socket server, all state in post meta.
+
+**`CollaborativeEditingSession`** — real-time multi-user editing
+- `GET /editorial/presence/{id}` — everyone currently viewing/editing a post, with cursor position; `POST /editorial/presence/{id}` joins and heartbeats, `POST /editorial/presence/{id}/leave` exits. Participants with no heartbeat within 45 s are pruned automatically
+- `POST /editorial/edit/{id}` — submit an edit operation under optimistic concurrency control. Block-level last-writer-wins; a stale write gets `409` with the current version so the client reconciles. Accepted edits broadcast on the post's SSE channel so other editors update live
+- Taxonomy term selection merges as a CRDT-lite add/remove set (remove wins over a concurrent add) so multiple editors converge without conflicts
+- `GET /editorial/history/{id}` — paginated, newest-first operation history with author + timestamp (500-entry ring buffer)
+
+**`AnnotationEngine`** — inline content annotations
+- `POST /editorial/annotations/{id}` — highlight a text range in any field and attach a comment; `GET /editorial/annotations/{id}` lists them (filter by `open`/`resolved`/`archived`); `POST /editorial/annotations/{id}/{annotation_id}/state` transitions the lifecycle
+- Open/resolved annotations ride along on every post payload as an `_annotations` sidecar, so a preview UI gets them in the same request as the content
+- `veloom/annotation_notify` action — fires on creation; the default handler emails the post author
+
+```typescript
+// Announce presence (call on an interval as a heartbeat)
+await fetch('/wp-json/veloom/v1/editorial/presence/42', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ cursor: { blockId: 'abc', offset: 12 } }),
+});
+
+// Submit a block edit; a 409 means reconcile against the returned version
+const res = await fetch('/wp-json/veloom/v1/editorial/edit/42', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ target: 'block', path: 'block-1', value: '…', baseVersion: 7 }),
+});
+```
+
+**Why this wins:** Sanity Studio charges for real-time collaboration as a paid-plan feature. veloom ships it self-hosted, with a full audit history, over infrastructure you already run.
+
 ### 📐 Type-Safe Content Contracts (Phase 27)
 
 WordPress REST responses are `any`. veloom eliminates that permanently by generating typed contracts from the live schema and validating every payload against them.
@@ -531,6 +565,12 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/editorial/approve/{id}` | `POST` | Approve the current workflow step |
 | `/editorial/reject/{id}` | `POST` | Reject and reset to draft |
 | `/content/scheduled` | `GET` | Upcoming scheduled posts with ISR revalidation hints |
+| `/editorial/presence/{id}` | `GET` / `POST` | Read active participants / join + heartbeat |
+| `/editorial/presence/{id}/leave` | `POST` | Leave a collaborative editing session |
+| `/editorial/edit/{id}` | `POST` | Submit an edit op (optimistic version; 409 on conflict) |
+| `/editorial/history/{id}` | `GET` | Paginated operation history for a post |
+| `/editorial/annotations/{id}` | `GET` / `POST` | List / create inline annotations |
+| `/editorial/annotations/{id}/{annotation_id}/state` | `POST` | Transition annotation state |
 
 
 ### Deployment
@@ -1191,4 +1231,4 @@ composer test
 
 veloom Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
 
-veloom Premium (coming soon) will be licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition. Follow along at [veloom.co](https://veloom.co).
+veloom Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition and [LICENSE-PREMIUM](./LICENSE-PREMIUM) for the Premium terms. Learn more at [veloom.co](https://veloom.co).
