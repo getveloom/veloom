@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 2026.9.0
+Stable tag: 2026.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,9 +75,9 @@ A `/health` endpoint reports cache status, token count, webhook summary, and Ope
 **WP-CLI suite**
 `wp veloom cache flush`, `token list|create|revoke`, `openapi`, `sdk`, `webhook`, `routes` — everything you need from the command line.
 
-= veloom Premium (coming soon) =
+= veloom Premium =
 
-veloom Premium is on the way. It will add the features teams need when moving from prototype to production:
+veloom Premium is available now, released alongside Free, with the features teams need when moving from prototype to production:
 
 * **Redis & Memcached** cache adapters with request coalescing
 * **CDN integration** — Cloudflare, Fastly, Bunny.net, and Vercel edge cache purging
@@ -96,7 +96,7 @@ veloom Premium is on the way. It will add the features teams need when moving fr
 * **All SEO plugins** — Rank Math, All-in-One SEO, SEOPress (in addition to Yoast)
 * **Multilingual** — WPML and Polylang with hreflang sitemap alternates
 
-Premium is not yet available for purchase — it is in active development. Follow along at [veloom.co](https://veloom.co).
+Premium is available now, generated from the same upload as the Free edition. Learn more at [veloom.co](https://veloom.co).
 
 == Installation ==
 
@@ -166,6 +166,9 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 2026.9.1 =
+* Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug; caching now works correctly on the first and subsequent requests.
+
 = 2026.9.0 =
 * New: Switched to a predictable monthly release schedule (calendar versioning).
 * Improved: Faster admin and API responses through smarter caching across settings, tokens, and content.
@@ -178,6 +181,9 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 2026.9.1 =
+Recommended bugfix update. Resolves a caching error that could cause server errors on some API endpoints. No manual upgrade steps required.
 
 = 2026.9.0 =
 Recommended update. Improves performance and security, and moves veloom to monthly releases. No manual upgrade steps required.

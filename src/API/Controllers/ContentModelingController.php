@@ -111,13 +111,13 @@ final class ContentModelingController extends BaseController
     public function patterns(WP_REST_Request $request): WP_REST_Response
     {
         $cacheKey = 'content:patterns';
-        $cached   = $this->cache->get($cacheKey, 'veloom_content');
+        $cached   = $this->cache->get('veloom_content', $cacheKey);
         if (is_array($cached)) {
             return $this->respond($cached);
         }
 
         $data = ['patterns' => $this->patternLibrary->all()];
-        $this->cache->set($cacheKey, $data, $this->ttl(), 'veloom_content', ['content:collection']);
+        $this->cache->set('veloom_content', $cacheKey, $data, $this->ttl(), ['content:collection']);
         return $this->respond($data);
     }
 
@@ -130,13 +130,13 @@ final class ContentModelingController extends BaseController
     {
         $id = (int) $request->get_param('id');
         $cacheKey = 'content:graph:' . $id;
-        $cached   = $this->cache->get($cacheKey, 'veloom_content');
+        $cached   = $this->cache->get('veloom_content', $cacheKey);
         if (is_array($cached)) {
             return $this->respond($cached);
         }
 
         $graph = $this->relationshipGraph->forPost($id);
-        $this->cache->set($cacheKey, $graph, $this->ttl(), 'veloom_content', ['posts:item:' . $id]);
+        $this->cache->set('veloom_content', $cacheKey, $graph, $this->ttl(), ['posts:item:' . $id]);
         return $this->respond($graph);
     }
 

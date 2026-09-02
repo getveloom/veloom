@@ -122,7 +122,7 @@ final class DeveloperPortalController extends BaseController
     public function portal(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'developer:portal';
-        $cached   = $this->cache->get($cacheKey, 'veloom_developer');
+        $cached   = $this->cache->get('veloom_developer', $cacheKey);
 
         if (is_string($cached) && $cached !== '') {
             return new WP_REST_Response($cached, 200, [
@@ -149,7 +149,7 @@ final class DeveloperPortalController extends BaseController
             zodUrl: $zodUrl,
         );
 
-        $this->cache->set($cacheKey, $html, $this->ttl(), 'veloom_developer', ['developer:collection']);
+        $this->cache->set('veloom_developer', $cacheKey, $html, $this->ttl(), ['developer:collection']);
 
         return new WP_REST_Response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
@@ -167,7 +167,7 @@ final class DeveloperPortalController extends BaseController
     public function changelog(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $cacheKey = 'developer:changelog';
-        $cached   = $this->cache->get($cacheKey, 'veloom_developer');
+        $cached   = $this->cache->get('veloom_developer', $cacheKey);
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -175,7 +175,7 @@ final class DeveloperPortalController extends BaseController
 
         $parsed = $this->parseChangelog();
 
-        $this->cache->set($cacheKey, $parsed, $this->ttl(), 'veloom_developer', ['developer:collection']);
+        $this->cache->set('veloom_developer', $cacheKey, $parsed, $this->ttl(), ['developer:collection']);
 
         return $this->respond($parsed);
     }
