@@ -4,7 +4,7 @@ veloom is the **gold-standard headless WordPress connector** — the definitive 
 
 > **Current version:** `2026.9.0` — first release under monthly calendar versioning; all phases through Phase 29 shipped and audit-hardened
 > **Versioning:** calendar-based monthly versioning (`YYYY.M.PATCH`). The next feature drop targets `2026.10.0`.
-> **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer) in development
+> **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer) **implemented on `development`**; Content Fragments (Phase 32) next
 
 ---
 
@@ -134,9 +134,9 @@ Modern content does not live on one website. It lives in apps, voice interfaces,
 
 ---
 
-### Phase 30 — AI Content Intelligence Layer (`v2.1.0`)
+### ✅ Phase 30 — AI Content Intelligence Layer (`2026.10.0`) — **Implemented (Premium, on `development`)**
 
-Phase 20 shipped semantic search and content embeddings. Phase 30 makes veloom an active AI participant — not just a passive content delivery layer.
+Phase 20 shipped semantic search and content embeddings. Phase 30 makes veloom an active AI participant — not just a passive content delivery layer. Delivered as `ContentIntelligenceEngine` (`POST /ai/suggest`, `GET /ai/content-graph`, `POST /ai/rewrite-for-channel`), `AutoTaggingEngine` (`save_post` suggestions + `wp veloom autotag backfill`), and `ContentFreshnessMonitor` (`GET /ai/stale-content`). All local computation — no external API.
 
 **`ContentIntelligenceEngine`**
 - `POST /ai/suggest` — Given a partial draft (title + first paragraph), returns AI-generated content suggestions: related existing posts to link, suggested taxonomy terms, estimated reading time, readability score, and SEO keyword gaps; entirely local computation using embeddings — no external API call required
@@ -307,7 +307,7 @@ as follows:
 | Version | Focus | Target |
 |---|---|---|
 | `2026.9.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel ✅ — plus six-phase architecture audit | **Shipped** |
-| `2026.10.0` | AI Content Intelligence Layer, Content Fragments | Oct 2026 |
+| `2026.10.0` | AI Content Intelligence Layer ✅ (impl.), Content Fragments | Oct 2026 |
 | `2026.11.0` | Live Collaboration Engine | Nov 2026 |
 | `2026.12.0` | Composable Blocks, Enterprise Compliance & Governance | Dec 2026 |
 | `2027.1.0` | Zero-Config Starter Engine, Analytics Intelligence | Jan 2027 |
