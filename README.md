@@ -63,6 +63,8 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Observability | ❌ Not included | ✅ Prometheus metrics, OpenTelemetry tracing, edge worker examples |
 | Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, schema drift, API post-type registration |
 | AI-native content API | ❌ Not included | ✅ LLM context export, semantic search, embedding manager, sitemap embeddings |
+| AI content intelligence | ❌ Not included | ✅ Local draft suggestions, content-similarity graph, channel rewrites, non-destructive auto-tagging, content freshness scoring |
+| Composable content blocks | ❌ Not included | ✅ Component content map, reusable-block fragments with ISR invalidation, A/B content variants |
 | Editorial workflow & collaboration | ❌ Not included | ✅ Editorial queue, edit locks, status transitions, comment threads, approval chains, scheduled content |
 | Live collaboration | ❌ Not included | ✅ Presence, concurrent block-level editing with conflict handling, operation history, inline annotations |
 | Universal deployment adapters | ❌ Not included | ✅ Vercel, Netlify, Cloudflare Pages, generic webhook — deploy control plane with condition gating |
@@ -357,6 +359,68 @@ const res = await fetch('/wp-json/veloom/v1/editorial/edit/42', {
 
 **Why this wins:** Sanity Studio charges for real-time collaboration as a paid-plan feature. veloom ships it self-hosted, with a full audit history, over infrastructure you already run.
 
+### 🧠 AI Content Intelligence Layer (Phase 30) — Premium
+
+> **veloom Premium.** Not included in the Free edition. Runs entirely on veloom's local embedding/similarity primitives — no external API calls, no extra infrastructure.
+
+**`ContentIntelligenceEngine`** — draft assistance, a site-wide content graph, and channel rewrites
+- `POST /ai/suggest` — from a partial draft (title + paragraph): related posts to link, suggested taxonomy terms, word count, reading time, a Flesch readability score + grade, and SEO keyword gaps
+- `GET /ai/content-graph` — a weighted content-similarity graph across all published content: nodes with degree, edges with similarity weight, connected-component clusters, orphaned posts, and underserved taxonomy terms
+- `POST /ai/rewrite-for-channel` — a local, deterministic channel adaptation of a post (voice, email, signage, mobile, summary); always flagged `review_required`. Filter: `veloom/ai_rewrite_{channel}`
+
+**`AutoTaggingEngine`** — non-destructive taxonomy-term suggestions
+- On `save_post`, asynchronously scores terms shared by a post's related content (0–1) and stores suggestions in post meta `_veloom_autotag_suggestions` — never auto-applied
+- Filters: `veloom/autotag_confidence_threshold` (default `0.75`), `veloom/autotag_skip_taxonomies`
+- WP-CLI: `wp veloom autotag backfill [--post-type=…] [--dry-run]`
+
+**`ContentFreshnessMonitor`** — a freshness score (0–1) from content recency + inbound internal-link density
+- `GET /ai/stale-content` — content flagged for review below a freshness threshold
+- Filter: `veloom/freshness_score` — lets external SEO/analytics tools contribute
+
+**Why this wins:** Competitors ship AI as a metered add-on that ships your content to a third-party LLM. veloom's intelligence layer runs locally on the primitives already in the plugin — private by default, zero marginal cost.
+
+### 🧱 Composable Content Blocks (Phase 32) — Premium
+
+> **veloom Premium.** Not included in the Free edition.
+
+The biggest shift in frontend development is the move from page-based to component-based content models. veloom ships the infrastructure for it, built on the existing block transformer and tag-based cache.
+
+**`ComponentContentMap`** — the component tree for a post
+- `GET /content/{id}/component-map` — every Gutenberg block mapped to its framework component name, resolved props, and a stable per-node cache key; inner/nested blocks are recursed into first-class `children`, so the frontend needs no block-to-component mapping logic
+- `veloom/component_map_{block_name}` filter — override the mapping for any block type (`{block_name}` is the sanitized slug, e.g. `core_heading`)
+
+**`ComposableContentEngine`** — reusable-block fragments (`wp_block`)
+- `GET /content/fragments` — list all reusable-block fragments
+- `GET /content/fragments/{id}` — one fragment plus the published posts that reference it (reverse `wp:block {"ref":…}` scan)
+- `POST /content/fragments/{id}/invalidate` — purges the fragment's own cache tag plus every referencing post's item tag; the primitive for fragment-based ISR revalidation. Also runs automatically on `save_post_wp_block`, and fires `veloom/fragment_invalidated`
+
+**`ContentVariantEngine`** — A/B content variants as a first-class primitive
+- `GET /posts/{id}?variant=b` — serves a named variant; each variant is cached independently via a variant-aware cache key. An explicit `?variant=` wins; otherwise a variant is chosen by a configurable, deterministic (sticky per post + visitor) weighted split (`content_variants`, `variant_split` settings)
+- `GET /content/variants` — the active variant configuration
+- Filters: `veloom/variant_select` (plug in any experimentation platform — Optimizely, LaunchDarkly, custom) and `veloom/post_variant` (rewrite the payload for the chosen variant)
+
+```typescript
+// Component tree for a post — no block-to-component mapping needed on the frontend
+const map = await fetch('/wp-json/veloom/v1/content/42/component-map', {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+// map.tree[0] → { block: 'core/columns', component: 'Columns', props: {…}, cacheKey: '…', children: [...] }
+
+// Serve the B variant of a post
+const variantB = await fetch('/wp-json/veloom/v1/posts/42?variant=b', {
+  headers: { Authorization: `Bearer ${token}` },
+}).then(r => r.json());
+// variantB.variant → 'b'
+
+// Revalidate every page embedding a reusable-block fragment (ISR)
+await fetch('/wp-json/veloom/v1/content/fragments/17/invalidate', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${token}` },
+});
+```
+
+**Why this wins:** No headless CMS in the WordPress ecosystem has native content fragments, a component map, or variant management. Teams build this manually with ACF options pages and custom REST endpoints.
+
 ### 📐 Type-Safe Content Contracts (Phase 27)
 
 WordPress REST responses are `any`. veloom eliminates that permanently by generating typed contracts from the live schema and validating every payload against them.
@@ -550,6 +614,10 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/ai/prompt-context` | `POST` | Top-N relevant posts for a natural language query |
 | `/content/search` | `GET` | Full-text / vector search across all published content |
 | `/content/related/{id}` | `GET` | Semantically related posts for a given post |
+| `/ai/suggest` | `POST` | Draft suggestions: related posts, terms, readability, SEO gaps |
+| `/ai/content-graph` | `GET` | Weighted content-similarity graph across published content |
+| `/ai/rewrite-for-channel` | `POST` | Local channel adaptation of a post (review-required) |
+| `/ai/stale-content` | `GET` | Content below a freshness threshold, flagged for review |
 
 ### Editorial & Workflow
 
@@ -622,6 +690,17 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/content/post-types` | `GET` | List API-registered post types |
 | `/content/post-types` | `POST` | Register a new post type via API |
 | `/content/post-types/{slug}` | `DELETE` | Remove a post type definition |
+
+### Composable Content Blocks
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/content/{id}/component-map` | `GET` | Component tree for a post: block → component + props + cache key (recursive) |
+| `/content/fragments` | `GET` | List reusable-block fragments |
+| `/content/fragments/{id}` | `GET` | One fragment plus the posts that reference it |
+| `/content/fragments/{id}/invalidate` | `POST` | Purge caches referencing a fragment (ISR) |
+| `/content/variants` | `GET` | Active A/B variant configuration |
+| `/posts/{id}?variant=b` | `GET` | Serve a named A/B content variant |
 
 ### Infrastructure
 

@@ -15,10 +15,23 @@ final class PostsController extends BaseController
 
     protected $rest_base = 'posts';
 
+    /**
+     * Default variant label. Kept as a literal (not a reference to the premium
+     * ContentVariantEngine::DEFAULT_VARIANT constant) so PostsController — which
+     * ships in the Free edition — carries no hard dependency on the premium
+     * variant class, which Freemius strips from the free package.
+     */
+    private const DEFAULT_VARIANT = 'default';
+
     public function __construct(
         \Veloom\Settings\SettingsRepository $settings,
         \Veloom\Cache\CacheManager $cache,
-        private readonly PostTransformer $transformer
+        private readonly PostTransformer $transformer,
+        // Premium-only A/B variant engine (Veloom\Content\ContentVariantEngine).
+        // Typed as ?object so the Free build has no reference to the premium
+        // class. Null in the Free edition → the `?variant=` param is ignored
+        // and the default response is served.
+        private readonly ?object $variantEngine = null
     ) {
         parent::__construct($settings, $cache);
     }
@@ -50,6 +63,12 @@ final class PostsController extends BaseController
                         'id' => [
                             'type' => 'integer',
                             'required' => true,
+                        ],
+                        // Premium A/B variants: pin a specific variant. Ignored
+                        // (default served) unless variants are enabled.
+                        'variant' => [
+                            'type' => 'string',
+                            'required' => false,
                         ],
                     ],
                 ],
@@ -106,11 +125,22 @@ final class PostsController extends BaseController
 
         $id = (int) $request->get_param('id');
 
+        // Resolve the A/B variant (premium). Falls back to the default variant
+        // when the engine is absent (Free) or variants are disabled.
+        $variant = $this->resolveVariant($id, $request);
+
+        // The variant is part of the cache key so each variant is cached
+        // independently; the default variant keeps the historical key shape
+        // (['id' => $id]) so existing cache entries are not invalidated.
+        $cacheKey = $variant === self::DEFAULT_VARIANT
+            ? ['id' => $id]
+            : ['id' => $id, 'variant' => $variant];
+
         $payload = $this->cache->remember(
             'posts',
-            ['id' => $id],
+            $cacheKey,
             $this->ttl(),
-            function () use ($id): array|\WP_Error {
+            function () use ($id, $variant): array|\WP_Error {
                 $post = get_post($id);
 
                 if (! $post instanceof WP_Post || ! in_array($post->post_status, ['publish', 'private'], true)) {
@@ -121,14 +151,50 @@ final class PostsController extends BaseController
                     return $this->error('post_not_found', 'The requested post does not exist.', 404);
                 }
 
+                $item = $this->transformer->transform($post);
+
+                if ($variant !== self::DEFAULT_VARIANT) {
+                    // Expose the resolved variant and let integrations rewrite
+                    // the payload for that variant (headline swaps, block
+                    // overrides, etc.) via a filter.
+                    $item['variant'] = $variant;
+
+                    if (function_exists('apply_filters')) {
+                        $item = apply_filters('veloom/post_variant', $item, $variant, $post);
+                    }
+                }
+
                 return [
-                    'item' => $this->transformer->transform($post),
+                    'item' => $item,
+                    'variant' => $variant,
                 ];
             },
             ['posts:item:' . $id]
         );
 
         return $payload instanceof \WP_Error ? $payload : $this->respond($payload);
+    }
+
+    /**
+     * Resolve the A/B variant for a single-post request.
+     *
+     * Returns the default variant when the premium variant engine is not wired
+     * (Free edition) or variants are disabled, so behaviour is unchanged there.
+     */
+    private function resolveVariant(int $id, $request): string
+    {
+        if ($this->variantEngine === null || ! method_exists($this->variantEngine, 'select')) {
+            return self::DEFAULT_VARIANT;
+        }
+
+        $requested = $request->get_param('variant');
+        $requested = is_string($requested) ? $requested : null;
+
+        return (string) $this->variantEngine->select(
+            $requested,
+            'post:' . $id,
+            ['postId' => $id]
+        );
     }
 
     public function get_collection_params(): array
