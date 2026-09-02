@@ -112,7 +112,7 @@ final class SemanticSearchController extends BaseController
 
         // Cache key includes query hash so different queries don't collide.
         $cacheKey = 'ai:search:' . md5($query . ':' . $postType . ':' . $limit);
-        $cached   = $this->cache->get($cacheKey, 'veloom_ai');
+        $cached   = $this->cache->get('veloom_ai', $cacheKey);
         if (is_array($cached)) {
             return $this->respond($cached);
         }
@@ -135,7 +135,7 @@ final class SemanticSearchController extends BaseController
         ];
 
         // Short TTL for search results — content changes should surface quickly.
-        $this->cache->set($cacheKey, $payload, min($this->ttl(), 60), 'veloom_ai', ['ai:collection']);
+        $this->cache->set('veloom_ai', $cacheKey, $payload, min($this->ttl(), 60), ['ai:collection']);
 
         return $this->respond($payload);
     }
@@ -160,7 +160,7 @@ final class SemanticSearchController extends BaseController
         }
 
         $cacheKey = "ai:related:{$postId}:{$limit}:" . md5($postType);
-        $cached   = $this->cache->get($cacheKey, 'veloom_ai');
+        $cached   = $this->cache->get('veloom_ai', $cacheKey);
         if (is_array($cached)) {
             return $this->respond($cached);
         }
@@ -182,7 +182,7 @@ final class SemanticSearchController extends BaseController
             'items'    => $results,
         ];
 
-        $this->cache->set($cacheKey, $payload, $this->ttl(), 'veloom_ai', [
+        $this->cache->set('veloom_ai', $cacheKey, $payload, $this->ttl(), [
             'ai:collection',
             'ai:item:' . $postId,
         ]);
