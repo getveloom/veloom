@@ -11,6 +11,7 @@ use Veloom\API\Controllers\DeploymentController;
 use Veloom\API\Controllers\CollaborativeCommentController;
 use Veloom\API\Controllers\ContentApprovalController;
 use Veloom\API\Controllers\ContentModelingController;
+use Veloom\API\Controllers\CollaborationController;
 use Veloom\API\Controllers\EditorialStateController;
 use Veloom\API\Controllers\ScheduledContentController;
 use Veloom\API\Controllers\ExtensionRegistryController;
@@ -31,6 +32,8 @@ use Veloom\Deployment\Providers\CloudflarePagesDeploymentProvider;
 use Veloom\Deployment\Providers\GenericWebhookDeploymentProvider;
 use Veloom\Deployment\Providers\NetlifyDeploymentProvider;
 use Veloom\Deployment\Providers\VercelDeploymentProvider;
+use Veloom\Editorial\AnnotationEngine;
+use Veloom\Editorial\CollaborativeEditingSession;
 use Veloom\Editorial\ContentApprovalWorkflow;
 use Veloom\Editorial\ScheduledContentManager;
 use Veloom\API\Controllers\ContractsController;
@@ -574,6 +577,52 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(\Veloom\Realtime\RealtimeManager::class),
         ));
 
+        // ---------------------------------------------------------------
+        // Live Collaboration Engine (Phase 31) — presence, concurrent editing
+        // (block-level last-writer-wins + term CRDT-lite), keystroke history,
+        // and inline annotations. Premium-only.
+        // ---------------------------------------------------------------
+        $c->singleton(CollaborativeEditingSession::class, fn ($c) => new CollaborativeEditingSession(
+            $c->get(\Veloom\Realtime\RealtimeManager::class),
+        ));
+        $c->singleton(AnnotationEngine::class, static fn () => new AnnotationEngine());
+        $c->singleton(CollaborationController::class, fn ($c) => new CollaborationController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(CollaborativeEditingSession::class),
+            $c->get(AnnotationEngine::class),
+        ));
+
+        // Attach the `_annotations` sidecar to every post payload so preview UIs
+        // get open/resolved annotations in the same request as the content.
+        add_filter('veloom/transform_post', function (array $payload, \WP_Post $post) use ($c): array {
+            $payload['_annotations'] = $c->get(AnnotationEngine::class)->sidecar((int) $post->ID);
+
+            return $payload;
+        }, 10, 2);
+
+        // Default annotation notification: email the post author when an
+        // annotation is created. Integrations can unhook or replace this.
+        add_action('veloom/annotation_notify', function (array $annotation, int $postId) use ($c): void {
+            $post = get_post($postId);
+            if (! $post instanceof \WP_Post) {
+                return;
+            }
+
+            $author = get_userdata((int) $post->post_author);
+            $email  = $author && ! empty($author->user_email) ? (string) $author->user_email : '';
+            if ($email === '') {
+                return;
+            }
+
+            $siteName = function_exists('get_bloginfo') ? get_bloginfo('name') : 'veloom';
+            $subject  = "[{$siteName}] New annotation on \"{$post->post_title}\"";
+            $body     = ($annotation['author'] ?? 'An editor') . " left an annotation:\n\n"
+                      . '"' . ($annotation['body'] ?? '') . "\"\n\n"
+                      . 'On: ' . ($annotation['quote'] ?? '(no quote)');
+            wp_mail($email, $subject, $body);
+        }, 10, 2);
+
         $c->singleton(ScheduledContentController::class, fn ($c) => new ScheduledContentController(
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
@@ -834,6 +883,7 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(ExtensionRegistryController::class),
                 $c->get(EditorialStateController::class),
                 $c->get(CollaborativeCommentController::class),
+                $c->get(CollaborationController::class),
                 $c->get(ScheduledContentController::class),
                 $c->get(ContentApprovalController::class),
                 $c->get(MediaOptimizationController::class),
