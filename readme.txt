@@ -92,6 +92,8 @@ veloom Premium is available now, released alongside Free, with the features team
 * **Observability** — Prometheus metrics, OpenTelemetry tracing, Cloudflare Workers and Fastly Compute edge patterns
 * **Content modeling** — block pattern library, content relationship graph, field-level content diff, API schema drift detection, post type registration via API
 * **Live collaboration** — real-time presence, concurrent block-level editing with conflict handling, keystroke/operation history, and inline annotations
+* **AI content intelligence** — local draft suggestions, content-similarity graph, channel rewrites, non-destructive auto-tagging, and content freshness scoring (no external API calls)
+* **Composable content blocks** — component content map (block → framework component + props + cache key), reusable-block fragments with ISR cache invalidation, and A/B content variants
 * **GraphQL layer** — optional GraphQL endpoint for query-based access
 * **All custom field plugins** — Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
 * **All SEO plugins** — Rank Math, All-in-One SEO, SEOPress (in addition to Yoast)

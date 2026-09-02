@@ -58,10 +58,15 @@ use Veloom\Cache\CacheManager;
 use Veloom\CDN\CdnPurgeManager;
 use Veloom\CLI\Commands;
 use Veloom\Content\BlockPatternLibrary;
+use Veloom\Content\ComponentContentMap;
+use Veloom\Content\ComposableContentEngine;
 use Veloom\Content\ContentDiffEngine;
 use Veloom\Content\ContentRelationshipGraph;
+use Veloom\Content\ContentVariantEngine;
 use Veloom\Content\PostTypeRegistrar;
 use Veloom\Content\SchemaDriftDetector;
+use Veloom\API\Controllers\ComposableContentController;
+use Veloom\API\Controllers\PostsController;
 use Veloom\API\Controllers\EdgeController;
 use Veloom\API\Controllers\OmnichannelController;
 use Veloom\Edge\EdgeCacheManifest;
@@ -394,6 +399,43 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(PostTypeRegistrar::class),
             $c->get(\Veloom\OpenAPI\Generator::class),
         ));
+
+        // ---------------------------------------------------------------
+        // Composable Content Blocks (Phase 32) — component map, reusable-block
+        // fragments (ISR invalidation), and A/B content variants. Premium-only.
+        // ---------------------------------------------------------------
+        $c->singleton(ComponentContentMap::class, fn ($c) => new ComponentContentMap(
+            $c->get(\Veloom\Transformers\BlockTransformer::class),
+        ));
+        $c->singleton(ComposableContentEngine::class, fn ($c) => new ComposableContentEngine(
+            $c->get(CacheManager::class),
+        ));
+        $c->singleton(ContentVariantEngine::class, fn ($c) => new ContentVariantEngine(
+            $c->get(SettingsRepository::class),
+        ));
+        $c->singleton(ComposableContentController::class, fn ($c) => new ComposableContentController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(ComponentContentMap::class),
+            $c->get(ComposableContentEngine::class),
+            $c->get(ContentVariantEngine::class),
+        ));
+
+        // Override PostsController to inject the A/B variant engine so
+        // GET /posts/{id}?variant= is honoured in the Premium edition. The Free
+        // edition keeps the variant-less PostsController from BootstrapFree.
+        $c->singleton(PostsController::class, fn ($c) => new PostsController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(PostTransformer::class),
+            $c->get(ContentVariantEngine::class),
+        ));
+
+        // Purge fragment/component caches when a reusable block is edited, so a
+        // headless front-end using ISR revalidates exactly the affected pages.
+        add_action('save_post_wp_block', function ($postId) use ($c): void {
+            $c->get(ComposableContentEngine::class)->invalidateFragment((int) $postId);
+        });
 
         // ---------------------------------------------------------------
         // AI-Native Content API (Phase 20)
@@ -890,6 +932,7 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(SdkEcosystemController::class),
                 $c->get(ObservabilityController::class),
                 $c->get(ContentModelingController::class),
+                $c->get(ComposableContentController::class),
                 $c->get(GraphQLController::class),
                 $c->get(RealtimeController::class),
                 $c->get(EdgeController::class),

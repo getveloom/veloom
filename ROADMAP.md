@@ -4,7 +4,7 @@ veloom is the **gold-standard headless WordPress connector** — the definitive 
 
 > **Current version:** `2026.9.0` — first release under monthly calendar versioning; all phases through Phase 29 shipped and audit-hardened
 > **Versioning:** calendar-based monthly versioning (`YYYY.M.PATCH`). The next feature drop targets `2026.10.0`.
-> **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer) and Phase 31 (Live Collaboration Engine) **implemented on `development`**
+> **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer), Phase 31 (Live Collaboration Engine), and Phase 32 (Composable Content Blocks) **implemented on `development`**
 
 ---
 
@@ -197,6 +197,8 @@ The biggest architectural shift in frontend development is the move from page-ba
 - `veloom/variant_select` filter — Plug in any experimentation platform (Optimizely, LaunchDarkly, custom) for variant selection; veloom handles the content delivery
 
 **Why this wins:** No headless CMS in the WordPress ecosystem has native content fragments or variant management. Teams build this manually with ACF options pages and custom REST endpoints.
+
+> **Status:** ✅ Implemented on `development` (targets `2026.10.0`). Fragments are modeled as WordPress reusable blocks (`wp_block`) rather than ACF field groups — a fragment maps 1:1 to a reusable block, referenced across posts via the core `wp:block {"ref":…}` reference. Endpoints landed under `/content/fragments`, `/content/{id}/component-map`, and `/content/variants` (plus `?variant=` on `GET /posts/{id}`).
 
 ---
 
