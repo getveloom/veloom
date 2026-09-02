@@ -214,6 +214,7 @@ const PREMIUM_PATHS = [
     'src/AI',
     // Premium-only controllers for the above directories
     'src/API/Controllers/AiContentController.php',
+    'src/API/Controllers/AiIntelligenceController.php',
     'src/API/Controllers/CollaborativeCommentController.php',
     'src/API/Controllers/ContentApprovalController.php',
     'src/API/Controllers/ContractsController.php',

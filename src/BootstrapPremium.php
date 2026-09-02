@@ -430,6 +430,46 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(\Veloom\AI\Providers\SemanticSearchProviderInterface::class),
         ));
 
+        // ---------------------------------------------------------------
+        // AI Content Intelligence Layer (Phase 30) — local computation only
+        // ---------------------------------------------------------------
+        $c->singleton(\Veloom\AI\ContentIntelligenceEngine::class, fn ($c) => new \Veloom\AI\ContentIntelligenceEngine(
+            $c->get(SettingsRepository::class),
+            $c->get(\Veloom\AI\Providers\SemanticSearchProviderInterface::class),
+            $c->get(ContentEmbeddingManager::class),
+        ));
+
+        $c->singleton(\Veloom\AI\ContentFreshnessMonitor::class, fn ($c) => new \Veloom\AI\ContentFreshnessMonitor(
+            $c->get(SettingsRepository::class),
+        ));
+
+        $c->singleton(\Veloom\API\Controllers\AiIntelligenceController::class, fn ($c) => new \Veloom\API\Controllers\AiIntelligenceController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(\Veloom\AI\ContentIntelligenceEngine::class),
+            $c->get(\Veloom\AI\ContentFreshnessMonitor::class),
+        ));
+
+        // AutoTaggingEngine (Phase 30) — non-destructive term suggestions.
+        $c->singleton(\Veloom\AI\AutoTaggingEngine::class, fn ($c) => new \Veloom\AI\AutoTaggingEngine(
+            $c->get(SettingsRepository::class),
+            $c->get(\Veloom\AI\Providers\SemanticSearchProviderInterface::class),
+        ));
+
+        // Async save-time suggestion generation (mirrors the embedding pattern):
+        // suggestions are stored in post meta, never auto-applied.
+        add_action(\Veloom\AI\AutoTaggingEngine::HOOK_SUGGEST, fn ($postId) => $c->get(\Veloom\AI\AutoTaggingEngine::class)->generateAndStore((int) $postId));
+        add_action('save_post', function (int $postId) use ($c): void {
+            try {
+                $c->get(\Veloom\AI\AutoTaggingEngine::class)->scheduleSuggestion($postId);
+            } catch (\Throwable $e) {
+                $c->get(\Veloom\Support\LoggerInterface::class)->warning(
+                    '[veloom] Auto-tag schedule failed on save_post: {message}',
+                    ['message' => $e->getMessage(), 'exception' => $e],
+                );
+            }
+        });
+
         // Register the async embedding cron handler.
         // Cast to int explicitly — WP cron deserialises args as strings.
         add_action(ContentEmbeddingManager::HOOK_EMBED_POST, fn ($postId) => $c->get(ContentEmbeddingManager::class)->embedPost((int) $postId));
@@ -760,6 +800,7 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(ContentMirrorScheduler::class),
             $c->get(SyndicationPusher::class),
             $c->get(ContentContractEngine::class),
+            $c->get(\Veloom\AI\AutoTaggingEngine::class),
         ));
 
         // Override Routes to include premium controllers.
@@ -784,6 +825,7 @@ final class BootstrapPremium extends BootstrapFree
             [
                 $c->get(SemanticSearchController::class),
                 $c->get(AiContentController::class),
+                $c->get(\Veloom\API\Controllers\AiIntelligenceController::class),
                 $c->get(StudioController::class),
                 $c->get(ContractsController::class),
                 $c->get(DeploymentController::class),
