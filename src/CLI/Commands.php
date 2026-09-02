@@ -36,6 +36,7 @@ final class Commands
         private readonly ?ContentMirrorScheduler $mirrorScheduler = null,
         private readonly ?SyndicationPusher $syndicationPusher = null,
         private readonly ?ContentContractEngine $contractEngine = null,
+        private readonly ?\Veloom\AI\AutoTaggingEngine $autoTagger = null,
     ) {
     }
 
@@ -336,6 +337,75 @@ final class Commands
         );
 
         $this->logSuccess("Embedding sync complete. {$processed} posts processed.");
+    }
+
+    /**
+     * Generate AI taxonomy-term suggestions for existing content.
+     *
+     * Suggestions are non-destructive: they are stored in post meta for the
+     * editor to review, never applied automatically.
+     *
+     * ## OPTIONS
+     *
+     * [<action>]
+     * : Action to perform: backfill. Default: backfill.
+     *
+     * [--post-type=<post-type>]
+     * : Comma-separated list of post types. Default: post.
+     *
+     * [--dry-run]
+     * : Compute suggestions without writing them to post meta.
+     *
+     * ## EXAMPLES
+     *
+     *     wp veloom autotag backfill
+     *     wp veloom autotag backfill --post-type=post,page
+     *     wp veloom autotag backfill --dry-run
+     *
+     * @param array<int, string>   $args
+     * @param array<string, mixed> $assocArgs
+     */
+    public function autotag(array $args, array $assocArgs): void
+    {
+        if ($this->autoTagger === null) {
+            $this->logError('Auto-tagging requires veloom Premium.');
+            return;
+        }
+
+        $action = $args[0] ?? 'backfill';
+
+        if ($action !== 'backfill') {
+            $this->logError("Unknown autotag action '{$action}'. Use 'backfill'.");
+            return;
+        }
+
+        $rawTypes  = (string) ($assocArgs['post-type'] ?? 'post');
+        $postTypes = array_values(array_filter(array_map('trim', explode(',', $rawTypes))));
+        $dryRun    = isset($assocArgs['dry-run']);
+
+        if ($postTypes === []) {
+            $this->logError('No post types specified.');
+            return;
+        }
+
+        $mode = $dryRun ? ' (dry run — nothing will be written)' : '';
+        $this->logLine('Backfilling tag suggestions for: ' . implode(', ', $postTypes) . $mode);
+
+        $result = $this->autoTagger->backfill(
+            $postTypes,
+            $dryRun,
+            function (int $processed, int $withHits): void {
+                if ($processed % 10 === 0) {
+                    $this->logLine("  {$processed} processed, {$withHits} with suggestions…");
+                }
+            }
+        );
+
+        $verb = $dryRun ? 'would receive' : 'received';
+        $this->logSuccess(
+            "Auto-tag backfill complete. {$result['processed']} posts processed; "
+            . "{$result['with_suggestions']} {$verb} suggestions."
+        );
     }
 
     /**
