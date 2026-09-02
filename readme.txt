@@ -75,9 +75,9 @@ A `/health` endpoint reports cache status, token count, webhook summary, and Ope
 **WP-CLI suite**
 `wp veloom cache flush`, `token list|create|revoke`, `openapi`, `sdk`, `webhook`, `routes` — everything you need from the command line.
 
-= veloom Premium (coming soon) =
+= veloom Premium =
 
-veloom Premium is on the way. It will add the features teams need when moving from prototype to production:
+veloom Premium is available now, released alongside Free, with the features teams need when moving from prototype to production:
 
 * **Redis & Memcached** cache adapters with request coalescing
 * **CDN integration** — Cloudflare, Fastly, Bunny.net, and Vercel edge cache purging
@@ -91,12 +91,13 @@ veloom Premium is on the way. It will add the features teams need when moving fr
 * **Full SDK ecosystem** — Zod schemas, React hooks, Next.js integration, Nuxt 3 module, Astro Content Collections loader, NPM package publisher
 * **Observability** — Prometheus metrics, OpenTelemetry tracing, Cloudflare Workers and Fastly Compute edge patterns
 * **Content modeling** — block pattern library, content relationship graph, field-level content diff, API schema drift detection, post type registration via API
+* **Live collaboration** — real-time presence, concurrent block-level editing with conflict handling, keystroke/operation history, and inline annotations
 * **GraphQL layer** — optional GraphQL endpoint for query-based access
 * **All custom field plugins** — Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
 * **All SEO plugins** — Rank Math, All-in-One SEO, SEOPress (in addition to Yoast)
 * **Multilingual** — WPML and Polylang with hreflang sitemap alternates
 
-Premium is not yet available for purchase — it is in active development. Follow along at [veloom.co](https://veloom.co).
+Premium is available now, generated from the same upload as the Free edition. Learn more at [veloom.co](https://veloom.co).
 
 == Installation ==
 
