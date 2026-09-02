@@ -62,6 +62,15 @@ veloom uses **calendar-based monthly versioning**: `YYYY.M.PATCH`.
 
 Patch releases within a month bump the third segment (`2026.9.1`, `2026.9.2`, …).
 
+> **Rule: version strings change ONLY on release branches — never on
+> `development`.** Feature and fix PRs merged into `development` must leave every
+> version string untouched (`development` stays on the last released version).
+> The bump across all the files listed above happens exclusively on the
+> `release/X.Y.Z` branch as part of finalizing the release. This keeps
+> `development` from ever advertising a version that has not actually shipped,
+> and keeps each version bump isolated to a single release commit that flows into
+> `main` via the release PR.
+
 ---
 
 ## Branch model (standard git-flow)
