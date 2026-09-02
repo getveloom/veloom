@@ -71,7 +71,7 @@ final class ScheduledContentController extends BaseController
 
         // Short TTL — scheduled posts tick down every second.
         $cacheKey = 'editorial:scheduled:' . md5(implode(',', $postTypes) . ':' . $limit);
-        $cached   = $this->cache->get($cacheKey, 'veloom_editorial');
+        $cached   = $this->cache->get('veloom_editorial', $cacheKey);
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -79,7 +79,7 @@ final class ScheduledContentController extends BaseController
 
         $result = $this->manager->upcoming(array_values($postTypes), $limit);
 
-        $this->cache->set($cacheKey, $result, 30, 'veloom_editorial', ['editorial:collection']);
+        $this->cache->set('veloom_editorial', $cacheKey, $result, 30, ['editorial:collection']);
 
         return $this->respond($result);
     }

@@ -110,7 +110,7 @@ final class MediaOptimizationController extends BaseController
         }
 
         $cacheKey = 'media:transform:' . $attachmentId . ':' . md5(serialize($request->get_params()));
-        $cached   = $this->cache->get($cacheKey, 'veloom_media');
+        $cached   = $this->cache->get('veloom_media', $cacheKey);
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -139,7 +139,7 @@ final class MediaOptimizationController extends BaseController
             $result['lqip']     = $bhResult['lqip'];
         }
 
-        $this->cache->set($cacheKey, $result, $this->ttl(), 'veloom_media', ['media:item:' . $attachmentId]);
+        $this->cache->set('veloom_media', $cacheKey, $result, $this->ttl(), ['media:item:' . $attachmentId]);
 
         return $this->respond($result);
     }
@@ -154,7 +154,7 @@ final class MediaOptimizationController extends BaseController
         }
 
         $cacheKey = 'media:srcset:' . $attachmentId;
-        $cached   = $this->cache->get($cacheKey, 'veloom_media');
+        $cached   = $this->cache->get('veloom_media', $cacheKey);
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -172,7 +172,7 @@ final class MediaOptimizationController extends BaseController
             $data['srcset']
         );
 
-        $this->cache->set($cacheKey, $data, $this->ttl(), 'veloom_media', ['media:item:' . $attachmentId]);
+        $this->cache->set('veloom_media', $cacheKey, $data, $this->ttl(), ['media:item:' . $attachmentId]);
 
         return $this->respond($data);
     }
@@ -193,7 +193,7 @@ final class MediaOptimizationController extends BaseController
         }
 
         $cacheKey = 'media:blurhash:' . $attachmentId;
-        $cached   = $this->cache->get($cacheKey, 'veloom_media');
+        $cached   = $this->cache->get('veloom_media', $cacheKey);
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -211,7 +211,7 @@ final class MediaOptimizationController extends BaseController
         ];
 
         if ($result['error'] === null) {
-            $this->cache->set($cacheKey, $data, $this->ttl() * 10, 'veloom_media', ['media:item:' . $attachmentId]);
+            $this->cache->set('veloom_media', $cacheKey, $data, $this->ttl() * 10, ['media:item:' . $attachmentId]);
         }
 
         return $this->respond($data);
@@ -233,7 +233,7 @@ final class MediaOptimizationController extends BaseController
         }
 
         $cacheKey = 'media:video:' . $attachmentId;
-        $cached   = $this->cache->get($cacheKey, 'veloom_media');
+        $cached   = $this->cache->get('veloom_media', $cacheKey);
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -250,7 +250,7 @@ final class MediaOptimizationController extends BaseController
             $meta['thumbnailUrl'] = $this->cdnUrlRewriter->rewrite($meta['thumbnailUrl']);
         }
 
-        $this->cache->set($cacheKey, $meta, $this->ttl(), 'veloom_media', ['media:item:' . $attachmentId]);
+        $this->cache->set('veloom_media', $cacheKey, $meta, $this->ttl(), ['media:item:' . $attachmentId]);
 
         return $this->respond($meta);
     }
