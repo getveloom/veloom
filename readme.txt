@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 2026.9.0
+Stable tag: 2026.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -166,6 +166,9 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 2026.9.1 =
+* Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug; caching now works correctly on the first and subsequent requests.
+
 = 2026.9.0 =
 * New: Switched to a predictable monthly release schedule (calendar versioning).
 * Improved: Faster admin and API responses through smarter caching across settings, tokens, and content.
@@ -178,6 +181,9 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 2026.9.1 =
+Recommended bugfix update. Resolves a caching error that could cause server errors on some API endpoints. No manual upgrade steps required.
 
 = 2026.9.0 =
 Recommended update. Improves performance and security, and moves veloom to monthly releases. No manual upgrade steps required.

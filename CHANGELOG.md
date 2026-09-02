@@ -10,6 +10,25 @@ for historical continuity.
 
 ---
 
+## [2026.9.1] — 2026-09-02
+
+Patch release. Bugfixes only — no new features.
+
+### Fixed
+- **Cache argument order (HTTP 500 on cache miss)** — nine REST controllers called
+  `CacheManager` with the wrong argument order, passing the cache group into the
+  integer `$ttl` parameter. This raised a `TypeError` on the first (cache-miss)
+  request to each affected endpoint, and built mismatched cache keys so warm hits
+  never matched. Fixed to the canonical `get(group, parts)` /
+  `set(group, parts, value, ttl, tags)` order in `AiContentController`,
+  `SemanticSearchController`, `MediaOptimizationController`, `ContentModelingController`,
+  `DeveloperPortalController`, `SdkEcosystemController`, `SyndicationController`,
+  `ScheduledContentController`, and `LanguagesController`. The last also called a
+  nonexistent `CacheManager::generateKey()` (a hard fatal on the Free `/languages`
+  endpoint) — replaced with the correct API. Cache keys are unchanged.
+
+---
+
 ## [2026.9.0] — 2026-09-01
 
 First public release under calendar-based monthly versioning. This release rolls up

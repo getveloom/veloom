@@ -130,7 +130,7 @@ final class SyndicationController extends BaseController
             : $this->exposedPostTypes();
 
         $cacheKey = 'syndication:feed:' . md5(implode(',', $types) . ":{$page}:{$perPage}");
-        $cached   = $this->cache->get($cacheKey, 'veloom_syndication');
+        $cached   = $this->cache->get('veloom_syndication', $cacheKey);
 
         if (is_array($cached)) {
             return $this->respond($cached);
@@ -182,7 +182,7 @@ final class SyndicationController extends BaseController
             'source'      => home_url(),
         ];
 
-        $this->cache->set($cacheKey, $payload, $this->ttl(), 'veloom_syndication', ['syndication:collection']);
+        $this->cache->set('veloom_syndication', $cacheKey, $payload, $this->ttl(), ['syndication:collection']);
 
         return $this->respond($payload);
     }
