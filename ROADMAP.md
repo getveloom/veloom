@@ -311,6 +311,8 @@ as follows:
 | Version | Focus | Target |
 |---|---|---|
 | `2026.9.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel ✅ — plus six-phase architecture audit | **Shipped** |
+| `2026.9.1` | Cache argument-order bugfix (HTTP 500 on cache miss) | **Shipped** |
+| `2026.9.2` | Modern, accessible admin UI redesign | **Shipped** |
 | `2026.10.0` | AI Content Intelligence Layer ✅ (impl.), Content Fragments | Oct 2026 |
 | `2026.11.0` | Live Collaboration Engine | Nov 2026 |
 | `2026.12.0` | Composable Blocks, Enterprise Compliance & Governance | Dec 2026 |
