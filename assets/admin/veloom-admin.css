@@ -1,411 +1,265 @@
 /**
- * veloom admin — Noble-Vitals-inspired settings UI (v2).
- *
- * Design language:
- *   - Page background: WP default #f0f0f1 (no override needed)
- *   - Content: white cards with 1px #e2e4e7 border, 8px radius
- *   - Accent: #B02FFB (purple) for active tab underline, toggles, Save button
- *   - Typography: WP system stack; ink #1e1e1e (near-black), muted #757575
- *   - No dark backgrounds anywhere — WCAG 2.1 AA throughout
- *
- * Nav icon fix: veloom-mark.svg is a 32×32 viewBox mark; the printMenuIconStyle
- * method renders it as a 20×20 background-image on the menu icon slot.
+ * Veloom Admin Styles - Admin UI Redesign
+ * shadcn/ui-inspired Design System with Violet Accent
  */
 
-/* ── Variables ──────────────────────────────────────────────────── */
-.veloom-admin {
-    --vc-accent:      #B02FFB;
-    --vc-accent-dark: #8f1fd6;    /* hover / focus — ~5.2:1 on white */
-    --vc-ink:         #1e1e1e;    /* ~17:1 on white */
-    --vc-muted:       #757575;    /* 4.6:1 on white — AA */
-    --vc-border:      #e2e4e7;
-    --vc-bg:          #ffffff;
-    --vc-page:        #f6f7f7;
-    --vc-radius:      8px;
-    --vc-shadow:      0 1px 3px rgba(0,0,0,.07);
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-    max-width: 960px;
-    color: var(--vc-ink);
-    font-size: 13px;
+/* Design System Variables */
+:root {
+    --veloom-primary: #B02FFB;
+    --veloom-primary-hover: #9c29e0;
+    --veloom-secondary: #64748b;
+    --veloom-success: #22c55e;
+    --veloom-danger: #ef4444;
+    --veloom-warning: #f59e0b;
+    --veloom-bg: #ffffff;
+    --veloom-bg-subtle: #f8fafc;
+    --veloom-bg-elevated: #ffffff;
+    --veloom-bg-muted: #f1f5f9;
+    --veloom-text: #1d2327;
+    --veloom-text-muted: #646970;
+    --veloom-border: #e2e4e7;
+    --veloom-border-subtle: #f0f0f1;
+    --veloom-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --veloom-transition: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    --veloom-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --veloom-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    --veloom-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    --veloom-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    --veloom-radius-sm: 4px;
+    --veloom-radius: 6px;
+    --veloom-radius-lg: 8px;
+    --veloom-radius-xl: 12px;
 }
 
-/* ── Header ─────────────────────────────────────────────────────── */
-.veloom-header {
+/* Base Styles */
+.veloom-admin {
+    font-family: var(--veloom-font-family);
+    color: var(--veloom-text);
+    line-height: 1.5;
+    font-size: 14px;
+    max-width: 100%;
+    margin: 20px 0;
+}
+
+/* Header */
+.veloom-admin .veloom-admin-header {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 20px 24px;
-    margin: 16px 0 0;
-    background: var(--vc-bg);
-    border: 1px solid var(--vc-border);
-    border-radius: var(--vc-radius);
-    box-shadow: var(--vc-shadow);
+    justify-content: space-between;
+    margin-bottom: 25px;
 }
 
-.veloom-header__mark {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 auto;
-    display: block;
-}
-
-.veloom-header__title {
-    margin: 0;
-    padding: 0;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--vc-ink);
-    line-height: 1.2;
-}
-
-.veloom-header__title-sub {
-    font-weight: 400;
-    color: var(--vc-muted);
-}
-
-.veloom-header__tagline {
-    margin: 2px 0 0;
-    font-size: 12px;
-    color: var(--vc-muted);
-}
-
-/* ── Tab nav ────────────────────────────────────────────────────── */
-/* Matches Noble Vitals: flat underline tabs, accent color for active */
-.veloom-admin .veloom-tabs {
+.veloom-admin .veloom-admin-header h1 {
     display: flex;
-    gap: 0;
-    margin: 20px 0 0;
-    border-bottom: 1px solid var(--vc-border);
-    padding: 0;
-    background: transparent;
-}
-
-.veloom-admin .veloom-tabs .nav-tab {
-    border: none;
-    background: transparent;
-    color: var(--vc-muted);
-    font-size: 13px;
-    font-weight: 500;
-    padding: 10px 16px;
-    margin: 0;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    border-radius: 0;
-    box-shadow: none;
-    cursor: pointer;
-}
-
-.veloom-admin .veloom-tabs .nav-tab:hover {
-    color: var(--vc-ink);
-    background: transparent;
-    border-bottom-color: var(--vc-border);
-}
-
-.veloom-admin .veloom-tabs .nav-tab-active,
-.veloom-admin .veloom-tabs .nav-tab-active:hover {
-    color: var(--vc-accent);
-    font-weight: 600;
-    border-bottom: 2px solid var(--vc-accent);
-    background: transparent;
-}
-
-.veloom-admin .veloom-tabs .nav-tab:focus {
-    outline: 2px solid var(--vc-accent);
-    outline-offset: 2px;
-}
-
-/* ── Settings form — white card per section ─────────────────────── */
-.veloom-settings-form {
-    margin-top: 16px;
-}
-
-/* Section heading + blurb + table welded into one card */
-.veloom-settings-form h2 {
-    margin: 20px 0 0;
-    padding: 16px 20px 10px;
-    font-size: 13px;
+    align-items: center;
+    font-size: 28px;
     font-weight: 700;
-    color: var(--vc-ink);
-    letter-spacing: .01em;
-    text-transform: uppercase;
-    background: var(--vc-bg);
-    border: 1px solid var(--vc-border);
-    border-bottom: 0;
-    border-radius: var(--vc-radius) var(--vc-radius) 0 0;
-    box-shadow: var(--vc-shadow);
-    /* Accent left-border strip (replaces gradient dot) */
-    border-left: 3px solid var(--vc-accent);
-}
-
-.veloom-settings-form .veloom-section-blurb {
+    color: var(--veloom-text);
     margin: 0;
-    padding: 0 20px 10px;
-    font-size: 12px;
-    color: var(--vc-muted);
-    line-height: 1.5;
-    background: var(--vc-bg);
-    border: 1px solid var(--vc-border);
-    border-top: 0;
-    border-bottom: 0;
-    border-left: 3px solid var(--vc-accent);
+    white-space: nowrap;
 }
 
-.veloom-settings-form .form-table {
-    margin: 0 0 20px;
-    padding: 4px 20px 16px;
-    background: var(--vc-bg);
-    border: 1px solid var(--vc-border);
-    border-top: 0;
-    border-radius: 0 0 var(--vc-radius) var(--vc-radius);
-    box-shadow: var(--vc-shadow);
-    border-left: 3px solid var(--vc-accent);
+.veloom-admin .veloom-admin-header h1 img {
+    margin-right: 15px;
+    max-height: 40px;
+    width: auto;
 }
 
-.veloom-settings-form .form-table tr {
-    border-top: 1px solid var(--vc-border);
-}
-.veloom-settings-form .form-table tr:first-child {
-    border-top: 0;
+.veloom-admin .veloom-header-separator {
+    font-weight: 300;
+    opacity: 0.7;
+    margin-left: 10px;
 }
 
-.veloom-settings-form .form-table th {
-    padding: 14px 16px 14px 0;
+/* Navigation Tabs */
+.veloom-admin .veloom-nav-tab-wrapper {
+    border-bottom: 2px solid var(--veloom-border);
+    margin-bottom: 60px;
+    display: flex;
+    gap: 10px;
+}
+
+.veloom-admin .veloom-nav-tab {
+    border: none !important;
+    background: transparent !important;
+    font-size: 15px;
+    padding: 10px 20px;
+    margin: 0;
+    color: var(--veloom-text-muted);
+    transition: var(--veloom-transition);
+    text-decoration: none;
+    border-bottom: 3px solid transparent !important;
+}
+
+.veloom-admin .veloom-nav-tab:hover {
+    color: var(--veloom-primary);
+}
+
+.veloom-admin .veloom-nav-tab-active {
+    color: var(--veloom-primary) !important;
+    border-bottom: 3px solid var(--veloom-primary) !important;
     font-weight: 600;
-    font-size: 13px;
-    color: var(--vc-ink);
-    vertical-align: top;
-    width: 220px;
 }
 
-.veloom-settings-form .form-table td {
-    padding: 12px 0;
-    color: var(--vc-ink);
-    vertical-align: middle;
+/* Cards */
+.veloom-admin .veloom-card {
+    background: var(--veloom-bg);
+    border-radius: var(--veloom-radius-xl);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    margin-bottom: 40px;
+    overflow: hidden;
+    border: 1px solid var(--veloom-border);
 }
 
-.veloom-settings-form .form-table .description,
-.veloom-admin p.description {
-    color: var(--vc-muted);
-    font-size: 12px;
-    margin-top: 4px;
-    line-height: 1.4;
+.veloom-admin .veloom-card:first-of-type {
+    margin-top: 20px;
 }
 
-/* Inputs */
-.veloom-settings-form .form-table input[type="text"],
-.veloom-settings-form .form-table input[type="url"],
-.veloom-settings-form .form-table input[type="password"],
-.veloom-settings-form .form-table input[type="number"],
-.veloom-settings-form .form-table select,
-.veloom-settings-form .form-table textarea {
-    border: 1px solid #c3c4c7;
-    border-radius: 4px;
-    padding: 6px 10px;
-    color: var(--vc-ink);
-    background: #fff;
-    font-size: 13px;
-    line-height: 1.4;
+.veloom-admin .veloom-card-header {
+    padding: 25px 30px;
+    border-bottom: 1px solid var(--veloom-border-subtle);
+    background: #fcfcfc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
-.veloom-settings-form .form-table input::placeholder,
-.veloom-settings-form .form-table textarea::placeholder {
-    color: #a0a0a0;
+.veloom-admin .veloom-card-header h2 {
+    margin: 0 !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: var(--veloom-text) !important;
+    padding: 0 !important;
+    letter-spacing: -0.02em;
 }
 
-/* ── Toggle-style checkboxes ────────────────────────────────────── */
-/* CSS-only pill toggle replacing the default WP checkbox */
-.veloom-settings-form .form-table input[type="checkbox"] {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 36px;
-    height: 20px;
-    background: #c3c4c7;
-    border-radius: 10px;
-    border: none;
-    cursor: pointer;
-    position: relative;
-    vertical-align: middle;
-    transition: background .15s;
-    flex: 0 0 auto;
+.veloom-admin .veloom-card-body {
+    padding: 30px;
 }
 
-.veloom-settings-form .form-table input[type="checkbox"]::after {
-    content: "";
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #fff;
-    top: 3px;
-    left: 3px;
-    transition: left .15s;
-    box-shadow: 0 1px 2px rgba(0,0,0,.2);
+/* Custom Save Button */
+.veloom-admin .veloom-submit-wrap {
+    position: sticky;
+    bottom: 20px;
+    background: var(--veloom-bg);
+    padding: 15px 25px;
+    border-radius: var(--veloom-radius-lg);
+    box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
+    border: 1px solid var(--veloom-border);
+    display: flex;
+    justify-content: flex-end;
+    z-index: 100;
+    margin-top: 40px;
 }
 
-.veloom-settings-form .form-table input[type="checkbox"]:checked {
-    background: var(--vc-accent);
+.veloom-admin .veloom-submit-wrap .button-primary {
+    background: var(--veloom-primary) !important;
+    border-color: var(--veloom-primary) !important;
+    padding: 5px 30px !important;
+    height: auto !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    border-radius: var(--veloom-radius) !important;
+    color: white !important;
 }
 
-.veloom-settings-form .form-table input[type="checkbox"]:checked::after {
-    left: 19px;
+.veloom-admin .veloom-submit-wrap .button-primary:hover {
+    background: var(--veloom-primary-hover) !important;
+    border-color: var(--veloom-primary-hover) !important;
 }
 
-.veloom-settings-form .form-table label {
+/* Post Types */
+.veloom-admin .veloom-post-types-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.veloom-admin .veloom-post-type-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Footer */
+.veloom-admin .veloom-footer-wrapper {
+    margin-top: auto;
+    padding: 24px 20px 20px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.veloom-admin .veloom-footer-link {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: var(--vc-ink);
-    font-size: 13px;
+    text-decoration: none;
+    color: var(--veloom-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.veloom-admin .veloom-footer-logo {
+    height: 18px;
+}
+
+/* Toggle Switch */
+.veloom-admin .veloom-toggle-wrapper {
+    display: inline-block;
+}
+
+.veloom-admin .veloom-toggle-switch {
+    display: inline-flex;
+    align-items: center;
     cursor: pointer;
 }
 
-/* ── Focus rings (WCAG 2.4.7) ───────────────────────────────────── */
-.veloom-admin input:focus,
-.veloom-admin select:focus,
-.veloom-admin textarea:focus,
-.veloom-admin input[type="checkbox"]:focus {
-    outline: 2px solid var(--vc-accent);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 3px rgba(176,47,251,.18);
+.veloom-admin .veloom-checkbox-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
 }
 
-/* ── Buttons ────────────────────────────────────────────────────── */
-/* Primary — solid accent, matches Noble Vitals Save button */
-.veloom-admin .button-primary,
-#wpwrap .veloom-admin .button-primary {
-    background: var(--vc-accent);
-    border: 1px solid var(--vc-accent-dark);
-    border-radius: 6px;
-    color: #fff;
-    font-weight: 600;
-    font-size: 13px;
-    padding: 6px 20px;
-    height: auto;
-    line-height: 1.5;
-    text-shadow: none;
-    box-shadow: 0 1px 2px rgba(176,47,251,.30);
-    cursor: pointer;
+.veloom-admin .veloom-toggle-slider {
+    width: 48px;
+    height: 26px;
+    background: var(--veloom-border);
+    border-radius: 13px;
+    position: relative;
+    transition: var(--veloom-transition);
+    pointer-events: none;
 }
 
-.veloom-admin .button-primary:hover,
-.veloom-admin .button-primary:focus {
-    background: var(--vc-accent-dark);
-    border-color: var(--vc-accent-dark);
-    color: #fff;
-    box-shadow: 0 2px 6px rgba(176,47,251,.35);
+.veloom-admin .veloom-checkbox-input:checked ~ .veloom-toggle-slider {
+    background: var(--veloom-primary);
 }
 
-/* Secondary */
-.veloom-admin .button:not(.button-primary) {
-    border-radius: 6px;
-    border: 1px solid #c3c4c7;
-    background: #fff;
-    color: var(--vc-ink);
-    font-size: 13px;
+.veloom-admin .veloom-toggle-knob {
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: var(--veloom-transition);
+    box-shadow: var(--veloom-shadow-sm);
 }
 
-.veloom-admin .button:not(.button-primary):hover {
-    border-color: var(--vc-accent);
-    color: var(--vc-accent-dark);
-    background: #fdf5ff;
+.veloom-admin .veloom-checkbox-input:checked ~ .veloom-toggle-slider .veloom-toggle-knob {
+    left: 24px;
 }
 
-/* Destructive */
-.veloom-admin .button.button-link-delete,
-.veloom-admin .button.delete {
-    color: #b32d2e;
-    border-color: #e2a8a8;
-    background: #fff;
-}
-.veloom-admin .button.button-link-delete:hover,
-.veloom-admin .button.delete:hover {
-    background: #fdf1f1;
-    border-color: #b32d2e;
-}
-
-/* ── Panels (dashboard tabs, inline blocks) ─────────────────────── */
-.veloom-panel {
-    background: var(--vc-bg);
-    border: 1px solid var(--vc-border);
-    border-radius: var(--vc-radius);
-    padding: 20px;
-    margin: 16px 0;
-    box-shadow: var(--vc-shadow);
-}
-
-/* ── Tables ─────────────────────────────────────────────────────── */
-.veloom-admin .widefat {
-    border: 1px solid var(--vc-border);
-    border-radius: var(--vc-radius);
-    overflow: hidden;
-    background: var(--vc-bg);
-    box-shadow: var(--vc-shadow);
-    font-size: 13px;
-}
-
-.veloom-admin .widefat thead th {
-    background: var(--vc-page);
-    color: var(--vc-ink);
-    font-weight: 700;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: .03em;
-    border-bottom: 1px solid var(--vc-border);
-    padding: 10px 12px;
-}
-
-.veloom-admin .widefat td {
-    color: var(--vc-ink);
-    padding: 10px 12px;
-}
-
-.veloom-admin .widefat.striped tbody tr:nth-child(odd) {
-    background: #fafafa;
-}
-
-/* ── Delivery log status ────────────────────────────────────────── */
-.veloom-admin .veloom-status-failed    { color: #b32d2e; font-weight: 600; }
-.veloom-admin .veloom-status-delivered { color: #1d6b34; font-weight: 600; }
-
-/* ── Inline code ────────────────────────────────────────────────── */
-.veloom-admin code {
-    background: #f6f7f7;
-    border: 1px solid var(--vc-border);
-    border-radius: 4px;
-    padding: 1px 5px;
-    font-size: 12px;
-    color: var(--vc-accent-dark);
-}
-
-/* ── Section headings outside the form (Preview, Webhooks, etc.) ── */
-.veloom-admin h2,
-.veloom-admin h3 {
-    color: var(--vc-ink);
-}
-
-.veloom-admin hr {
-    border: 0;
-    border-top: 1px solid var(--vc-border);
-    margin: 24px 0;
-}
-
-/* ── Notices ────────────────────────────────────────────────────── */
-.veloom-admin .notice {
-    border-radius: 6px;
-}
-
-/* ── Nav icon: highlight the menu item when active ──────────────── */
-/* WordPress adds .current to the active top-level menu item. Give it
-   the accent background so it matches the tab active state. */
-#adminmenu #toplevel_page_veloom.current > a,
-#adminmenu #toplevel_page_veloom.wp-has-current-submenu > a {
-    background: rgba(176, 47, 251, .12);
-}
-
-/* ── Hide WP default <h1> (we render our own branded header) ────── */
-.veloom-admin > h1:first-child { display: none; }
-
-/* ── Reduce motion ──────────────────────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-    .veloom-admin * { transition: none !important; }
+/* Responsive */
+@media (max-width: 768px) {
+    .veloom-admin {
+        padding: 0;
+    }
+    .veloom-admin .veloom-card-body {
+        padding: 20px;
+    }
 }
