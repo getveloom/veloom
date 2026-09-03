@@ -169,6 +169,13 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 2026.9.2 =
+* Improved: Redesigned the veloom admin screen — a lighter, cleaner, well-grouped layout that stays readable in every color scheme (fixes an unreadable dark-on-dark appearance under OS dark mode).
+* Accessibility: The settings UI now meets WCAG 2.1 AA contrast and shows clear keyboard focus indicators.
+
+= 2026.9.1 =
+* Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug; caching now works correctly on the first and subsequent requests.
+
 = 2026.9.0 =
 * New: Switched to a predictable monthly release schedule (calendar versioning).
 * Improved: Faster admin and API responses through smarter caching across settings, tokens, and content.
@@ -181,6 +188,9 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 2026.9.1 =
+Recommended bugfix update. Resolves a caching error that could cause server errors on some API endpoints. No manual upgrade steps required.
 
 = 2026.9.0 =
 Recommended update. Improves performance and security, and moves veloom to monthly releases. No manual upgrade steps required.
