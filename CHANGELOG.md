@@ -10,6 +10,15 @@ for historical continuity.
 
 ---
 
+## [2026.9.2] — 2026-09-04
+Patch release. Admin UI redesign — no API or behaviour changes.
+### Changed
+- **Admin UI** — redesigned settings page with Inter font, 40px logo header,
+  clean underline tab navigation, single card layout, pill-style toggle switches,
+  and sticky save button. Accent colour `#B02FFB` throughout.
+
+---
+
 ## [2026.9.1] — 2026-09-02
 
 Patch release. Bugfixes only — no new features.
