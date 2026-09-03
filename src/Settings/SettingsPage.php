@@ -140,7 +140,7 @@ final class SettingsPage
                 'veloom-admin',
                 $css,
                 [],
-                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.1'
+                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.2'
             );
         }
     }
@@ -694,11 +694,13 @@ final class SettingsPage
             echo '</tr></thead><tbody>';
             foreach ($deliveryLog as $entry) {
                 $status = (string) ($entry['status'] ?? '');
-                $rowClass = $status === 'failed' ? 'style="background: #fff3f3;"' : '';
-                echo '<tr ' . $rowClass . '>';
+                $statusClass = $status === 'failed'
+                    ? 'veloom-status-failed'
+                    : ($status === 'delivered' ? 'veloom-status-delivered' : '');
+                echo '<tr>';
                 echo '<td>' . esc_html((string) ($entry['occurredAt'] ?? '')) . '</td>';
                 echo '<td><code>' . esc_html((string) ($entry['event'] ?? '')) . '</code></td>';
-                echo '<td>' . esc_html(ucfirst($status)) . '</td>';
+                echo '<td><span class="' . esc_attr($statusClass) . '">' . esc_html(ucfirst($status)) . '</span></td>';
                 echo '<td>' . esc_html((string) ($entry['attempt'] ?? 1)) . '</td>';
                 echo '<td>' . esc_html((string) ($entry['responseCode'] ?? '—')) . '</td>';
                 echo '<td><code>' . esc_html((string) ($entry['url'] ?? '')) . '</code></td>';
@@ -1210,8 +1212,8 @@ final class SettingsPage
             echo '<img class="veloom-header__mark" src="' . esc_url($markUri) . '" alt="veloom" width="40" height="40" />';
         }
         echo '<div class="veloom-header__text">';
-        echo '<h1 class="veloom-header__title">veloom</h1>';
-        echo '<p class="veloom-header__tagline">' . esc_html__('WordPress everywhere — headless content delivery.', 'veloom') . '</p>';
+        echo '<h1 class="veloom-header__title">veloom <span class="veloom-header__title-sub">WordPress everywhere</span></h1>';
+        echo '<p class="veloom-header__tagline">' . esc_html__('Headless content delivery for WordPress.', 'veloom') . '</p>';
         echo '</div>';
         echo '</div>';
     }
