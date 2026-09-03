@@ -140,7 +140,7 @@ final class SettingsPage
                 'veloom-admin',
                 $css,
                 [],
-                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.0'
+                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.2'
             );
         }
     }
