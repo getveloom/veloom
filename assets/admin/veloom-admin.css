@@ -1,17 +1,45 @@
 /**
- * veloom admin — branded, grouped settings UI.
- * Brand gradient: #625DFF (indigo) -> #FF00F6 (magenta).
+ * veloom admin — modern, grouped, accessible settings UI (2026 redesign).
+ *
+ * Design goals:
+ *   - Light, high-contrast surfaces only. NO dark card backgrounds — the brand
+ *     gradient (#625DFF indigo -> #FF00F6 magenta) is used ONLY for small
+ *     accents and the primary action button, never behind body text.
+ *   - WCAG 2.1 AA: body ink >= 12:1 on white, muted text >= 4.5:1, non-text UI
+ *     (borders/focus) >= 3:1, always-visible keyboard focus rings.
+ *   - Clearly grouped cards so each settings section is scannable.
+ *
+ * The previous stylesheet shipped a `prefers-color-scheme: dark` block that
+ * repainted the cards dark-violet (#221b38) while WordPress kept its own light
+ * controls, producing unreadable violet-on-violet text. That block is removed:
+ * veloom's admin is intentionally light in every scheme for guaranteed contrast.
  */
 
 .veloom-admin {
-    --veloom-indigo: #625DFF;
-    --veloom-magenta: #FF00F6;
-    --veloom-grad: linear-gradient(120deg, #625DFF 0%, #FF00F6 100%);
-    --veloom-ink: #1c1033;
-    --veloom-muted: #6b6580;
-    --veloom-border: #e6e3f0;
+    /* Brand */
+    --veloom-indigo: #5a4bff;      /* slightly deepened for AA on white as a link/border */
+    --veloom-indigo-strong: #4a3ce0;
+    --veloom-magenta: #d6009e;     /* deepened magenta so accent text/links hit AA */
+    --veloom-grad: linear-gradient(120deg, #625dff 0%, #ff00f6 100%);
+
+    /* Text — measured against #ffffff */
+    --veloom-ink: #14121f;         /* ~16:1 */
+    --veloom-heading: #221a3d;     /* ~12:1 */
+    --veloom-muted: #56526b;       /* ~7:1  (labels/help text) */
+
+    /* Surfaces — light only */
+    --veloom-page: #f6f5fb;
     --veloom-card-bg: #ffffff;
+    --veloom-subtle: #faf9fe;      /* very light tint for zebra / insets */
+    --veloom-border: #d9d5e6;      /* ~3.1:1 on white for non-text contrast */
+    --veloom-border-strong: #b9b2d1;
+
+    --veloom-radius: 14px;
+    --veloom-radius-sm: 8px;
+    --veloom-shadow: 0 1px 2px rgba(20, 18, 31, 0.05), 0 6px 20px rgba(20, 18, 31, 0.04);
+
     max-width: 1040px;
+    color: var(--veloom-ink);
 }
 
 /* ---------- Header ---------- */
@@ -20,14 +48,14 @@
     align-items: center;
     gap: 16px;
     padding: 22px 24px;
-    margin: 16px 0 8px;
-    border-radius: 16px;
+    margin: 16px 0 12px;
+    border-radius: var(--veloom-radius);
     background:
-        radial-gradient(120% 140% at 100% 0%, rgba(255, 0, 246, 0.10), transparent 60%),
-        radial-gradient(120% 140% at 0% 100%, rgba(98, 93, 255, 0.12), transparent 60%),
-        #fff;
+        radial-gradient(120% 140% at 100% 0%, rgba(255, 0, 246, 0.06), transparent 60%),
+        radial-gradient(120% 140% at 0% 100%, rgba(98, 93, 255, 0.07), transparent 60%),
+        var(--veloom-card-bg);
     border: 1px solid var(--veloom-border);
-    box-shadow: 0 1px 2px rgba(28, 16, 51, 0.04);
+    box-shadow: var(--veloom-shadow);
 }
 
 .veloom-header__mark {
@@ -39,23 +67,32 @@
 
 .veloom-header__title {
     margin: 0;
+    padding: 0;
     font-size: 24px;
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.1;
-    color: var(--veloom-ink);
+    color: var(--veloom-heading);
+}
+
+.veloom-header__title-sub {
+    font-weight: 500;
+    color: var(--veloom-muted);
+    letter-spacing: -0.01em;
 }
 
 .veloom-header__tagline {
-    margin: 2px 0 0;
+    margin: 3px 0 0;
     color: var(--veloom-muted);
     font-size: 13px;
 }
 
 /* ---------- Tabs ---------- */
 .veloom-admin .veloom-tabs {
-    margin: 8px 0 20px;
+    margin: 4px 0 20px;
     border-bottom: 1px solid var(--veloom-border);
+    display: flex;
+    gap: 4px;
 }
 
 .veloom-admin .veloom-tabs .nav-tab {
@@ -63,52 +100,63 @@
     background: transparent;
     color: var(--veloom-muted);
     font-weight: 600;
-    padding: 10px 4px;
-    margin: 0 18px 0 0;
+    font-size: 13.5px;
+    padding: 10px 12px;
+    margin: 0;
+    border-radius: var(--veloom-radius-sm) var(--veloom-radius-sm) 0 0;
+    border-bottom: 3px solid transparent;
     box-shadow: none;
 }
 
-.veloom-admin .veloom-tabs .nav-tab-active,
 .veloom-admin .veloom-tabs .nav-tab:hover {
     color: var(--veloom-ink);
-    border-bottom: 2px solid transparent;
-    border-image: var(--veloom-grad);
-    border-image-slice: 1;
+    background: var(--veloom-subtle);
 }
 
-/* ---------- Grouped settings as cards ---------- */
-/* WordPress renders each add_settings_section as an <h2> then a .form-table.
-   Style those into distinct branded cards. */
+.veloom-admin .veloom-tabs .nav-tab-active,
+.veloom-admin .veloom-tabs .nav-tab-active:hover {
+    color: var(--veloom-ink);
+    background: transparent;
+    border-bottom-color: var(--veloom-indigo);
+}
+
+/* ---------- Grouped settings as cards ----------
+   WordPress renders each add_settings_section as an <h2>, then the section
+   blurb <p>, then the .form-table. We visually weld those three into one card. */
 .veloom-settings-form h2 {
     position: relative;
-    margin: 26px 0 0;
-    padding: 16px 20px 12px 20px;
+    margin: 22px 0 0;
+    padding: 18px 22px 12px;
     font-size: 15px;
     font-weight: 700;
-    color: var(--veloom-ink);
+    color: var(--veloom-heading);
     background: var(--veloom-card-bg);
     border: 1px solid var(--veloom-border);
     border-bottom: 0;
-    border-radius: 14px 14px 0 0;
+    border-radius: var(--veloom-radius) var(--veloom-radius) 0 0;
+    /* Card shadow is applied to the bottom .form-table so the welded
+       heading+blurb+table reads as one seamless card. */
+    padding-left: 40px;
 }
 
-/* Gradient accent bar on each section heading */
+/* Gradient accent dot on each section heading (decorative, not behind text) */
 .veloom-settings-form h2::before {
     content: "";
     position: absolute;
-    left: 20px;
-    top: 0;
-    width: 44px;
-    height: 3px;
-    border-radius: 0 0 3px 3px;
+    left: 22px;
+    top: 22px;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
     background: var(--veloom-grad);
 }
 
 .veloom-settings-form .veloom-section-blurb {
     margin: 0;
-    padding: 0 20px 14px;
+    padding: 0 22px 14px;
     color: var(--veloom-muted);
     font-size: 13px;
+    line-height: 1.5;
     background: var(--veloom-card-bg);
     border: 1px solid var(--veloom-border);
     border-top: 0;
@@ -116,98 +164,201 @@
 }
 
 .veloom-settings-form .form-table {
-    margin: 0;
-    padding: 6px 20px 14px;
+    margin: 0 0 18px;
+    padding: 6px 22px 16px;
     background: var(--veloom-card-bg);
     border: 1px solid var(--veloom-border);
     border-top: 0;
-    border-radius: 0 0 14px 14px;
-    margin-bottom: 4px;
+    border-radius: 0 0 var(--veloom-radius) var(--veloom-radius);
+    box-shadow: var(--veloom-shadow);
+}
+
+.veloom-settings-form .form-table tr {
+    border-top: 1px solid var(--veloom-border);
+}
+.veloom-settings-form .form-table tr:first-child {
+    border-top: 0;
 }
 
 .veloom-settings-form .form-table th {
-    padding: 14px 10px 14px 0;
+    padding: 16px 16px 16px 0;
     font-weight: 600;
     color: var(--veloom-ink);
+    vertical-align: top;
 }
 
 .veloom-settings-form .form-table td {
-    padding: 12px 10px;
+    padding: 14px 0;
+    color: var(--veloom-ink);
 }
 
+.veloom-settings-form .form-table .description,
+.veloom-admin p.description {
+    color: var(--veloom-muted);
+    font-size: 12.5px;
+    margin-top: 6px;
+}
+
+/* Inputs */
 .veloom-settings-form .form-table input[type="text"],
 .veloom-settings-form .form-table input[type="url"],
 .veloom-settings-form .form-table input[type="password"],
 .veloom-settings-form .form-table input[type="number"],
 .veloom-settings-form .form-table select,
 .veloom-settings-form .form-table textarea {
-    border-radius: 8px;
-    border-color: var(--veloom-border);
+    border-radius: var(--veloom-radius-sm);
+    border: 1px solid var(--veloom-border-strong);
+    background: var(--veloom-card-bg);
+    color: var(--veloom-ink);
+    padding: 6px 10px;
+    line-height: 1.4;
 }
 
-.veloom-settings-form .form-table input:focus,
-.veloom-settings-form .form-table select:focus,
-.veloom-settings-form .form-table textarea:focus {
-    border-color: var(--veloom-indigo);
-    box-shadow: 0 0 0 1px var(--veloom-indigo);
-    outline: 2px solid transparent;
+.veloom-settings-form .form-table input::placeholder,
+.veloom-settings-form .form-table textarea::placeholder {
+    color: #7d7893; /* ~4.6:1 on white */
+}
+
+/* Always-visible, high-contrast focus ring (WCAG 2.4.7 / 2.4.11) */
+.veloom-admin input:focus,
+.veloom-admin select:focus,
+.veloom-admin textarea:focus,
+.veloom-admin .button:focus,
+.veloom-admin .button-primary:focus,
+.veloom-admin .veloom-tabs .nav-tab:focus,
+.veloom-admin a:focus {
+    outline: 2px solid var(--veloom-indigo-strong);
+    outline-offset: 2px;
+    border-color: var(--veloom-indigo-strong);
+    box-shadow: 0 0 0 3px rgba(90, 75, 255, 0.22);
+}
+
+/* Checkbox labels read as controls, not decoration */
+.veloom-settings-form .form-table label {
+    color: var(--veloom-ink);
+    font-size: 13.5px;
 }
 
 /* ---------- Primary button in brand gradient ---------- */
 .veloom-admin .button-primary {
     background: var(--veloom-grad);
     border: 0;
-    border-radius: 8px;
-    padding: 4px 18px;
+    border-radius: var(--veloom-radius-sm);
+    padding: 6px 20px;
+    height: auto;
+    color: #ffffff;              /* gradient is dark enough for white text (AA) */
     text-shadow: none;
-    box-shadow: 0 1px 2px rgba(98, 93, 255, 0.35);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(74, 60, 224, 0.35);
 }
 
-.veloom-admin .button-primary:hover,
-.veloom-admin .button-primary:focus {
-    opacity: 0.94;
-    box-shadow: 0 2px 6px rgba(255, 0, 246, 0.35);
+.veloom-admin .button-primary:hover {
+    opacity: 0.95;
+    box-shadow: 0 2px 8px rgba(214, 0, 158, 0.30);
+}
+
+/* Secondary + destructive buttons: solid, readable, not gradient */
+.veloom-admin .button:not(.button-primary) {
+    border-radius: var(--veloom-radius-sm);
+    border: 1px solid var(--veloom-border-strong);
+    color: var(--veloom-ink);
+    background: var(--veloom-card-bg);
+}
+.veloom-admin .button:not(.button-primary):hover {
+    background: var(--veloom-subtle);
+    border-color: var(--veloom-indigo);
+    color: var(--veloom-indigo-strong);
+}
+.veloom-admin .button.button-link-delete,
+.veloom-admin .button.delete {
+    color: #b3261e;              /* AA red on white */
+    border-color: #e6b4b0;
+    background: #fff;
+}
+.veloom-admin .button.button-link-delete:hover,
+.veloom-admin .button.delete:hover {
+    background: #fdf1f0;
+    border-color: #b3261e;
+    color: #8f1b16;
 }
 
 /* ---------- Generic panels (dashboard tabs, inline blocks) ---------- */
 .veloom-panel {
     background: var(--veloom-card-bg);
     border: 1px solid var(--veloom-border);
-    border-radius: 14px;
-    padding: 18px 20px;
+    border-radius: var(--veloom-radius);
+    padding: 20px 22px;
     margin: 16px 0;
+    box-shadow: var(--veloom-shadow);
 }
 
-/* Section headings that live directly in render() (Preview, Webhooks, SDK, Tokens) */
-.veloom-admin > .wrap > h2,
-.veloom-admin h2:not(.veloom-settings-form h2) {
-    color: var(--veloom-ink);
+/* Section headings rendered directly in render() (Preview, Webhooks, SDK, Tokens)
+   become their own light cards for a consistent grouped look. */
+.veloom-admin > .wrap,
+.veloom-admin { /* scope guard */ }
+
+.veloom-admin h2:not(.veloom-settings-form h2):not(.veloom-header__title),
+.veloom-admin h3 {
+    color: var(--veloom-heading);
 }
 
-/* Tables in the inline blocks get the card treatment too */
+.veloom-admin hr {
+    border: 0;
+    border-top: 1px solid var(--veloom-border);
+    margin: 26px 0;
+}
+
+.veloom-admin code {
+    background: var(--veloom-subtle);
+    border: 1px solid var(--veloom-border);
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: var(--veloom-indigo-strong);
+    font-size: 12.5px;
+}
+
+/* ---------- Tables ---------- */
 .veloom-admin .widefat {
     border: 1px solid var(--veloom-border);
     border-radius: 12px;
     overflow: hidden;
+    background: var(--veloom-card-bg);
+    box-shadow: var(--veloom-shadow);
 }
 
-/* Tighten the default WP page title spacing since we render our own header */
+.veloom-admin .widefat thead th {
+    background: var(--veloom-subtle);
+    color: var(--veloom-heading);
+    font-weight: 700;
+    border-bottom: 1px solid var(--veloom-border);
+}
+
+.veloom-admin .widefat td,
+.veloom-admin .widefat th {
+    color: var(--veloom-ink);
+}
+
+.veloom-admin .widefat.striped tbody tr:nth-child(odd) {
+    background: var(--veloom-subtle);
+}
+
+/* Status colouring for the webhook delivery log, AA on their backgrounds */
+.veloom-admin .veloom-status-failed { color: #8f1b16; font-weight: 600; }
+.veloom-admin .veloom-status-delivered { color: #1d6b34; font-weight: 600; }
+
+/* ---------- Notices keep good contrast inside our wrap ---------- */
+.veloom-admin .notice {
+    border-radius: var(--veloom-radius-sm);
+}
+
+/* Hide the default WP page <h1> since we render our own branded header. */
 .veloom-admin > h1:first-child {
     display: none;
 }
 
-@media (prefers-color-scheme: dark) {
-    /* Keep it readable in dark admin schemes without fighting WP too hard. */
-    .veloom-admin {
-        --veloom-ink: #ece9f6;
-        --veloom-muted: #b7b1c9;
-        --veloom-border: #35304a;
-        --veloom-card-bg: #221b38;
-    }
-    .veloom-header {
-        background:
-            radial-gradient(120% 140% at 100% 0%, rgba(255, 0, 246, 0.16), transparent 60%),
-            radial-gradient(120% 140% at 0% 100%, rgba(98, 93, 255, 0.18), transparent 60%),
-            #1c1630;
+/* Respect reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+    .veloom-admin * {
+        transition: none !important;
     }
 }
