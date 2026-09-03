@@ -10,6 +10,31 @@ for historical continuity.
 
 ---
 
+## [2026.9.2] — 2026-09-03
+
+Patch release. Admin UI redesign — no API or feature changes.
+
+### Changed
+- **Admin settings redesign** — a modern, light, well-grouped settings screen.
+  Section headings, blurbs, and field tables are welded into clean cards; the
+  brand gradient is used only for small accents and the primary button, never
+  behind body text. The page header now reads "veloom WordPress everywhere".
+
+### Fixed
+- **Unreadable admin under OS dark mode** — the admin stylesheet shipped a
+  `@media (prefers-color-scheme: dark)` block that repainted the cards
+  dark-violet (`#221b38`) while WordPress kept its own light controls, producing
+  violet-on-violet, unreadable text. That block is removed; veloom's admin is
+  intentionally light in every scheme for guaranteed contrast.
+
+### Accessibility
+- The settings UI now meets **WCAG 2.1 AA** contrast (body ink ~16:1, muted text
+  ≥4.5:1, borders/focus ≥3:1) and shows always-visible keyboard focus rings.
+  The webhook delivery-log status uses semantic classes instead of an inline
+  low-contrast row background.
+
+---
+
 ## [2026.9.1] — 2026-09-02
 
 Patch release. Bugfixes only — no new features.
