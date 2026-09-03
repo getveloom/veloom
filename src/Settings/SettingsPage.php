@@ -576,9 +576,11 @@ final class SettingsPage
             echo '<div class="wrap veloom-admin">';
             $this->renderHeader();
             $this->renderTabNav($activeTab);
-            echo '<div class="veloom-panel">';
+            echo '<div class="vl-card"><div class="vl-card-body">';
             $this->dashboardPage->renderTab($activeTab);
             echo '</div></div>';
+            $this->renderFooter();
+            echo '</div>';
             return;
         }
 
@@ -613,10 +615,15 @@ final class SettingsPage
             echo '<div class="notice ' . esc_attr($noticeClass) . '"><p>' . esc_html($testResult['message']) . '</p></div>';
         }
 
-        echo '<form method="post" action="options.php" class="veloom-settings-form">';
+        echo '<form method="post" action="options.php" class="vl-card">
+';
+        echo '<div class="vl-card-body">';
         settings_fields('veloom');
         do_settings_sections('veloom');
-        submit_button(__('Save Settings', 'veloom'));
+        echo '<div class="vl-submit-wrap">';
+        submit_button(__('Save Settings', 'veloom'), 'primary', 'submit', false);
+        echo '</div>';
+        echo '</div>';
         echo '</form>';
 
         echo '<hr />';
@@ -734,6 +741,8 @@ final class SettingsPage
             echo '<p>' . esc_html__('No tokens have been created yet.', 'veloom') . '</p>';
             echo '</div>';
 
+            $this->renderFooter();
+            echo '</div>'; // .wrap.veloom-admin
             return;
         }
 
@@ -765,6 +774,9 @@ final class SettingsPage
 
         echo '</tbody></table>';
         echo '</div>';
+
+        $this->renderFooter();
+        echo '</div>'; // .wrap.veloom-admin
     }
 
     public function handleCreateToken(): void
@@ -902,14 +914,20 @@ final class SettingsPage
     {
         $checked = (bool) $this->settings->get($args['key'], false);
         $description = (string) ($args['description'] ?? '');
+        $inputName = SettingsRepository::OPTION_NAME . '[' . $args['key'] . ']';
+        $inputId   = 'veloom_' . $args['key'];
 
+        echo '<div class="vl-toggle-wrapper">';
+        echo '<label class="vl-toggle-switch">';
         printf(
-            '<label><input type="checkbox" name="%1$s[%2$s]" value="1" %3$s /> %4$s</label>',
-            esc_attr(SettingsRepository::OPTION_NAME),
-            esc_attr($args['key']),
-            checked($checked, true, false),
-            esc_html__('Enabled', 'veloom')
+            '<input type="checkbox" id="%1$s" name="%2$s" value="1" %3$s class="vl-checkbox-input" />',
+            esc_attr($inputId),
+            esc_attr($inputName),
+            checked($checked, true, false)
         );
+        echo '<span class="vl-toggle-slider"><span class="vl-toggle-knob"></span></span>';
+        echo '</label>';
+        echo '</div>';
 
         if ($description !== '') {
             echo '<p class="description">' . esc_html($description) . '</p>';
@@ -1188,11 +1206,11 @@ final class SettingsPage
             return;
         }
 
-        echo '<nav class="nav-tab-wrapper veloom-tabs">';
+        echo '<nav class="vl-nav-tab-wrapper">';
         foreach ($tabs as $slug => $label) {
             $url    = admin_url('admin.php?page=veloom&tab=' . $slug);
-            $active = $activeTab === $slug ? ' nav-tab-active' : '';
-            echo '<a href="' . esc_url($url) . '" class="nav-tab' . esc_attr($active) . '">';
+            $active = $activeTab === $slug ? ' vl-nav-tab-active' : '';
+            echo '<a href="' . esc_url($url) . '" class="vl-nav-tab' . esc_attr($active) . '">';
             echo esc_html($label);
             echo '</a>';
         }
@@ -1200,21 +1218,32 @@ final class SettingsPage
     }
 
     /**
-     * Branded page header: the veloom brand mark + wordmark + tagline. The mark
-     * is the fixed-gradient SVG rendered inline (never recoloured).
+     * Branded page header: logo + wordmark + Settings separator.
      */
     private function renderHeader(): void
     {
         $markUri = $this->markDataUri();
 
-        echo '<div class="veloom-header">';
+        echo '<div class="vl-admin-header">';
+        echo '<h1>';
         if ($markUri !== '') {
-            echo '<img class="veloom-header__mark" src="' . esc_url($markUri) . '" alt="veloom" width="40" height="40" />';
+            echo '<img src="' . esc_url($markUri) . '" alt="veloom" width="40" height="40" />';
         }
-        echo '<div class="veloom-header__text">';
-        echo '<h1 class="veloom-header__title">veloom <span class="veloom-header__title-sub">WordPress everywhere</span></h1>';
-        echo '<p class="veloom-header__tagline">' . esc_html__('Headless content delivery for WordPress.', 'veloom') . '</p>';
+        echo esc_html__('veloom', 'veloom');
+        echo '<span class="vl-header-separator">| ' . esc_html__('Settings', 'veloom') . '</span>';
+        echo '</h1>';
         echo '</div>';
+    }
+
+    /**
+     * Page footer: veloom.co branding link.
+     */
+    private function renderFooter(): void
+    {
+        echo '<div class="vl-footer-wrapper">';
+        echo '<a href="https://veloom.co" target="_blank" rel="noopener noreferrer" class="vl-footer-link">';
+        echo 'veloom.co';
+        echo '</a>';
         echo '</div>';
     }
 }
