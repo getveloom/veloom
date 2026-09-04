@@ -10,6 +10,14 @@ for historical continuity.
 
 ---
 
+## [2026.9.3] — 2026-09-04
+Hotfix release. Fixes WordPress admin footer overlay issue.
+### Fixed
+- **Admin footer positioning** — WordPress admin footer now appears at the bottom
+  of the page instead of overlaying the veloom admin interface.
+
+---
+
 ## [2026.9.2] — 2026-09-04
 Patch release. Admin UI redesign — no API or behaviour changes.
 ### Changed
