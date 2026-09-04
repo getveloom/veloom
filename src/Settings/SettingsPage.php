@@ -140,7 +140,7 @@ final class SettingsPage
                 'veloom-admin',
                 $css,
                 [],
-                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.2'
+                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.3'
             );
         }
     }
@@ -1218,16 +1218,16 @@ final class SettingsPage
     }
 
     /**
-     * Branded page header: logo + wordmark + Settings separator.
+     * Branded page header: logo mark + wordmark + Settings separator.
      */
     private function renderHeader(): void
     {
-        $markUri = $this->markDataUri();
+        $logoUrl = defined('VELOOM_URL') ? constant('VELOOM_URL') . 'assets/admin/veloom-mark.svg' : '';
 
         echo '<div class="vl-admin-header">';
         echo '<h1>';
-        if ($markUri !== '') {
-            echo '<img src="' . esc_url($markUri) . '" alt="veloom" width="40" height="40" />';
+        if ($logoUrl !== '') {
+            echo '<img src="' . esc_url($logoUrl) . '" alt="veloom" width="40" height="40" />';
         }
         echo esc_html__('veloom', 'veloom');
         echo '<span class="vl-header-separator">| ' . esc_html__('Settings', 'veloom') . '</span>';
