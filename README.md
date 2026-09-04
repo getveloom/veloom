@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 2026.9.2</strong>
+  <strong>Current version: 2026.9.3</strong>
 </p>
 
 ---
