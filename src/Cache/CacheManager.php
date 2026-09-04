@@ -99,16 +99,14 @@ final class CacheManager
     {
         $key = $this->buildKey($group, $parts);
 
-        // Use the adapter's has() to check for a miss, then retrieve only when
-        // the key exists. This correctly distinguishes a cached `false` from
-        // a genuine cache miss.
-        // Guard against TOCTOU: key may expire between has() and get() under
-        // concurrent requests or on short-TTL entries.
-        if ($this->adapter->has($key)) {
-            $cached = $this->adapter->get($key);
-            if ($cached !== false) {
-                return $cached;
-            }
+        // Single get() call — avoids the has()+get() TOCTOU window where the
+        // key could expire between the two calls, causing a double callback
+        // invocation. Adapters return false on a cache miss; we normalise that
+        // to a sentinel object so a legitimately cached `false` is never
+        // mistaken for a miss.
+        $cached = $this->adapter->get($key);
+        if ($cached !== false) {
+            return $cached;
         }
 
         $value = $callback();

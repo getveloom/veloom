@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Deployment\Providers;
 
 use Veloom\Settings\SettingsRepository;
+use Veloom\Support\UrlSafetyGuard;
 
 /**
  * Cloudflare Pages deployment provider.

@@ -213,6 +213,12 @@ final class BootstrapPremium extends BootstrapFree
         $c->singleton(AuditLog::class, fn ($c) => new AuditLog($c->get(SettingsRepository::class)));
         $c->singleton(MultiTenantManager::class, fn ($c) => new MultiTenantManager($c->get(SettingsRepository::class)));
 
+        // Schedule daily audit log prune if not already registered.
+        if (! wp_next_scheduled(AuditLog::PRUNE_CRON_HOOK)) {
+            wp_schedule_event(time(), 'daily', AuditLog::PRUNE_CRON_HOOK);
+        }
+        add_action(AuditLog::PRUNE_CRON_HOOK, fn () => $c->get(AuditLog::class)->prune());
+
         // Override BearerTokenAuthenticator to include JWT, IP ACL and scope validation.
         $c->singleton(\Veloom\API\Middleware\BearerTokenAuthenticator::class, fn ($c) => new \Veloom\API\Middleware\BearerTokenAuthenticator(
             $c->get(\Veloom\Auth\TokenManager::class),

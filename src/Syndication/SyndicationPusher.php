@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Syndication;
 
 use Veloom\Settings\SettingsRepository;
+use Veloom\Support\UrlSafetyGuard;
 use WP_Post;
 
 /**
@@ -148,6 +149,11 @@ final class SyndicationPusher
      */
     private function sendToTarget(string $url, string $token, string $secret, array $payload): array
     {
+        // SSRF guard: block private/loopback/link-local targets.
+        if (! UrlSafetyGuard::isSafeUrl($url)) {
+            return ['success' => false, 'status_code' => 0, 'message' => 'Blocked: target URL resolves to a private or reserved address.'];
+        }
+
         $endpoint = trailingslashit($url) . 'wp-json/veloom/v1/syndication/receive';
         $body     = (string) json_encode($payload);
 
