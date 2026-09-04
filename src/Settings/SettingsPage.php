@@ -140,7 +140,7 @@ final class SettingsPage
                 'veloom-admin',
                 $css,
                 [],
-                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.3'
+                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.4'
             );
         }
     }
@@ -543,6 +543,30 @@ final class SettingsPage
             [$this, 'renderProtectedEndpointsField'],
             'veloom',
             'veloom_auth'
+        );
+
+        add_settings_field(
+            'enable_audit_log',
+            __('Enable Audit Log', 'veloom'),
+            [$this, 'renderCheckboxField'],
+            'veloom',
+            'veloom_auth',
+            [
+                'key'         => 'enable_audit_log',
+                'description' => __('Record authenticated API requests in a tamper-evident audit log.', 'veloom'),
+            ]
+        );
+
+        add_settings_field(
+            'enable_ip_access_control',
+            __('Enable IP Access Control', 'veloom'),
+            [$this, 'renderCheckboxField'],
+            'veloom',
+            'veloom_auth',
+            [
+                'key'         => 'enable_ip_access_control',
+                'description' => __('Enforce IP allowlist and blocklist rules for API access.', 'veloom'),
+            ]
         );
 
         add_settings_field(
