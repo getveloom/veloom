@@ -149,6 +149,7 @@ register_deactivation_hook(__FILE__, static function (): void {
         wp_clear_scheduled_hook(\Veloom\Syndication\ContentMirrorScheduler::CRON_HOOK);
         wp_clear_scheduled_hook(\Veloom\AI\ContentEmbeddingManager::HOOK_EMBED_POST);
         wp_clear_scheduled_hook(\Veloom\Webhooks\WebhookDispatcher::HOOK_UNHEALTHY_EMAIL);
+        wp_clear_scheduled_hook(\Veloom\Auth\AuditLog::PRUNE_CRON_HOOK);
     }
 
     flush_rewrite_rules();

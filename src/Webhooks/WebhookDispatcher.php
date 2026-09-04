@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Webhooks;
 
 use Veloom\Settings\SettingsRepository;
+use Veloom\Support\UrlSafetyGuard;
 
 class WebhookDispatcher
 {
@@ -77,6 +78,11 @@ class WebhookDispatcher
         $previousSecret = (string) ($endpoint['previous_secret'] ?? '');
 
         if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+
+        // SSRF guard: block private/loopback/link-local targets.
+        if (! UrlSafetyGuard::isSafeUrl($url)) {
             return false;
         }
 

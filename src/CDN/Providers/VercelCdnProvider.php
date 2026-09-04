@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\CDN\Providers;
 
 use Veloom\CDN\CdnProviderInterface;
+use Veloom\Support\UrlSafetyGuard;
 
 final class VercelCdnProvider implements CdnProviderInterface
 {
@@ -68,6 +69,11 @@ final class VercelCdnProvider implements CdnProviderInterface
      */
     private function dispatch(string $url, array $payload): bool
     {
+        // SSRF guard: custom_purge_url is user-supplied.
+        if (! UrlSafetyGuard::isSafeUrl($url)) {
+            return false;
+        }
+
         $apiKey = (string) ($this->config['api_key'] ?? '');
         $headers = ['Content-Type' => 'application/json'];
 

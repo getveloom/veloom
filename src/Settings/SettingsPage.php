@@ -217,7 +217,7 @@ final class SettingsPage
             [
                 'type' => 'array',
                 'sanitize_callback' => [$this, 'sanitizeSettings'],
-                'default' => $this->settings->defaults(),
+                'default' => \Veloom\Settings\SettingsRepository::defaults(),
             ]
         );
 
