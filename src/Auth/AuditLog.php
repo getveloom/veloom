@@ -29,6 +29,9 @@ final class AuditLog
     private const TABLE_NAME      = 'veloom_audit_log';
     private const DEFAULT_MAX_AGE = 90; // days
 
+    /** Cron hook for the daily prune job. */
+    public const PRUNE_CRON_HOOK = 'veloom_audit_log_prune';
+
     public function __construct(
         private readonly SettingsRepository $settings,
     ) {
