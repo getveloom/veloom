@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 2026.9.0
+Stable tag: 2026.9.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,9 +91,6 @@ veloom Premium is available now, released alongside Free, with the features team
 * **Full SDK ecosystem** — Zod schemas, React hooks, Next.js integration, Nuxt 3 module, Astro Content Collections loader, NPM package publisher
 * **Observability** — Prometheus metrics, OpenTelemetry tracing, Cloudflare Workers and Fastly Compute edge patterns
 * **Content modeling** — block pattern library, content relationship graph, field-level content diff, API schema drift detection, post type registration via API
-* **Live collaboration** — real-time presence, concurrent block-level editing with conflict handling, keystroke/operation history, and inline annotations
-* **AI content intelligence** — local draft suggestions, content-similarity graph, channel rewrites, non-destructive auto-tagging, and content freshness scoring (no external API calls)
-* **Composable content blocks** — component content map (block → framework component + props + cache key), reusable-block fragments with ISR cache invalidation, and A/B content variants
 * **GraphQL layer** — optional GraphQL endpoint for query-based access
 * **All custom field plugins** — Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
 * **All SEO plugins** — Rank Math, All-in-One SEO, SEOPress (in addition to Yoast)
@@ -169,9 +166,14 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 2026.9.4 =
+* Fixed: Audit Log and IP Access Control toggles now appear under Settings → veloom → Authentication & Security.
+
+= 2026.9.3 =
+* Fixed: WordPress admin footer now appears at the bottom of the page instead of overlaying the veloom admin interface.
+
 = 2026.9.2 =
-* Improved: Redesigned the veloom admin screen — a lighter, cleaner, well-grouped layout that stays readable in every color scheme (fixes an unreadable dark-on-dark appearance under OS dark mode).
-* Accessibility: The settings UI now meets WCAG 2.1 AA contrast and shows clear keyboard focus indicators.
+* Changed: Admin UI redesigned with Inter font, large 40px logo, clean underline tab navigation, single card layout, pill-style toggle switches, and sticky save button. Accent color #B02FFB throughout.
 
 = 2026.9.1 =
 * Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug; caching now works correctly on the first and subsequent requests.

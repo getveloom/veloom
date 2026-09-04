@@ -546,6 +546,30 @@ final class SettingsPage
         );
 
         add_settings_field(
+            'enable_audit_log',
+            __('Enable Audit Log', 'veloom'),
+            [$this, 'renderCheckboxField'],
+            'veloom',
+            'veloom_auth',
+            [
+                'key'         => 'enable_audit_log',
+                'description' => __('Record authenticated API requests in a tamper-evident audit log.', 'veloom'),
+            ]
+        );
+
+        add_settings_field(
+            'enable_ip_access_control',
+            __('Enable IP Access Control', 'veloom'),
+            [$this, 'renderCheckboxField'],
+            'veloom',
+            'veloom_auth',
+            [
+                'key'         => 'enable_ip_access_control',
+                'description' => __('Enforce IP allowlist and blocklist rules for API access.', 'veloom'),
+            ]
+        );
+
+        add_settings_field(
             'webhook_events',
             __('Webhook Events', 'veloom'),
             [$this, 'renderWebhookEventsField'],
