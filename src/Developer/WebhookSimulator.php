@@ -95,7 +95,7 @@ final class WebhookSimulator
 
         $requestHeaders = [
             'Content-Type'          => 'application/json',
-            'User-Agent'            => 'veloom-simulator/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '2026.9.0'),
+            'User-Agent'            => 'veloom-simulator/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '2026.9.4'),
             'X-veloom-Event'     => $event,
             'X-veloom-Simulated' => '1',
             'X-veloom-Delivery'  => bin2hex(random_bytes(8)),
