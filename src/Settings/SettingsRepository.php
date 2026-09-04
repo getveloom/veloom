@@ -33,7 +33,7 @@ final class SettingsRepository
 
         $this->cache = wp_parse_args(
             is_array($settings) ? $settings : [],
-            $this->defaults()
+            self::defaults()
         );
 
         return $this->cache;
@@ -134,9 +134,12 @@ final class SettingsRepository
                     ?? ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After']
             ),
             'cors_max_age' => max(0, (int) ($input['cors_max_age'] ?? $current['cors_max_age'] ?? 600)),
-            'exposed_post_types' => $this->sanitizeStringList($input['exposed_post_types'] ?? ['post', 'page']),
-            'exposed_taxonomies' => $this->sanitizeStringList($input['exposed_taxonomies'] ?? ['category', 'post_tag']),
-            'exposed_menu_locations' => $this->sanitizeStringList($input['exposed_menu_locations'] ?? []),
+            // Multi-selects submit no value when nothing is selected, so we
+            // must fall back to $current (not a hardcoded default) to allow
+            // the user to intentionally clear these lists.
+            'exposed_post_types'     => $this->sanitizeStringList($input['exposed_post_types'] ?? $current['exposed_post_types'] ?? ['post']),
+            'exposed_taxonomies'     => $this->sanitizeStringList($input['exposed_taxonomies'] ?? $current['exposed_taxonomies'] ?? ['category', 'post_tag']),
+            'exposed_menu_locations' => $this->sanitizeStringList($input['exposed_menu_locations'] ?? $current['exposed_menu_locations'] ?? []),
             'webhook_events' => array_values(
                 array_intersect(
                     $this->sanitizeStringList($input['webhook_events'] ?? []),
@@ -233,7 +236,6 @@ final class SettingsRepository
     }
 
     /**
-    /**
      * Returns the canonical default values for all settings.
      *
      * Made static so infrastructure classes (CacheManager, CdnPurgeManager)
@@ -244,13 +246,13 @@ final class SettingsRepository
      */
     public static function defaultValues(): array
     {
-        return (new self())->defaults();
+        return self::defaults();
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function defaults(): array
+    public static function defaults(): array
     {
         return [
             'enable_posts' => 1,

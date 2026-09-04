@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Deployment\Providers;
 
 use Veloom\Settings\SettingsRepository;
+use Veloom\Support\UrlSafetyGuard;
 
 /**
  * Vercel deployment provider.
@@ -45,6 +46,11 @@ final class VercelDeploymentProvider implements DeploymentProviderInterface
 
         if ($hookUrl === '') {
             return $this->errorResult('Vercel deploy hook URL is not configured.');
+        }
+
+        // SSRF guard
+        if (! UrlSafetyGuard::isSafeUrl($hookUrl)) {
+            return $this->errorResult('Blocked: hook URL resolves to a private or reserved address.');
         }
 
         $response = wp_remote_post($hookUrl, [

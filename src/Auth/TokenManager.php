@@ -31,6 +31,9 @@ final class TokenManager
     /** Cached list of active shard keys — updated on createToken and saveShard. */
     private const SHARD_INDEX_OPTION = 'veloom_token_shard_index';
 
+    /** Request-scoped shard key cache to avoid repeat DB reads in the same request. */
+    private ?array $shardKeyCache = null;
+
     // ------------------------------------------------------------------
     // Public API
     // ------------------------------------------------------------------
@@ -66,7 +69,7 @@ final class TokenManager
             'expires_at' => $expiresAt,
         ];
 
-        $this->saveShard($shard, $tokens);
+        $this->saveShardMerge($shard, [$id => $tokens[$id]]);
 
         return ['id' => $id, 'plain_text' => $plainText];
     }
@@ -318,8 +321,7 @@ final class TokenManager
             update_option($this->shardOption($shard), $tokens, false);
         }
 
-        // P2 #28: keep the shard index option up to date so allShardKeys()
-        // can avoid a LIKE DB query on every list/revoke call.
+        // Keep the shard index up to date so allShardKeys() avoids LIKE queries.
         $index = get_option(self::SHARD_INDEX_OPTION, []);
         $index = is_array($index) ? $index : [];
 
@@ -331,6 +333,40 @@ final class TokenManager
         }
 
         update_option(self::SHARD_INDEX_OPTION, $index, false);
+
+        // Invalidate request-scoped cache so the next allShardKeys() call
+        // reflects the updated index.
+        $this->shardKeyCache = null;
+    }
+
+    /**
+     * Merge $newTokens into a shard with optimistic retry to prevent lost
+     * updates under concurrent writes (race condition fix).
+     *
+     * Pattern: read → merge → write, then verify all expected IDs are
+     * present. If a concurrent write overwrote ours, retry up to 3 times.
+     *
+     * @param array<string, array<string, mixed>> $newTokens  Tokens to upsert.
+     */
+    private function saveShardMerge(string $shard, array $newTokens): void
+    {
+        for ($i = 0; $i < 3; $i++) {
+            $current = $this->loadShard($shard);
+            $this->saveShard($shard, array_merge($current, $newTokens));
+
+            // Verify every expected ID landed.
+            $verify = $this->loadShard($shard);
+            $allPresent = true;
+            foreach (array_keys($newTokens) as $id) {
+                if (! isset($verify[$id])) {
+                    $allPresent = false;
+                    break;
+                }
+            }
+            if ($allPresent) {
+                return;
+            }
+        }
     }
 
     /**
@@ -349,14 +385,19 @@ final class TokenManager
      */
     private function allShardKeys(): array
     {
+        // Request-scoped cache: avoid repeated DB reads within the same request.
+        if ($this->shardKeyCache !== null) {
+            return $this->shardKeyCache;
+        }
+
         $index = get_option(self::SHARD_INDEX_OPTION, null);
 
         if (is_array($index)) {
-            // Validate cached index entries defensively before returning.
-            return array_values(array_filter(
+            $this->shardKeyCache = array_values(array_filter(
                 $index,
                 fn ($s) => is_string($s) && preg_match('/^[0-9a-f]{' . self::SHARD_CHARS . '}$/i', $s)
             ));
+            return $this->shardKeyCache;
         }
 
         // Cold start — build the index from the DB and cache it.
@@ -391,6 +432,7 @@ final class TokenManager
 
         update_option(self::SHARD_INDEX_OPTION, $shards, false);
 
+        $this->shardKeyCache = $shards;
         return $shards;
     }
 

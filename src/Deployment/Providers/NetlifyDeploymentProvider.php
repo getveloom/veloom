@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Deployment\Providers;
 
 use Veloom\Settings\SettingsRepository;
+use Veloom\Support\UrlSafetyGuard;
 
 /**
  * Netlify deployment provider.
@@ -109,6 +110,11 @@ final class NetlifyDeploymentProvider implements DeploymentProviderInterface
     {
         if ($hookUrl === '') {
             return ['triggered' => false, 'deploy_id' => null, 'url' => null, 'message' => 'Netlify build hook URL not configured.'];
+        }
+
+        // SSRF guard
+        if (! UrlSafetyGuard::isSafeUrl($hookUrl)) {
+            return ['triggered' => false, 'deploy_id' => null, 'url' => null, 'message' => 'Blocked: hook URL resolves to a private or reserved address.'];
         }
 
         $response = wp_remote_post($hookUrl, [

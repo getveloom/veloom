@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Deployment\Providers;
 
 use Veloom\Settings\SettingsRepository;
+use Veloom\Support\UrlSafetyGuard;
 
 /**
  * Generic webhook deployment provider.
@@ -76,6 +77,11 @@ final class GenericWebhookDeploymentProvider implements DeploymentProviderInterf
 
         if ($hookUrl === '') {
             return ['triggered' => false, 'deploy_id' => null, 'url' => null, 'message' => 'Generic webhook URL not configured.'];
+        }
+
+        // SSRF guard
+        if (! UrlSafetyGuard::isSafeUrl($hookUrl)) {
+            return ['triggered' => false, 'deploy_id' => null, 'url' => null, 'message' => 'Blocked: hook URL resolves to a private or reserved address.'];
         }
 
         $payload = json_encode(array_merge([

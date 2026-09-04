@@ -1304,6 +1304,39 @@ namespace {
         }
     }
 
+    if (! function_exists('wp_cache_add')) {
+        function wp_cache_add(string|int $key, mixed $data, string $group = '', int $expire = 0): bool
+        {
+            $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
+
+            if (array_key_exists($compositeKey, \Veloom\Stubs\WordPressState::$objectCache)) {
+                return false;
+            }
+
+            \Veloom\Stubs\WordPressState::$objectCache[$compositeKey] = $data;
+
+            return true;
+        }
+    }
+
+    if (! function_exists('wp_cache_incr')) {
+        function wp_cache_incr(string|int $key, int $offset = 1, string $group = ''): int|false
+        {
+            $compositeKey = $group !== '' ? $group . ':' . $key : (string) $key;
+
+            if (! array_key_exists($compositeKey, \Veloom\Stubs\WordPressState::$objectCache)) {
+                \Veloom\Stubs\WordPressState::$objectCache[$compositeKey] = $offset;
+
+                return $offset;
+            }
+
+            $current = (int) \Veloom\Stubs\WordPressState::$objectCache[$compositeKey];
+            \Veloom\Stubs\WordPressState::$objectCache[$compositeKey] = $current + $offset;
+
+            return $current + $offset;
+        }
+    }
+
     if (! function_exists('wp_cache_flush')) {
         function wp_cache_flush(): bool
         {

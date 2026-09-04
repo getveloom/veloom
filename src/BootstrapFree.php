@@ -156,6 +156,9 @@ class BootstrapFree
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
         add_action('wp_delete_nav_menu', [$this, 'flushMenuCache']);
         add_action('switch_theme', [$this, 'flushAllCache']);
+        // Priority 1: invalidate the in-memory settings cache FIRST so every
+        // subsequent hook in this same request sees the freshly written values.
+        add_action('update_option_veloom_settings', fn () => $this->container->get(SettingsRepository::class)->invalidate(), 1);
         add_action('update_option_veloom_settings', [$this, 'handleSettingsUpdate'], 10, 2);
         add_action('update_option_veloom_settings', [$this, 'flushAllCache']);
         add_action('update_option_blogname', [$this, 'flushSiteCache']);
@@ -330,8 +333,12 @@ class BootstrapFree
         $this->dispatchWebhook('menu_deleted', ['resource' => ['type' => 'menu', 'id' => $menuId], 'meta' => ['action' => 'deleted']]);
     }
 
-    public function handleSettingsUpdate(array $oldValue, array $value): void
+    public function handleSettingsUpdate(mixed $oldValue, array $value): void
     {
+        // $oldValue is false when the option is saved for the first time.
+        if (! is_array($oldValue)) {
+            $oldValue = [];
+        }
         $this->dispatchWebhook('settings_updated', [
             'resource' => ['type' => 'settings', 'id' => SettingsRepository::OPTION_NAME],
             'meta'     => ['changedKeys' => array_values(array_keys(array_diff_assoc($value, $oldValue)))],
