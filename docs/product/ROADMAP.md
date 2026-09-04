@@ -2,7 +2,7 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `2026.9.0` — first release under monthly calendar versioning; all phases through Phase 29 shipped and audit-hardened
+> **Current version:** `2026.9.3` — admin UI redesign + WordPress footer fix
 > **Versioning:** calendar-based monthly versioning (`YYYY.M.PATCH`). The next feature drop targets `2026.10.0`.
 > **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer) in development
 

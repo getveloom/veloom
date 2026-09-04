@@ -268,6 +268,38 @@
     outline-offset: 2px;
 }
 
+/* ── Admin Footer Fix ──────────────────────────────────────────── */
+/* Ensure WordPress admin footer appears at bottom without overlaying content */
+.veloom-admin {
+    margin-bottom: 120px; /* Space for WordPress footer */
+    position: relative;
+    z-index: 1;
+    min-height: calc(100vh - 200px); /* Ensure content takes up space to push footer down */
+}
+
+/* Force WordPress footer to bottom */
+#wpwrap {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+#wpcontent {
+    flex: 1;
+}
+
+#wpfooter {
+    margin-top: auto;
+    position: relative !important;
+    z-index: 0 !important;
+    clear: both;
+}
+
+/* Reduce bottom margin on last veloom element */
+.veloom-admin > *:last-child {
+    margin-bottom: 0;
+}
+
 /* ── Responsive ────────────────────────────────────────────────── */
 @media (max-width: 768px) {
     .veloom-admin {
