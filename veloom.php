@@ -4,7 +4,7 @@
  * Plugin Name:       veloom
  * Plugin URI:        https://veloom.co
  * Description:       WordPress everywhere. The headless WordPress connector for modern frontends — structured JSON APIs, a Gutenberg block transformer, ACF + Yoast SEO, live OpenAPI, a TypeScript SDK, preview tokens, sitemaps, and more. Premium unlocks edge delivery, omnichannel, enterprise caching, JWT/scoped auth, observability, GraphQL, and the full SDK ecosystem.
- * Version:           2026.9.3
+ * Version:           2026.9.4
  * Requires at least: 6.8
  * Requires PHP:      8.2
  * Author:            veloom
@@ -51,7 +51,7 @@ if (! defined('VELOOM_PREMIUM_LOADED')) {
 // -------------------------------------------------------------------------
 // Constants
 // -------------------------------------------------------------------------
-define('VELOOM_VERSION', '2026.9.3');
+define('VELOOM_VERSION', '2026.9.4');
 define('VELOOM_FILE',    __FILE__);
 define('VELOOM_DIR',     plugin_dir_path(__FILE__));
 define('VELOOM_URL',     plugin_dir_url(__FILE__));
