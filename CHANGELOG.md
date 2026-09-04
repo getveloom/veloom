@@ -10,6 +10,16 @@ for historical continuity.
 
 ---
 
+## [2026.9.4] — 2026-09-04
+Hotfix release. Fixes missing Access Control settings in the admin UI.
+### Fixed
+- **Audit Log and IP Access Control toggles missing** — `enable_audit_log` and
+  `enable_ip_access_control` settings were stored in the repository but never
+  registered as fields in the settings page. Both toggles now appear under
+  Settings → veloom → Authentication & Security.
+
+---
+
 ## [2026.9.3] — 2026-09-04
 Hotfix release. Fixes WordPress admin footer overlay issue.
 ### Fixed

@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 2026.9.3
+Stable tag: 2026.9.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,9 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 2026.9.4 =
+* Fixed: Audit Log and IP Access Control toggles now appear under Settings → veloom → Authentication & Security.
 
 = 2026.9.3 =
 * Fixed: WordPress admin footer now appears at the bottom of the page instead of overlaying the veloom admin interface.
