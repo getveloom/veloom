@@ -51,8 +51,10 @@ final class SettingsPage
     }
 
     /**
-     * Register the top-level veloom admin menu (not under Settings) with the
-     * brand mark as the menu icon.
+     * Register the top-level veloom admin menu with a white SVG icon.
+     * WordPress applies its own colour-scheme tinting (opacity/brightness) to
+     * SVG data-URI icons, so the white fill becomes visible and correctly
+     * highlighted on active/hover — no custom CSS required.
      */
     public function registerMenu(): void
     {
@@ -61,66 +63,128 @@ final class SettingsPage
             __('veloom', 'veloom'),
             'manage_options',
             'veloom',
-            [$this, 'render'],
-            // Pass 'none': WordPress recolours icons supplied as a data-URI/
-            // dashicon to match the admin scheme. The veloom mark is a fixed
-            // brand gradient (#625DFF → #FF00F6) that must NOT be recoloured, so
-            // we paint it ourselves as a CSS background in enqueueMenuIcon().
-            'none',
+            [$this, 'renderSettings'],
+            $this->menuIconDataUri(),
             58 // just below Comments
         );
 
-        // Rename the auto-created first submenu item from "veloom" to "Settings".
+        // The auto-created first submenu duplicates the parent label. Override
+        // it to show the actual page name.
         add_submenu_page(
             'veloom',
-            __('veloom Settings', 'veloom'),
+            __('Settings', 'veloom'),
             __('Settings', 'veloom'),
             'manage_options',
             'veloom',
-            [$this, 'render']
+            [$this, 'renderSettings']
         );
+
+        add_submenu_page(
+            'veloom',
+            __('Content & Delivery', 'veloom'),
+            __('Content & Delivery', 'veloom'),
+            'manage_options',
+            'veloom-content',
+            [$this, 'renderContent']
+        );
+
+        add_submenu_page(
+            'veloom',
+            __('Authentication & Security', 'veloom'),
+            __('Auth & Security', 'veloom'),
+            'manage_options',
+            'veloom-auth',
+            [$this, 'renderAuth']
+        );
+
+        add_submenu_page(
+            'veloom',
+            __('Caching & Performance', 'veloom'),
+            __('Caching', 'veloom'),
+            'manage_options',
+            'veloom-cache',
+            [$this, 'renderCache']
+        );
+
+        add_submenu_page(
+            'veloom',
+            __('CDN & Edge', 'veloom'),
+            __('CDN & Edge', 'veloom'),
+            'manage_options',
+            'veloom-cdn',
+            [$this, 'renderCdn']
+        );
+
+        add_submenu_page(
+            'veloom',
+            __('Webhooks', 'veloom'),
+            __('Webhooks', 'veloom'),
+            'manage_options',
+            'veloom-webhooks',
+            [$this, 'renderWebhooks']
+        );
+
+        add_submenu_page(
+            'veloom',
+            __('API Tokens', 'veloom'),
+            __('API Tokens', 'veloom'),
+            'manage_options',
+            'veloom-tokens',
+            [$this, 'renderTokens']
+        );
+
+        if ($this->dashboardPage !== null) {
+            add_submenu_page(
+                'veloom',
+                __('Audit Log', 'veloom'),
+                __('Audit Log', 'veloom'),
+                'manage_options',
+                'veloom-audit',
+                [$this, 'renderAudit']
+            );
+
+            add_submenu_page(
+                'veloom',
+                __('Metrics', 'veloom'),
+                __('Metrics', 'veloom'),
+                'manage_options',
+                'veloom-metrics',
+                [$this, 'renderMetrics']
+            );
+        }
     }
 
     /**
-     * The brand mark as a data-URI (used only as a CSS background, never as the
-     * WordPress menu-icon arg, so its gradient is preserved and not recoloured).
-     * Returns '' when the asset is missing.
+     * White-fill SVG data-URI for the WordPress sidebar menu icon.
+     * WordPress applies its own opacity/brightness tinting so the icon
+     * behaves correctly in all admin colour schemes.
+     */
+    private function menuIconDataUri(): string
+    {
+        $path = defined('VELOOM_DIR') ? constant('VELOOM_DIR') . 'assets/admin/veloom-mark-white.svg' : '';
+        if ($path !== '' && is_readable($path)) {
+            $svg = (string) file_get_contents($path);
+            if ($svg !== '') {
+                return 'data:image/svg+xml;base64,' . base64_encode($svg);
+            }
+        }
+        return 'dashicons-admin-plugins';
+    }
+
+    /**
+     * The gradient brand mark as a data-URI — used only in the page header img,
+     * never as the sidebar menu icon (which uses the white variant).
      */
     private function markDataUri(): string
     {
         $iconPath = defined('VELOOM_DIR') ? constant('VELOOM_DIR') . 'assets/admin/veloom-mark.svg' : '';
-
         if ($iconPath !== '' && is_readable($iconPath)) {
             $svg = (string) file_get_contents($iconPath);
             if ($svg !== '') {
                 return 'data:image/svg+xml;base64,' . base64_encode($svg);
             }
         }
-
         return '';
-    }
-
-    /**
-     * Print the menu-icon CSS in the admin head. Because the icon is a fixed
-     * brand gradient it is painted as a background image on the menu item's
-     * icon slot with no filter, so WordPress' scheme-colour tinting never
-     * touches it. Runs on every admin page (the menu is global), so it is kept
-     * tiny and does not depend on the veloom page being active.
-     */
-    public function printMenuIconStyle(): void
-    {
-        $uri = $this->markDataUri();
-        if ($uri === '') {
-            return;
-        }
-
-        echo '<style id="veloom-menu-icon">'
-            . '#adminmenu #toplevel_page_veloom .wp-menu-image{'
-            . 'background:url("' . esc_url($uri) . '") no-repeat center center;'
-            . 'background-size:20px 20px;opacity:1;}'
-            . '#adminmenu #toplevel_page_veloom .wp-menu-image img,'
-            . '#adminmenu #toplevel_page_veloom .wp-menu-image:before{display:none!important;}'
-            . '</style>';
     }
 
     /**
@@ -587,98 +651,157 @@ final class SettingsPage
         return $this->settings->sanitize($input);
     }
 
-    public function render(): void
+    public function renderSettings(): void
     {
         if (! current_user_can('manage_options')) {
             return;
         }
 
-        $activeTab = sanitize_key((string) ($_GET['tab'] ?? 'settings'));
-
-        // Delegate dashboard tabs to DashboardPage.
-        if (in_array($activeTab, ['audit', 'metrics', 'cache'], true) && $this->dashboardPage !== null) {
-            echo '<div class="wrap veloom-admin">';
-            $this->renderHeader();
-            $this->renderTabNav($activeTab);
-            echo '<div class="vl-card"><div class="vl-card-body">';
-            $this->dashboardPage->renderTab($activeTab);
-            echo '</div></div>';
-            $this->renderFooter();
-            echo '</div>';
-            return;
-        }
-
-        // Default: settings tab.
-        $activeTab = 'settings';
-
-        $createdToken = $this->consumeCreatedToken();
-        $tokens = $this->tokenManager->listTokens();
-        $testResult = $this->consumeTestResult();
-        $cleared = $this->consumeClearedFlag();
-        $deliveryLog = $this->deliveryLog->recent(15);
-        $deliveryCounts = $this->deliveryLog->countByStatus();
-        $endpoints = $this->webhookDispatcher->endpoints();
-
         echo '<div class="wrap veloom-admin">';
-        $this->renderHeader();
-        $this->renderTabNav($activeTab);
-
-        if ($createdToken !== null) {
-            echo '<div class="notice notice-success"><p>';
-            echo esc_html__('Copy this token now. It will not be shown again:', 'veloom') . ' ';
-            echo '<code>' . esc_html($createdToken) . '</code>';
-            echo '</p></div>';
-        }
-
-        if ($cleared) {
-            echo '<div class="notice notice-success"><p>' . esc_html__('Webhook delivery log cleared.', 'veloom') . '</p></div>';
-        }
-
-        if ($testResult !== null) {
-            $noticeClass = $testResult['success'] ? 'notice-success' : 'notice-error';
-            echo '<div class="notice ' . esc_attr($noticeClass) . '"><p>' . esc_html($testResult['message']) . '</p></div>';
-        }
-
-        echo '<form method="post" action="options.php" class="vl-card">
-';
+        $this->renderHeader(__('Settings', 'veloom'));
+        echo '<form method="post" action="options.php" class="vl-card">';
         echo '<div class="vl-card-body">';
         settings_fields('veloom');
+        // Render all 6 sections together on the overview page
         do_settings_sections('veloom');
         echo '<div class="vl-submit-wrap">';
         submit_button(__('Save Settings', 'veloom'), 'primary', 'submit', false);
         echo '</div>';
         echo '</div>';
         echo '</form>';
+        $this->renderFooter();
+        echo '</div>';
+    }
 
-        echo '<hr />';
-        echo '<h2>' . esc_html__('Preview Mode', 'veloom') . '</h2>';
-        echo '<p>' . esc_html__(
-            'Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.',
-            'veloom'
-        ) . '</p>';
-        $secretStatus = $this->previewManager->hasSecret()
-            ? __('Configured', 'veloom')
-            : __('Not generated yet', 'veloom');
-        echo '<p><strong>' . esc_html__('Secret status:', 'veloom') . '</strong> ' . esc_html($secretStatus) . '</p>';
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-        wp_nonce_field('veloom_regenerate_preview_secret');
-        echo '<input type="hidden" name="action" value="veloom_regenerate_preview_secret" />';
-        submit_button(__('Regenerate Preview Secret', 'veloom'), 'secondary', 'submit', false);
+    public function renderContent(): void
+    {
+        if (! current_user_can('manage_options')) {
+            return;
+        }
+
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader(__('Content & Delivery', 'veloom'));
+        echo '<form method="post" action="options.php" class="vl-card">';
+        echo '<div class="vl-card-body">';
+        settings_fields('veloom');
+        $this->renderSection('veloom_content', 'veloom');
+        echo '<div class="vl-submit-wrap">';
+        submit_button(__('Save Settings', 'veloom'), 'primary', 'submit', false);
+        echo '</div>';
+        echo '</div>';
         echo '</form>';
+        $this->renderFooter();
+        echo '</div>';
+    }
 
-        echo '<hr />';
-        echo '<h2>' . esc_html__('Webhooks & Revalidation', 'veloom') . '</h2>';
+    public function renderAuth(): void
+    {
+        if (! current_user_can('manage_options')) {
+            return;
+        }
+
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader(__('Authentication & Security', 'veloom'));
+        echo '<form method="post" action="options.php" class="vl-card">';
+        echo '<div class="vl-card-body">';
+        settings_fields('veloom');
+        $this->renderSection('veloom_auth', 'veloom');
+        echo '<div class="vl-submit-wrap">';
+        submit_button(__('Save Settings', 'veloom'), 'primary', 'submit', false);
+        echo '</div>';
+        echo '</div>';
+        echo '</form>';
+        $this->renderFooter();
+        echo '</div>';
+    }
+
+    public function renderCache(): void
+    {
+        if (! current_user_can('manage_options')) {
+            return;
+        }
+
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader(__('Caching & Performance', 'veloom'));
+        echo '<form method="post" action="options.php" class="vl-card">';
+        echo '<div class="vl-card-body">';
+        settings_fields('veloom');
+        $this->renderSection('veloom_cache', 'veloom');
+        echo '<div class="vl-submit-wrap">';
+        submit_button(__('Save Settings', 'veloom'), 'primary', 'submit', false);
+        echo '</div>';
+        echo '</div>';
+        echo '</form>';
+        $this->renderFooter();
+        echo '</div>';
+    }
+
+    public function renderCdn(): void
+    {
+        if (! current_user_can('manage_options')) {
+            return;
+        }
+
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader(__('CDN & Edge', 'veloom'));
+        echo '<form method="post" action="options.php" class="vl-card">';
+        echo '<div class="vl-card-body">';
+        settings_fields('veloom');
+        $this->renderSection('veloom_cdn', 'veloom');
+        echo '<div class="vl-submit-wrap">';
+        submit_button(__('Save Settings', 'veloom'), 'primary', 'submit', false);
+        echo '</div>';
+        echo '</div>';
+        echo '</form>';
+        $this->renderFooter();
+        echo '</div>';
+    }
+
+    public function renderWebhooks(): void
+    {
+        if (! current_user_can('manage_options')) {
+            return;
+        }
+
+        $testResult = $this->consumeTestResult();
+        $cleared    = $this->consumeClearedFlag();
+        $deliveryLog     = $this->deliveryLog->recent(15);
+        $deliveryCounts  = $this->deliveryLog->countByStatus();
+        $endpoints       = $this->webhookDispatcher->endpoints();
+
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader(__('Webhooks & Revalidation', 'veloom'));
+
+        if ($cleared) {
+            echo '<div class="notice notice-success"><p>' . esc_html__('Webhook delivery log cleared.', 'veloom') . '</p></div>';
+        }
+        if ($testResult !== null) {
+            $noticeClass = $testResult['success'] ? 'notice-success' : 'notice-error';
+            echo '<div class="notice ' . esc_attr($noticeClass) . '"><p>' . esc_html($testResult['message']) . '</p></div>';
+        }
+
+        // Settings card
+        echo '<div class="vl-card">';
+        echo '<div class="vl-card-body">';
+        echo '<form method="post" action="options.php">';
+        settings_fields('veloom');
+        $this->renderSection('veloom_webhooks', 'veloom');
+        echo '<div class="vl-submit-wrap">';
+        submit_button(__('Save Settings', 'veloom'), 'primary', 'submit', false);
+        echo '</div>';
+        echo '</form>';
+        echo '</div>';
+        echo '</div>';
+
+        // Endpoints card
+        echo '<div class="vl-card">';
+        echo '<div class="vl-card-header"><h2>' . esc_html__('Configured Endpoints', 'veloom') . '</h2></div>';
+        echo '<div class="vl-card-body">';
         echo '<p>' . esc_html__('Send signed content and settings events to your frontend so build hooks, ISR handlers, or cache revalidation endpoints can react immediately.', 'veloom') . '</p>';
         echo '<p><code>X-veloom-Event</code> / <code>X-veloom-Signature</code> / <code>X-veloom-Attempt</code></p>';
-
         if ($endpoints !== []) {
-            echo '<h3>' . esc_html__('Configured Endpoints', 'veloom') . '</h3>';
-            echo '<table class="widefat striped" style="max-width: 960px;">';
-            echo '<thead><tr>';
-            echo '<th>' . esc_html__('Label', 'veloom') . '</th>';
-            echo '<th>' . esc_html__('URL', 'veloom') . '</th>';
-            echo '<th>' . esc_html__('Action', 'veloom') . '</th>';
-            echo '</tr></thead><tbody>';
+            echo '<table class="widefat striped">';
+            echo '<thead><tr><th>' . esc_html__('Label', 'veloom') . '</th><th>' . esc_html__('URL', 'veloom') . '</th><th>' . esc_html__('Action', 'veloom') . '</th></tr></thead><tbody>';
             foreach ($endpoints as $index => $endpoint) {
                 echo '<tr>';
                 echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(__('Endpoint #%d', 'veloom'), $index + 1))) . '</td>';
@@ -695,26 +818,26 @@ final class SettingsPage
             }
             echo '</tbody></table>';
         } else {
-            echo '<p><em>' . esc_html__('No webhook endpoints configured yet.', 'veloom') . '</em></p>';
+            echo '<p><em>' . esc_html__('No webhook endpoints configured yet. Add them in the settings form above.', 'veloom') . '</em></p>';
         }
+        echo '</div>';
+        echo '</div>';
 
-        echo '<h3>' . esc_html__('Delivery Log', 'veloom') . '</h3>';
-        echo '<p>';
-        echo esc_html(
-            sprintf(
-                /* translators: %1$d delivered, %2$d failed, %3$d total */
-                __('Showing the most recent deliveries — %1$d delivered, %2$d failed, %3$d total stored.', 'veloom'),
-                (int) $deliveryCounts['delivered'],
-                (int) $deliveryCounts['failed'],
-                (int) $deliveryCounts['total']
-            )
-        );
-        echo '</p>';
-
+        // Delivery log card
+        echo '<div class="vl-card">';
+        echo '<div class="vl-card-header"><h2>' . esc_html__('Delivery Log', 'veloom') . '</h2></div>';
+        echo '<div class="vl-card-body">';
+        echo '<p>' . esc_html(sprintf(
+            /* translators: %1$d delivered, %2$d failed, %3$d total */
+            __('Showing the most recent deliveries — %1$d delivered, %2$d failed, %3$d total stored.', 'veloom'),
+            (int) $deliveryCounts['delivered'],
+            (int) $deliveryCounts['failed'],
+            (int) $deliveryCounts['total']
+        )) . '</p>';
         if ($deliveryLog === []) {
             echo '<p><em>' . esc_html__('No webhook deliveries have been recorded yet.', 'veloom') . '</em></p>';
         } else {
-            echo '<table class="widefat striped" style="max-width: 1080px;">';
+            echo '<table class="widefat striped">';
             echo '<thead><tr>';
             echo '<th>' . esc_html__('Occurred', 'veloom') . '</th>';
             echo '<th>' . esc_html__('Event', 'veloom') . '</th>';
@@ -725,9 +848,7 @@ final class SettingsPage
             echo '</tr></thead><tbody>';
             foreach ($deliveryLog as $entry) {
                 $status = (string) ($entry['status'] ?? '');
-                $statusClass = $status === 'failed'
-                    ? 'veloom-status-failed'
-                    : ($status === 'delivered' ? 'veloom-status-delivered' : '');
+                $statusClass = $status === 'failed' ? 'veloom-status-failed' : ($status === 'delivered' ? 'veloom-status-delivered' : '');
                 echo '<tr>';
                 echo '<td>' . esc_html((string) ($entry['occurredAt'] ?? '')) . '</td>';
                 echo '<td><code>' . esc_html((string) ($entry['event'] ?? '')) . '</code></td>';
@@ -739,20 +860,68 @@ final class SettingsPage
             }
             echo '</tbody></table>';
         }
-
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top: 12px;">';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top:12px;">';
         wp_nonce_field('veloom_clear_webhook_log');
         echo '<input type="hidden" name="action" value="veloom_clear_webhook_log" />';
         submit_button(__('Clear Delivery Log', 'veloom'), 'delete', 'submit', false);
         echo '</form>';
+        echo '</div>';
+        echo '</div>';
 
-        echo '<hr />';
-        echo '<h2>' . esc_html__('TypeScript SDK', 'veloom') . '</h2>';
+        $this->renderFooter();
+        echo '</div>';
+    }
+
+    public function renderTokens(): void
+    {
+        if (! current_user_can('manage_options')) {
+            return;
+        }
+
+        $createdToken = $this->consumeCreatedToken();
+        $tokens       = $this->tokenManager->listTokens();
+
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader(__('API Tokens', 'veloom'));
+
+        if ($createdToken !== null) {
+            echo '<div class="notice notice-success"><p>';
+            echo esc_html__('Copy this token now. It will not be shown again:', 'veloom') . ' ';
+            echo '<code>' . esc_html($createdToken) . '</code>';
+            echo '</p></div>';
+        }
+
+        // Preview secret card
+        echo '<div class="vl-card">';
+        echo '<div class="vl-card-header"><h2>' . esc_html__('Preview Mode', 'veloom') . '</h2></div>';
+        echo '<div class="vl-card-body">';
+        $previewBlurb = __('Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'veloom');
+        echo '<p>' . esc_html($previewBlurb) . '</p>';
+        $secretStatus = $this->previewManager->hasSecret()
+            ? __('Configured', 'veloom')
+            : __('Not generated yet', 'veloom');
+        echo '<p><strong>' . esc_html__('Secret status:', 'veloom') . '</strong> ' . esc_html($secretStatus) . '</p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        wp_nonce_field('veloom_regenerate_preview_secret');
+        echo '<input type="hidden" name="action" value="veloom_regenerate_preview_secret" />';
+        submit_button(__('Regenerate Preview Secret', 'veloom'), 'secondary', 'submit', false);
+        echo '</form>';
+        echo '</div>';
+        echo '</div>';
+
+        // TypeScript SDK card
+        echo '<div class="vl-card">';
+        echo '<div class="vl-card-header"><h2>' . esc_html__('TypeScript SDK', 'veloom') . '</h2></div>';
+        echo '<div class="vl-card-body">';
         echo '<p>' . esc_html__('Generate a typed TypeScript client directly from the veloom OpenAPI document for frontend integrations and tooling.', 'veloom') . '</p>';
         echo '<p><code>' . esc_html(rest_url('veloom/v1/sdk/typescript')) . '</code></p>';
+        echo '</div>';
+        echo '</div>';
 
-        echo '<hr />';
-        echo '<h2>' . esc_html__('API Tokens', 'veloom') . '</h2>';
+        // API Tokens card
+        echo '<div class="vl-card">';
+        echo '<div class="vl-card-header"><h2>' . esc_html__('Bearer Tokens', 'veloom') . '</h2></div>';
+        echo '<div class="vl-card-body">';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('veloom_create_token');
         echo '<input type="hidden" name="action" value="veloom_create_token" />';
@@ -760,47 +929,68 @@ final class SettingsPage
         echo '<input id="veloom-token-name" name="token_name" type="text" class="regular-text" placeholder="' . esc_attr__('Production frontend', 'veloom') . '" required />';
         submit_button(__('Generate Token', 'veloom'), 'secondary', 'submit', false);
         echo '</form>';
-
         if ($tokens === []) {
             echo '<p>' . esc_html__('No tokens have been created yet.', 'veloom') . '</p>';
-            echo '</div>';
-
-            $this->renderFooter();
-            echo '</div>'; // .wrap.veloom-admin
-            return;
+        } else {
+            echo '<table class="widefat striped" style="margin-top:16px;">';
+            echo '<thead><tr>';
+            echo '<th>' . esc_html__('Name', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Created', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Last Used', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Token ID', 'veloom') . '</th>';
+            echo '<th>' . esc_html__('Actions', 'veloom') . '</th>';
+            echo '</tr></thead><tbody>';
+            foreach ($tokens as $token) {
+                echo '<tr>';
+                echo '<td>' . esc_html($token['name']) . '</td>';
+                echo '<td>' . esc_html($token['created_at']) . '</td>';
+                echo '<td>' . esc_html($token['last_used'] ?? __('Never', 'veloom')) . '</td>';
+                echo '<td><code>' . esc_html($token['id']) . '</code></td>';
+                echo '<td>';
+                echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+                wp_nonce_field('veloom_revoke_token_' . $token['id']);
+                echo '<input type="hidden" name="action" value="veloom_revoke_token" />';
+                echo '<input type="hidden" name="token_id" value="' . esc_attr($token['id']) . '" />';
+                submit_button(__('Revoke', 'veloom'), 'delete', 'submit', false);
+                echo '</form>';
+                echo '</td>';
+                echo '</tr>';
+            }
+            echo '</tbody></table>';
         }
-
-        echo '<table class="widefat striped" style="max-width: 960px;">';
-        echo '<thead><tr>';
-        echo '<th>' . esc_html__('Name', 'veloom') . '</th>';
-        echo '<th>' . esc_html__('Created', 'veloom') . '</th>';
-        echo '<th>' . esc_html__('Last Used', 'veloom') . '</th>';
-        echo '<th>' . esc_html__('Token ID', 'veloom') . '</th>';
-        echo '<th>' . esc_html__('Actions', 'veloom') . '</th>';
-        echo '</tr></thead><tbody>';
-
-        foreach ($tokens as $token) {
-            echo '<tr>';
-            echo '<td>' . esc_html($token['name']) . '</td>';
-            echo '<td>' . esc_html($token['created_at']) . '</td>';
-            echo '<td>' . esc_html($token['last_used'] ?? __('Never', 'veloom')) . '</td>';
-            echo '<td><code>' . esc_html($token['id']) . '</code></td>';
-            echo '<td>';
-            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-            wp_nonce_field('veloom_revoke_token_' . $token['id']);
-            echo '<input type="hidden" name="action" value="veloom_revoke_token" />';
-            echo '<input type="hidden" name="token_id" value="' . esc_attr($token['id']) . '" />';
-            submit_button(__('Revoke', 'veloom'), 'delete', 'submit', false);
-            echo '</form>';
-            echo '</td>';
-            echo '</tr>';
-        }
-
-        echo '</tbody></table>';
+        echo '</div>';
         echo '</div>';
 
         $this->renderFooter();
-        echo '</div>'; // .wrap.veloom-admin
+        echo '</div>';
+    }
+
+    public function renderAudit(): void
+    {
+        if (! current_user_can('manage_options') || $this->dashboardPage === null) {
+            return;
+        }
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader(__('Audit Log', 'veloom'));
+        echo '<div class="vl-card"><div class="vl-card-body">';
+        $this->dashboardPage->renderTab('audit');
+        echo '</div></div>';
+        $this->renderFooter();
+        echo '</div>';
+    }
+
+    public function renderMetrics(): void
+    {
+        if (! current_user_can('manage_options') || $this->dashboardPage === null) {
+            return;
+        }
+        echo '<div class="wrap veloom-admin">';
+        $this->renderHeader(__('Metrics', 'veloom'));
+        echo '<div class="vl-card"><div class="vl-card-body">';
+        $this->dashboardPage->renderTab('metrics');
+        echo '</div></div>';
+        $this->renderFooter();
+        echo '</div>';
     }
 
     public function handleCreateToken(): void
@@ -818,7 +1008,7 @@ final class SettingsPage
             set_transient($this->createdTokenTransientKey(), $token['plain_text'], MINUTE_IN_SECONDS * 10);
         }
 
-        wp_safe_redirect(admin_url('admin.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom-tokens'));
         exit;
     }
 
@@ -831,7 +1021,7 @@ final class SettingsPage
         check_admin_referer('veloom_regenerate_preview_secret');
         $this->previewManager->regenerateSecret();
 
-        wp_safe_redirect(admin_url('admin.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom-tokens'));
         exit;
     }
 
@@ -849,7 +1039,7 @@ final class SettingsPage
             $this->tokenManager->revokeToken($tokenId);
         }
 
-        wp_safe_redirect(admin_url('admin.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom-tokens'));
         exit;
     }
 
@@ -879,7 +1069,7 @@ final class SettingsPage
 
         set_transient($this->testResultTransientKey(), $result, MINUTE_IN_SECONDS * 5);
 
-        wp_safe_redirect(admin_url('admin.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom-webhooks'));
         exit;
     }
 
@@ -893,7 +1083,7 @@ final class SettingsPage
         $this->deliveryLog->clear();
         set_transient($this->clearedFlagTransientKey(), 1, MINUTE_IN_SECONDS);
 
-        wp_safe_redirect(admin_url('admin.php?page=veloom'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom-webhooks'));
         exit;
     }
 
@@ -1205,46 +1395,38 @@ final class SettingsPage
     }
 
     /**
-     * Render the top-level tab navigation bar.
-     * Only shows the License tab when the Premium edition is active.
-     * Only shows the dashboard tabs when DashboardPage is wired.
+     * Render only the settings fields for a specific section ID.
+     * WordPress' do_settings_sections() renders ALL sections; this helper
+     * renders just one, which is what we need for per-submenu-page rendering.
      */
-    private function renderTabNav(string $activeTab): void
+    private function renderSection(string $sectionId, string $pageSlug): void
     {
-        $tabs = [
-            'settings' => __('Settings', 'veloom'),
-        ];
+        global $wp_settings_sections, $wp_settings_fields;
 
-        if ($this->dashboardPage !== null) {
-            $tabs['audit']   = __('Audit Log', 'veloom');
-            $tabs['metrics'] = __('Metrics', 'veloom');
-            $tabs['cache']   = __('Cache Health', 'veloom');
-        }
-
-        // NOTE: no License tab. Licensing is owned entirely by the Freemius SDK
-        // (its Account + Pricing admin pages). A second, veloom.co-backed licence
-        // UI would be a divergent source of truth — see docs/premium/LICENSE_MANAGER_PLAN.md.
-
-        if (count($tabs) < 2) {
-            // No tab bar needed if there's only one tab.
+        if (! isset($wp_settings_sections[$pageSlug][$sectionId])) {
             return;
         }
 
-        echo '<nav class="vl-nav-tab-wrapper">';
-        foreach ($tabs as $slug => $label) {
-            $url    = admin_url('admin.php?page=veloom&tab=' . $slug);
-            $active = $activeTab === $slug ? ' vl-nav-tab-active' : '';
-            echo '<a href="' . esc_url($url) . '" class="vl-nav-tab' . esc_attr($active) . '">';
-            echo esc_html($label);
-            echo '</a>';
+        $section = $wp_settings_sections[$pageSlug][$sectionId];
+
+        // Render the section callback (blurb text).
+        if ($section['callback'] !== '') {
+            call_user_func($section['callback'], $section);
         }
-        echo '</nav>';
+
+        if (! isset($wp_settings_fields[$pageSlug][$sectionId])) {
+            return;
+        }
+
+        echo '<table class="form-table" role="presentation"><tbody>';
+        do_settings_fields($pageSlug, $sectionId);
+        echo '</tbody></table>';
     }
 
     /**
-     * Branded page header: logo + wordmark + Settings separator.
+     * Branded page header: gradient logo + "veloom | {subtitle}".
      */
-    private function renderHeader(): void
+    private function renderHeader(string $subtitle = ''): void
     {
         $markUri = $this->markDataUri();
 
@@ -1254,7 +1436,9 @@ final class SettingsPage
             echo '<img src="' . esc_url($markUri) . '" alt="veloom" width="40" height="40" />';
         }
         echo esc_html__('veloom', 'veloom');
-        echo '<span class="vl-header-separator">| ' . esc_html__('Settings', 'veloom') . '</span>';
+        if ($subtitle !== '') {
+            echo '<span class="vl-header-separator">| ' . esc_html($subtitle) . '</span>';
+        }
         echo '</h1>';
         echo '</div>';
     }
