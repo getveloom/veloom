@@ -126,7 +126,6 @@ class BootstrapFree
         add_action('admin_menu', [$settingsPage, 'registerMenu']);
         add_action('admin_init', [$settingsPage, 'registerSettings']);
         add_action('admin_enqueue_scripts', [$settingsPage, 'enqueueAssets']);
-        add_action('admin_head', [$settingsPage, 'printMenuIconStyle']);
         add_action('admin_post_veloom_create_token', [$settingsPage, 'handleCreateToken']);
         add_action('admin_post_veloom_regenerate_preview_secret', [$settingsPage, 'handleRegeneratePreviewSecret']);
         add_action('admin_post_veloom_revoke_token', [$settingsPage, 'handleRevokeToken']);
