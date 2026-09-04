@@ -10,128 +10,30 @@ for historical continuity.
 
 ---
 
-## [Unreleased] — 2026.10.0 (in development)
-
-### Added — Phase 30: AI Content Intelligence Layer (Premium)
-
-Active, privacy-preserving content intelligence built entirely on veloom's local
-embedding/similarity primitives — no external API calls, no infrastructure.
-
-- **`ContentIntelligenceEngine`** — draft suggestions, a site content graph, and
-  channel rewrites:
-  - `POST /ai/suggest` — from a partial draft (title + paragraph): related posts to
-    link, suggested taxonomy terms, word count, reading time, a Flesch readability
-    score + grade, and SEO keyword gaps.
-  - `GET /ai/content-graph` — a weighted content-similarity graph across published
-    content: nodes with degree, edges with similarity weight, connected-component
-    clusters, orphaned posts, and underserved taxonomy terms.
-  - `POST /ai/rewrite-for-channel` — a local, deterministic channel adaptation of a
-    post (voice, email, signage, mobile, summary); always flagged `review_required`.
-    Filter: `veloom/ai_rewrite_{channel}`.
-- **`AutoTaggingEngine`** — non-destructive taxonomy-term suggestions:
-  - On `save_post`, asynchronously scores terms shared by a post's related content
-    (0–1) and stores suggestions in post meta `_veloom_autotag_suggestions` — never
-    auto-applied.
-  - Filters: `veloom/autotag_confidence_threshold` (default `0.75`),
-    `veloom/autotag_skip_taxonomies`.
-  - WP-CLI: `wp veloom autotag backfill [--post-type=…] [--dry-run]`.
-- **`ContentFreshnessMonitor`** — a freshness score (0–1) from content recency +
-  inbound internal-link density:
-  - `GET /ai/stale-content` — content flagged for review below a freshness threshold.
-  - Filter: `veloom/freshness_score` (lets external SEO/analytics tools contribute).
-
-All Phase 30 features are Premium (gated behind the license via the standard
-per-endpoint 402 wrapper) and are stripped from the Free build. +26 unit tests.
-
-### Added — Phase 31: Live Collaboration Engine (Premium)
-
-Real-time, multi-user editing surfaced through the REST API + the existing SSE
-stream — no separate socket server. All state lives in post meta.
-
-- **`CollaborativeEditingSession`** — presence and concurrent editing:
-  - `GET /editorial/presence/{id}` — active participants with cursor position;
-    `POST /editorial/presence/{id}` joins/heartbeats; `POST …/leave` exits.
-    Stale participants (no heartbeat within 45 s) are pruned automatically.
-  - `POST /editorial/edit/{id}` — submit an edit op under optimistic concurrency
-    control (block-level last-writer-wins; a stale write returns `409` with the
-    current version so the client reconciles). Accepted ops broadcast on the
-    post's SSE channel.
-  - Taxonomy term selection merges as a CRDT-lite add/remove set (remove wins
-    over a concurrent add) so multiple editors converge without conflicts.
-  - `GET /editorial/history/{id}` — paginated, newest-first operation history
-    (author + timestamp), retained as a 500-entry ring buffer.
-- **`AnnotationEngine`** — inline content annotations:
-  - `GET /editorial/annotations/{id}` (state filter), `POST /editorial/annotations/{id}`
-    to create an annotation anchored to a text range in a field, and
-    `POST /editorial/annotations/{id}/{annotation_id}/state` to transition
-    `open → resolved → archived`.
-  - Open/resolved annotations are attached to every post payload as an
-    `_annotations` sidecar (via `veloom/transform_post`).
-  - Fires `veloom/annotation_notify` on creation; the default handler emails the
-    post author.
-
-All Phase 31 features are Premium (stripped from the Free build). +15 unit tests.
-
-### Added — Phase 32: Composable Content Blocks (Premium)
-
-Infrastructure for component-based, composable headless content, built on the
-existing block transformer, custom block-mapping registry, and tag-based cache.
-
-- **`ComponentContentMap`** — component tree for a post:
-  - `GET /content/{id}/component-map` — every Gutenberg block mapped to its
-    framework component name, resolved props, and a stable per-node cache key;
-    inner/nested blocks are recursed into first-class `children`, so the
-    front-end needs no block-to-component mapping logic.
-  - Filter `veloom/component_map_{block_name}` — override the mapping for any
-    block type (`{block_name}` is the sanitized slug, e.g. `core_heading`).
-- **`ComposableContentEngine`** — reusable-block fragments (`wp_block`):
-  - `GET /content/fragments` — list reusable-block fragments.
-  - `GET /content/fragments/{id}` — a fragment plus the published posts that
-    reference it (reverse `wp:block {"ref":…}` scan).
-  - `POST /content/fragments/{id}/invalidate` — purges the fragment's cache tag
-    plus every referencing post's item tag; the primitive for fragment-based
-    ISR revalidation. Also runs automatically on `save_post_wp_block`.
-    Fires `veloom/fragment_invalidated`.
-- **`ContentVariantEngine`** — A/B content variants:
-  - `GET /posts/{id}?variant=b` — serves a named variant; each variant is cached
-    independently (variant-aware cache key). Explicit `?variant=` wins; otherwise
-    a variant is chosen by a configurable, deterministic (sticky per post +
-    visitor) weighted split (`content_variants`, `variant_split` settings).
-  - `GET /content/variants` — the active variant configuration.
-  - Filters `veloom/variant_select` (plug in any experimentation platform) and
-    `veloom/post_variant` (rewrite the payload for the chosen variant).
-
-All Phase 32 features are Premium (stripped from the Free build; the Free
-PostsController ignores `?variant=`). +21 unit tests.
-
-### Docs
-- `docs/guides/RELEASING.md` — documented the rule that **version strings change
-  only on release branches, never on `development`**.
+## [2026.9.4] — 2026-09-04
+Hotfix release. Fixes missing Access Control settings in the admin UI.
+### Fixed
+- **Audit Log and IP Access Control toggles missing** — `enable_audit_log` and
+  `enable_ip_access_control` settings were stored in the repository but never
+  registered as fields in the settings page. Both toggles now appear under
+  Settings → veloom → Authentication & Security.
 
 ---
 
-## [2026.9.2] — 2026-09-03
-
-Patch release. Admin UI redesign — no API or feature changes.
-
-### Changed
-- **Admin settings redesign** — a modern, light, well-grouped settings screen.
-  Section headings, blurbs, and field tables are welded into clean cards; the
-  brand gradient is used only for small accents and the primary button, never
-  behind body text. The page header now reads "veloom WordPress everywhere".
-
+## [2026.9.3] — 2026-09-04
+Hotfix release. Fixes WordPress admin footer overlay issue.
 ### Fixed
-- **Unreadable admin under OS dark mode** — the admin stylesheet shipped a
-  `@media (prefers-color-scheme: dark)` block that repainted the cards
-  dark-violet (`#221b38`) while WordPress kept its own light controls, producing
-  violet-on-violet, unreadable text. That block is removed; veloom's admin is
-  intentionally light in every scheme for guaranteed contrast.
+- **Admin footer positioning** — WordPress admin footer now appears at the bottom
+  of the page instead of overlaying the veloom admin interface.
 
-### Accessibility
-- The settings UI now meets **WCAG 2.1 AA** contrast (body ink ~16:1, muted text
-  ≥4.5:1, borders/focus ≥3:1) and shows always-visible keyboard focus rings.
-  The webhook delivery-log status uses semantic classes instead of an inline
-  low-contrast row background.
+---
+
+## [2026.9.2] — 2026-09-04
+Patch release. Admin UI redesign — no API or behaviour changes.
+### Changed
+- **Admin UI** — redesigned settings page with Inter font, 40px logo header,
+  clean underline tab navigation, single card layout, pill-style toggle switches,
+  and sticky save button. Accent colour `#B02FFB` throughout.
 
 ---
 
