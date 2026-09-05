@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 2026.9.4</strong>
+  <strong>Current version: 0.2026.9.0 (beta)</strong>
 </p>
 
 ---
@@ -54,25 +54,28 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Core content API | ✅ Posts, pages, taxonomies, menus, routes, users, media, revisions | ✅ Included in Free + Premium adds deeper enterprise features |
 | Gutenberg block transformation | ✅ Core block conversion and typed JSON output | ✅ Included |
 | OpenAPI + TypeScript SDK | ✅ Live schema and generated TypeScript client | ✅ Included |
-| Preview tokens & basic SSE | ✅ Draft previews and basic real-time SSE stream | ✅ Premium includes Redis Pub/Sub low-latency delivery |
+| Preview tokens & basic SSE | ✅ Draft previews and basic real-time SSE stream | ✅ Premium adds Redis Pub/Sub low-latency delivery, configurable max-duration filter, and `Last-Event-ID` replay on reconnect |
 | Webhooks | ✅ Single endpoint with signatures and retry logging | ✅ Premium adds Webhook Platform v2 with subscriptions, conditions, deduplication, and circuit breaking |
+| Inbound webhooks | ✅ `POST /webhooks/inbound/{token}` receive + HMAC verify | ✅ Admin management endpoints (list/create/delete subscriptions) |
 | Authentication | ✅ Bearer tokens, basic rate limiting, CORS | ✅ Premium adds JWT auth, scoped tokens, route policies, IP allowlists |
-| Caching | ✅ Transient/object cache, ETag/Last-Modified | ✅ Premium adds Redis/Memcached adapters + request coalescing |
+| Audit log | ❌ Not included | ✅ Tamper-evident audit log + `GET /audit-log` cursor-paginated REST API |
+| Caching | ✅ Transient/object cache, ETag/Last-Modified, `stale-while-revalidate` headers | ✅ Premium adds Redis/Memcached adapters + atomic request coalescing |
 | Media optimization | ⚠️ Basic media metadata only | ✅ Full resize, WebP/AVIF, srcset, Blurhash, video metadata, SVG sanitization |
-| CDN & edge integrations | ❌ Not included | ✅ Cloudflare, Fastly, Bunny, Vercel purge integrations |
-| Observability | ❌ Not included | ✅ Prometheus metrics, OpenTelemetry tracing, edge worker examples |
-| Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, schema drift, API post-type registration |
-| AI-native content API | ❌ Not included | ✅ LLM context export, semantic search, embedding manager, sitemap embeddings |
-| Editorial workflow & collaboration | ❌ Not included | ✅ Editorial queue, edit locks, status transitions, comment threads, approval chains, scheduled content |
+| CDN & edge integrations | ❌ Not included | ✅ Cloudflare, Fastly, Bunny, Vercel purge integrations + one-click edge worker deployment |
+| Observability | ❌ Not included | ✅ Atomic Prometheus metrics (Redis-backed, pre-aggregated histogram), OpenTelemetry tracing |
+| Content modeling | ❌ Not included | ✅ Pattern library, graph, diffing, reactive schema drift detection, API post-type registration |
+| AI-native content API | ❌ Not included | ✅ LLM context export, SQLite-vec cosine similarity search, embedding manager, content intelligence, auto-tagging |
+| Editorial workflow & collaboration | ❌ Not included | ✅ Editorial queue, edit locks, status transitions, comment threads, approval chains, scheduled content, live collaboration |
 | Universal deployment adapters | ❌ Not included | ✅ Vercel, Netlify, Cloudflare Pages, generic webhook — deploy control plane with condition gating |
-| Content syndication & federation | ❌ Not included | ✅ Cross-instance push/pull, conflict detection, mirror scheduler, delivery log |
+| Content syndication & federation | ❌ Not included | ✅ Event-driven subscriber push + cron mirror, conflict detection, delivery log |
 | Developer portal & API explorer | ❌ Not included | ✅ Self-hosted portal, interactive explorer, changelog API, SDK compatibility checker, webhook simulator |
 | Extension registry & marketplace | ❌ Not included | ✅ Installed extension discovery, marketplace catalog, veloom-extension.json standard, capability advertisement |
 | Multilingual / SEO providers | ✅ Core multilingual + Yoast SEO support | ✅ Premium adds WPML/Polylang + Rank Math / AIOSEO / SEOPress |
 | Multisite / multi-tenant isolation | ❌ Not included | ✅ Site-scoped tokens, rate-limit buckets, isolation |
-| GraphQL | ❌ Not included | ✅ Optional GraphQL layer |
+| GraphQL | ❌ Not included | ✅ Full schema-first GraphQL (webonyx) — field selection, variables, fragments, introspection |
 | Visual content studio | ❌ Not included | ✅ `GET /studio/config` — Studio config for embedded WP Admin editor + frontend dashboards |
-| Type-safe content contracts | ❌ Not included | ✅ Contract engine, validation, TypeScript export, breaking-change detection |
+| Type-safe content contracts | ❌ Not included | ✅ Contract engine, validation, TypeScript export, breaking-change detection, `POST /contracts/refresh` |
+| Omnichannel distribution | ❌ Not included | ✅ Built-in channels (web/mobile/email/voice/signage) with `veloom/builtin_channels` filter, `GET /content/fragments/{id}/references` for ISR |
 
 > veloom Free is released under GPLv2 or later for WordPress.org distribution. veloom Premium is distributed under a proprietary commercial license.
 
@@ -101,6 +104,8 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - Bearer token via `?token=` query param for `EventSource` clients
 - **Redis Pub/Sub backend** (`v0.14.0`): sub-100 ms delivery when Redis is configured; graceful fallback to transient polling when Redis is unavailable
 - Channel management at `/realtime/channels` — active channels + subscriber counts
+- **`veloom/realtime_max_duration` filter** — tune the SSE stream lifetime (5–300 s); default 25 s
+- **`Last-Event-ID` replay** — on reconnect, the client sends its last-seen event ID and veloom replays any missed events without a full re-fetch
 
 ### 🖼 Native Media Optimization API
 - On-demand image transformation: resize, WebP/AVIF/JPEG/PNG conversion, quality, crop
@@ -134,7 +139,7 @@ Frontend preview environments receive instant notifications when a WordPress aut
 - Request coalescing: thundering herd prevention via distributed lock
 
 ### 📊 Observability Platform
-- **Prometheus metrics** at `/metrics` — cache hit/miss counters, API request counters, response time histogram, active SSE connections gauge
+- **Prometheus metrics** at `/metrics` — atomic cache hit/miss counters (Redis `INCR` when available), API request counters, pre-aggregated 15-minute sliding-window response time histogram, active SSE connections gauge
 - **OpenTelemetry-compatible tracing** — spans for cache lookups, block transforms, field providers, webhook dispatch; forwards via `veloom/telemetry_span_end` action
 - **Edge worker patterns** — ready-to-use Cloudflare Workers and Fastly Compute code snippets at `/metrics/edge-patterns`
 
@@ -148,6 +153,7 @@ veloom becomes the only WordPress plugin that serves clean, embedding-ready cont
 - `GET /content/related/{id}` — semantically related posts: shared taxonomy term overlap with built-in provider; cosine similarity with a vector backend
 - `ContentEmbeddingManager` — incremental async re-embedding on post save via `wp_cron`; `veloom/ai_context_transform` filter for per-site plaintext enrichment or redaction
 - `SemanticSearchProviderInterface` — swap in pgvector, Pinecone, Weaviate, or any other vector store via `veloom/semantic_search_provider` filter
+- **`SqliteVecSearchProvider`** — built-in self-hosted TF-IDF cosine similarity search using PDO SQLite (no extra infrastructure); automatically used when `pdo_sqlite` is available; swap for a real vector store via the filter above
 - `wp veloom embeddings sync --post-type=post,page` — WP-CLI bulk backfill command
 
 ### 🚀 Universal Deployment Adapters
@@ -566,6 +572,9 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | :--- | :--- | :--- |
 | `/syndication/feed` | `GET` | Paginated JSON feed of all published content for downstream consumers |
 | `/syndication/push/{id}` | `POST` | Push a post to configured downstream veloom instances |
+| `/syndication/subscribe` | `POST` | Register a downstream instance as an event-driven subscriber |
+| `/syndication/subscribers` | `GET` | List registered event-driven subscribers |
+| `/syndication/subscribers/{id}` | `DELETE` | Remove a subscriber |
 | `/syndication/log` | `GET` | Delivery log for all syndication push attempts |
 | `/syndication/receive` | `POST` | Inbound push receiver from a remote instance |
 | `/content/{id}/federation` | `GET` | Federation metadata for a syndicated post |
@@ -579,6 +588,10 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/content/graph/{id}` | `GET` | Relationship graph for a post |
 | `/content/diff/{id}/{revA}/{revB}` | `GET` | Structured diff between two revisions |
 | `/content/schema-drift` | `GET` | Detect OpenAPI schema drift since last snapshot |
+| `/content/fragments` | `GET` | List all reusable-block fragments |
+| `/content/fragments/{id}` | `GET` | Single fragment with referencing post metadata |
+| `/content/fragments/{id}/references` | `GET` | All posts/pages embedding this fragment — for ISR invalidation |
+| `/content/fragments/{id}/invalidate` | `POST` | Purge caches referencing the fragment |
 | `/content/post-types` | `GET` | List API-registered post types |
 | `/content/post-types` | `POST` | Register a new post type via API |
 | `/content/post-types/{slug}` | `DELETE` | Remove a post type definition |
@@ -596,10 +609,14 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/sitemap.json` | `GET` | JSON sitemap |
 | `/webhooks/endpoints` | `GET` | List webhook endpoints |
 | `/webhooks/log` | `GET` | Webhook delivery log (admin) |
+| `/webhooks/inbound` | `GET` / `POST` | List or create inbound webhook subscriptions (admin) |
+| `/webhooks/inbound/{token}` | `POST` | Receive and HMAC-verify an inbound webhook from an external system |
+| `/webhooks/inbound/{token}` | `DELETE` | Delete an inbound webhook subscription |
+| `/audit-log` | `GET` | Cursor-paginated audit log (`?limit=&before=`) — Premium admin |
 | `/health` | `GET` | Health metrics, Redis/JWT/SSE checks, and OpenAPI drift status |
-| `/openapi` | `GET` | Live OpenAPI 3.0 specification |
+| `/openapi` | `GET` | Live OpenAPI 3.1 specification |
 | `/settings` | `GET` / `PUT` | Read or update the plugin settings programmatically |
-| `/graphql` | `POST` | Optional GraphQL endpoint |
+| `/graphql` | `POST` | Full schema-first GraphQL endpoint (webonyx) — field selection, variables, fragments, introspection |
 
 ### Visual Content Studio
 
@@ -616,6 +633,7 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/contracts/validate` | `POST` | Validate a content payload against a contract; returns structured violations |
 | `/contracts/diff` | `GET` | Machine-readable breaking-change diff between two version strings |
 | `/contracts/{post_type}/commit` | `POST` | Pin the current inferred contract as the stored snapshot |
+| `/contracts/refresh` | `POST` | Force immediate schema-drift detection pass; also triggered by `veloom/field_provider_updated` |
 
 ### SDK & Developer Tools
 
@@ -638,6 +656,15 @@ All endpoints are served under `/wp-json/veloom/v1`.
 | `/metrics/snapshot` | `GET` | JSON metrics snapshot |
 | `/metrics/trace` | `GET` | Current request trace spans (admin) |
 | `/metrics/edge-patterns` | `GET` | Cloudflare Workers + Fastly Compute code snippets |
+
+### Edge Delivery
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/edge/manifest` | `GET` | Complete edge cache manifest — routes, TTLs, surrogate keys, SWR/SIE hints |
+| `/edge/worker/{provider}` | `GET` | Generate production-ready edge worker code (cloudflare / vercel / fastly) |
+| `/edge/worker/{provider}/deploy` | `POST` | One-click deploy: push the generated worker directly to the provider's API |
+| `/edge/invalidation-webhook` | `POST` | Receive CDN invalidation events |
 
 ---
 
@@ -1090,6 +1117,62 @@ veloom_api_response_time_ms_bucket{le="10"} 412
 ```bash
 # Get ready-to-deploy Cloudflare Workers / Fastly Compute snippets
 GET /wp-json/veloom/v1/metrics/edge-patterns
+
+# One-click deploy to Cloudflare (credentials configured in Settings → veloom → Edge)
+POST /wp-json/veloom/v1/edge/worker/cloudflare/deploy
+```
+
+### SSE Max-Duration & Reconnect Replay
+
+```php
+// Extend SSE stream to 60 s on a managed host with higher PHP timeouts.
+add_filter('veloom/realtime_max_duration', fn () => 60);
+
+// Clients automatically send Last-Event-ID on reconnect — veloom replays
+// any missed events without frontend changes.
+```
+
+### Inbound Webhook Receiver
+
+```php
+// React to an incoming Stripe payment event routed through veloom.
+add_action('veloom/inbound_webhook', function (string $event, array $payload, array $sub): void {
+    if ($event === 'payment_intent.succeeded') {
+        // unlock member content, send receipt, etc.
+    }
+}, 10, 3);
+```
+
+### Cache SWR Hints (per-route override)
+
+```php
+// Override stale-while-revalidate for a high-traffic route.
+add_filter('veloom/edge_cache_hints', function (array $hints, string $route): array {
+    if ($route === '/veloom/v1/posts') {
+        $hints['stale_while_revalidate'] = 3600; // 1 hour SWR
+    }
+    return $hints;
+}, 10, 2);
+```
+
+### Builtin Channel Preset Override
+
+```php
+// Widen the mobile image width without a plugin update.
+add_filter('veloom/builtin_channels', function (array $channels): array {
+    $channels['mobile-app']['image_preset']['width'] = 1024;
+    return $channels;
+});
+```
+
+### Reactive Schema Drift
+
+```php
+// React when a field group change triggers a contracts refresh.
+add_action('veloom/field_provider_updated', function (string $source): void {
+    // $source = 'acf/update_field_group' — the hook that triggered the update
+    error_log("[veloom] Field schema updated via {$source} — contracts refreshed asynchronously.");
+});
 ```
 
 ---
