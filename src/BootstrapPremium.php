@@ -13,6 +13,7 @@ use Veloom\API\Controllers\ContentApprovalController;
 use Veloom\API\Controllers\ContentModelingController;
 use Veloom\API\Controllers\CollaborationController;
 use Veloom\API\Controllers\EditorialStateController;
+use Veloom\API\Controllers\AuditLogController;
 use Veloom\API\Controllers\ScheduledContentController;
 use Veloom\API\Controllers\ExtensionRegistryController;
 use Veloom\API\Controllers\DeveloperPortalController;
@@ -407,6 +408,66 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(\Veloom\OpenAPI\Generator::class),
         ));
 
+        // Fire `veloom/field_provider_updated` when custom-field group definitions
+        // change so ContractsController::refresh() and the drift detector pick up
+        // the new schema immediately — without waiting for the next publish.
+        //
+        // Hooks covered:
+        //   ACF:       acf/update_field_group  (ACF 5+)
+        //   CMB2:      cmb2_save_field_data     (fires after each field is saved)
+        //   Meta Box:  rwmb_after_save_post    (Meta Box 5+)
+        //   Pods:      pods_field_save          (Pods 3+)
+        //   WP core:   registered_post_type     (custom post type registered at runtime)
+        $fieldProviderHooks = [
+            'acf/update_field_group',
+            'cmb2_save_field_data',
+            'rwmb_after_save_post',
+            'pods_field_save',
+            'registered_post_type',
+        ];
+
+        foreach ($fieldProviderHooks as $hook) {
+            add_action($hook, static function () use ($c, $hook): void {
+                /**
+                 * Fires when a custom-field group or post-type definition changes.
+                 *
+                 * ContractsController and SchemaDriftDetector listen to this action
+                 * to re-run drift detection without waiting for the next publish.
+                 *
+                 * @param string $source  The WordPress hook that triggered the update.
+                 */
+                do_action('veloom/field_provider_updated', $hook);
+
+                // Also bust the contracts cache so GET /contracts/{type} reflects
+                // the new field shape on the very next request.
+                $c->get(CacheManager::class)->invalidateTags(['contracts:collection', 'openapi:collection']);
+            });
+        }
+
+        // Run the drift check asynchronously via a single WP-Cron event so the
+        // admin save request returns immediately and is not blocked by generate().
+        add_action('veloom/field_provider_updated', static function (string $source) use ($c): void {
+            if (! $c->get(SettingsRepository::class)->isEnabled('enable_content_contracts')) {
+                return;
+            }
+            // Schedule a one-time immediate cron event if not already queued.
+            if (! wp_next_scheduled('veloom_contracts_refresh')) {
+                wp_schedule_single_event(time(), 'veloom_contracts_refresh', [$source]);
+            }
+        });
+
+        add_action('veloom_contracts_refresh', static function (string $source) use ($c): void {
+            try {
+                $doc = $c->get(\Veloom\OpenAPI\Generator::class)->generate();
+                $c->get(ContentContractEngine::class)->checkDriftAndFire($doc);
+            } catch (\Throwable $e) {
+                $c->get(\Veloom\Support\LoggerInterface::class)->warning(
+                    '[veloom] Background contracts refresh failed (triggered by {source}): {message}',
+                    ['source' => $source, 'message' => $e->getMessage(), 'exception' => $e]
+                );
+            }
+        });
+
         // ---------------------------------------------------------------
         // Composable Content Blocks (Phase 32) — component map, reusable-block
         // fragments (ISR invalidation), and A/B content variants. Premium-only.
@@ -451,16 +512,28 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(SettingsRepository::class),
         ));
 
-        // Allow the active provider to be swapped via filter:
-        // add_filter('veloom/semantic_search_provider', fn () => new MyVectorProvider());
+        // SQLite-vec: first-party self-hosted vector store (no external API).
+        // isAvailable() checks for pdo_sqlite at runtime; falls back cleanly.
+        $c->singleton(\Veloom\AI\Providers\SqliteVecSearchProvider::class, fn ($c) => new \Veloom\AI\Providers\SqliteVecSearchProvider(
+            $c->get(SettingsRepository::class),
+        ));
+
+        // Resolve the active semantic search provider.
+        // Priority: veloom/semantic_search_provider filter > SQLite-vec (if available) > WP search.
         $c->singleton(\Veloom\AI\Providers\SemanticSearchProviderInterface::class, function ($c) {
-            $provider = apply_filters(
-                'veloom/semantic_search_provider',
-                $c->get(WordPressSearchProvider::class)
-            );
+            // Default: prefer SQLite-vec over the pure keyword fallback.
+            $sqliteVec = $c->get(\Veloom\AI\Providers\SqliteVecSearchProvider::class);
+            $default   = $sqliteVec->isAvailable() ? $sqliteVec : $c->get(WordPressSearchProvider::class);
+
+            /**
+             * Swap the semantic search backend entirely:
+             *   add_filter('veloom/semantic_search_provider', fn () => new MyVectorProvider());
+             */
+            $provider = apply_filters('veloom/semantic_search_provider', $default);
+
             return $provider instanceof \Veloom\AI\Providers\SemanticSearchProviderInterface
                 ? $provider
-                : $c->get(WordPressSearchProvider::class);
+                : $default;
         });
 
         $c->singleton(ContentEmbeddingManager::class, fn ($c) => new ContentEmbeddingManager(
@@ -644,6 +717,12 @@ final class BootstrapPremium extends BootstrapFree
         ));
 
         $c->singleton(EditorialStateController::class, fn ($c) => new EditorialStateController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(AuditLog::class),
+        ));
+
+        $c->singleton(AuditLogController::class, fn ($c) => new AuditLogController(
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
             $c->get(AuditLog::class),
@@ -893,6 +972,7 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(CacheManager::class),
             $c->get(ContentContractEngine::class),
             $c->get(TypedContentRouter::class),
+            $c->get(\Veloom\OpenAPI\Generator::class),
         ));
 
         // Invalidate contracts cache when content or settings change.
@@ -999,6 +1079,7 @@ final class BootstrapPremium extends BootstrapFree
                 $c->get(DeveloperPortalController::class),
                 $c->get(ExtensionRegistryController::class),
                 $c->get(EditorialStateController::class),
+                $c->get(AuditLogController::class),
                 $c->get(CollaborativeCommentController::class),
                 $c->get(CollaborationController::class),
                 $c->get(ScheduledContentController::class),
@@ -1067,4 +1148,18 @@ final class BootstrapPremium extends BootstrapFree
 
         return new TransientSseBackend();
     }
+}
+private function resolveSseBackend(Container $c): SseBackendInterface
+{
+    $backend = (string) $c->get(SettingsRepository::class)->get('realtime_backend', 'transient');
+
+    if ($backend === 'redis') {
+        $redis = new RedisPubSubBackend($c->get(SettingsRepository::class));
+        if ($redis->isAvailable()) {
+            return $redis;
+        }
+    }
+
+    return new TransientSseBackend();
+}
 }
