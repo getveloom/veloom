@@ -24,20 +24,16 @@ final class WebhookEventRegistry
     public function getAvailableEvents(): array
     {
         $coreEvents = [
-            'content_published' => function_exists('__') ? __('Content published', 'veloom') : 'Content published',
-            'content_updated' => function_exists('__') ? __('Content updated', 'veloom') : 'Content updated',
-            'content_deleted' => function_exists('__') ? __('Content deleted', 'veloom') : 'Content deleted',
-            'menu_updated' => function_exists('__') ? __('Menus updated', 'veloom') : 'Menus updated',
-            'settings_updated' => function_exists('__') ? __('Settings updated', 'veloom') : 'Settings updated',
-            'seo_updated' => function_exists('__') ? __('SEO updated', 'veloom') : 'SEO updated',
+            'content_published' => __('Content published', 'veloom'),
+            'content_updated'   => __('Content updated', 'veloom'),
+            'content_deleted'   => __('Content deleted', 'veloom'),
+            'menu_updated'      => __('Menus updated', 'veloom'),
+            'settings_updated'  => __('Settings updated', 'veloom'),
+            'seo_updated'       => __('SEO updated', 'veloom'),
         ];
 
         $events = array_merge($coreEvents, $this->customEvents);
 
-        if (function_exists('apply_filters')) {
-            return apply_filters('veloom/webhook_events', $events);
-        }
-
-        return $events;
+        return apply_filters('veloom/webhook_events', $events);
     }
 }

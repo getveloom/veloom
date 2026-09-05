@@ -131,7 +131,7 @@ final class Bootstrap
     public function boot(): void
     {
         $this->registerServices();
-        $this->loadTextDomain();
+        add_action('init', [$this, 'loadTextDomain']);
         $this->registerAsyncWebhookHooks();
 
         /** @var SettingsPage $settingsPage */
