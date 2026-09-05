@@ -16,7 +16,6 @@ name: Deploy to Freemius
 #   FREEMIUS_PLUGIN_ID    Freemius plugin/product ID (e.g. 38183)
 #   FREEMIUS_PUBLIC_KEY   Freemius public key (pk_...)
 #   FREEMIUS_SECRET_KEY   Freemius secret key (sk_...) — SENSITIVE, never commit it
-#   FREEMIUS_PLUGIN_SLUG  Freemius product slug (e.g. veloom)
 
 on:
   release:

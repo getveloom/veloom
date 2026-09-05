@@ -112,7 +112,11 @@ class BootstrapFree
     public function boot(): void
     {
         $this->registerServices();
-        $this->loadTextDomain();
+        // i18n handbook recommends hooking load_plugin_textdomain() on 'init'
+        // (not calling it directly in plugins_loaded) so it fires after the
+        // locale is resolved, which is safer on Multisite and with some
+        // caching plugins that override the locale late.
+        add_action('init', [$this, 'loadTextDomain']);
         $this->registerAsyncWebhookHooks();
 
         /** @var SettingsPage $settingsPage */
