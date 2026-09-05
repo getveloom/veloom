@@ -287,8 +287,8 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 | Structured block transformation | ✅ Full | ⚠️ Partial | ❌ No blocks | ❌ No blocks | ❌ No blocks |
 | Visual content studio | ✅ v2.0 | ❌ | ✅ | ✅ | ⚠️ Partial |
 | Type-safe content contracts | ✅ v2.0 | ❌ | ✅ TypeScript | ✅ | ✅ TypeScript |
-| Edge-native delivery | 🔜 v2.0 | ❌ | ⚠️ CDN only | ⚠️ CDN only | ❌ |
-| Omnichannel distribution | 🔜 v2.0 | ❌ | ⚠️ Manual | ⚠️ Manual | ❌ |
+| Edge-native delivery | ✅ Premium | ❌ | ⚠️ CDN only | ⚠️ CDN only | ❌ |
+| Omnichannel distribution | ✅ Premium | ❌ | ⚠️ Manual | ⚠️ Manual | ❌ |
 | AI content intelligence | 🔜 v2.1 | ❌ | ❌ | ❌ | ❌ |
 | Live collaboration | 🔜 v2.1 | ❌ | ✅ Paid | ❌ | ❌ |
 | Content fragments | 🔜 v2.2 | ❌ | ✅ | ✅ | ⚠️ Partial |
@@ -313,6 +313,8 @@ as follows:
 | `2026.9.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel ✅ — plus six-phase architecture audit | **Shipped** |
 | `2026.9.1` | Cache argument-order bugfix (HTTP 500 on cache miss) | **Shipped** |
 | `2026.9.2` | Modern, accessible admin UI redesign | **Shipped** |
+| `2026.9.3` | Admin footer positioning fix | **Shipped** |
+| `2026.9.4` | Audit Log and IP Access Control settings fix | **Shipped** |
 | `2026.10.0` | AI Content Intelligence Layer, Content Fragments | Oct 2026 |
 | `2026.11.0` | Live Collaboration Engine | Nov 2026 |
 | `2026.12.0` | Composable Blocks, Enterprise Compliance & Governance | Dec 2026 |

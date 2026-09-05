@@ -43,9 +43,11 @@ final class WebhookController extends BaseController
             '/' . $this->rest_base . '/endpoints',
             [
                 [
-                    'methods' => 'GET',
-                    'callback' => [$this, 'get_endpoints'],
-                    'permission_callback' => '__return_true',
+                    'methods'             => 'GET',
+                    'callback'            => [$this, 'get_endpoints'],
+                    // Endpoint URLs may reference internal infrastructure — require
+                    // manage_options so they are never world-readable.
+                    'permission_callback' => [$this, 'authorize'],
                 ],
             ]
         );
