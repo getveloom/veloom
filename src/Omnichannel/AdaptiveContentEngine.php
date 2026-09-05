@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Veloom\Omnichannel;
 
+use League\HTMLToMarkdown\HtmlConverter;
 use Veloom\Settings\SettingsRepository;
 
 /**
@@ -250,7 +251,47 @@ final class AdaptiveContentEngine
      * Best-effort HTML to Markdown conversion.
      * Handles headings, bold, italic, links, lists, code.
      */
+    /**
+     * Convert HTML to Markdown using `league/html-to-markdown`.
+     *
+     * Handles nested structures (tables, code blocks, blockquotes, ordered /
+     * unordered lists) that the previous regex pipeline could not convert
+     * correctly. Falls back to the regex pipeline when the library is
+     * unavailable (e.g. in Free builds that don't include vendor/).
+     */
     private function htmlToMarkdown(string $html): string
+    {
+        if ($html === '') {
+            return '';
+        }
+
+        if (class_exists(HtmlConverter::class)) {
+            try {
+                $converter = new HtmlConverter([
+                    'strip_tags'   => true,
+                    'hard_break'   => true,
+                    'header_style' => 'atx', // # H1 style
+                    'bold_style'   => '**',
+                    'italic_style' => '*',
+                ]);
+                $md = $converter->convert($html);
+                // Normalise excessive blank lines (library can produce 3+).
+                $md = (string) preg_replace('/\n{3,}/', "\n\n", $md);
+                return trim($md);
+            } catch (\Throwable $e) {
+                // Fall through to the regex fallback below.
+            }
+        }
+
+        // Regex fallback (handles simple HTML without a complex DOM).
+        return $this->htmlToMarkdownFallback($html);
+    }
+
+    /**
+     * Regex-based HTML→Markdown fallback for environments where the
+     * `league/html-to-markdown` Composer package is not available.
+     */
+    private function htmlToMarkdownFallback(string $html): string
     {
         $md = $html;
 

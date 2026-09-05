@@ -107,6 +107,50 @@ final class SyndicationController extends BaseController
             'callback'            => [$this, 'receive'],
             'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
         ]]);
+
+        // POST /syndication/subscribe  — event-driven subscription registration
+        register_rest_route($base, '/syndication/subscribe', [[
+            'methods'             => 'POST',
+            'callback'            => [$this, 'subscribe'],
+            'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
+            'args'                => [
+                'url' => [
+                    'type'              => 'string',
+                    'required'          => true,
+                    'sanitize_callback' => 'esc_url_raw',
+                    'description'       => 'The remote veloom instance REST base URL to push events to.',
+                ],
+                'secret' => [
+                    'type'              => 'string',
+                    'default'           => '',
+                    'sanitize_callback' => 'sanitize_text_field',
+                    'description'       => 'Shared secret for HMAC signing of push payloads.',
+                ],
+                'post_types' => [
+                    'type'              => 'array',
+                    'default'           => [],
+                    'description'       => 'Post types to sync. Empty = all exposed types.',
+                    'items'             => ['type' => 'string', 'sanitize_callback' => 'sanitize_key'],
+                ],
+            ],
+        ]]);
+
+        // GET  /syndication/subscribers — list registered downstream subscribers
+        register_rest_route($base, '/syndication/subscribers', [[
+            'methods'             => 'GET',
+            'callback'            => [$this, 'subscribers'],
+            'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
+        ]]);
+
+        // DELETE /syndication/subscribers/{id} — remove a downstream subscriber
+        register_rest_route($base, '/syndication/subscribers/(?P<id>[a-z0-9\-]+)', [[
+            'methods'             => 'DELETE',
+            'callback'            => [$this, 'unsubscribe'],
+            'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
+            'args'                => [
+                'id' => ['type' => 'string', 'required' => true, 'sanitize_callback' => 'sanitize_key'],
+            ],
+        ]]);
     }
 
     // ------------------------------------------------------------------
@@ -328,6 +372,108 @@ final class SyndicationController extends BaseController
     }
 
     // ------------------------------------------------------------------
+    // Event-driven syndication subscriber management
+    // ------------------------------------------------------------------
+
+    /**
+     * POST /syndication/subscribe
+     *
+     * Registers a remote veloom instance as a downstream subscriber.
+     * After registration, every `save_post` (for configured post types) will
+     * automatically push the updated content to the subscriber URL via
+     * `SyndicationPusher`. This turns cron-based mirroring into event-driven
+     * near-real-time sync.
+     *
+     * Subscriber records are stored in `veloom_syndication_subscribers` option.
+     */
+    public function subscribe(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $url        = (string) $request->get_param('url');
+        $secret     = (string) ($request->get_param('secret') ?? '');
+        $postTypes  = (array)  ($request->get_param('post_types') ?? []);
+
+        if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
+            return $this->error('veloom_syndication_invalid_url', 'A valid URL is required.', 400);
+        }
+
+        $subscribers = $this->loadSubscribers();
+
+        // Deduplicate by URL.
+        foreach ($subscribers as $existing) {
+            if (rtrim((string) $existing['url'], '/') === rtrim($url, '/')) {
+                return $this->error(
+                    'veloom_syndication_duplicate_subscriber',
+                    'A subscriber for this URL already exists.',
+                    409
+                );
+            }
+        }
+
+        $id = wp_generate_uuid4();
+        $subscribers[$id] = [
+            'id'         => $id,
+            'url'        => $url,
+            'secret'     => $secret,
+            'post_types' => array_values(array_filter(array_map('sanitize_key', $postTypes))),
+            'created_at' => gmdate('c'),
+            'active'     => true,
+        ];
+
+        $this->saveSubscribers($subscribers);
+
+        /**
+         * Fires when a new syndication subscriber is registered.
+         *
+         * @param string               $id           Subscriber ID.
+         * @param array<string, mixed> $subscription Subscriber record.
+         */
+        do_action('veloom/syndication_subscriber_added', $id, $subscribers[$id]);
+
+        return $this->respond([
+            'id'         => $id,
+            'url'        => $url,
+            'post_types' => $subscribers[$id]['post_types'],
+            'created_at' => $subscribers[$id]['created_at'],
+        ], 201);
+    }
+
+    /**
+     * GET /syndication/subscribers
+     */
+    public function subscribers(WP_REST_Request $request): WP_REST_Response
+    {
+        $subs = array_values(array_map(
+            static function (array $sub): array {
+                $sub['secret'] = '***'; // Never expose secrets in list responses.
+                return $sub;
+            },
+            $this->loadSubscribers()
+        ));
+
+        return $this->respond(['subscribers' => $subs, 'count' => count($subs)]);
+    }
+
+    /**
+     * DELETE /syndication/subscribers/{id}
+     */
+    public function unsubscribe(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $id          = (string) $request->get_param('id');
+        $subscribers = $this->loadSubscribers();
+
+        if (! isset($subscribers[$id])) {
+            return $this->error('veloom_syndication_subscriber_not_found', "No subscriber with id '{$id}' found.", 404);
+        }
+
+        unset($subscribers[$id]);
+        $this->saveSubscribers($subscribers);
+
+        do_action('veloom/syndication_subscriber_removed', $id);
+
+        return $this->respond(['deleted' => true, 'id' => $id]);
+    }
+
+    // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
 
@@ -336,5 +482,22 @@ final class SyndicationController extends BaseController
     {
         $types = $this->settings->get('exposed_post_types', ['post', 'page']);
         return is_array($types) ? array_values($types) : ['post', 'page'];
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function loadSubscribers(): array
+    {
+        $data = get_option('veloom_syndication_subscribers', []);
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $subscribers
+     */
+    private function saveSubscribers(array $subscribers): void
+    {
+        update_option('veloom_syndication_subscribers', $subscribers, false);
     }
 }

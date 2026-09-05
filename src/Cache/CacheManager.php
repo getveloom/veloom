@@ -11,6 +11,7 @@ use Veloom\Cache\Adapters\ObjectCacheAdapter;
 use Veloom\Cache\Adapters\RedisCacheAdapter;
 use Veloom\Cache\Adapters\TransientCacheAdapter;
 use Veloom\CDN\CdnPurgeManager;
+use Veloom\Observability\RequestCoalescer;
 use Veloom\Settings\SettingsRepository;
 
 final class CacheManager
@@ -26,14 +27,23 @@ final class CacheManager
     /** @deprecated Internal — was used by the removed lazy CdnPurgeManager getter. No longer read after F3-2 fix. */
     private ?SettingsRepository $settings;
 
+    /**
+     * Optional request coalescer — collapses concurrent cache-miss stampedes.
+     * Injected in Premium (where Redis is available for distributed locking);
+     * null in Free (plain transient locks still provide best-effort protection).
+     */
+    private ?RequestCoalescer $coalescer;
+
     public function __construct(
         ?CacheAdapterInterface $adapter = null,
         ?SettingsRepository $settings = null,
-        ?CdnPurgeManager $cdnPurgeManager = null
+        ?CdnPurgeManager $cdnPurgeManager = null,
+        ?RequestCoalescer $coalescer = null
     ) {
         $this->settings        = $settings;
         $this->adapter         = $adapter ?? $this->resolveAdapter($settings);
         $this->cdnPurgeManager = $cdnPurgeManager;
+        $this->coalescer       = $coalescer;
     }
 
     /**
@@ -93,26 +103,39 @@ final class CacheManager
      * any real cached value — including boolean false, null, 0, and "" — is
      * returned from cache without re-invoking $callback.
      *
+     * When a RequestCoalescer is injected (Premium), concurrent requests for
+     * the same key that all miss the cache are coalesced: only one builds the
+     * value; the others wait up to 1 s and then read the populated cache entry.
+     * This prevents the thundering-herd problem on busy sites.
+     *
      * @param callable(): mixed $callback
      */
     public function remember(string $group, array|string $parts, int $ttl, callable $callback, array $tags = []): mixed
     {
-        $key = $this->buildKey($group, $parts);
-
-        // Single get() call — avoids the has()+get() TOCTOU window where the
-        // key could expire between the two calls, causing a double callback
-        // invocation. Adapters return false on a cache miss; we normalise that
-        // to a sentinel object so a legitimately cached `false` is never
-        // mistaken for a miss.
+        $key    = $this->buildKey($group, $parts);
         $cached = $this->adapter->get($key);
         if ($cached !== false) {
             return $cached;
         }
 
-        $value = $callback();
-        $this->adapter->set($group, $key, $value, $ttl, $tags);
+        // No coalescer — plain build path (same behaviour as before).
+        if ($this->coalescer === null) {
+            $value = $callback();
+            $this->adapter->set($group, $key, $value, $ttl, $tags);
+            return $value;
+        }
 
-        return $value;
+        // Coalescer path: only one concurrent caller executes $callback.
+        return $this->coalescer->coalesce(
+            $key,
+            function () use ($group, $key, $ttl, $tags, $callback): mixed {
+                $value = $callback();
+                $this->adapter->set($group, $key, $value, $ttl, $tags);
+                return $value;
+            },
+            fn (string $k): mixed => $this->adapter->get($k),
+            static fn (mixed $v): void => null // writer already called inside builder
+        );
     }
 
     public function invalidate(string $group, array|string $parts): void
