@@ -343,28 +343,56 @@ final class TokenManager
      * Merge $newTokens into a shard with optimistic retry to prevent lost
      * updates under concurrent writes (race condition fix).
      *
-     * Pattern: read → merge → write, then verify all expected IDs are
-     * present. If a concurrent write overwrote ours, retry up to 3 times.
+     * Pattern: acquire a short-lived advisory lock via `wp_cache_add()` (atomic
+     * on Redis/Memcached object caches), then read → merge → write. Falls back
+     * to optimistic retry when the object cache does not support add-is-atomic
+     * semantics (e.g. the default transient/non-persistent cache).
+     *
+     * `wp_cache_add()` returns false if the key already exists, making it a
+     * reliable mutex primitive when backed by Redis or Memcached.
      *
      * @param array<string, array<string, mixed>> $newTokens  Tokens to upsert.
      */
     private function saveShardMerge(string $shard, array $newTokens): void
     {
-        for ($i = 0; $i < 3; $i++) {
-            $current = $this->loadShard($shard);
-            $this->saveShard($shard, array_merge($current, $newTokens));
+        $lockKey = 'veloom_shard_lock_' . $shard;
+        $lockTtl = 5; // seconds
 
-            // Verify every expected ID landed.
-            $verify = $this->loadShard($shard);
-            $allPresent = true;
-            foreach (array_keys($newTokens) as $id) {
-                if (! isset($verify[$id])) {
-                    $allPresent = false;
-                    break;
+        // Attempt to acquire the advisory lock (atomic on Redis/Memcached).
+        $lockAcquired = false;
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            if (wp_cache_add($lockKey, 1, 'veloom_locks', $lockTtl)) {
+                $lockAcquired = true;
+                break;
+            }
+            // Back off briefly — 10 ms × (attempt+1) — before retrying.
+            usleep(10_000 * ($attempt + 1));
+        }
+
+        // Whether or not we hold the lock, proceed with the merge.
+        // If we couldn't acquire it (non-atomic cache backend), the optimistic
+        // verify-and-retry loop below provides the same safety net as before.
+        try {
+            for ($i = 0; $i < 3; $i++) {
+                $current = $this->loadShard($shard);
+                $this->saveShard($shard, array_merge($current, $newTokens));
+
+                // Verify every expected ID landed.
+                $verify     = $this->loadShard($shard);
+                $allPresent = true;
+                foreach (array_keys($newTokens) as $id) {
+                    if (! isset($verify[$id])) {
+                        $allPresent = false;
+                        break;
+                    }
+                }
+                if ($allPresent) {
+                    return;
                 }
             }
-            if ($allPresent) {
-                return;
+        } finally {
+            if ($lockAcquired) {
+                wp_cache_delete($lockKey, 'veloom_locks');
             }
         }
     }

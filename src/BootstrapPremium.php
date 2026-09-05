@@ -191,6 +191,7 @@ final class BootstrapPremium extends BootstrapFree
             null,
             $c->get(SettingsRepository::class),
             new CdnPurgeManager(null, $c->get(SettingsRepository::class)),
+            $c->get(RequestCoalescer::class),
         ));
 
         // ---------------------------------------------------------------
@@ -494,6 +495,35 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(SettingsRepository::class),
         ));
 
+        // Register weekly cron scan for stale content.
+        // Scores are stored in post meta (_veloom_freshness_score) and a
+        // veloom/stale_content_detected webhook fires for items below threshold.
+        if (! wp_next_scheduled(\Veloom\AI\ContentFreshnessMonitor::CRON_HOOK)) {
+            wp_schedule_event(time(), 'weekly', \Veloom\AI\ContentFreshnessMonitor::CRON_HOOK);
+        }
+        add_action(\Veloom\AI\ContentFreshnessMonitor::CRON_HOOK, function () use ($c): void {
+            $monitor   = $c->get(\Veloom\AI\ContentFreshnessMonitor::class);
+            $threshold = (float) $c->get(SettingsRepository::class)->get('freshness_stale_threshold', 0.4);
+            $result    = $monitor->staleContent($threshold);
+
+            // Persist freshness scores in post meta for fast read-back.
+            foreach ($result['items'] as $item) {
+                update_post_meta((int) $item['id'], '_veloom_freshness_score', $item['score']);
+            }
+
+            // Dispatch a webhook event so integrations can be notified proactively.
+            if (! empty($result['items'])) {
+                $c->get(\Veloom\Webhooks\WebhookDispatcher::class)->dispatch('stale_content_detected', [
+                    'resource' => ['type' => 'content_freshness'],
+                    'meta'     => [
+                        'threshold'   => $result['threshold'],
+                        'stale_count' => $result['total'],
+                        'items'       => array_slice($result['items'], 0, 50), // cap payload size
+                    ],
+                ]);
+            }
+        });
+
         $c->singleton(\Veloom\API\Controllers\AiIntelligenceController::class, fn ($c) => new \Veloom\API\Controllers\AiIntelligenceController(
             $c->get(SettingsRepository::class),
             $c->get(CacheManager::class),
@@ -742,6 +772,45 @@ final class BootstrapPremium extends BootstrapFree
 
         // Register cron hook for mirror scheduler.
         $c->get(ContentMirrorScheduler::class)->registerCron();
+
+        // Event-driven syndication: push to registered subscribers on save_post.
+        // Complements the cron-based ContentMirrorScheduler with near-real-time delivery.
+        add_action('save_post', function (int $postId, \WP_Post $post, bool $update) use ($c): void {
+            // Skip revisions, autosaves and non-published content.
+            if (wp_is_post_revision($postId) !== false || wp_is_post_autosave($postId) !== false) {
+                return;
+            }
+            if ($post->post_status !== 'publish') {
+                return;
+            }
+
+            $subscribers = get_option('veloom_syndication_subscribers', []);
+            if (! is_array($subscribers) || empty($subscribers)) {
+                return;
+            }
+
+            $pusher = $c->get(SyndicationPusher::class);
+
+            foreach ($subscribers as $sub) {
+                if (empty($sub['active']) || empty($sub['url'])) {
+                    continue;
+                }
+                // Filter by post type if the subscriber specifies one.
+                $postTypes = (array) ($sub['post_types'] ?? []);
+                if (! empty($postTypes) && ! in_array($post->post_type, $postTypes, true)) {
+                    continue;
+                }
+
+                try {
+                    $pusher->push($postId, (string) $sub['url']);
+                } catch (\Throwable $e) {
+                    $c->get(\Veloom\Support\LoggerInterface::class)->warning(
+                        '[veloom][syndication] Event-driven push failed for subscriber {url}: {message}',
+                        ['url' => $sub['url'], 'message' => $e->getMessage(), 'exception' => $e]
+                    );
+                }
+            }
+        }, 25, 3);
 
         // Syndication cache is handled by the consolidated hook above.
 
