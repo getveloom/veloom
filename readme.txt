@@ -191,6 +191,15 @@ For older internal development history, see the project repository.
 
 == Upgrade Notice ==
 
+= 2026.9.4 =
+Hotfix update. Adds missing Audit Log and IP Access Control toggles in the admin UI. No manual upgrade steps required.
+
+= 2026.9.3 =
+Hotfix update. Fixes WordPress admin footer positioning. No manual upgrade steps required.
+
+= 2026.9.2 =
+Cosmetic update — admin UI redesign only. No API or behaviour changes. No manual upgrade steps required.
+
 = 2026.9.1 =
 Recommended bugfix update. Resolves a caching error that could cause server errors on some API endpoints. No manual upgrade steps required.
 
