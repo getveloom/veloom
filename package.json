@@ -1,6 +1,6 @@
 {
   "name": "veloom",
-  "version": "2.0.0-phase29",
+  "version": "2026.9.4",
   "description": "veloom — headless WordPress connector. Build scripts for Free and Premium editions.",
   "private": true,
   "packageManager": "pnpm@9",
