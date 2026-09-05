@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 2026.9.4
+Stable tag: 0.2026.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -79,19 +79,29 @@ A `/health` endpoint reports cache status, token count, webhook summary, and Ope
 
 veloom Premium is available now, released alongside Free, with the features teams need when moving from prototype to production:
 
-* **Redis & Memcached** cache adapters with request coalescing
-* **CDN integration** — Cloudflare, Fastly, Bunny.net, and Vercel edge cache purging
+* **Redis & Memcached** cache adapters with atomic request coalescing (stampede prevention)
+* **CDN integration** — Cloudflare, Fastly, Bunny.net, and Vercel edge cache purging with tag-based invalidation
+* **One-click edge worker deployment** — push generated Cloudflare Worker / Vercel Edge Middleware / Fastly VCL directly to your CDN from the API (`POST /edge/worker/{provider}/deploy`)
 * **Full media optimization API** — on-demand resize, WebP/AVIF conversion, responsive srcset, Blurhash/LQIP placeholders, video metadata, XSS-safe SVG delivery
 * **JWT authentication**, scoped tokens, per-route permission policies
 * **IP allowlist / blocklist** (IPv4 + IPv6 CIDR ranges)
-* **Tamper-evident audit log** for compliance and security reviews
+* **Tamper-evident audit log** with cursor-paginated REST API (`GET /audit-log`) for compliance and security reviews
 * **Multisite / multi-tenant isolation** — per-site token pools and rate-limit buckets
-* **Redis Pub/Sub realtime backend** — sub-100 ms SSE delivery
+* **Redis Pub/Sub realtime backend** — sub-100 ms SSE delivery with configurable max-duration filter and `Last-Event-ID` replay on reconnect
 * **Webhook Platform v2** — per-content-type subscriptions, conditional delivery rules, event deduplication, circuit-breaking with admin notifications
+* **Inbound webhook receiver** — receive and verify signed webhooks from external systems (`POST /webhooks/inbound/{token}`); fires WordPress actions for e-commerce, CRM, and CI/CD events
 * **Full SDK ecosystem** — Zod schemas, React hooks, Next.js integration, Nuxt 3 module, Astro Content Collections loader, NPM package publisher
-* **Observability** — Prometheus metrics, OpenTelemetry tracing, Cloudflare Workers and Fastly Compute edge patterns
-* **Content modeling** — block pattern library, content relationship graph, field-level content diff, API schema drift detection, post type registration via API
-* **GraphQL layer** — optional GraphQL endpoint for query-based access
+* **Observability** — atomic Prometheus metrics (Redis-backed counters, pre-aggregated histograms), OpenTelemetry tracing
+* **Content modeling** — block pattern library, content relationship graph, field-level content diff, reactive schema drift detection, post type registration via API
+* **GraphQL layer** — full schema-first GraphQL endpoint powered by webonyx/graphql-php with field selection, variables, fragments, and aliases
+* **Self-hosted SQLite vector search** — TF-IDF cosine similarity for semantic search and related content without external infrastructure; swap for Pinecone/Qdrant via filter
+* **AI Content Intelligence** — content suggestions, freshness monitoring with proactive cron scan, auto-tagging, channel rewrites
+* **Omnichannel distribution** — built-in channels (web, mobile, email, voice, signage) with configurable presets via `veloom/builtin_channels` filter
+* **Fragment references API** — `GET /content/fragments/{id}/references` returns all posts embedding a reusable block for precise ISR invalidation
+* **Event-driven content syndication** — subscribe downstream instances (`POST /syndication/subscribe`) for near-real-time push on publish; complements the cron-based mirror scheduler
+* **Content contracts** — reactive schema drift (`POST /contracts/refresh`), `veloom/field_provider_updated` action on ACF/CMB2/Meta Box/Pods saves
+* **Visual Content Studio**, editorial approval workflows, live collaboration engine
+* **Universal deployment adapters** — Vercel, Netlify, Cloudflare Pages, generic webhook
 * **All custom field plugins** — Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
 * **All SEO plugins** — Rank Math, All-in-One SEO, SEOPress (in addition to Yoast)
 * **Multilingual** — WPML and Polylang with hreflang sitemap alternates
@@ -166,6 +176,26 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 0.2026.9.0 =
+Beta versioning introduced (`0.YYYY.M.PATCH` marks pre-release builds).
+* New (Premium): Full GraphQL schema-first execution engine powered by webonyx/graphql-php — field selection, variables, fragments, aliases, N+1-safe lazy resolvers, and introspection replace the previous substring-matching stub.
+* New (Premium): Self-hosted SQLite vector search provider (`SqliteVecSearchProvider`) — TF-IDF cosine similarity for semantic search and AI features without any external infrastructure. Swappable via `veloom/semantic_search_provider` filter.
+* New (Premium): Inbound webhook receiver — `POST /webhooks/inbound/{token}`, management endpoints for subscriptions, HMAC-SHA256 verified. Completes the two-way event bus (available in Free for receive; management is admin-scoped).
+* New (Premium): One-click edge worker deployment — `POST /edge/worker/{provider}/deploy` pushes the generated Cloudflare Worker, Vercel Edge Middleware, or Fastly VCL directly to your CDN via their APIs.
+* New (Premium): Paginated audit log REST API — `GET /audit-log?limit=100&before=<cursor>` with cursor-based pagination on the indexed `created_at` column.
+* New (Premium): Fragment references endpoint — `GET /content/fragments/{id}/references` returns every post embedding a reusable block; enables precise ISR invalidation.
+* New (Premium): Event-driven syndication — `POST /syndication/subscribe` registers downstream instances for near-real-time push on publish.
+* New (Premium): `POST /contracts/refresh` — on-demand schema drift detection; fires automatically via `veloom/field_provider_updated` action on ACF/CMB2/Meta Box/Pods field-group saves.
+* Improved (Premium): Atomic Prometheus metrics — `increment()` routes through `wp_cache_incr()` on Redis/Memcached; histogram uses a 15-minute pre-aggregated sliding window instead of 10,000 raw observations.
+* Improved (Premium): SSE `veloom/realtime_max_duration` filter (5–300 s) + `Last-Event-ID` header replay on reconnect via `drainSince()`.
+* Improved (Premium): Request coalescer (`RequestCoalescer`) is now wired into `CacheManager::remember()` — thundering-herd prevention is active on every cache miss.
+* Improved: `Cache-Control: stale-while-revalidate + stale-if-error` headers on all REST responses using the same values as `EdgeCacheManifest`; `veloom/edge_cache_hints` filter for per-route overrides.
+* Improved: `flushTermCaches()` scoped invalidation — only busts `openapi/routes` collections when the taxonomy is publicly queryable; only busts `posts/pages` when the term has assigned content.
+* Improved: `league/html-to-markdown` (v5.1) for Markdown format conversion in `AdaptiveContentEngine`; handles tables, nested lists, code blocks, and blockquotes.
+* Improved: `veloom/builtin_channels` filter exposes built-in omnichannel channel presets for modification without a plugin update.
+* Improved: `TokenManager` shard lock uses `wp_cache_add()` as an atomic advisory mutex on Redis/Memcached.
+* Improved: `ContentFreshnessMonitor` weekly WP-Cron proactive scan — writes `_veloom_freshness_score` post meta and dispatches `stale_content_detected` webhook.
+
 = 2026.9.4 =
 * Fixed: Audit Log and IP Access Control toggles now appear under Settings → veloom → Authentication & Security.
 
@@ -190,6 +220,9 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 0.2026.9.0 =
+Beta release. Introduces 18 optimizations across caching, GraphQL, vector search, inbound webhooks, edge deployment, SSE resilience, audit-log pagination, and omnichannel distribution. No breaking API changes. Cache will warm automatically. No manual upgrade steps required.
 
 = 2026.9.4 =
 Hotfix update. Adds missing Audit Log and IP Access Control toggles in the admin UI. No manual upgrade steps required.
