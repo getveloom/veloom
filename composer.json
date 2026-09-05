@@ -5,6 +5,7 @@
     "license": "GPL-2.0-or-later",
     "require": {
         "php": "^8.2",
+        "league/html-to-markdown": "^5.1",
         "psr/container": "^2.0"
     },
     "require-dev": {

@@ -135,11 +135,24 @@ final class ChannelRegistry
     /**
      * Built-in channel definitions covering the five primary delivery targets.
      *
+     * The `veloom/builtin_channels` filter allows teams to adjust presets
+     * (e.g. change the mobile image width) without waiting for a plugin release.
+     * Only modifications to *existing* keys are honoured; new slugs added via
+     * this filter are silently ignored — use `veloom/register_channels` instead.
+     *
+     * Example: widen the mobile image to 1024px
+     * ```php
+     * add_filter('veloom/builtin_channels', function (array $channels): array {
+     *     $channels['mobile-app']['image_preset']['width'] = 1024;
+     *     return $channels;
+     * });
+     * ```
+     *
      * @return array<string, array<string, mixed>>
      */
     private function builtInChannels(): array
     {
-        return [
+        $defaults = [
             'web' => [
                 'name'              => 'web',
                 'label'             => 'Web',
@@ -191,6 +204,38 @@ final class ChannelRegistry
                 'meta'              => ['fullscreen' => true],
             ],
         ];
+
+        /**
+         * Filter the built-in channel definitions.
+         *
+         * Only modifications to *existing* channel keys are applied. Adding new
+         * slugs here has no effect — use `veloom/register_channels` for that.
+         * Structural keys (name) cannot be overridden to preserve internal
+         * channel identity.
+         *
+         * @param array<string, array<string, mixed>> $channels The default built-in channel map.
+         */
+        $filtered = (array) apply_filters('veloom/builtin_channels', $defaults);
+
+        // Merge filtered values back — only for keys that existed in $defaults.
+        // This prevents the filter from injecting new channels through this path
+        // and ensures the `name` key is never overridden.
+        $merged = $defaults;
+        foreach ($defaults as $slug => $defaultDef) {
+            if (! isset($filtered[$slug]) || ! is_array($filtered[$slug])) {
+                continue;
+            }
+            $override = $filtered[$slug];
+            // Deep-merge image_preset sub-array if provided.
+            if (isset($override['image_preset']) && is_array($override['image_preset'])) {
+                $override['image_preset'] = array_merge($defaultDef['image_preset'], $override['image_preset']);
+            }
+            // Preserve the canonical name key.
+            $override['name'] = $slug;
+            $merged[$slug] = array_merge($defaultDef, $override);
+        }
+
+        return $merged;
     }
 
     /**

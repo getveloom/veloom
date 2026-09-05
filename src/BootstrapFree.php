@@ -6,6 +6,7 @@ namespace Veloom;
 
 use Veloom\API\Controllers\BatchController;
 use Veloom\API\Controllers\HealthController;
+use Veloom\API\Controllers\InboundWebhookController;
 use Veloom\API\Controllers\LanguagesController;
 use Veloom\API\Controllers\MediaController;
 use Veloom\API\Controllers\MenusController;
@@ -152,9 +153,9 @@ class BootstrapFree
         add_action('updated_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('added_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('deleted_post_meta', [$this, 'handleSeoMetaDelete'], 10, 4);
-        add_action('created_term', [$this, 'flushTermCaches']);
-        add_action('edited_terms', [$this, 'flushTermCaches']);
-        add_action('delete_term', [$this, 'flushTermCaches']);
+        add_action('created_term', [$this, 'flushTermCaches'], 10, 3);
+        add_action('edited_terms', [$this, 'flushTermCaches'], 10, 2);
+        add_action('delete_term', [$this, 'flushTermCaches'], 10, 3);
         add_action('wp_update_nav_menu', [$this, 'handleMenuUpdate']);
         add_action('wp_delete_nav_menu', [$this, 'handleMenuDelete']);
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
@@ -268,21 +269,57 @@ class BootstrapFree
     }
 
     /**
-     * Flushes all caches that can be affected by term changes
-     * (created_term / edited_terms / delete_term hooks).
-     * Replaces the former pair of separate flushContentCache + flushTaxonomyCache calls.
+     * Flush caches affected by a term change.
+     *
+     * Hook signatures:
+     *   created_term (term_id, tt_id, taxonomy)  → args 0 and 2
+     *   edited_terms (term_id, taxonomy)           → args 0 and 1
+     *   delete_term  (term_id, tt_id, taxonomy, …) → args 0 and 2
+     *
+     * Scoped invalidation: only blow `openapi:collection` and `routes:collection`
+     * when the changed taxonomy is publicly queryable, and only bust
+     * `posts:collection` when the term actually has assigned content.
+     *
+     * @param int    $termId   Term ID.
+     * @param mixed  $arg2     tt_id (created_term/delete_term) or taxonomy (edited_terms).
+     * @param string $taxonomy Taxonomy slug (created_term/delete_term only).
      */
-    public function flushTermCaches(): void
+    public function flushTermCaches(int $termId = 0, mixed $arg2 = '', string $taxonomy = ''): void
     {
-        $this->container->get(CacheManager::class)->invalidateTags([
-            'posts:collection',
-            'pages:collection',
-            'routes:collection',
-            'seo:collection',
-            'openapi:collection',
-            'taxonomies:collection',
-            'site:collection',
-        ]);
+        // Normalise taxonomy: edited_terms passes it as $arg2, the others as $taxonomy.
+        $resolvedTaxonomy = ($taxonomy !== '') ? $taxonomy : (is_string($arg2) ? $arg2 : '');
+
+        $cache = $this->container->get(CacheManager::class);
+
+        // Always invalidate taxonomy + SEO.
+        $tags = ['taxonomies:collection', 'seo:collection'];
+
+        // Only bust route/OpenAPI when the taxonomy is publicly queryable.
+        $isPublic = false;
+        if ($resolvedTaxonomy !== '') {
+            $taxObj   = get_taxonomy($resolvedTaxonomy);
+            $isPublic = ($taxObj instanceof \WP_Taxonomy) && ! empty($taxObj->public);
+        }
+
+        if ($isPublic || $resolvedTaxonomy === '') {
+            $tags[] = 'routes:collection';
+            $tags[] = 'openapi:collection';
+            $tags[] = 'site:collection';
+        }
+
+        // Bust posts/pages only when the term has assigned content.
+        $hasContent = false;
+        if ($termId > 0 && $resolvedTaxonomy !== '') {
+            $count = (int) (get_term($termId, $resolvedTaxonomy)->count ?? 0);
+            $hasContent = $count > 0;
+        }
+
+        if ($hasContent || $termId === 0) {
+            $tags[] = 'posts:collection';
+            $tags[] = 'pages:collection';
+        }
+
+        $cache->invalidateTags(array_values(array_unique($tags)));
     }
 
     /**
@@ -631,6 +668,14 @@ class BootstrapFree
             $c->get(WebhookDeliveryLog::class),
             $c->get(WebhookDispatcher::class)
         ));
+        $c->singleton(\Veloom\Webhooks\InboundWebhookRouter::class, fn ($c) => new \Veloom\Webhooks\InboundWebhookRouter(
+            $c->get(SettingsRepository::class),
+        ));
+        $c->singleton(InboundWebhookController::class, fn ($c) => new InboundWebhookController(
+            $c->get(SettingsRepository::class),
+            $c->get(CacheManager::class),
+            $c->get(\Veloom\Webhooks\InboundWebhookRouter::class),
+        ));
         $c->singleton(LanguagesController::class, fn ($c) => new LanguagesController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
         $c->singleton(RevisionsController::class, fn ($c) => new RevisionsController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(PostTransformer::class)));
         $c->singleton(SitemapController::class, fn ($c) => new SitemapController($c->get(SettingsRepository::class), $c->get(CacheManager::class), $c->get(MultilingualProviderRegistry::class)));
@@ -699,6 +744,7 @@ class BootstrapFree
             $c->get(SettingsController::class),
             $c->get(TypeScriptSdkController::class),
             $c->get(WebhookController::class),
+            $c->get(InboundWebhookController::class),
             $c->get(LanguagesController::class),
             $c->get(RevisionsController::class),
             $c->get(SitemapController::class),
