@@ -124,7 +124,7 @@ final class RestPerformanceManager
 
         $etag = '"' . sha1($body) . '"';
         $response->header('ETag', $etag);
-        $response->header('Cache-Control', sprintf('public, max-age=%d, must-revalidate', max(0, (int) $this->settings->get('cache_ttl', 300))));
+        $response->header('Cache-Control', $this->buildCacheControlHeader($request));
 
         $lastModified = $this->extractLastModifiedTimestamp($response->get_data());
 
@@ -138,6 +138,60 @@ final class RestPerformanceManager
 
         $response->set_status(304);
         $response->set_data(null);
+    }
+
+    /**
+     * Build the Cache-Control header value for a GET/HEAD response.
+     *
+     * Emits `stale-while-revalidate` and `stale-if-error` directives from the
+     * same settings values used by EdgeCacheManifest so that browsers and CDN
+     * reverse-proxies honour them without any additional CDN configuration.
+     *
+     * The `veloom/edge_cache_hints` filter allows per-route overrides:
+     * ```php
+     * add_filter('veloom/edge_cache_hints', function (array $hints, string $route): array {
+     *     if ($route === '/veloom/v1/site') {
+     *         $hints['stale_while_revalidate'] = 3600;
+     *     }
+     *     return $hints;
+     * }, 10, 2);
+     * ```
+     *
+     * @return non-empty-string
+     */
+    private function buildCacheControlHeader(WP_REST_Request $request): string
+    {
+        $maxAge = max(0, (int) $this->settings->get('cache_ttl', 300));
+        $swr    = $this->settings->edgeStaleWhileRevalidate();
+        $sie    = $this->settings->edgeStaleIfError();
+
+        /**
+         * Filter the edge cache hints applied to this response.
+         *
+         * @param array{max_age:int, stale_while_revalidate:int, stale_if_error:int} $hints
+         * @param string $route  The REST route, e.g. '/veloom/v1/posts'.
+         */
+        $hints = (array) apply_filters('veloom/edge_cache_hints', [
+            'max_age'               => $maxAge,
+            'stale_while_revalidate' => $swr,
+            'stale_if_error'        => $sie,
+        ], $request->get_route());
+
+        $maxAge = max(0, (int) ($hints['max_age']               ?? $maxAge));
+        $swr    = max(0, (int) ($hints['stale_while_revalidate'] ?? $swr));
+        $sie    = max(0, (int) ($hints['stale_if_error']         ?? $sie));
+
+        $directives = ['public', 'max-age=' . $maxAge];
+
+        if ($swr > 0) {
+            $directives[] = 'stale-while-revalidate=' . $swr;
+        }
+
+        if ($sie > 0) {
+            $directives[] = 'stale-if-error=' . $sie;
+        }
+
+        return implode(', ', $directives);
     }
 
     private function matchesConditionalRequest(WP_REST_Request $request, string $etag, ?int $lastModified): bool

@@ -21,6 +21,12 @@ use WP_Post;
  */
 final class ContentFreshnessMonitor
 {
+    /** WP-Cron hook for the weekly proactive freshness scan. */
+    public const CRON_HOOK = 'veloom_freshness_scan';
+
+    /** Post meta key where the last computed freshness score is persisted. */
+    public const META_SCORE = '_veloom_freshness_score';
+
     /** Content older than this (days) scores 0 on the recency component. */
     private const MAX_AGE_DAYS = 365;
 

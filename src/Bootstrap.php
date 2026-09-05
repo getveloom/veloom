@@ -168,9 +168,9 @@ final class Bootstrap
         add_action('updated_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('added_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('deleted_post_meta', [$this, 'handleSeoMetaDelete'], 10, 4);
-        add_action('created_term', [$this, 'flushTermCaches']);
-        add_action('edited_terms', [$this, 'flushTermCaches']);
-        add_action('delete_term', [$this, 'flushTermCaches']);
+        add_action('created_term', [$this, 'flushTermCaches'], 10, 3);
+        add_action('edited_terms', [$this, 'flushTermCaches'], 10, 2);
+        add_action('delete_term', [$this, 'flushTermCaches'], 10, 3);
         add_action('wp_update_nav_menu', [$this, 'handleMenuUpdate']);
         add_action('wp_delete_nav_menu', [$this, 'handleMenuDelete']);
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
@@ -285,18 +285,58 @@ final class Bootstrap
         $this->container->get(CacheManager::class)->invalidateTags(['taxonomies:collection', 'site:collection', 'routes:collection', 'openapi:collection']);
     }
 
-    public function flushTermCaches(): void
+    /**
+     * Flush caches affected by a term change.
+     *
+     * Hook signatures:
+     *   created_term (term_id, tt_id, taxonomy)  → args 0 and 2
+     *   edited_terms (term_id, taxonomy)           → args 0 and 1
+     *   delete_term  (term_id, tt_id, taxonomy, …) → args 0 and 2
+     *
+     * Scoped invalidation: only blow `openapi:collection` and `routes:collection`
+     * when the changed taxonomy is publicly queryable, and only bust
+     * `posts:collection` when the term actually has assigned content.
+     *
+     * @param int    $termId   Term ID.
+     * @param mixed  $arg2     tt_id (created_term/delete_term) or taxonomy (edited_terms).
+     * @param string $taxonomy Taxonomy slug (created_term/delete_term only).
+     */
+    public function flushTermCaches(int $termId = 0, mixed $arg2 = '', string $taxonomy = ''): void
     {
+        // Normalise taxonomy: edited_terms passes it as $arg2, the others as $taxonomy.
+        $resolvedTaxonomy = ($taxonomy !== '') ? $taxonomy : (is_string($arg2) ? $arg2 : '');
+
         $cache = $this->container->get(CacheManager::class);
-        $cache->invalidateTags([
-            'posts:collection',
-            'pages:collection',
-            'routes:collection',
-            'seo:collection',
-            'openapi:collection',
-            'taxonomies:collection',
-            'site:collection',
-        ]);
+
+        // Always invalidate taxonomy + SEO.
+        $tags = ['taxonomies:collection', 'seo:collection'];
+
+        // Only bust route/OpenAPI when the taxonomy is publicly queryable.
+        $isPublic = false;
+        if ($resolvedTaxonomy !== '') {
+            $taxObj   = get_taxonomy($resolvedTaxonomy);
+            $isPublic = ($taxObj instanceof \WP_Taxonomy) && ! empty($taxObj->public);
+        }
+
+        if ($isPublic || $resolvedTaxonomy === '') {
+            $tags[] = 'routes:collection';
+            $tags[] = 'openapi:collection';
+            $tags[] = 'site:collection';
+        }
+
+        // Bust posts/pages only when the term has assigned content.
+        $hasContent = false;
+        if ($termId > 0 && $resolvedTaxonomy !== '') {
+            $count = (int) (get_term($termId, $resolvedTaxonomy)->count ?? 0);
+            $hasContent = $count > 0;
+        }
+
+        if ($hasContent || $termId === 0) {
+            $tags[] = 'posts:collection';
+            $tags[] = 'pages:collection';
+        }
+
+        $cache->invalidateTags(array_values(array_unique($tags)));
     }
 
     public function flushMediaCache(): void
