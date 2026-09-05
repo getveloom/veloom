@@ -24,7 +24,18 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 OUT_ARG="${1:-}"
-VERSION="${VELOOM_VERSION:-1.0.0}"
+
+# Read version from veloom.php (same source of truth as the build pipeline)
+# so manually running this script never mislabels the ZIP as "1.0.0".
+if [ -z "${VELOOM_VERSION:-}" ]; then
+    VERSION="$(grep -m1 -E '^\s*\*\s*Version:' "$ROOT_DIR/veloom.php" | sed -E 's/.*Version:\s*//' | tr -d '[:space:]')"
+    if [ -z "$VERSION" ]; then
+        echo "ERROR: Could not read version from veloom.php" >&2
+        exit 1
+    fi
+else
+    VERSION="$VELOOM_VERSION"
+fi
 
 echo "============================================"
 echo " veloom Premium Edition Build"

@@ -135,7 +135,9 @@ final class StreamingResponseEngine
 
             flush();
         } catch (\Throwable $e) {
-            error_log('[veloom][StreamingResponseEngine] Stream failed at chunk ' . $chunkIndex . ': ' . $e->getMessage());
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('[veloom][StreamingResponseEngine] Stream failed at chunk ' . $chunkIndex . ': ' . $e->getMessage());
+            }
 
             // Emit error frame so client can detect incomplete streams.
             try {
