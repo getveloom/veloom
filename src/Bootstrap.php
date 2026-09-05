@@ -162,7 +162,9 @@ final class Bootstrap
         add_action('deleted_post', [$this, 'flushContentCache']);
         add_action('trashed_post', [$this, 'flushContentCache']);
         add_action('untrashed_post', [$this, 'flushContentCache']);
-        add_action('clean_post_cache', [$this, 'flushContentCache']);
+        // NOTE: clean_post_cache intentionally NOT hooked — it fires on every
+        // internal get_post() call and would cause thundering-herd cache flushes
+        // on busy sites. Use save_post / deleted_post / trashed_post instead.
         add_action('updated_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('added_post_meta', [$this, 'handleSeoMetaUpdate'], 10, 4);
         add_action('deleted_post_meta', [$this, 'handleSeoMetaDelete'], 10, 4);
@@ -311,7 +313,7 @@ final class Bootstrap
         check_admin_referer('veloom_flush_cache');
         $this->container->get(CacheManager::class)->flushAll();
 
-        wp_safe_redirect(admin_url('options-general.php?page=veloom&tab=cache&flushed=1'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom-cache&flushed=1'));
         exit;
     }
 
