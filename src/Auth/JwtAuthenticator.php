@@ -176,25 +176,25 @@ final class JwtAuthenticator
             return $envSecret;
         }
 
-        // Priority 3: Database fallback (legacy — warn loudly).
+        // Priority 3: Database fallback — DISABLED for security.
+        //
+        // Accepting the JWT secret from wp_options is insecure because any SQL
+        // dump, database backup, or SQL injection in another plugin would expose
+        // the signing key. Rather than silently degrade to an insecure state,
+        // JWT auth is disabled when neither a constant nor an env var is set.
+        //
+        // Migration path for existing installs using the DB setting:
+        //   1. Copy the jwt_secret value from Settings → veloom → Authentication.
+        //   2. Add to wp-config.php:  define('VELOOM_JWT_SECRET', '<your-secret>');
+        //   3. JWT auth will automatically re-enable on the next request.
         $dbSecret = (string) $this->settings->get('jwt_secret', '');
         if ($dbSecret !== '') {
-            if (! $this->isSecretStrong($dbSecret)) {
-                error_log(
-                    '[veloom][SECURITY] JWT secret in database is too short (< '
-                    . self::MIN_SECRET_LENGTH . ' chars). '
-                    . 'Please define ' . self::SECRET_CONSTANT . ' in wp-config.php.'
-                );
-                return null;
-            }
-
             error_log(
-                '[veloom][SECURITY WARNING] JWT secret is stored in the database. '
-                . 'This is insecure. Define ' . self::SECRET_CONSTANT
-                . ' in wp-config.php: define(\'' . self::SECRET_CONSTANT . '\', \'...\');'
+                '[veloom][SECURITY] JWT auth is disabled: the jwt_secret is stored only in '
+                . 'the database, which is insecure. Define ' . self::SECRET_CONSTANT
+                . ' in wp-config.php to re-enable JWT auth: '
+                . "define('" . self::SECRET_CONSTANT . "', '<your-secret>');"
             );
-
-            return $dbSecret;
         }
 
         return null;

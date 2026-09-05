@@ -41,14 +41,14 @@ final class DeploymentController extends BaseController
         register_rest_route($base, '/deploy/targets', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'targets'],
-            'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
+            'permission_callback' => [$this, 'requireManageOptions'],
         ]]);
 
         // POST /deploy/trigger
         register_rest_route($base, '/deploy/trigger', [[
             'methods'             => 'POST',
             'callback'            => [$this, 'trigger'],
-            'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
+            'permission_callback' => [$this, 'requireManageOptions'],
             'args'                => [
                 'target' => [
                     'type'              => 'string',
@@ -74,7 +74,7 @@ final class DeploymentController extends BaseController
         register_rest_route($base, '/deploy/status', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'status'],
-            'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
+            'permission_callback' => [$this, 'requireManageOptions'],
             'args'                => [
                 'target' => [
                     'type'              => 'string',
@@ -95,7 +95,7 @@ final class DeploymentController extends BaseController
         register_rest_route($base, '/deploy/preview', [[
             'methods'             => 'POST',
             'callback'            => [$this, 'preview'],
-            'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
+            'permission_callback' => [$this, 'requireManageOptions'],
             'args'                => [
                 'target' => [
                     'type'              => 'string',
@@ -117,6 +117,26 @@ final class DeploymentController extends BaseController
                 ],
             ],
         ]]);
+    }
+
+    /**
+     * Hard-floor permission check: requires manage_options capability.
+     *
+     * Deployment endpoints trigger production builds on external services
+     * (Vercel, Netlify, Cloudflare Pages) and must never be callable without
+     * an authenticated WordPress admin session, regardless of token auth state.
+     */
+    public function requireManageOptions(): bool|\WP_Error
+    {
+        if (! current_user_can('manage_options')) {
+            return new \WP_Error(
+                'veloom_forbidden',
+                __('You do not have permission to manage veloom deployments.', 'veloom'),
+                ['status' => 403]
+            );
+        }
+
+        return true;
     }
 
     // ------------------------------------------------------------------
