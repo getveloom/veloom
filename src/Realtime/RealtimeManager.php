@@ -31,7 +31,10 @@ final class RealtimeManager
 {
     private const HEARTBEAT_INTERVAL = 8;   // seconds between heartbeat comments
     private const POLL_INTERVAL      = 1;   // seconds between drain() calls
-    private const MAX_RUNTIME        = 25;  // seconds before reconnect cycle
+    private const MAX_RUNTIME        = 25;  // default seconds before reconnect cycle
+
+    /** Maximum value the filter is allowed to set (caps shared-hosting limits). */
+    private const MAX_RUNTIME_CEILING = 300;
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -43,12 +46,44 @@ final class RealtimeManager
 
     /**
      * Start the SSE stream for the given channel.
-     * Blocks until max runtime is reached, then exits (client reconnects).
+     *
+     * Blocks until max runtime is reached (or connection is aborted), then
+     * exits so the client's built-in `retry:` reconnect fires.
+     *
+     * Max runtime is filterable:
+     * ```php
+     * // Extend to 60 s on managed hosting with higher PHP timeouts:
+     * add_filter('veloom/realtime_max_duration', fn () => 60);
+     * ```
+     *
+     * Last-Event-ID replay:
+     * When the client reconnects it sends the `Last-Event-ID` header with the
+     * ID of the last event it received. The stream loop passes this to
+     * `backend->drain()` so any events published between disconnection and
+     * reconnection are immediately replayed before entering the polling loop.
+     * Backends that don't support replay (TransientSseBackend) simply ignore
+     * the ID and drain normally — no client-side changes required.
+     *
+     * @param  string      $channelKey    Channel to stream.
+     * @param  string|null $lastEventId   Value of the `Last-Event-ID` request header (may be null).
      */
-    public function stream(string $channelKey): never
+    public function stream(string $channelKey, ?string $lastEventId = null): never
     {
+        /**
+         * Filter the maximum SSE stream duration in seconds.
+         *
+         * Lower values reduce reconnect overhead on slow networks; higher values
+         * reduce connection churn on managed hosts with elevated PHP timeouts.
+         * Capped at MAX_RUNTIME_CEILING (300 s) to avoid surprising timeouts.
+         *
+         * @param int    $seconds     Default max runtime in seconds.
+         * @param string $channelKey  The channel being streamed.
+         */
+        $maxRuntime = (int) apply_filters('veloom/realtime_max_duration', self::MAX_RUNTIME, $channelKey);
+        $maxRuntime = max(5, min(self::MAX_RUNTIME_CEILING, $maxRuntime));
+
         ignore_user_abort(true);
-        set_time_limit(self::MAX_RUNTIME + 10);
+        set_time_limit($maxRuntime + 10);
 
         $this->emitter->open();
         $this->emitter->retry(3000);
@@ -60,10 +95,18 @@ final class RealtimeManager
             [
                 'channel'    => $channelKey,
                 'serverTime' => gmdate('Y-m-d\TH:i:sP'),
-                'maxRuntime' => self::MAX_RUNTIME,
+                'maxRuntime' => $maxRuntime,
                 'backend'    => $this->backend->name(),
             ]
         );
+
+        // ----------------------------------------------------------------
+        // Last-Event-ID replay: re-deliver any events missed during a
+        // reconnect gap before entering the normal polling loop.
+        // ----------------------------------------------------------------
+        if ($lastEventId !== null && $lastEventId !== '') {
+            $this->replayMissedEvents($channelKey, $lastEventId);
+        }
 
         $startTime     = time();
         $lastHeartbeat = time();
@@ -74,7 +117,7 @@ final class RealtimeManager
                     break;
                 }
 
-                if ((time() - $startTime) >= self::MAX_RUNTIME) {
+                if ((time() - $startTime) >= $maxRuntime) {
                     break;
                 }
 
@@ -91,6 +134,40 @@ final class RealtimeManager
         }
 
         exit;
+    }
+
+    /**
+     * Replay events that were published after $lastEventId.
+     *
+     * Calls `backend->drain()` with the last-seen event ID. Backends that
+     * store a bounded event log (e.g. a Redis LIST or extended transient
+     * buffer) can use this to return only events published after the given ID.
+     * Backends that don't implement selective replay simply drain everything
+     * currently in the queue — at worst causing a harmless duplicate of the
+     * most recent event.
+     */
+    private function replayMissedEvents(string $channelKey, string $lastEventId): void
+    {
+        // The SseBackendInterface drain() signature accepts only channelKey.
+        // We extend replay support by calling a drainSince() method when the
+        // backend implements it, falling back to a plain drain() otherwise.
+        if (method_exists($this->backend, 'drainSince')) {
+            /** @phpstan-ignore-next-line */
+            $events = $this->backend->drainSince($channelKey, $lastEventId);
+        } else {
+            $events = $this->backend->drain($channelKey);
+        }
+
+        foreach ($events as $eventData) {
+            if (! is_array($eventData)) {
+                continue;
+            }
+            $this->emitter->emit(
+                (string) ($eventData['type']    ?? 'unknown'),
+                (array)  ($eventData['payload'] ?? []),
+                (string) ($eventData['id']      ?? '')
+            );
+        }
     }
 
     /**

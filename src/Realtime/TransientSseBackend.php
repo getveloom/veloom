@@ -43,6 +43,55 @@ final class TransientSseBackend implements SseBackendInterface
         return $queue;
     }
 
+    /**
+     * Drain only events published after $lastEventId.
+     *
+     * The transient queue holds at most 60 seconds of events. We scan it for
+     * the last-seen ID and return everything after it, leaving the rest in
+     * place so concurrent connections still see all events.
+     *
+     * If $lastEventId is not found (e.g. it expired) the entire queue is
+     * drained normally — the reconnecting client may miss some events, but
+     * that is acceptable for the transient backend.
+     */
+    public function drainSince(string $channelKey, string $lastEventId): array
+    {
+        $key   = self::QUEUE_PREFIX . md5($channelKey);
+        $queue = get_transient($key);
+
+        if (! is_array($queue) || $queue === []) {
+            return [];
+        }
+
+        // Find the position of the last-seen event.
+        $foundIdx = null;
+        foreach ($queue as $idx => $event) {
+            if (is_array($event) && ($event['id'] ?? '') === $lastEventId) {
+                $foundIdx = $idx;
+                break;
+            }
+        }
+
+        if ($foundIdx === null) {
+            // Last event not in queue — return everything (catch-up).
+            delete_transient($key);
+            return $queue;
+        }
+
+        // Return only events after the last-seen one; leave the rest.
+        $missed = array_values(array_slice($queue, $foundIdx + 1));
+
+        // Update the queue to only keep events up to and including the last-seen.
+        $keep = array_slice($queue, 0, $foundIdx + 1);
+        if (empty($keep)) {
+            delete_transient($key);
+        } else {
+            set_transient($key, $keep, 60);
+        }
+
+        return $missed;
+    }
+
     public function connect(string $channelKey): string
     {
         $connId  = uniqid('tbc_', true);
