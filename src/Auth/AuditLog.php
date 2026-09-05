@@ -139,6 +139,83 @@ final class AuditLog
     }
 
     /**
+     * Cursor-based pagination: retrieve entries created strictly before the
+     * given Unix timestamp (exclusive upper bound).
+     *
+     * Using a timestamp cursor instead of OFFSET eliminates the "skipping
+     * rows" problem on large datasets and keeps the query index-friendly
+     * (the `created_at` column is indexed). The caller uses the
+     * `created_at` of the last row in the current page as the next cursor.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recentBefore(int $limit = 100, ?string $before = null): array
+    {
+        global $wpdb;
+
+        if (! isset($wpdb) || ! is_object($wpdb)) {
+            return [];
+        }
+
+        $table = $wpdb->prefix . self::TABLE_NAME;
+        $limit = max(1, min(500, $limit));
+
+        if ($before !== null && $before !== '') {
+            // Validate that $before is an ISO 8601 / MySQL datetime string or
+            // a Unix timestamp. We normalise both to a MySQL datetime.
+            $ts = is_numeric($before)
+                ? (int) $before
+                : strtotime($before);
+
+            if ($ts === false || $ts <= 0) {
+                // Invalid cursor — fall back to the most recent entries.
+                $rows = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT * FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d",
+                        $limit
+                    ),
+                    ARRAY_A
+                );
+            } else {
+                $beforeDatetime = gmdate('Y-m-d H:i:s', $ts);
+                $rows = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT * FROM {$table} WHERE created_at < %s ORDER BY created_at DESC, id DESC LIMIT %d",
+                        $beforeDatetime,
+                        $limit
+                    ),
+                    ARRAY_A
+                );
+            }
+        } else {
+            $rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT * FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d",
+                    $limit
+                ),
+                ARRAY_A
+            );
+        }
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * Count total audit log entries (for pagination metadata).
+     */
+    public function count(): int
+    {
+        global $wpdb;
+
+        if (! isset($wpdb) || ! is_object($wpdb)) {
+            return 0;
+        }
+
+        $table = $wpdb->prefix . self::TABLE_NAME;
+        return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table}");
+    }
+
+    /**
      * Verify the integrity tag of a single audit log row.
      *
      * @param array<string, mixed> $row
