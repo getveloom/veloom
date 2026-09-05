@@ -723,6 +723,15 @@ final class SettingsPage
 
         echo '<div class="wrap veloom-admin">';
         $this->renderHeader(__('Caching & Performance', 'veloom'));
+
+        // Show success banner when the cache was just flushed via the button
+        // in the Cache Health dashboard (redirects back here with ?flushed=1).
+        if (! empty($_GET['flushed'])) {
+            echo '<div class="notice notice-success is-dismissible"><p>';
+            echo esc_html__('All veloom caches have been flushed successfully.', 'veloom');
+            echo '</p></div>';
+        }
+
         echo '<form method="post" action="options.php" class="vl-card">';
         echo '<div class="vl-card-body">';
         settings_fields('veloom');
@@ -1051,8 +1060,11 @@ final class SettingsPage
 
         check_admin_referer('veloom_send_test_webhook');
 
-        $index = max(0, (int) ($_POST['endpoint_index'] ?? 0));
+        $index     = max(0, (int) ($_POST['endpoint_index'] ?? 0));
         $endpoints = $this->webhookDispatcher->endpoints();
+        // Clamp to valid range — an out-of-bounds index would silently produce
+        // a misleading "No endpoint selected" message in the UI.
+        $index    = min($index, max(0, count($endpoints) - 1));
         $endpoint = $endpoints[$index] ?? null;
 
         $result = ['success' => false, 'message' => __('No endpoint selected.', 'veloom')];
@@ -1261,14 +1273,14 @@ final class SettingsPage
             esc_attr__('https://frontend.example.com/hooks/veloom', 'veloom')
         );
         printf(
-            '<input id="%1$s-secret" type="text" name="%2$s[secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
+            '<input id="%1$s-secret" type="password" name="%2$s[secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="new-password" />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['secret'] ?? '')),
             esc_attr__('Per-endpoint primary secret', 'veloom')
         );
         printf(
-            '<input id="%1$s-previous-secret" type="text" name="%2$s[previous_secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="off" />',
+            '<input id="%1$s-previous-secret" type="password" name="%2$s[previous_secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="new-password" />',
             esc_attr($idPrefix),
             esc_attr($nameIndex),
             esc_attr((string) ($endpoint['previous_secret'] ?? '')),
@@ -1301,7 +1313,7 @@ final class SettingsPage
         }
 
         echo '</select>';
-        echo '<p class="description">' . esc_html__('Hold Command to select multiple items.', 'veloom') . '</p>';
+        echo '<p class="description">' . esc_html__('Hold Ctrl (Windows/Linux) or Command (macOS) to select multiple items.', 'veloom') . '</p>';
     }
 
     /**
