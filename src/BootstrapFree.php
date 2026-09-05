@@ -225,8 +225,11 @@ class BootstrapFree
             return;
         }
 
-        // FIX MVP BLOCKER #1: $tags and $cache were previously undefined variables.
-        $tags = ['posts:collection', 'pages:collection'];
+        // Include route/SEO/OpenAPI caches so stale API index, SEO data, and
+        // OpenAPI docs are busted whenever post content changes. These were
+        // present in the original Bootstrap.php but were accidentally omitted
+        // when BootstrapFree was extracted from it.
+        $tags = ['posts:collection', 'pages:collection', 'routes:collection', 'seo:collection', 'openapi:collection'];
         if ($postId !== null && $postId > 0) {
             $tags[] = 'posts:item:' . $postId;
             $tags[] = 'pages:item:' . $postId;
@@ -290,7 +293,7 @@ class BootstrapFree
         check_admin_referer('veloom_flush_cache');
         $this->container->get(CacheManager::class)->flushAll();
 
-        wp_safe_redirect(admin_url('options-general.php?page=veloom&tab=cache&flushed=1'));
+        wp_safe_redirect(admin_url('admin.php?page=veloom-cache&flushed=1'));
         exit;
     }
 
