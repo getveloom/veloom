@@ -85,6 +85,28 @@ final class EdgeController extends BaseController
                 ],
             ]
         );
+
+        // POST /edge/worker/{provider}/deploy
+        // One-click deploy: calls the provider's own deploy API with the generated worker code.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/worker/(?P<provider>\w+)/deploy',
+            [
+                [
+                    'methods'             => 'POST',
+                    'callback'            => [$this, 'deployWorker'],
+                    'permission_callback' => [$this, 'checkWorkerAccess'],
+                    'args'                => [
+                        'provider' => [
+                            'description' => 'Edge provider to deploy to: cloudflare, vercel, fastly',
+                            'type'        => 'string',
+                            'enum'        => ['cloudflare', 'vercel', 'fastly'],
+                            'required'    => true,
+                        ],
+                    ],
+                ],
+            ]
+        );
     }
 
     /**
@@ -346,5 +368,279 @@ final class EdgeController extends BaseController
 
         $remoteAddr = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
         return filter_var($remoteAddr, FILTER_VALIDATE_IP) !== false ? $remoteAddr : '';
+    }
+
+    // ------------------------------------------------------------------
+    // One-click edge worker deployment
+    // ------------------------------------------------------------------
+
+    /**
+     * POST /edge/worker/{provider}/deploy
+     *
+     * Generates the edge worker script for the requested provider and pushes
+     * it directly to the provider's deploy API — eliminating the manual
+     * copy-paste step that was previously required.
+     *
+     * Provider API credentials are read from veloom Settings:
+     *   - cloudflare: edge_cf_account_id + edge_cf_api_token + edge_cf_worker_name
+     *   - vercel:     edge_vercel_token  + edge_vercel_project_id + edge_vercel_team_id (optional)
+     *   - fastly:     edge_fastly_token  + edge_fastly_service_id
+     *
+     * Returns 200 on success with the provider's response, or 4xx/5xx on failure.
+     * A `veloom/edge_worker_deployed` action fires on successful deployment.
+     */
+    public function deployWorker(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $provider = (string) $request->get_param('provider');
+
+        if (! in_array($provider, ['cloudflare', 'vercel', 'fastly'], true)) {
+            return $this->error('veloom_edge_invalid_provider', "Unknown provider: {$provider}", 400);
+        }
+
+        // Generate the worker script.
+        try {
+            $workerCode = $this->workerRuntime->generate($provider);
+        } catch (\Throwable $e) {
+            return $this->error('veloom_edge_generate_failed', 'Worker code generation failed: ' . $e->getMessage(), 500);
+        }
+
+        // Deploy to the provider.
+        $result = match ($provider) {
+            'cloudflare' => $this->deployToCloudflare($workerCode),
+            'vercel'     => $this->deployToVercel($workerCode),
+            'fastly'     => $this->deployToFastly($workerCode),
+        };
+
+        if (is_wp_error($result)) {
+            return $result;
+        }
+
+        /**
+         * Fires after a successful edge worker deployment.
+         *
+         * @param string               $provider  Provider slug.
+         * @param array<string, mixed> $result    Provider API response.
+         */
+        do_action('veloom/edge_worker_deployed', $provider, $result);
+
+        return $this->respond([
+            'deployed'     => true,
+            'provider'     => $provider,
+            'deployed_at'  => gmdate('c'),
+            'provider_response' => $result,
+        ], 200);
+    }
+
+    /**
+     * Deploy the generated Cloudflare Worker script via the Workers API.
+     *
+     * Requires:
+     *   - `edge_cf_account_id`  — Cloudflare account ID
+     *   - `edge_cf_api_token`   — API token with Workers:Edit permission
+     *   - `edge_cf_worker_name` — Worker script name (default: 'veloom-edge')
+     *
+     * @return array<string, mixed>|\WP_Error
+     */
+    private function deployToCloudflare(string $workerCode): array|\WP_Error
+    {
+        $accountId  = (string) $this->settings->get('edge_cf_account_id', '');
+        $apiToken   = (string) $this->settings->get('edge_cf_api_token', '');
+        $workerName = (string) $this->settings->get('edge_cf_worker_name', 'veloom-edge');
+
+        if ($accountId === '' || $apiToken === '') {
+            return $this->error(
+                'veloom_edge_missing_credentials',
+                'Cloudflare deployment requires edge_cf_account_id and edge_cf_api_token in veloom Settings.',
+                422
+            );
+        }
+
+        $url = "https://api.cloudflare.com/client/v4/accounts/{$accountId}/workers/scripts/{$workerName}";
+
+        $response = wp_remote_request($url, [
+            'method'  => 'PUT',
+            'headers' => [
+                'Authorization' => 'Bearer ' . $apiToken,
+                'Content-Type'  => 'application/javascript',
+            ],
+            'body'    => $workerCode,
+            'timeout' => 30,
+        ]);
+
+        if (is_wp_error($response)) {
+            return $this->error('veloom_edge_deploy_http_error', 'Cloudflare API request failed: ' . $response->get_error_message(), 502);
+        }
+
+        $statusCode = wp_remote_retrieve_response_code($response);
+        $body       = json_decode(wp_remote_retrieve_body($response), true) ?? [];
+
+        if ($statusCode >= 400) {
+            $msg = (string) ($body['errors'][0]['message'] ?? "HTTP {$statusCode}");
+            return $this->error('veloom_edge_deploy_cf_error', "Cloudflare deploy failed: {$msg}", (int) $statusCode);
+        }
+
+        return [
+            'script_name' => $workerName,
+            'etag'        => wp_remote_retrieve_header($response, 'etag'),
+            'success'     => (bool) ($body['success'] ?? true),
+        ];
+    }
+
+    /**
+     * Deploy the generated Vercel Edge Middleware via the Vercel Deployments API.
+     *
+     * Requires:
+     *   - `edge_vercel_token`      — Vercel personal access token or team token
+     *   - `edge_vercel_project_id` — Vercel project ID or name
+     *   - `edge_vercel_team_id`    — (optional) team ID
+     *
+     * @return array<string, mixed>|\WP_Error
+     */
+    private function deployToVercel(string $workerCode): array|\WP_Error
+    {
+        $token     = (string) $this->settings->get('edge_vercel_token', '');
+        $projectId = (string) $this->settings->get('edge_vercel_project_id', '');
+        $teamId    = (string) $this->settings->get('edge_vercel_team_id', '');
+
+        if ($token === '' || $projectId === '') {
+            return $this->error(
+                'veloom_edge_missing_credentials',
+                'Vercel deployment requires edge_vercel_token and edge_vercel_project_id in veloom Settings.',
+                422
+            );
+        }
+
+        // Vercel deploys via the createDeployment endpoint with inline file content.
+        $url = 'https://api.vercel.com/v13/deployments';
+        if ($teamId !== '') {
+            $url .= '?teamId=' . rawurlencode($teamId);
+        }
+
+        $payload = [
+            'name'   => $projectId,
+            'files'  => [
+                [
+                    'file'     => 'middleware.ts',
+                    'data'     => $workerCode,
+                    'encoding' => 'utf-8',
+                ],
+            ],
+            'projectSettings' => ['framework' => null],
+        ];
+
+        $response = wp_remote_post($url, [
+            'headers' => [
+                'Authorization' => 'Bearer ' . $token,
+                'Content-Type'  => 'application/json',
+            ],
+            'body'    => wp_json_encode($payload),
+            'timeout' => 30,
+        ]);
+
+        if (is_wp_error($response)) {
+            return $this->error('veloom_edge_deploy_http_error', 'Vercel API request failed: ' . $response->get_error_message(), 502);
+        }
+
+        $statusCode = wp_remote_retrieve_response_code($response);
+        $body       = json_decode(wp_remote_retrieve_body($response), true) ?? [];
+
+        if ($statusCode >= 400) {
+            $msg = (string) ($body['error']['message'] ?? "HTTP {$statusCode}");
+            return $this->error('veloom_edge_deploy_vercel_error', "Vercel deploy failed: {$msg}", (int) $statusCode);
+        }
+
+        return [
+            'deployment_id' => (string) ($body['id']  ?? ''),
+            'url'           => (string) ($body['url'] ?? ''),
+            'state'         => (string) ($body['readyState'] ?? 'QUEUED'),
+        ];
+    }
+
+    /**
+     * Upload the generated Fastly VCL snippet via the Fastly API.
+     *
+     * Requires:
+     *   - `edge_fastly_token`      — Fastly API token
+     *   - `edge_fastly_service_id` — Fastly service ID
+     *
+     * @return array<string, mixed>|\WP_Error
+     */
+    private function deployToFastly(string $workerCode): array|\WP_Error
+    {
+        $token     = (string) $this->settings->get('edge_fastly_token', '');
+        $serviceId = (string) $this->settings->get('edge_fastly_service_id', '');
+
+        if ($token === '' || $serviceId === '') {
+            return $this->error(
+                'veloom_edge_missing_credentials',
+                'Fastly deployment requires edge_fastly_token and edge_fastly_service_id in veloom Settings.',
+                422
+            );
+        }
+
+        // Step 1: Clone the active version to get a new editable version.
+        $activeVersionResp = wp_remote_get(
+            "https://api.fastly.com/service/{$serviceId}/version/active",
+            ['headers' => ['Fastly-Key' => $token], 'timeout' => 15]
+        );
+
+        if (is_wp_error($activeVersionResp)) {
+            return $this->error('veloom_edge_deploy_http_error', 'Fastly API request failed: ' . $activeVersionResp->get_error_message(), 502);
+        }
+
+        $activeVersion = (int) (json_decode(wp_remote_retrieve_body($activeVersionResp), true)['number'] ?? 0);
+
+        if ($activeVersion === 0) {
+            return $this->error('veloom_edge_fastly_no_version', 'Could not determine active Fastly service version.', 502);
+        }
+
+        $cloneResp = wp_remote_request(
+            "https://api.fastly.com/service/{$serviceId}/version/{$activeVersion}/clone",
+            ['method' => 'PUT', 'headers' => ['Fastly-Key' => $token], 'timeout' => 15]
+        );
+
+        if (is_wp_error($cloneResp)) {
+            return $this->error('veloom_edge_deploy_http_error', 'Fastly clone failed: ' . $cloneResp->get_error_message(), 502);
+        }
+
+        $newVersion = (int) (json_decode(wp_remote_retrieve_body($cloneResp), true)['number'] ?? 0);
+        if ($newVersion === 0) {
+            return $this->error('veloom_edge_fastly_clone_failed', 'Could not clone Fastly service version.', 502);
+        }
+
+        // Step 2: Upload the VCL snippet to the new version.
+        $snippetResp = wp_remote_post(
+            "https://api.fastly.com/service/{$serviceId}/version/{$newVersion}/snippet",
+            [
+                'headers' => ['Fastly-Key' => $token, 'Content-Type' => 'application/x-www-form-urlencoded'],
+                'body'    => http_build_query([
+                    'name'     => 'veloom-edge-vcl',
+                    'type'     => 'recv',
+                    'content'  => $workerCode,
+                    'priority' => 10,
+                ]),
+                'timeout' => 15,
+            ]
+        );
+
+        if (is_wp_error($snippetResp)) {
+            return $this->error('veloom_edge_deploy_http_error', 'Fastly snippet upload failed: ' . $snippetResp->get_error_message(), 502);
+        }
+
+        // Step 3: Activate the new version.
+        $activateResp = wp_remote_request(
+            "https://api.fastly.com/service/{$serviceId}/version/{$newVersion}/activate",
+            ['method' => 'PUT', 'headers' => ['Fastly-Key' => $token], 'timeout' => 15]
+        );
+
+        if (is_wp_error($activateResp)) {
+            return $this->error('veloom_edge_deploy_http_error', 'Fastly activation failed: ' . $activateResp->get_error_message(), 502);
+        }
+
+        return [
+            'service_id'  => $serviceId,
+            'version'     => $newVersion,
+            'activated'   => wp_remote_retrieve_response_code($activateResp) < 400,
+        ];
     }
 }

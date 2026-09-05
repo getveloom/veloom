@@ -7,6 +7,7 @@ namespace Veloom\API\Controllers;
 use Veloom\Cache\CacheManager;
 use Veloom\Contracts\ContentContractEngine;
 use Veloom\Contracts\TypedContentRouter;
+use Veloom\OpenAPI\Generator as OpenApiGenerator;
 use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Request;
@@ -31,6 +32,7 @@ final class ContractsController extends BaseController
         CacheManager $cache,
         private readonly ContentContractEngine $contractEngine,
         private readonly TypedContentRouter $router,
+        private readonly ?OpenApiGenerator $openApiGenerator = null,
     ) {
         parent::__construct($settings, $cache);
     }
@@ -108,6 +110,16 @@ final class ContractsController extends BaseController
                     'description'       => 'Post type slug to commit the contract for.',
                 ],
             ],
+        ]]);
+
+        // POST /contracts/refresh
+        // Force an immediate drift-detection pass without waiting for the next publish.
+        // Called automatically by the veloom/field_provider_updated action hook, and
+        // available as a manual endpoint for developers and CI pipelines.
+        register_rest_route($base, '/contracts/refresh', [[
+            'methods'             => 'POST',
+            'callback'            => [$this, 'refresh'],
+            'permission_callback' => $this->authenticator?->maybeRequire('admin') ?? '__return_true',
         ]]);
     }
 
@@ -248,5 +260,59 @@ final class ContractsController extends BaseController
             'fields'     => count($committed->fields),
             'created_at' => $committed->createdAt,
         ], 201);
+    }
+
+    /**
+     * POST /contracts/refresh
+     *
+     * Force an immediate schema-drift detection pass against the live OpenAPI
+     * spec without waiting for the next publish event. Designed for three use-cases:
+     *
+     *   1. A developer updated ACF field groups and wants immediate feedback.
+     *   2. The `veloom/field_provider_updated` action is fired automatically by
+     *      BootstrapPremium whenever ACF / CMB2 / Meta Box / Pods saves a field
+     *      group — this endpoint is called internally by that hook via WP-Cron
+     *      so it doesn't block the admin save request.
+     *   3. CI pipelines can call `POST /contracts/refresh` after deploying schema
+     *      changes to get a machine-readable drift report.
+     *
+     * Response:
+     * {
+     *   "refreshed":   true,
+     *   "hasDrift":    false,
+     *   "added":       [],
+     *   "removed":     [],
+     *   "changed":     [],
+     *   "refreshedAt": "2026-09-05T12:00:00+00:00"
+     * }
+     */
+    public function refresh(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        if (! $this->settings->isEnabled('enable_content_contracts')) {
+            return $this->error('veloom_contracts_disabled', 'Content contracts are not enabled.', 403);
+        }
+
+        if ($this->openApiGenerator === null) {
+            return $this->error('veloom_contracts_no_generator', 'OpenAPI generator is not available.', 500);
+        }
+
+        try {
+            $doc    = $this->openApiGenerator->generate();
+            $result = $this->contractEngine->checkDriftAndFire($doc);
+        } catch (\Throwable $e) {
+            return $this->error('veloom_contracts_refresh_failed', 'Schema refresh failed: ' . $e->getMessage(), 500);
+        }
+
+        // Bust contracts cache so GET /contracts/{type} returns fresh data.
+        $this->cache->invalidateTags(['contracts:collection', 'openapi:collection']);
+
+        return $this->respond([
+            'refreshed'   => true,
+            'hasDrift'    => (bool) ($result['hasDrift']  ?? false),
+            'added'       => (array) ($result['added']    ?? []),
+            'removed'     => (array) ($result['removed']  ?? []),
+            'changed'     => (array) ($result['changed']  ?? []),
+            'refreshedAt' => gmdate('c'),
+        ]);
     }
 }

@@ -114,7 +114,12 @@ final class RealtimeController extends BaseController
             ? RealtimeManager::channelForPost($postId)
             : RealtimeManager::globalChannel();
 
-        $this->realtimeManager->stream($channelKey);
+        // Pass the Last-Event-ID header through so the manager can replay
+        // events missed during a reconnect gap.
+        $lastEventId = $request->get_header('last-event-id');
+        $lastEventId = is_string($lastEventId) ? sanitize_text_field($lastEventId) : null;
+
+        $this->realtimeManager->stream($channelKey, $lastEventId);
     }
 
     /**
