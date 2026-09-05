@@ -104,18 +104,24 @@ final class ChannelRegistry
         if (is_array($custom)) {
             foreach ($custom as $slug => $definition) {
                 if (! is_string($slug) || ! preg_match('/^[a-z0-9_\-]+$/i', $slug)) {
-                    error_log("[veloom][ChannelRegistry] Ignored channel with invalid slug: " . print_r($slug, true));
+                    if (defined('WP_DEBUG') && WP_DEBUG) {
+                        error_log('[veloom][ChannelRegistry] Ignored channel with invalid slug: ' . print_r($slug, true));
+                    }
                     continue;
                 }
 
                 if (! is_array($definition)) {
-                    error_log("[veloom][ChannelRegistry] Ignored channel '$slug': definition must be array");
+                    if (defined('WP_DEBUG') && WP_DEBUG) {
+                        error_log("[veloom][ChannelRegistry] Ignored channel '$slug': definition must be array");
+                    }
                     continue;
                 }
 
                 // Custom channels cannot override built-ins.
                 if (isset($this->channels[$slug])) {
-                    error_log("[veloom][ChannelRegistry] Ignored attempt to override built-in channel: $slug");
+                    if (defined('WP_DEBUG') && WP_DEBUG) {
+                        error_log("[veloom][ChannelRegistry] Ignored attempt to override built-in channel: $slug");
+                    }
                     continue;
                 }
 

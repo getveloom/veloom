@@ -108,17 +108,23 @@ final class EdgeCacheManifest
         if (is_array($filterOutput)) {
             foreach ($filterOutput as $route => $config) {
                 if (! is_string($route) || ! preg_match(self::ROUTE_PATTERN, $route)) {
-                    error_log("[veloom][EdgeCacheManifest] Ignored invalid route from filter: " . print_r($route, true));
+                    if (defined('WP_DEBUG') && WP_DEBUG) {
+                        error_log('[veloom][EdgeCacheManifest] Ignored invalid route from filter: ' . print_r($route, true));
+                    }
                     continue;
                 }
 
                 if (isset($standardRoutes[$route])) {
-                    error_log("[veloom][EdgeCacheManifest] Ignored attempt to override standard route: $route");
+                    if (defined('WP_DEBUG') && WP_DEBUG) {
+                        error_log("[veloom][EdgeCacheManifest] Ignored attempt to override standard route: $route");
+                    }
                     continue;
                 }
 
                 if (! is_array($config)) {
-                    error_log("[veloom][EdgeCacheManifest] Ignored route config that is not an array: $route");
+                    if (defined('WP_DEBUG') && WP_DEBUG) {
+                        error_log("[veloom][EdgeCacheManifest] Ignored route config that is not an array: $route");
+                    }
                     continue;
                 }
 
@@ -171,7 +177,9 @@ final class EdgeCacheManifest
         $valid = [];
         foreach ($keys as $key) {
             if (! is_string($key) || ! preg_match('/^[a-z0-9:_\-]+$/i', $key)) {
-                error_log("[veloom][EdgeCacheManifest] Ignored invalid surrogate key: " . print_r($key, true));
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    error_log('[veloom][EdgeCacheManifest] Ignored invalid surrogate key: ' . print_r($key, true));
+                }
                 continue;
             }
             $valid[] = $key;

@@ -702,6 +702,39 @@ final class SettingsPage
 
         echo '<div class="wrap veloom-admin">';
         $this->renderHeader(__('Authentication & Security', 'veloom'));
+
+        // Show an admin notice when JWT auth is enabled but the secret is
+        // stored only in the database (wp_options) rather than in wp-config.php
+        // or a server environment variable. Database-stored secrets are exposed
+        // by any SQL dump or backup, so we nudge the admin to harden it.
+        if (
+            $this->settings->isEnabled('enable_jwt_auth')
+            && ! defined('VELOOM_JWT_SECRET')
+            && (string) getenv('VELOOM_JWT_SECRET') === ''
+            && (string) $this->settings->get('jwt_secret', '') !== ''
+        ) {
+            echo '<div class="notice notice-warning">';
+            echo '<p><strong>' . esc_html__('veloom — JWT Secret Security Notice', 'veloom') . '</strong></p>';
+            echo '<p>';
+            echo esc_html__(
+                'Your JWT signing secret is stored in the WordPress database. '
+                . 'For better security, move it to wp-config.php so it is not exposed in SQL backups.',
+                'veloom'
+            );
+            echo ' <strong><code>define(\'VELOOM_JWT_SECRET\', \'your-secret-here\');</code></strong>';
+            echo '</p>';
+            echo '<p>';
+            printf(
+                /* translators: %s: link to veloom security documentation */
+                esc_html__('Once defined, JWT auth will automatically use the constant and the database value will be ignored. %s', 'veloom'),
+                '<a href="https://veloom.co/docs/jwt-secret" target="_blank" rel="noopener">'
+                . esc_html__('Learn more', 'veloom')
+                . '</a>'
+            );
+            echo '</p>';
+            echo '</div>';
+        }
+
         echo '<form method="post" action="options.php" class="vl-card">';
         echo '<div class="vl-card-body">';
         settings_fields('veloom');
@@ -726,7 +759,7 @@ final class SettingsPage
 
         // Show success banner when the cache was just flushed via the button
         // in the Cache Health dashboard (redirects back here with ?flushed=1).
-        if (! empty($_GET['flushed'])) {
+        if (isset($_GET['flushed']) && sanitize_key($_GET['flushed']) !== '') {
             echo '<div class="notice notice-success is-dismissible"><p>';
             echo esc_html__('All veloom caches have been flushed successfully.', 'veloom');
             echo '</p></div>';
