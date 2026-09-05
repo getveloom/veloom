@@ -10,7 +10,142 @@ for historical continuity.
 
 ---
 
-## [2026.9.4] — 2026-09-04
+## [0.2026.9.0] — 2026-09-05
+
+Beta versioning (`0.YYYY.M.PATCH`) introduced to mark pre-release builds that ship
+to the `development` branch ahead of a numbered production release.
+
+### Changed
+- **Versioning prefix** — Version strings now carry a leading `0.` to distinguish
+  beta builds from production releases. All version-carrying files updated
+  (`veloom.php`, `readme.txt`, `CHANGELOG.md`, `ROADMAP.md`, `README.md`).
+
+### Added — PR #91: Omnichannel Optimizations (10 items)
+
+**Cache & Performance**
+- **`RequestCoalescer` wired into `CacheManager::remember()`** (Premium) — thundering-herd
+  prevention now fires on every cache miss. Free builds are unaffected (coalescer is an
+  optional constructor param, null in Free).
+- **`Cache-Control: stale-while-revalidate + stale-if-error`** — `RestPerformanceManager`
+  now emits SWR/SIE directives sourced from `SettingsRepository::edgeStaleWhileRevalidate()`
+  and `edgeStaleIfError()` — the same values used by `EdgeCacheManifest`. New
+  `veloom/edge_cache_hints` filter for per-route overrides.
+
+**Cache Invalidation Fix**
+- **`flushTermCaches()` scoped invalidation** — hook arity updated to pass `term_id` and
+  `taxonomy` through from all three term hooks (`created_term` / `edited_terms` /
+  `delete_term`). `openapi:collection` / `routes:collection` only invalidated when
+  the taxonomy is publicly queryable; `posts:collection` / `pages:collection` only
+  invalidated when the term has assigned content.
+
+**Omnichannel**
+- **`veloom/builtin_channels` filter** on `ChannelRegistry::builtInChannels()` — teams can
+  modify image presets, content formats, and field whitelists without a plugin update.
+  New slugs added via this filter are silently ignored; `veloom/register_channels` remains
+  the path for custom channels.
+- **`league/html-to-markdown` (v5.1.1)** integrated into `AdaptiveContentEngine::htmlToMarkdown()`.
+  Handles tables, nested lists, code blocks, and blockquotes. Regex pipeline kept as
+  `htmlToMarkdownFallback()` for environments without `vendor/`.
+
+**Composable Content / ISR**
+- **`GET /content/fragments/{id}/references`** — new endpoint returns all posts/pages that
+  embed a given reusable-block fragment (`wp:block {"ref":…}`) with their type, slug, title,
+  and permalink. Response cached under the fragment's own tag so `invalidateFragment()` busts
+  it automatically.
+
+**Inbound Webhooks (new — Free)**
+- **`InboundWebhookRouter` + `InboundWebhookController`** — two-way event bus. External
+  systems push signed events to `POST /webhooks/inbound/{token}` (HMAC-SHA256 verified).
+  Management endpoints `GET/POST /webhooks/inbound` (list/create) and
+  `DELETE /webhooks/inbound/{token}` are admin-scoped. Fires `veloom/inbound_webhook`
+  action (or a subscription-specific hook) on delivery.
+
+**Syndication — Event-Driven**
+- **`POST /syndication/subscribe`**, `GET /syndication/subscribers`,
+  `DELETE /syndication/subscribers/{id}` added to `SyndicationController`. Registered
+  downstream instances receive a real-time `save_post` push (priority 25) on publish.
+  Complements the cron-based `ContentMirrorScheduler` with near-real-time delivery.
+  `veloom/syndication_subscriber_added` / `veloom/syndication_subscriber_removed` action
+  hooks for integrations.
+
+**AI Freshness Monitor — Proactive**
+- **Weekly WP-Cron scan** registered in `BootstrapPremium` — calls `staleContent()`, writes
+  `_veloom_freshness_score` post meta for fast read-back, and dispatches a
+  `stale_content_detected` webhook carrying up to 50 items. `ContentFreshnessMonitor` gains
+  `CRON_HOOK` and `META_SCORE` constants.
+
+**Auth**
+- **`TokenManager::saveShardMerge()`** upgraded with `wp_cache_add()` advisory lock (atomic on
+  Redis/Memcached). Retries up to 10× with 10 ms back-off; released via `try/finally`.
+
+---
+
+### Added — PR #92: Remaining 8 of 18 Optimizations
+
+**GraphQL — Replace String-Matching Stub**
+- **`GraphQLManager`** completely rewritten using `webonyx/graphql-php ^15.37`. Full
+  schema with types `Post`, `Page`, `Menu`, `Term`, `MediaItem`, `Site`. Queries:
+  `posts(first, offset, postType, search)`, `post(id, slug)`, `pages`, `page`,
+  `menus`, `taxonomies(taxonomy, first)`, `media`, `site`. Field selection, variables,
+  fragments, aliases, and introspection all work correctly. N+1 prevention via lazy
+  per-field resolvers. `veloom/graphql_schema` and `veloom/graphql_result` filters.
+
+**AI Vector Search — SQLite-Vec Adapter**
+- **`SqliteVecSearchProvider`** implementing `SemanticSearchProviderInterface`. Zero
+  external infrastructure — PDO SQLite with WAL mode, 128-dim TF-IDF sparse vectors,
+  cosine similarity, ON CONFLICT UPSERT. Registered in Premium as default when
+  `pdo_sqlite` is available; still behind `veloom/semantic_search_provider` filter.
+  Falls back to `WordPressSearchProvider` when unavailable. AI features (semantic
+  search, content graph, auto-tagging, suggestions) now use genuine vector maths on
+  most hosts rather than keyword matching.
+
+**Metrics Atomicity + Histogram Pre-aggregation**
+- **`MetricsCollector`** rewritten with two tiers. Atomic counters: `wp_cache_incr()`
+  when `wp_using_ext_object_cache()` is true (Redis/Memcached); transient floor snapshot
+  flushed every 100 increments to survive eviction; read-modify-write fallback for
+  non-atomic backends. Pre-aggregated histogram: `recordApiResponseTime()` buckets
+  immediately into a `{window_start, buckets, sum, count}` transient (15-min sliding
+  window) — O(1) storage per request instead of O(10,000 raw observations) single-option
+  hot write. `renderPrometheusText()` outputs correct cumulative Prometheus histogram format.
+
+**SSE Max-Duration Filter + Last-Event-ID Replay**
+- **`RealtimeManager::stream()`** accepts optional `$lastEventId` and filterable
+  `$maxRuntime` via `veloom/realtime_max_duration` (5–300 s cap, default 25 s).
+- **`replayMissedEvents()`** calls `drainSince()` when the backend supports it; falls
+  back to `drain()`.
+- **`TransientSseBackend::drainSince()`** replays only events after the last-seen ID —
+  reconnecting clients catch up without missing events.
+- `RealtimeController` threads the `Last-Event-ID` header through to `stream()`.
+
+**Edge One-Click Deployment**
+- **`POST /edge/worker/{provider}/deploy`** added to `EdgeController`.
+  `deployToCloudflare()`: `PUT` Workers API with JS body; `deployToVercel()`: `POST
+  /v13/deployments` with inline `middleware.ts`; `deployToFastly()`: clone active
+  version → upload VCL snippet → activate (3-step flow). Credentials stored in
+  `SettingsRepository` (`edge_cf_*`, `edge_vercel_*`, `edge_fastly_*`). Returns HTTP
+  422 with clear message when credentials are not configured. Fires
+  `veloom/edge_worker_deployed` action on success.
+
+**AuditLog Cursor Pagination**
+- **`AuditLog::recentBefore(limit, before)`** — `WHERE created_at < %s` on the indexed
+  column (no `OFFSET`, no row-skipping on large datasets).
+- **`AuditLog::count()`** — total entry count for pagination metadata.
+- **`AuditLogController`** — `GET /audit-log?limit=100&before=<cursor>` returns
+  `{entries, count, total, nextCursor}`. Strips internal `integrity` field.
+  Admin-scoped. Registered as Premium.
+
+**SchemaDrift Reactive Refresh**
+- **`veloom/field_provider_updated` action** fires in `BootstrapPremium` on ACF
+  (`acf/update_field_group`), CMB2 (`cmb2_save_field_data`), Meta Box
+  (`rwmb_after_save_post`), Pods (`pods_field_save`), and `registered_post_type` hooks.
+  Busts `contracts:collection` + `openapi:collection` cache immediately. Schedules a
+  `veloom_contracts_refresh` WP-Cron single event for async drift detection (non-blocking).
+- **`POST /contracts/refresh`** — on-demand drift check for developers and CI. Calls
+  `checkDriftAndFire()` with a fresh OpenAPI doc. Returns `{refreshed, hasDrift, added,
+  removed, changed, refreshedAt}`. `OpenApiGenerator` injected into
+  `ContractsController` as an optional param.
+
+---
 Hotfix release. Fixes missing Access Control settings in the admin UI.
 ### Fixed
 - **Audit Log and IP Access Control toggles missing** — `enable_audit_log` and

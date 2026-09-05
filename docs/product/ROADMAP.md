@@ -2,8 +2,8 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `2026.9.4` — access control settings fix
-> **Versioning:** calendar-based monthly versioning (`YYYY.M.PATCH`). The next feature drop targets `2026.10.0`.
+> **Current version:** `0.2026.9.0` — beta: 18 architectural optimizations (GraphQL, SQLite-vec, atomic metrics, inbound webhooks, edge deploy, SSE resilience, AuditLog pagination, omnichannel, and more)
+> **Versioning:** `0.YYYY.M.PATCH` marks beta builds; production releases drop the leading `0.`. The next production feature drop targets `2026.10.0`.
 > **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer), Phase 31 (Live Collaboration Engine), and Phase 32 (Composable Content Blocks) **implemented on `development`**
 
 ---
@@ -38,6 +38,8 @@ All phases from v0.1.0 through v1.6.5 are complete and shipped. This includes:
 - Observability: OTel spans, Prometheus metrics, edge worker patterns
 - Content modeling: schema drift detection, relationship graph, diff engine
 - Multiple full audit rounds — including the six-phase release-hardening audit shipped in `2026.9.0`
+- Hotfixes `2026.9.1` through `2026.9.4` — cache bugfix, admin UI redesign, footer fix, access control settings fix
+- Beta `0.2026.9.0` — 18 architectural optimizations: real GraphQL execution engine, self-hosted SQLite vector search, atomic Prometheus metrics, SSE duration filter + Last-Event-ID replay, inbound webhook receiver, one-click edge worker deployment, AuditLog cursor pagination, omnichannel SWR headers, scoped term cache invalidation, event-driven syndication, fragment ISR references, reactive contracts refresh, `league/html-to-markdown`, SQLite-vec AI provider, atomic token shard lock, `ContentFreshnessMonitor` cron, `veloom/builtin_channels` filter, `RequestCoalescer` wired to `CacheManager`
 
 ---
 
@@ -315,10 +317,11 @@ as follows:
 | `2026.9.2` | Modern, accessible admin UI redesign | **Shipped** |
 | `2026.9.3` | Admin footer positioning fix | **Shipped** |
 | `2026.9.4` | Audit Log and IP Access Control settings fix | **Shipped** |
-| `2026.10.0` | AI Content Intelligence Layer, Content Fragments | Oct 2026 |
-| `2026.11.0` | Live Collaboration Engine | Nov 2026 |
-| `2026.12.0` | Composable Blocks, Enterprise Compliance & Governance | Dec 2026 |
-| `2027.1.0` | Zero-Config Starter Engine, Analytics Intelligence | Jan 2027 |
+| `0.2026.9.0` | **Beta** — 18 architectural optimizations: GraphQL (webonyx), SQLite-vec, atomic metrics, inbound webhooks, edge one-click deploy, SSE resilience, AuditLog REST pagination, omnichannel SWR headers, scoped cache invalidation, event-driven syndication, fragment references, contracts reactive refresh | **Shipped** |
+| `2026.10.0` | AI Content Intelligence Layer ✅ (impl.), Live Collaboration ✅ (impl.), Composable Blocks ✅ (impl.) | Oct 2026 |
+| `2026.11.0` | Enterprise Compliance & Governance | Nov 2026 |
+| `2026.12.0` | Zero-Config Starter Engine | Dec 2026 |
+| `2027.1.0` | Analytics Intelligence | Jan 2027 |
 | `2027.2.0` | Monetization & Paywalled Content | Feb 2027 |
 
 > Earlier semantic tags (`v1.6.5` and below) remain valid historical references in the
