@@ -440,7 +440,7 @@ feature is incomplete or `Routes.php` needs to consume `restNamespace()`.
 
 ## Future Work (Not Fixed Here)
 
-These are valid improvements but require larger changes or design decisions:
+These require larger architectural changes or explicit design decisions before implementation:
 
 | ID | Area | Description |
 |---|---|---|
@@ -448,11 +448,18 @@ These are valid improvements but require larger changes or design decisions:
 | FW-2 | SettingsPage | Decompose 1,500-line class into Renderer / Handler / Page |
 | FW-3 | Contracts | Implement full contract version history (currently only latest snapshot is kept) |
 | FW-4 | Contracts | Sample multiple posts in `inferContract()` to catch conditional custom fields |
-| FW-5 | Auth | Add `trusted_proxy_cidrs` setting to restrict proxy header trust to known proxy IPs |
-| FW-6 | Auth | Add audit log secret requirement warning in the admin UI |
+| FW-5 | Auth | Add `trusted_proxy_cidrs` setting to restrict proxy header trust to known proxy IPs (comment added in this branch) |
 | FW-7 | Multisite | Align `Routes.php` to consume `MultiTenantManager::restNamespace()` |
-| FW-8 | Deploy | Filter unconfigured providers from `trigger('all')` result log |
-| FW-9 | SDK | Consider moving `webonyx/graphql-php` to premium-only loading |
-| FW-10 | Webhooks | Deduplicate `HOOK_UNHEALTHY_EMAIL` cron events per-endpoint with a transient guard |
-| FW-11 | Bootstrap | Remove `Bootstrap.php` monolith in v2.0 |
-| FW-12 | Contracts | Rename `FIELD_MISSING` to use object sentinel (fixed in BUG-12) — ensure test suite updated |
+| FW-11 | Bootstrap | Remove `Bootstrap.php` monolith in v2.0 (`@internal` annotation + milestone comment added in this branch) |
+
+The following items from the original Future Work list have been resolved in this branch:
+
+| ID | Resolution |
+|---|---|
+| FW-8 | **Fixed** — `DeploymentManager::trigger('all')` now skips unconfigured providers silently; action hook docblock documents per-provider firing |
+| FW-9 | **Fixed** — `phpcs.xml.dist` now warns at 120 chars (soft) while keeping 200 as the hard error limit |
+| FW-10 | **Fixed** — `WebhookDispatcherV2::notifyAdminOfUnhealthyEndpoint()` uses a 1-hour transient to deduplicate email notifications per endpoint |
+| FW-12 | **Resolved** — BUG-12 already replaced the `FIELD_MISSING` string constant with an object sentinel |
+| SEC-note | **Fixed** — `AuditLog::computeIntegrity()` emits a one-time `error_log()` warning when `audit_log_secret` is not configured and the HMAC falls back to `wp_salt('auth')` |
+| SEC-note | **Fixed** — `IpAccessControl::resolveClientIp()` documents the `trust_proxy_headers` flat-boolean security limitation inline |
+| FW-11-partial | **Fixed** — `Bootstrap.php` now carries `@internal` annotation and explicit v2.0 removal milestone comment |

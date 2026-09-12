@@ -116,6 +116,14 @@ final class Bootstrap
 {
     private Container $container;
 
+    /**
+     * @deprecated since v1.6.5 — use BootstrapFree or BootstrapPremium instead.
+     * @internal   This class is an implementation detail of the veloom plugin.
+     *             Third-party code must not depend on it. It will be removed in v2.0.
+     *
+     * Milestone: remove this class in v2.0 (tracked in docs/product/ROADMAP.md).
+     * All known usages inside the plugin already use BootstrapFree/BootstrapPremium.
+     */
     public function __construct(private readonly string $pluginFile)
     {
         // @deprecated since v1.6.5 — use BootstrapFree or BootstrapPremium instead.
