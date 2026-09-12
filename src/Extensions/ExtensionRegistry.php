@@ -95,7 +95,7 @@ final class ExtensionRegistry
 
         $response = wp_remote_get(self::MARKETPLACE_URL, [
             'timeout'    => 10,
-            'user-agent' => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.5'),
+            'user-agent' => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.1'),
         ]);
 
         if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {

@@ -1,12 +1,12 @@
 # veloom Premium — Release Backlog
 
-Status of the Premium edition as of `2026.9.0`.
+Status of the Premium edition as of `1.0.0-beta.1`.
 
 > **Verdict: Premium is NOT release-ready.** The client-side licensing code is
 > complete and well-built, but the commercial infrastructure behind it does not
 > exist yet. A customer today can **neither buy nor activate** Premium. Premium
 > therefore stays in `development` and is stripped from every public release by
-> `build/build.php free`. The `2026.9.0` public release ships the **Free edition
+> `build/build.php free`. The `1.0.0-beta.1` public release ships the **Free edition
 > only**.
 
 This document lists everything that must be built before Premium can ship.
@@ -148,4 +148,4 @@ removed from every public artefact by the Free build.
 
 ---
 
-*Owner: veloom maintainers · Created alongside the `2026.9.0` release audit.*
+*Owner: veloom maintainers · Created alongside the `1.0.0-beta.1` release audit.*

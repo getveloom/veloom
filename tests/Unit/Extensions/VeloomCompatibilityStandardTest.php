@@ -13,7 +13,7 @@ use Veloom\Tests\Unit\veloomTestCase;
  * Tests for veloom-extension.json compatibility checking + incompatible storage.
  *
  * VELOOM_VERSION is not defined in the test runtime, so checkCompatibility()
- * falls back to its internal default of "1.6.5" — the version ranges below are
+ * falls back to its internal default of "1.0.0-beta.1" — the version ranges below are
  * chosen relative to that.
  */
 final class VeloomCompatibilityStandardTest extends veloomTestCase
@@ -37,7 +37,7 @@ final class VeloomCompatibilityStandardTest extends veloomTestCase
     #[Test]
     public function incompatibleWhenMinVersionTooHigh(): void
     {
-        // Current fallback is 1.6.5; require >= 9.0.0 → incompatible.
+        // Current fallback is 1.0.0-beta.1; require >= 9.0.0 → incompatible.
         $result = $this->standard->checkCompatibility(['min_veloom' => '9.0.0']);
         $this->assertFalse($result['compatible']);
         $this->assertStringContainsString('9.0.0', $result['reason']);
@@ -46,7 +46,7 @@ final class VeloomCompatibilityStandardTest extends veloomTestCase
     #[Test]
     public function incompatibleWhenMaxVersionTooLow(): void
     {
-        // Current fallback is 1.6.5; require <= 1.0.0 → incompatible.
+        // Current fallback is 1.0.0-beta.1; require <= 1.0.0 → incompatible.
         $result = $this->standard->checkCompatibility(['max_veloom' => '1.0.0']);
         $this->assertFalse($result['compatible']);
         $this->assertStringContainsString('1.0.0', $result['reason']);

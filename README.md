@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 0.2026.9.0 (beta)</strong>
+  <strong>Current version: 1.0.0-beta.1</strong>
 </p>
 
 ---

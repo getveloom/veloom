@@ -223,6 +223,6 @@ final class SiteController extends BaseController
 
     private function veloomVersion(): string
     {
-        return \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.6.5';
+        return \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.0.0-beta.1';
     }
 }
