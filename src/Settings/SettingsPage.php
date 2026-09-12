@@ -220,8 +220,12 @@ final class SettingsPage
         add_settings_field('enable_cdn_headers',    __('Enable CDN Surrogate-Key / Cache-Tags Headers', 'veloom'), [$this->renderer, 'renderCheckboxField'], 'veloom', 'veloom_cdn', ['key' => 'enable_cdn_headers']);
 
         // Auth premium fields (rendered on their page when visible)
-        add_settings_field('enable_audit_log',       __('Enable Audit Log', 'veloom'),       [$this->renderer, 'renderCheckboxField'], 'veloom', 'veloom_auth', ['key' => 'enable_audit_log',       'description' => __('Record authenticated API requests in a tamper-evident audit log.', 'veloom')]);
-        add_settings_field('enable_ip_access_control', __('Enable IP Access Control', 'veloom'), [$this->renderer, 'renderCheckboxField'], 'veloom', 'veloom_auth', ['key' => 'enable_ip_access_control', 'description' => __('Enforce IP allowlist and blocklist rules for API access.', 'veloom')]);
+        add_settings_field('enable_audit_log',         __('Enable Audit Log', 'veloom'),         [$this->renderer, 'renderCheckboxField'],  'veloom', 'veloom_auth', ['key' => 'enable_audit_log',         'description' => __('Record authenticated API requests in a tamper-evident audit log.', 'veloom')]);
+        add_settings_field('enable_ip_access_control', __('Enable IP Access Control', 'veloom'), [$this->renderer, 'renderCheckboxField'],  'veloom', 'veloom_auth', ['key' => 'enable_ip_access_control', 'description' => __('Enforce IP allowlist and blocklist rules for API access.', 'veloom')]);
+        add_settings_field('ip_allowlist',             __('IP Allowlist', 'veloom'),             [$this->renderer, 'renderTextareaField'],  'veloom', 'veloom_auth', ['key' => 'ip_allowlist',             'placeholder' => "203.0.113.0/24\n2001:db8::/32\n198.51.100.42"]);
+        add_settings_field('ip_blocklist',             __('IP Blocklist', 'veloom'),             [$this->renderer, 'renderTextareaField'],  'veloom', 'veloom_auth', ['key' => 'ip_blocklist',             'placeholder' => "192.0.2.0/24\n10.0.0.1"]);
+        add_settings_field('trust_proxy_headers',      __('Trust Proxy Headers', 'veloom'),     [$this->renderer, 'renderCheckboxField'],  'veloom', 'veloom_auth', ['key' => 'trust_proxy_headers',      'description' => __('Read client IP from X-Forwarded-For / X-Real-IP headers. Only enable when behind a trusted reverse proxy. Configure Trusted Proxy CIDRs below to restrict which upstream IPs are trusted.', 'veloom')]);
+        add_settings_field('trusted_proxy_cidrs',      __('Trusted Proxy CIDRs', 'veloom'),     [$this->renderer, 'renderTextareaField'],  'veloom', 'veloom_auth', ['key' => 'trusted_proxy_cidrs',      'placeholder' => "10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"]);
     }
 
     /**
