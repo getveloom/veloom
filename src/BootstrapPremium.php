@@ -1049,13 +1049,15 @@ final class BootstrapPremium extends BootstrapFree
             $c->get(\Veloom\AI\AutoTaggingEngine::class),
         ));
 
-        // Override Routes to include premium controllers.
+        // Override Routes to include premium controllers and MultiTenantManager
+        // for per-site namespace resolution (FW-7).
         $c->singleton(\Veloom\API\Routes::class, fn ($c) => new \Veloom\API\Routes(
             $this->premiumControllers($c),
             $c->get(\Veloom\API\Middleware\BearerTokenAuthenticator::class),
             $c->get(LicenseManager::class),
             $c->get(TokenScopeValidator::class),
             $this->freeControllers($c),
+            $c->get(MultiTenantManager::class), // FW-7: per-site REST namespace
         ));
     }
 
@@ -1148,18 +1150,4 @@ final class BootstrapPremium extends BootstrapFree
 
         return new TransientSseBackend();
     }
-}
-private function resolveSseBackend(Container $c): SseBackendInterface
-{
-    $backend = (string) $c->get(SettingsRepository::class)->get('realtime_backend', 'transient');
-
-    if ($backend === 'redis') {
-        $redis = new RedisPubSubBackend($c->get(SettingsRepository::class));
-        if ($redis->isAvailable()) {
-            return $redis;
-        }
-    }
-
-    return new TransientSseBackend();
-}
 }

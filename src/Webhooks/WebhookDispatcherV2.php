@@ -142,6 +142,19 @@ final class WebhookDispatcherV2 extends WebhookDispatcher
             return;
         }
 
+        // FW-10 FIX: Deduplicate admin email notifications per endpoint.
+        // An endpoint can go unhealthy on every successive delivery attempt,
+        // which would schedule a separate cron email for each failure. Use a
+        // 1-hour transient so only one email is sent per endpoint per hour,
+        // regardless of how many consecutive failures occur in that window.
+        $dedupeKey = 'veloom_unhealthy_notified_' . md5($url);
+
+        if (get_transient($dedupeKey) !== false) {
+            return; // Already notified for this endpoint within the last hour.
+        }
+
+        set_transient($dedupeKey, 1, HOUR_IN_SECONDS);
+
         // P1 #22: send email asynchronously to avoid blocking the cron delivery job.
         // wp_mail() can block for several seconds on slow SMTP; doing it inline risks
         // cron timeout and unlogged failures.

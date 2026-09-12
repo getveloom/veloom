@@ -35,7 +35,7 @@ final class DeploymentController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // GET /deploy/targets
         register_rest_route($base, '/deploy/targets', [[

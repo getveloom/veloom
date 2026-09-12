@@ -134,7 +134,7 @@ final class CacheManager
                 return $value;
             },
             fn (string $k): mixed => $this->adapter->get($k),
-            static fn (mixed $v): void => null // writer already called inside builder
+            static fn (mixed $v) => null // writer already called inside builder — result intentionally discarded
         );
     }
 

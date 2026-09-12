@@ -43,7 +43,33 @@ use Veloom\Settings\SettingsRepository;
  */
 final class ContentContractEngine
 {
-    private const CONTRACTS_OPTION = 'veloom_content_contracts';
+    private const CONTRACTS_OPTION         = 'veloom_content_contracts';
+
+    /**
+     * Per-version contract history, stored as a separate wp_options key.
+     *
+     * FW-3 FIX: Previously only the latest snapshot per post type was kept.
+     * The history option stores every committed version:
+     *   veloom_contract_history → {
+     *     "post": [
+     *       { "post_type": "post", "version": "1.0.0", "fingerprint": "…", "fields": {…}, "created_at": "…" },
+     *       { "post_type": "post", "version": "1.0.1", "fingerprint": "…", "fields": {…}, "created_at": "…" }
+     *     ],
+     *     "page": [ … ]
+     *   }
+     *
+     * The latest entry per post type is always identical to the entry in
+     * CONTRACTS_OPTION so callers that only need the current contract are
+     * unaffected. History is capped at MAX_HISTORY_PER_TYPE per post type
+     * to prevent unbounded option growth.
+     */
+    private const HISTORY_OPTION            = 'veloom_contract_history';
+
+    /**
+     * Maximum number of historical snapshots retained per post type.
+     * Oldest entries are pruned once this limit is exceeded.
+     */
+    private const MAX_HISTORY_PER_TYPE      = 50;
 
     /** Core WordPress fields present on every post type. */
     private const CORE_FIELDS = [
@@ -77,7 +103,22 @@ final class ContentContractEngine
     // ------------------------------------------------------------------
 
     /**
+     * Maximum number of published posts sampled when inferring a contract.
+     *
+     * FW-4 FIX: Sampling only the first published post produced incomplete
+     * contracts on sites using conditional ACF groups (different fields are
+     * active depending on category, template, or post format). Sampling up
+     * to SAMPLE_SIZE posts and merging their field sets ensures that any field
+     * present on at least one post is included in the inferred contract.
+     */
+    private const SAMPLE_SIZE = 5;
+
+    /**
      * Infer the current contract for a post type from live field providers.
+     *
+     * FW-4 FIX: Samples up to SAMPLE_SIZE published posts and merges their
+     * custom-field sets so that conditionally-active ACF groups, Meta Box
+     * location rules, and other provider-conditional fields are captured.
      *
      * @return ContentContract
      */
@@ -85,11 +126,13 @@ final class ContentContractEngine
     {
         $fields = self::CORE_FIELDS;
 
-        // Augment with any provider-specific fields discovered on a representative
-        // post. We use the first published post of the type for sampling.
-        $samplePostId = $this->samplePostId($postType);
+        // Sample up to SAMPLE_SIZE published posts and union their provider fields.
+        // Using multiple posts catches conditional field groups (e.g. ACF groups
+        // active only for specific categories, templates, or post formats) that
+        // would be invisible if only a single representative post were examined.
+        $sampleIds = $this->samplePostIds($postType, self::SAMPLE_SIZE);
 
-        if ($samplePostId > 0) {
+        foreach ($sampleIds as $samplePostId) {
             $providerFields = $this->fieldProviderRegistry->fieldsForPost($samplePostId);
 
             foreach ($providerFields as $providerKey => $providerData) {
@@ -99,12 +142,20 @@ final class ContentContractEngine
 
                 foreach ($providerData as $fieldKey => $fieldValue) {
                     $dotKey = "customFields.{$providerKey}.{$fieldKey}";
-                    $fields[$dotKey] = [
-                        'type'        => $this->inferPhpType($fieldValue),
-                        'required'    => false,
-                        'nullable'    => true,
-                        'description' => "Custom field '{$fieldKey}' from provider '{$providerKey}'.",
-                    ];
+
+                    // Only add the field if not yet recorded — the first post that
+                    // exposes a field wins its type definition. Later posts may have
+                    // the same key with a different runtime value (e.g. null vs set),
+                    // but we do not want to overwrite a well-typed entry with a
+                    // less informative one.
+                    if (! isset($fields[$dotKey])) {
+                        $fields[$dotKey] = [
+                            'type'        => $this->inferPhpType($fieldValue),
+                            'required'    => false,
+                            'nullable'    => true,
+                            'description' => "Custom field '{$fieldKey}' from provider '{$providerKey}'.",
+                        ];
+                    }
                 }
             }
         }
@@ -158,7 +209,7 @@ final class ContentContractEngine
 
             // Resolve dot-notation paths (e.g. 'customFields.acf.hero_title')
             $value    = $this->resolveField($payload, $fieldPath);
-            $missing  = $value === self::FIELD_MISSING;
+            $missing  = $value === $this->fieldMissing();
 
             if ($missing && $required) {
                 $violations[] = new ContractViolation(
@@ -305,9 +356,16 @@ final class ContentContractEngine
     }
 
     /**
-     * Returns a structured diff between two versions of the site's contracts.
+     * Returns a structured diff between a historical version and the current live state.
      *
-     * @param  string $fromVersion  The version string to diff from (e.g. '2.0.0', '1.6.5')
+     * FW-3 FIX: Previously $fromVersion was accepted but ignored — the diff always
+     * compared the current pinned snapshot against the freshly inferred contract.
+     * Now when $fromVersion is supplied and a matching historical snapshot exists,
+     * the diff is computed against that specific version. This enables accurate
+     * changelogs between any two committed versions.
+     *
+     * @param  string $fromVersion  The version string to diff from (e.g. '2.0.0', '1.6.5').
+     *                              Pass '' or 'current' to diff the current snapshot against live.
      * @return array<string, mixed>
      */
     public function diff(string $fromVersion): array
@@ -315,24 +373,35 @@ final class ContentContractEngine
         $all   = $this->loadAllContracts();
         $diffs = [];
 
-        foreach ($all as $postType => $contract) {
-            // For now the engine keeps only the latest snapshot per post type.
-            // A full history backend is a future extension point.
-            $fresh    = $this->inferContract($postType);
-            $breaking = $this->detectBreakingChanges($contract, $fresh);
+        foreach ($all as $postType => $currentContract) {
+            $fresh = $this->inferContract($postType);
+
+            // Resolve the "from" contract: prefer a historical version when one
+            // is named; fall back to the current pinned snapshot.
+            $fromContract = null;
+
+            if ($fromVersion !== '' && $fromVersion !== 'current') {
+                $fromContract = $this->loadContractVersion($postType, $fromVersion);
+            }
+
+            if ($fromContract === null) {
+                $fromContract = $currentContract;
+            }
+
+            $breaking = $this->detectBreakingChanges($fromContract, $fresh);
 
             $diffs[$postType] = [
                 'post_type'       => $postType,
-                'from_version'    => $fromVersion,
-                'current_version' => $contract->version,
+                'from_version'    => $fromContract->version,
+                'current_version' => $currentContract->version,
                 'has_breaking'    => $breaking !== [],
                 'breaking'        => array_map(fn (ContractViolation $v) => $v->toArray(), $breaking),
             ];
         }
 
         return [
-            'from'    => $fromVersion,
-            'to'      => 'current',
+            'from'    => $fromVersion !== '' ? $fromVersion : 'current',
+            'to'      => 'live',
             'diffs'   => $diffs,
             'summary' => [
                 'post_types_checked'  => count($diffs),
@@ -446,7 +515,7 @@ final class ContentContractEngine
     // ------------------------------------------------------------------
 
     /**
-     * Load a pinned contract for a post type, or null if none is stored.
+     * Load the current (latest) pinned contract for a post type, or null if none.
      */
     public function loadContract(string $postType): ?ContentContract
     {
@@ -455,6 +524,8 @@ final class ContentContractEngine
     }
 
     /**
+     * Load the latest pinned contract for every post type.
+     *
      * @return array<string, ContentContract>
      */
     public function loadAllContracts(): array
@@ -476,28 +547,145 @@ final class ContentContractEngine
         return $contracts;
     }
 
+    /**
+     * Load all historical snapshots for a post type, oldest first.
+     *
+     * FW-3: Returns every committed version for the given post type, allowing
+     * callers to build version diffs, changelogs, and rollback tools.
+     *
+     * @return ContentContract[]  Ordered oldest → newest.
+     */
+    public function loadContractHistory(string $postType): array
+    {
+        $all = get_option(self::HISTORY_OPTION, []);
+
+        if (! is_array($all) || ! isset($all[$postType]) || ! is_array($all[$postType])) {
+            return [];
+        }
+
+        return array_map(
+            static fn (array $entry) => ContentContract::fromArray($entry),
+            $all[$postType]
+        );
+    }
+
+    /**
+     * Load all history across every post type.
+     *
+     * @return array<string, ContentContract[]>  Keyed by post type, ordered oldest → newest.
+     */
+    public function loadAllContractHistory(): array
+    {
+        $raw = get_option(self::HISTORY_OPTION, []);
+
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach ($raw as $postType => $entries) {
+            if (! is_array($entries)) {
+                continue;
+            }
+
+            $result[(string) $postType] = array_map(
+                static fn (array $entry) => ContentContract::fromArray($entry),
+                $entries
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Load a specific historical version of a contract.
+     *
+     * @return ContentContract|null  The matching version, or null if not found.
+     */
+    public function loadContractVersion(string $postType, string $version): ?ContentContract
+    {
+        foreach ($this->loadContractHistory($postType) as $contract) {
+            if ($contract->version === $version) {
+                return $contract;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Persist a contract as both the current snapshot and a new history entry.
+     *
+     * FW-3 FIX: Writes to both:
+     *  - CONTRACTS_OPTION  → the "current" snapshot (unchanged callers still work)
+     *  - HISTORY_OPTION    → the full version history (new, capped at MAX_HISTORY_PER_TYPE)
+     */
     private function saveContract(ContentContract $contract): void
     {
-        $all                          = $this->loadAllContracts();
-        $all[$contract->postType]     = $contract;
+        // Update the current-snapshot store (backward-compatible).
+        $current                              = $this->loadAllContracts();
+        $current[$contract->postType]         = $contract;
 
         $serialised = [];
-        foreach ($all as $pt => $c) {
+        foreach ($current as $pt => $c) {
             $serialised[$pt] = $c->toArray();
         }
 
         update_option(self::CONTRACTS_OPTION, $serialised, false);
+
+        // Append to the history store, pruning to MAX_HISTORY_PER_TYPE.
+        $history = get_option(self::HISTORY_OPTION, []);
+        $history = is_array($history) ? $history : [];
+
+        $entries   = isset($history[$contract->postType]) && is_array($history[$contract->postType])
+            ? $history[$contract->postType]
+            : [];
+
+        // Avoid storing exact duplicates — only append when the fingerprint is new.
+        $lastFingerprint = isset($entries[count($entries) - 1]['fingerprint'])
+            ? (string) $entries[count($entries) - 1]['fingerprint']
+            : '';
+
+        if ($lastFingerprint !== $contract->fingerprint()) {
+            $entries[] = $contract->toArray();
+
+            // Cap history at MAX_HISTORY_PER_TYPE — remove oldest entries first.
+            if (count($entries) > self::MAX_HISTORY_PER_TYPE) {
+                $entries = array_slice($entries, -self::MAX_HISTORY_PER_TYPE);
+            }
+
+            $history[$contract->postType] = $entries;
+            update_option(self::HISTORY_OPTION, $history, false);
+        }
     }
 
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
 
-    private const FIELD_MISSING = '__veloom_field_missing__';
+    /**
+     * Singleton object used as the "field not present" sentinel in resolveField().
+     *
+     * BUG-12 FIX: A string constant like '__veloom_field_missing__' could collide
+     * with a real field value. An object instance can never equal a string
+     * (PHP strict comparison), so collision is impossible.
+     *
+     * Lazily initialised; re-used across all calls within the same process.
+     */
+    private ?object $fieldMissingSentinel = null;
+
+    private function fieldMissing(): object
+    {
+        if ($this->fieldMissingSentinel === null) {
+            $this->fieldMissingSentinel = new \stdClass();
+        }
+        return $this->fieldMissingSentinel;
+    }
 
     /**
      * Resolve a dot-notation path against a nested payload array.
-     * Returns FIELD_MISSING sentinel when the path does not exist.
+     * Returns the fieldMissing() sentinel object when the path does not exist.
      */
     private function resolveField(array $payload, string $path): mixed
     {
@@ -506,7 +694,7 @@ final class ContentContractEngine
 
         foreach ($parts as $part) {
             if (! is_array($current) || ! array_key_exists($part, $current)) {
-                return self::FIELD_MISSING;
+                return $this->fieldMissing();
             }
             $current = $current[$part];
         }
@@ -561,21 +749,36 @@ final class ContentContractEngine
         return $major . '.' . $minor . '.' . ((int) $patch + 1);
     }
 
-    private function samplePostId(string $postType): int
+    /**
+     * Return up to $limit published post IDs for a given post type.
+     *
+     * FW-4 FIX: Replaced the single-ID samplePostId() helper with this
+     * multi-ID version used by inferContract() to sample several posts and
+     * merge their field sets.
+     *
+     * @return array<int, int>
+     */
+    private function samplePostIds(string $postType, int $limit = 5): array
     {
         if (! function_exists('get_posts')) {
-            return 0;
+            return [];
         }
 
         $posts = get_posts([
             'post_type'      => $postType,
             'post_status'    => 'publish',
-            'numberposts'    => 1,
+            'numberposts'    => max(1, $limit),
             'fields'         => 'ids',
             'no_found_rows'  => true,
+            'orderby'        => 'modified',
+            'order'          => 'DESC',
         ]);
 
-        return is_array($posts) && isset($posts[0]) ? (int) $posts[0] : 0;
+        if (! is_array($posts)) {
+            return [];
+        }
+
+        return array_map('intval', $posts);
     }
 
     private function contractToTypeScriptInterface(ContentContract $contract): string

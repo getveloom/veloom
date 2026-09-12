@@ -66,7 +66,7 @@ final class PreviewTokensController extends BaseController
             [
                 'token' => $token['token'],
                 'expiresAt' => $token['expiresAt'],
-                'endpoint' => rest_url(sprintf('veloom/v1/preview/%d', (int) $post->ID)),
+                'endpoint' => rest_url(sprintf('%s/preview/%d', $this->namespace, (int) $post->ID)),
             ],
             201
         );

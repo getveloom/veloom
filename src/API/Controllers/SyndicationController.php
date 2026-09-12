@@ -40,7 +40,7 @@ final class SyndicationController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // GET /syndication/feed
         register_rest_route($base, '/syndication/feed', [[
