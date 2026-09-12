@@ -15,10 +15,14 @@ use WP_REST_Request;
  * projects can define fine-grained access rules without modifying the plugin.
  *
  * Policy resolution order:
- *   1. Exact match on route path (e.g. `/wp-json/veloom/v1/posts`)
- *   2. Regex match (e.g. `/veloom/v1/posts/\d+`)
- *   3. Prefix match (e.g. `/veloom/v1/sdk`)
- *   4. Default policy from settings (falls back to `*` — full access)
+ *   1. Exact match on route path (e.g. `/veloom/v1/posts`)
+ *   2. Prefix match — longest matching prefix wins (e.g. `/veloom/v1/sdk`)
+ *   3. Default policy from settings (falls back to `*` — full access)
+ *
+ * BUG-10 FIX: The previous docblock incorrectly listed a "regex match" as step 2.
+ * No regex matching is implemented. The implementation uses prefix matching only.
+ * Adding a pattern like `/veloom/v1/posts/\d+` to the map via the filter would be
+ * treated as a literal prefix string, not a regex — document this to avoid confusion.
  *
  * @example Register custom policies via filter:
  *

@@ -129,8 +129,22 @@ final class IpAccessControl
                 return false;
             }
 
-            $mask = $prefix > 0 ? ~((1 << (32 - $prefix)) - 1) : 0;
-            return ($ipLong & $mask) === ($netLong & $mask);
+            // BUG-7 FIX: Validate prefix range first, then compute the mask.
+            // Without the range check, values outside 0-32 can produce
+            // undefined behaviour on 64-bit PHP (e.g. 1 << 32 wraps).
+            //
+            // prefix=0 means "match all IPv4" — the mask must be 0x00000000 so
+            // that (any & 0) === (any & 0) is always true. We use the explicit
+            // 0 rather than the bitwise formula to make the intent unambiguous.
+            if ($prefix < 0 || $prefix > 32) {
+                return false; // Invalid CIDR notation — reject silently.
+            }
+
+            $mask = $prefix === 0 ? 0 : (~0 << (32 - $prefix));
+
+            // Mask both sides to the same number of significant bits.
+            // Cast to int to stay within signed 32-bit on all platforms.
+            return ((int) $ipLong & $mask) === ((int) $netLong & $mask);
         }
 
         // IPv6
@@ -138,6 +152,11 @@ final class IpAccessControl
         $netBin = inet_pton($network);
 
         if ($ipBin === false || $netBin === false) {
+            return false;
+        }
+
+        // Validate IPv6 prefix range.
+        if ($prefix < 0 || $prefix > 128) {
             return false;
         }
 

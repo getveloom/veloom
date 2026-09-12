@@ -95,6 +95,18 @@ final class JwtAuthenticator
             return null;
         }
 
+        // SEC-1 FIX: Validate the issuer claim when present.
+        // JWTs issued by a different site that share the same HMAC secret
+        // (e.g. a staging/production pair) must not be accepted here.
+        // Legacy tokens without an `iss` claim are still accepted to avoid
+        // a breaking change for existing installations.
+        if (isset($payload['iss']) && function_exists('home_url')) {
+            $expectedIss = (string) home_url('/');
+            if ($expectedIss !== '' && rtrim((string) $payload['iss'], '/') !== rtrim($expectedIss, '/')) {
+                return null;
+            }
+        }
+
         // ARCHITECTURE FIX B-3: Check JWT revocation list (jti blocklist).
         if ($this->revocationList !== null) {
             $jti = (string) ($payload['jti'] ?? '');

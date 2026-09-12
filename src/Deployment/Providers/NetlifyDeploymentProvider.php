@@ -65,8 +65,15 @@ final class NetlifyDeploymentProvider implements DeploymentProviderInterface
             return $this->unknownStatus();
         }
 
+        // BUG-4 FIX: Validate $deployId before interpolating it into the URL.
+        // Netlify deploy IDs are alphanumeric hex strings. Reject anything that
+        // does not match to prevent path-traversal / query-parameter injection.
+        if ($deployId !== null && ! preg_match('/^[a-zA-Z0-9_-]+$/', $deployId)) {
+            return $this->unknownStatus();
+        }
+
         $url = $deployId !== null
-            ? "https://api.netlify.com/api/v1/deploys/{$deployId}"
+            ? 'https://api.netlify.com/api/v1/deploys/' . rawurlencode($deployId)
             : "https://api.netlify.com/api/v1/sites/{$siteId}/deploys?per_page=1";
 
         $response = wp_remote_get($url, [
@@ -81,16 +88,17 @@ final class NetlifyDeploymentProvider implements DeploymentProviderInterface
         $body   = json_decode(wp_remote_retrieve_body($response), true) ?? [];
         $deploy = $deployId !== null ? $body : ($body[0] ?? []);
 
-        $createdAt  = isset($deploy['created_at']) ? strtotime((string) $deploy['created_at']) : null;
+        $createdAt   = isset($deploy['created_at']) ? strtotime((string) $deploy['created_at']) : null;
         $publishedAt = isset($deploy['published_at']) ? strtotime((string) $deploy['published_at']) : null;
-        $durationMs = ($createdAt && $publishedAt && $publishedAt > $createdAt)
+        $durationMs  = ($createdAt && $publishedAt && $publishedAt > $createdAt)
             ? ($publishedAt - $createdAt) * 1000
             : null;
 
         return [
             'state'       => $this->normaliseNetlifyState((string) ($deploy['state'] ?? 'unknown')),
             'url'         => $deploy['deploy_ssl_url'] ?? $deploy['url'] ?? null,
-            'created_at'  => $createdAt ? date('c', $createdAt) : null,
+            // BUG-5 FIX: gmdate() instead of date() to always emit UTC ISO 8601.
+            'created_at'  => $createdAt ? gmdate('c', $createdAt) : null,
             'duration_ms' => $durationMs,
             'deploy_id'   => $deploy['id'] ?? null,
         ];

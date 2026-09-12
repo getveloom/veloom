@@ -35,6 +35,16 @@ final class JwtRevocationList
     private const MAX_LIST_SIZE = 500;
 
     /**
+     * How long (in seconds) a subject-revocation marker is kept after the
+     * issuedBefore timestamp. Set to 24 hours so the marker outlives all JWT
+     * tokens that were live at the moment of revocation, even accounting for
+     * clock skew and delayed revocation propagation across requests.
+     *
+     * ARCH-2 FIX: Named constant replaces the magic literal 86400.
+     */
+    private const SUBJECT_REVOCATION_TTL_SECONDS = 86_400;
+
+    /**
      * In-memory cache — loaded once per request, invalidated on revoke().
      *
      * @var array<string, int>|null  jti => expires_at (Unix timestamp)
@@ -111,10 +121,20 @@ final class JwtRevocationList
         // The revocation list stores jti → expiry, not sub → jti.
         // For subject-level revocation, store a "subject marker" that the
         // validator must also check alongside the jti list.
-        $markerKey          = 'sub:' . md5($sub);
-        $list               = $this->load();
-        $list[$markerKey]   = $issuedBefore + 86400; // keep for 24h post-issuedBefore
-        $this->cache        = $list;
+        //
+        // BUG-3 FIX: Use SHA-256 instead of MD5 for the subject marker key.
+        // MD5 has known collision vulnerabilities; SHA-256 is collision-resistant.
+        //
+        // ARCH-2 FIX (SUBJECT_REVOCATION_TTL_SECONDS): The marker expiry is set to
+        // issuedBefore + SUBJECT_REVOCATION_TTL_SECONDS (24 h). The 24-hour buffer
+        // is deliberately wider than any typical JWT TTL to ensure the marker
+        // outlives all tokens that were active at the moment of revocation, even
+        // accounting for clock skew and delayed propagation between requests.
+        // isSubjectRevoked() recovers issuedBefore as (markerValue - TTL).
+        $markerKey        = 'sub:' . hash('sha256', $sub);
+        $list             = $this->load();
+        $list[$markerKey] = $issuedBefore + self::SUBJECT_REVOCATION_TTL_SECONDS;
+        $this->cache      = $list;
 
         update_option(self::OPTION_KEY, $list, false);
     }
@@ -127,16 +147,18 @@ final class JwtRevocationList
      */
     public function isSubjectRevoked(string $sub, int $iat): bool
     {
-        $markerKey = 'sub:' . md5($sub);
+        // BUG-3 FIX: SHA-256 to match revokeForSubject().
+        $markerKey = 'sub:' . hash('sha256', $sub);
         $list      = $this->load();
 
         if (! isset($list[$markerKey])) {
             return false;
         }
 
-        // The marker value is the issuedBefore timestamp + 24h.
-        // A JWT with iat < (marker - 24h) was issued before the revocation.
-        $issuedBefore = $list[$markerKey] - 86400;
+        // The marker value is issuedBefore + SUBJECT_REVOCATION_TTL_SECONDS.
+        // Recover issuedBefore by subtracting the same constant.
+        // A JWT with iat < issuedBefore was issued before the revocation event.
+        $issuedBefore = $list[$markerKey] - self::SUBJECT_REVOCATION_TTL_SECONDS;
 
         return $iat < $issuedBefore;
     }

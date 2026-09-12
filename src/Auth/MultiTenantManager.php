@@ -27,8 +27,18 @@ use Veloom\Settings\SettingsRepository;
  */
 final class MultiTenantManager
 {
-    private ?int $currentSiteId = null;
-
+    /**
+     * BUG-11 FIX: Do NOT cache the site ID in a property.
+     *
+     * WordPress Multisite allows code to call switch_to_blog() / restore_current_blog()
+     * mid-request, which changes the value returned by get_current_blog_id(). A
+     * cached property would return the pre-switch ID for all subsequent calls in
+     * the same request, silently applying the wrong namespace to tokens, rate-limit
+     * buckets and option keys.
+     *
+     * Calling get_current_blog_id() directly is cheap (it reads a global, no DB hit)
+     * so there is no performance reason to cache it.
+     */
     public function __construct(
         private readonly SettingsRepository $settings,
     ) {
@@ -47,18 +57,18 @@ final class MultiTenantManager
 
     /**
      * The current WordPress site ID (always 1 on single-site installs).
+     *
+     * BUG-11 FIX: Calls get_current_blog_id() every time instead of caching,
+     * so the value reflects any switch_to_blog() / restore_current_blog() calls
+     * that may have occurred since the last invocation.
      */
     public function currentSiteId(): int
     {
-        if ($this->currentSiteId !== null) {
-            return $this->currentSiteId;
+        if (! $this->isMultiTenantActive()) {
+            return 1;
         }
 
-        $this->currentSiteId = $this->isMultiTenantActive()
-            ? (int) (function_exists('get_current_blog_id') ? get_current_blog_id() : 1)
-            : 1;
-
-        return $this->currentSiteId;
+        return function_exists('get_current_blog_id') ? (int) get_current_blog_id() : 1;
     }
 
     /**
