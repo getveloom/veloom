@@ -3,10 +3,22 @@
 All notable changes to veloom are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-Versioning: as of `2026.9.0`, veloom uses **calendar-based monthly versioning**
-(`YYYY.M.PATCH`). Earlier entries used semantic version numbers (`2.0.0`, `2.1.0`)
-and the internal `2.0.0-phaseNN` development scheme; those tags are preserved below
-for historical continuity.
+Versioning: as of `1.0.0-beta.1`, veloom uses **hybrid versioning** — SemVer (`Major.Minor.Patch`)
+in code, plugin headers, and Freemius; a quarterly CalVer label (`YYYY.Q`, e.g. `2026.4`) shown
+in the admin dashboard. Earlier entries used calendar-based monthly versioning (`YYYY.M.PATCH`);
+those tags are preserved below for historical continuity.
+
+---
+
+## [1.0.0-beta.1] — 2026-09-06 · Q4 2026 (2026.4)
+
+First beta release under the hybrid SemVer + CalVer marketing versioning model.
+
+### Changed
+- **Versioning scheme** — migrated from CalVer (`0.YYYY.M.PATCH`) to SemVer (`1.0.0-beta.1`).
+  `VELOOM_VERSION` is now the SemVer string; `VELOOM_MARKETING_VERSION` holds the quarterly
+  CalVer label shown in the admin dashboard (`2026.4`).
+- All version fallback strings across PHP source files unified to `1.0.0-beta.1`.
 
 ---
 

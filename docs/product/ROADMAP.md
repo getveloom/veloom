@@ -2,8 +2,8 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `0.2026.9.0` — beta: 18 architectural optimizations (GraphQL, SQLite-vec, atomic metrics, inbound webhooks, edge deploy, SSE resilience, AuditLog pagination, omnichannel, and more)
-> **Versioning:** `0.YYYY.M.PATCH` marks beta builds; production releases drop the leading `0.`. The next production feature drop targets `2026.10.0`.
+> **Current version:** `1.0.0-beta.1` — Q4 2026 (2026.4) beta release under SemVer hybrid versioning
+> **Versioning:** SemVer (`Major.Minor.Patch`) for code; quarterly CalVer label (`YYYY.Q`) shown in the admin dashboard. Current: `1.0.0-beta.1` / `2026.4`.
 > **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer), Phase 31 (Live Collaboration Engine), and Phase 32 (Composable Content Blocks) **implemented on `development`**
 
 ---
