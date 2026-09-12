@@ -31,7 +31,7 @@ final class SdkPublishingWorkflow
      */
     public function generateNextjsPublishWorkflow(array $openApiDocument): string
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
 
         return <<<YAML
 name: Publish @veloom/next + Deploy Example App
@@ -119,14 +119,14 @@ YAML;
      */
     public function generateNextjsExampleApp(array $openApiDocument): array
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
         $siteName = function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'veloom Demo';
 
         return [
             'package.json' => json_encode([
                 'name'         => 'veloom-nextjs-example',
-                'version'      => '1.6.5',
+                'version'      => '1.0.0',
                 'private'      => true,
                 'scripts'      => [
                     'dev'       => 'next dev',
@@ -307,7 +307,7 @@ TS,
      */
     public function generateNuxtPublishWorkflow(array $openApiDocument): string
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
 
         return <<<YAML
 name: Publish @veloom/nuxt + Deploy Example App
@@ -378,13 +378,13 @@ YAML;
      */
     public function generateNuxtExampleApp(array $openApiDocument): array
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
 
         return [
             'package.json' => json_encode([
                 'name'    => 'veloom-nuxt-example',
-                'version' => '1.6.5',
+                'version' => '1.0.0',
                 'private' => true,
                 'scripts' => ['dev' => 'nuxt dev', 'build' => 'nuxt build', 'generate' => 'nuxt generate'],
                 'dependencies' => [
@@ -469,7 +469,7 @@ VUE,
      */
     public function generateAstroPublishWorkflow(array $openApiDocument): string
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
 
         return <<<YAML
 name: Publish @veloom/astro + Deploy Example App
@@ -540,13 +540,13 @@ YAML;
      */
     public function generateAstroExampleApp(array $openApiDocument): array
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.6.5');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
 
         return [
             'package.json' => json_encode([
                 'name'    => 'veloom-astro-example',
-                'version' => '1.6.5',
+                'version' => '1.0.0',
                 'private' => true,
                 'type'    => 'module',
                 'scripts' => ['dev' => 'astro dev', 'build' => 'astro build', 'preview' => 'astro preview'],

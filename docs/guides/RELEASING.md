@@ -51,16 +51,23 @@ with what actually shipped.
 
 ## Versioning
 
-veloom uses **calendar-based monthly versioning**: `YYYY.M.PATCH`.
+veloom uses **hybrid versioning**: SemVer (`Major.Minor.Patch`) in code; a quarterly CalVer label (`YYYY.Q`) shown in the admin dashboard.
 
-- First release under this scheme: `2026.9.0`.
-- The version string must match in all of these places (kept in sync manually):
-  - `veloom.php` — plugin header `Version:` and `define('VELOOM_VERSION', …)`
+- `VELOOM_VERSION` — SemVer string (e.g. `1.0.0-beta.1`, `1.1.0`, `2.0.0`). Used in the plugin header, Freemius, update checks, and User-Agent strings.
+- `VELOOM_MARKETING_VERSION` — quarterly CalVer label (e.g. `2026.4`, `2027.1`). Shown as a pill badge in the admin dashboard header only.
+
+Increment rules:
+- **Major** (`2.0.0`): breaking changes in the JSON API structure that force frontend updates.
+- **Minor** (`1.1.0`): quarterly feature releases — bump `VELOOM_MARKETING_VERSION` alongside.
+- **Patch** (`1.0.1`): bugfixes and hotfixes, no API changes.
+- **Pre-release** (`1.0.0-beta.1`, `1.0.0-rc.1`): append pre-release identifier.
+
+The version string must match in all of these places (kept in sync manually):
+  - `veloom.php` — plugin header `Version:`, `define('VELOOM_VERSION', …)`, and `define('VELOOM_MARKETING_VERSION', …)`
   - `readme.txt` — `Stable tag:` and the top `== Changelog ==` heading
   - `CHANGELOG.md` — top entry
+  - `package.json` — `"version"`
   - `README.md` / `ROADMAP.md` (root) / `docs/product/ROADMAP.md` — "Current version"
-
-Patch releases within a month bump the third segment (`2026.9.1`, `2026.9.2`, …).
 
 > **Rule: version strings change ONLY on release branches — never on
 > `development`.** Feature and fix PRs merged into `development` must leave every
@@ -140,13 +147,13 @@ normal PHPUnit suite runs full source and cannot catch strip-induced fatals, so
 ## Release procedure
 
 1. Merge all feature PRs into `development` (as usual).
-2. **Cut a release branch** from `development`: `git checkout -b release/2026.9.0`.
+2. **Cut a release branch** from `development`: `git checkout -b release/1.0.0-beta.1`.
    Do the version bump, changelog finalization, and any release-only fixes here.
 3. Run the pre-release checklist below on the release branch.
-4. **Promote to production via PR:** open a pull request `release/2026.9.0 → main`
+4. **Promote to production via PR:** open a pull request `release/1.0.0-beta.1 → main`
    and merge it. `main` now holds the complete, released production code. Never
    merge `development` directly into `main`.
-5. **Tag** the release on `main`: `git tag 2026.9.0 && git push origin 2026.9.0`.
+5. **Tag** the release on `main`: `git tag 1.0.0-beta.1 && git push origin 1.0.0-beta.1`.
 6. **Build + upload the single Freemius package** — automated via CI (see below),
    or manually:
    ```bash

@@ -92,7 +92,7 @@ final class GenericWebhookDeploymentProvider implements DeploymentProviderInterf
 
         $headers = [
             'Content-Type' => 'application/json',
-            'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.6.5'),
+            'User-Agent'   => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.1'),
         ];
 
         $secret = (string) $this->settings->get('deploy_generic_hook_secret', '');

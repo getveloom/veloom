@@ -21,7 +21,7 @@ declare(strict_types=1);
  *   FS_SECRET_KEY   sk_…   (sensitive)
  *   FS_PLUGIN_ID    product ID (numeric)
  *   FS_ZIP          path to the full-source ZIP to upload
- *   FS_VERSION      version string (e.g. 2026.9.0)
+ *   FS_VERSION      version string (e.g. 1.0.0-beta.1)
  * Optional env:
  *   FS_RELEASE_MODE pending (default) | beta | released
  *   FS_SANDBOX      "true" to run against the Freemius sandbox (dry-ish)

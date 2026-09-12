@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 0.2026.9.0
+Stable tag: 1.0.0-beta.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,8 +176,8 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
-= 0.2026.9.0 =
-Beta versioning introduced (`0.YYYY.M.PATCH` marks pre-release builds).
+= 1.0.0-beta.1 =
+First beta release under SemVer. Introduces the hybrid versioning model: SemVer in code, quarterly CalVer label (2027.1) in the admin dashboard.
 * New (Premium): Full GraphQL schema-first execution engine powered by webonyx/graphql-php — field selection, variables, fragments, aliases, N+1-safe lazy resolvers, and introspection replace the previous substring-matching stub.
 * New (Premium): Self-hosted SQLite vector search provider (`SqliteVecSearchProvider`) — TF-IDF cosine similarity for semantic search and AI features without any external infrastructure. Swappable via `veloom/semantic_search_provider` filter.
 * New (Premium): Inbound webhook receiver — `POST /webhooks/inbound/{token}`, management endpoints for subscriptions, HMAC-SHA256 verified. Completes the two-way event bus (available in Free for receive; management is admin-scoped).
@@ -196,45 +196,44 @@ Beta versioning introduced (`0.YYYY.M.PATCH` marks pre-release builds).
 * Improved: `TokenManager` shard lock uses `wp_cache_add()` as an atomic advisory mutex on Redis/Memcached.
 * Improved: `ContentFreshnessMonitor` weekly WP-Cron proactive scan — writes `_veloom_freshness_score` post meta and dispatches `stale_content_detected` webhook.
 
-= 2026.9.4 =
+= 0.2.4 =
 * Fixed: Audit Log and IP Access Control toggles now appear under Settings → veloom → Authentication & Security.
 
-= 2026.9.3 =
+= 0.2.3 =
 * Fixed: WordPress admin footer now appears at the bottom of the page instead of overlaying the veloom admin interface.
 
-= 2026.9.2 =
+= 0.2.2 =
 * Changed: Admin UI redesigned with Inter font, large 40px logo, clean underline tab navigation, single card layout, pill-style toggle switches, and sticky save button. Accent color #B02FFB throughout.
 
-= 2026.9.1 =
+= 0.2.1 =
 * Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug; caching now works correctly on the first and subsequent requests.
 
-= 2026.9.0 =
-* New: Switched to a predictable monthly release schedule (calendar versioning).
+= 0.2.0 =
+* New: Full architecture audit and release-hardening pass (six phases). Green test suite, PSR-12 codebase, PHPUnit 11 attributes.
 * Improved: Faster admin and API responses through smarter caching across settings, tokens, and content.
 * Improved: Hardened security around API tokens and JWT handling.
-* Quality: Full architecture and release-readiness audit; the plugin now ships with a green automated test suite and a consistent, modern codebase.
 
-= 1.0.0 =
+= 0.0.1 =
 * Initial public release: structured JSON content API, Gutenberg block transformer, ACF and Yoast SEO integration, OpenAPI 3.1 spec, TypeScript SDK generation, real-time draft previews (SSE), preview tokens, sitemaps, menus, taxonomies, and revisions.
 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
 
-= 0.2026.9.0 =
-Beta release. Introduces 18 optimizations across caching, GraphQL, vector search, inbound webhooks, edge deployment, SSE resilience, audit-log pagination, and omnichannel distribution. No breaking API changes. Cache will warm automatically. No manual upgrade steps required.
+= 1.0.0-beta.1 =
+First beta release under SemVer. No manual upgrade steps required.
 
-= 2026.9.4 =
+= 0.2.4 =
 Hotfix update. Adds missing Audit Log and IP Access Control toggles in the admin UI. No manual upgrade steps required.
 
-= 2026.9.3 =
+= 0.2.3 =
 Hotfix update. Fixes WordPress admin footer positioning. No manual upgrade steps required.
 
-= 2026.9.2 =
+= 0.2.2 =
 Cosmetic update — admin UI redesign only. No API or behaviour changes. No manual upgrade steps required.
 
-= 2026.9.1 =
+= 0.2.1 =
 Recommended bugfix update. Resolves a caching error that could cause server errors on some API endpoints. No manual upgrade steps required.
 
-= 2026.9.0 =
-Recommended update. Improves performance and security, and moves veloom to monthly releases. No manual upgrade steps required.
+= 0.2.0 =
+Major pre-release update. Improves performance and security, full architecture audit, green test suite. No manual upgrade steps required.

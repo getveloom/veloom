@@ -204,7 +204,7 @@ final class SettingsPage
                 'veloom-admin',
                 $css,
                 [],
-                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '2026.9.0'
+                defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '1.0.0-beta.1'
             );
         }
     }
@@ -1473,7 +1473,8 @@ final class SettingsPage
      */
     private function renderHeader(string $subtitle = ''): void
     {
-        $markUri = $this->markDataUri();
+        $markUri         = $this->markDataUri();
+        $marketingVersion = defined('VELOOM_MARKETING_VERSION') ? (string) constant('VELOOM_MARKETING_VERSION') : '';
 
         echo '<div class="vl-admin-header">';
         echo '<h1>';
@@ -1485,6 +1486,9 @@ final class SettingsPage
             echo '<span class="vl-header-separator">| ' . esc_html($subtitle) . '</span>';
         }
         echo '</h1>';
+        if ($marketingVersion !== '') {
+            echo '<span class="vl-header-version">' . esc_html($marketingVersion) . '</span>';
+        }
         echo '</div>';
     }
 

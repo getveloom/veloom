@@ -73,6 +73,20 @@
     margin-left: 10px;
 }
 
+.veloom-admin .vl-header-version {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    background: linear-gradient(135deg, var(--vl-primary), #7c3aed);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    border-radius: 20px;
+    white-space: nowrap;
+    margin-left: auto;
+}
+
 /* ── Navigation Tabs ───────────────────────────────────────────── */
 .veloom-admin .vl-nav-tab-wrapper {
     border-bottom: 2px solid var(--vl-border);
