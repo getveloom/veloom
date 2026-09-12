@@ -174,6 +174,12 @@ final class SettingsRepository
             SettingSchema::list('ip_allowlist', [],                                               'sanitizeStringList'),
             SettingSchema::list('ip_blocklist', [],                                               'sanitizeStringList'),
             SettingSchema::bool('trust_proxy_headers', 0),
+            // FW-5: Restrict proxy-header trust to known upstream proxy IPs.
+            // Each entry is an exact IPv4/IPv6 address or a CIDR range.
+            // X-Forwarded-For (and related headers) are only honoured when
+            // REMOTE_ADDR matches one of these ranges.
+            // Leave empty to trust all sources (legacy behaviour — not recommended).
+            SettingSchema::list('trusted_proxy_cidrs', [],                                        'sanitizeCidrList'),
 
             // ---------------------------------------------------------------
             // Premium — Multisite
@@ -799,6 +805,63 @@ final class SettingsRepository
                 )
             )
         );
+    }
+
+    /**
+     * Sanitize a list of CIDR ranges or exact IP addresses for trusted proxy CIDRs.
+     *
+     * FW-5: Each entry must be a valid IPv4/IPv6 address or a valid CIDR notation
+     * (e.g. '10.0.0.0/8', '192.168.1.1', '2001:db8::/32').
+     * Invalid entries are silently dropped so a misconfigured value never
+     * accidentally opens or locks out the API.
+     *
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    private function sanitizeCidrList(mixed $value): array
+    {
+        $items = $this->normalizeListInput($value);
+        $valid = [];
+
+        foreach ($items as $item) {
+            $item = trim($item);
+
+            if ($item === '') {
+                continue;
+            }
+
+            if (str_contains($item, '/')) {
+                // CIDR notation — validate network address and prefix.
+                [$network, $prefix] = explode('/', $item, 2);
+
+                if (! is_numeric($prefix)) {
+                    continue;
+                }
+
+                $prefix = (int) $prefix;
+
+                if (filter_var($network, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+                    if ($prefix >= 0 && $prefix <= 32) {
+                        $valid[] = $network . '/' . $prefix;
+                    }
+                    continue;
+                }
+
+                if (filter_var($network, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+                    if ($prefix >= 0 && $prefix <= 128) {
+                        $valid[] = $network . '/' . $prefix;
+                    }
+                    continue;
+                }
+            } else {
+                // Exact IP — accept any valid IPv4 or IPv6.
+                if (filter_var($item, FILTER_VALIDATE_IP) !== false) {
+                    $valid[] = $item;
+                }
+            }
+        }
+
+        return $valid;
     }
 
     /**

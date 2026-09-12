@@ -17,7 +17,7 @@ docs/
 ```
 
 ### architecture/
-- **[ARCHITECTURE.md](./architecture/ARCHITECTURE.md)** — System architecture overview: component breakdown, layered architecture, service interactions, data flow, and the historical audit notes.
+- **[ARCHITECTURE.md](./architecture/ARCHITECTURE.md)** — System architecture overview: component breakdown, layered architecture, service interactions, data flow, and hardening notes from all audit passes.
 
 ### guides/
 - **[WP_CONFIG_GUIDE.md](./guides/WP_CONFIG_GUIDE.md)** — Required/optional `wp-config.php` constants: `VELOOM_JWT_SECRET`, cache driver override, `VELOOM_LICENSE_API_BASE`, env-var injection, secret rotation.
@@ -49,7 +49,7 @@ docs/
 
 | Document | Purpose | Audience |
 |---|---|---|
-| architecture/ARCHITECTURE.md | System design overview | Architects, Developers |
+| architecture/ARCHITECTURE.md | System design overview & audit history | Architects, Developers |
 | guides/WP_CONFIG_GUIDE.md | Required wp-config constants | DevOps |
 | guides/RELEASING.md | Release process | Maintainers |
 | product/ROADMAP.md | Feature timeline & status | Everyone |
