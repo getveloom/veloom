@@ -1,9 +1,9 @@
 # veloom — Architecture & Hardening Notes
 
-**Version:** `1.6.4`  
-**Last updated:** August 2026
+**Version:** `1.0.0-beta.1`  
+**Last updated:** September 2026
 
-This document describes key architectural decisions, security boundaries, and non-obvious implementation details that future contributors should understand. It was produced from two rounds of deep technical audits (v1.6.2 → v1.6.3 → v1.6.4) and reflects the current state of the codebase.
+This document describes key architectural decisions, security boundaries, and non-obvious implementation details that future contributors should understand. It was produced from multiple rounds of deep technical audits and reflects the current state of the codebase.
 
 ---
 
@@ -15,6 +15,21 @@ veloom uses a hand-rolled singleton container (`src/Support/Container.php`). Eve
 
 **Free / Premium split** is enforced by service composition, not feature flags. `BootstrapPremium extends BootstrapFree`. Premium re-binds specific singletons on top of the Free registrations. If `BootstrapFree` is used, Premium classes are simply never registered and their controller routes never exist.
 
+### Settings Architecture (FW-1 / FW-2)
+
+`SettingsRepository::schema()` is the single source of truth for all settings. Both
+`sanitize()` and `defaults()` auto-derive from it — adding a new setting requires one
+`SettingSchema::*()` entry in `schema()` and one `add_settings_field()` call in
+`SettingsPage`. There is no third place to update.
+
+`SettingSchema` supports seven type tags: `bool`, `int`, `string`, `url`, `key`, `enum`,
+`list`, and `raw`. The `list` and `raw` types delegate to named private sanitizer methods
+on `SettingsRepository` (e.g. `sanitizeCidrList()`, `sanitizeOriginList()`).
+
+`SettingsPage` is now a thin coordinator (~170 lines). HTML rendering is in
+`SettingsFormRenderer`; `admin_post_*` form handlers are in `SettingsFormHandler`.
+`SettingsPage` wires them together and handles WordPress menu/settings registration.
+
 ### Route Registration
 
 `Routes::register()` follows a precise sequence when the Premium edition is active:
@@ -24,6 +39,16 @@ veloom uses a hand-rolled singleton container (`src/Support/Container.php`). Eve
 3. A `rest_endpoints` filter wraps only the Premium routes with a license gate
 
 This ordering is critical. If all controllers are registered before the snapshot, the Free/Premium distinction is lost and the license gate silently applies to nothing.
+
+**Multisite namespace injection (FW-7):** `Routes` accepts an optional
+`MultiTenantManager` as its sixth constructor argument. Before calling
+`register_routes()` on each controller, `Routes::registerControllers()` calls
+`$controller->setNamespace($this->resolvedNamespace())` — which returns
+`'veloom-{siteId}/v1'` when multisite isolation is active for a sub-site, or
+`'veloom/v1'` otherwise. `BaseController::$namespace` defaults to `'veloom/v1'` and is
+overridden by the setter, so single-site behaviour is unchanged. The str_starts_with
+checks in `register()` and `wrapPremiumEndpoints()` use the resolved prefix, ensuring
+the license gate also works correctly on isolated sub-site namespaces.
 
 ---
 
@@ -54,6 +79,15 @@ When `enable_scoped_tokens` is disabled, `TokenScopeValidator` grants wildcard a
 ### IP Access Control
 
 `IpAccessControl::check()` returns `bool|WP_Error`. It is injected into `BearerTokenAuthenticator` in Premium mode and checked before the auth gate. Client IP resolution respects `trust_proxy_headers` — the same logic is used in `AuditLog::clientIp()` and `BearerTokenAuthenticator::resolveClientIp()`.
+
+**Trusted Proxy CIDRs (FW-5):** `IpAccessControl::resolveClientIp()` only honours
+`X-Forwarded-For`, `X-Real-IP`, and `CF-Connecting-IP` when `REMOTE_ADDR` matches one
+of the CIDRs in the `trusted_proxy_cidrs` setting. When the list is empty, the behaviour
+falls back to the legacy flat-boolean mode (all sources trusted) for backward
+compatibility, but an admin notice in the settings page prompts the operator to configure
+specific ranges. This eliminates the spoofing vector where a direct client could inject
+forwarding headers to bypass IP ACL rules. `IpAccessControl::remoteAddrIsTrustedProxy()`
+reuses `ipMatchesCidr()` for consistent IPv4/IPv6 CIDR handling.
 
 ---
 
@@ -147,9 +181,36 @@ Routes registered by Free controllers are never license-gated, even when the Pre
 
 `AuditLog::record()` handles REST-context events (token, route, response code). `AuditLog::logAction()` handles internal workflow events (approval, rejection, syndication) — it does not require a `WP_REST_Request`.
 
-The `scopes` column doubles as an event context field for `logAction()` calls, using `action|{json}` format truncated to 512 chars. Consider adding a dedicated `context TEXT` column in a future migration if rich workflow audit trails are required.
+`logAction()` stores context as `action|{json}` in the `route` column (not the `scopes`
+column — that was the previous behaviour and caused silent truncation and HMAC
+mismatches). `computeIntegrity()` emits a one-time `error_log()` warning when
+`audit_log_secret` is not configured and the HMAC falls back to `wp_salt('auth')`.
 
-Client IP in both methods respects `trust_proxy_headers` — the same resolution logic used in `IpAccessControl` and `BearerTokenAuthenticator`.
+Both `recent()` and `recentBefore()` sort by `ORDER BY created_at DESC, id DESC` for consistent ordering.
+
+Client IP in both methods respects `trust_proxy_headers` / `trusted_proxy_cidrs` — the same resolution logic as `IpAccessControl::resolveClientIp()`.
+
+---
+
+## Content Contracts
+
+### Version History (FW-3)
+
+`ContentContractEngine` stores two separate wp_options keys:
+
+- `veloom_content_contracts` — the **current** snapshot per post type (unchanged behaviour for callers that only need the latest contract)
+- `veloom_contract_history` — all committed snapshots per post type, ordered oldest → newest, capped at `MAX_HISTORY_PER_TYPE = 50` entries
+
+`saveContract()` writes to both. Duplicate fingerprints are not appended to the history (idempotent commits).
+
+New public APIs: `loadContractHistory(string $postType): ContentContract[]`,
+`loadAllContractHistory(): array`, `loadContractVersion(string $postType, string $version): ?ContentContract`.
+
+`diff(string $fromVersion)` resolves the "from" contract from `loadContractVersion()` when a named version is supplied, falling back to the current pinned snapshot.
+
+### Multi-Post Sampling (FW-4)
+
+`inferContract()` samples up to `SAMPLE_SIZE = 5` recently-modified published posts (ordered by `modified DESC`) and merges their provider field sets. The first post that exposes a field wins its type definition; later posts only add previously-unseen fields. This ensures conditional ACF groups and location-rule fields are represented in the inferred contract.
 
 ---
 
@@ -225,3 +286,43 @@ A third deep audit pass after v1.6.4 found 18 additional issues. All fixed in v1
 **Bootstrap:** `flushContentCache()` did not skip revisions or autosaves — fired on every `wp_insert_post()` including draft auto-saves. Fixed with `wp_is_post_revision()` / `wp_is_post_autosave()` guard. `before_delete_post` invalidation now includes `developer:collection`.
 
 **Routes:** Dead `instanceof WP_Error` branch on `$originalCallback` removed. Added `$licenseManager === null` guard in the license-gate closure.
+
+---
+
+## Fourth-Pass Audit Corrections (September 2026, PR #96)
+
+A comprehensive static analysis, security review, and architectural audit pass after `1.0.0-beta.1`. All 16 bugs, 2 architecture issues, and 1 security finding below are fixed on `development`.
+
+**Security fixes**
+- `Bootstrap.php` — `JwtAuthenticator` registered without `JwtRevocationList`; revocation silently bypassed (High).
+- `JwtRevocationList::revokeForSubject()` — MD5 used for subject marker key; replaced with SHA-256 (Medium).
+- Netlify/Vercel `status($deployId)` — `$deployId` interpolated into API URLs without validation; path-traversal vector. Validated + `rawurlencode()` applied (High).
+- `JwtAuthenticator::validate()` — `iss` claim never checked; cross-site JWT acceptance. Now validated when present (Medium).
+- `IpAccessControl` — flat-boolean `trust_proxy_headers` allowed any client to spoof `X-Forwarded-For`. Replaced with `trusted_proxy_cidrs` CIDR list; `remoteAddrIsTrustedProxy()` enforces proxy origin (Medium).
+
+**Bug fixes**
+- `AuditLog::count()` — raw SQL; fixed with `$wpdb->prepare('%i')`.
+- Deployment providers — `date('c')` → `gmdate('c')` for UTC timestamps.
+- `TokenManager` — `current_time('mysql')` → `current_time('mysql', true)` for UTC consistency with `expires_at`.
+- `IpAccessControl::ipMatchesCidr()` — added prefix range validation (0–32 / 0–128); documented `prefix=0` intent.
+- `flushTermCaches()` — `get_term()` WP_Error not guarded before `->count` access.
+- `Bootstrap.php` — missing priority-1 `SettingsRepository::invalidate()` hook.
+- `RoutePermissionPolicy` — docblock claimed non-existent regex-match step.
+- `MultiTenantManager::currentSiteId()` — property cache stale after `switch_to_blog()`.
+- `ContentContractEngine` — string sentinel `FIELD_MISSING` replaced with lazy `stdClass` object.
+- `AuditLog::logAction()` — context embedded in `scopes` column (schema abuse / silent truncation / HMAC mismatch). Moved to `route` column.
+- `AuditLog::recent()` — inconsistent `ORDER BY id DESC` vs `recentBefore()`'s `created_at DESC, id DESC`. Unified.
+- `JwtRevocationList` — magic `+86400` literal → `SUBJECT_REVOCATION_TTL_SECONDS` constant.
+- `CacheManager` void-closure / `SqliteVecSearchProvider` `?mixed` type — pre-existing PHP parse errors fixed.
+
+**Architectural changes**
+- `SettingSchema` value object + schema-driven `sanitize()` / `defaults()` (FW-1).
+- `SettingsFormRenderer` + `SettingsFormHandler` extracted from `SettingsPage` (FW-2).
+- Contract version history backend (`veloom_contract_history` option, FW-3).
+- `inferContract()` multi-post sampling up to 5 posts (FW-4).
+- `trusted_proxy_cidrs` CIDR list + `sanitizeCidrList()` (FW-5).
+- Multisite REST namespace injection end-to-end via `Routes` + `setNamespace()` (FW-7).
+- `DeploymentManager::trigger('all')` skips unconfigured providers silently (FW-8).
+- `phpcs.xml.dist` soft 120-char warning restored (FW-9).
+- `WebhookDispatcherV2` unhealthy-email transient dedup (FW-10).
+- `Bootstrap.php` `@internal` annotation + v2.0 removal milestone (FW-11).

@@ -1090,6 +1090,20 @@ add_filter('veloom/ip_allowlist', function (array $list): array {
 });
 ```
 
+**Trusted Proxy CIDRs** — when `trust_proxy_headers` is enabled, veloom only reads
+`X-Forwarded-For` / `X-Real-IP` / `CF-Connecting-IP` when `REMOTE_ADDR` matches one
+of the configured `trusted_proxy_cidrs` ranges. This prevents a direct client from
+spoofing forwarding headers to bypass the allowlist. Leave the list empty only when the
+server is guaranteed to sit behind a proxy that strips or overwrites these headers.
+
+```php
+// Or configure trusted proxy CIDRs directly in Settings → veloom → Auth & Security
+// e.g. add your load-balancer / Cloudflare IP ranges:
+//   10.0.0.0/8
+//   103.21.244.0/22
+//   172.16.0.0/12
+```
+
 ---
 
 ## Observability
