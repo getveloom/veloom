@@ -95,6 +95,16 @@ final class IpAccessControl
         $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);
 
         if ($trustProxy) {
+            // SECURITY NOTE: trust_proxy_headers is a flat boolean — ALL incoming
+            // requests are trusted to supply X-Forwarded-For, X-Real-IP, and
+            // CF-Connecting-IP regardless of which upstream IP sent them. A malicious
+            // client that can inject these headers (e.g. direct connection bypassing
+            // the proxy) can spoof their apparent IP and bypass allowlist rules.
+            //
+            // Mitigation (FW-5): add a 'trusted_proxy_cidrs' setting to restrict
+            // header trust to known proxy IP ranges. Until then, only enable this
+            // option when the server is guaranteed to sit behind a trusted proxy that
+            // strips or overwrites client-supplied forwarding headers.
             foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
                 if (! empty($_SERVER[$header])) {
                     $ip = trim(explode(',', (string) $_SERVER[$header])[0]);

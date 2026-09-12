@@ -66,7 +66,17 @@ final class DeploymentManager
     }
 
     /**
-     * Trigger a production deployment on the given provider (or the default).
+     * Trigger a production deployment on the given provider (or all configured providers).
+     *
+     * FW-8 FIX: When $providerName is 'all', only configured providers are included in
+     * the returned results. Unconfigured providers are silently skipped rather than
+     * returning a noise entry with `triggered: false` for each one. This keeps the
+     * results array meaningful — callers can rely on every key representing a real
+     * deployment attempt.
+     *
+     * The `veloom/deployment_triggered` action fires once per successfully triggered
+     * provider. When using 'all', it fires N times (once per successful provider).
+     * Hook consumers must handle multiple calls when multiple providers are configured.
      *
      * @param  string               $providerName  Provider name, or 'all' to fire all configured providers.
      * @param  array<string, mixed> $options       Passed through to the provider.
@@ -88,11 +98,11 @@ final class DeploymentManager
         $results = [];
 
         foreach ($this->resolveProviders($providerName) as $provider) {
+            // FW-8 FIX: Skip unconfigured providers entirely when triggering 'all'
+            // so the results only contain entries for real deployment attempts.
+            // triggerPreview() and status() already return early for unconfigured
+            // providers — this aligns trigger() with the same pattern.
             if (! $provider->isConfigured()) {
-                $results[$provider->name()] = [
-                    'triggered' => false,
-                    'message'   => 'Provider not configured.',
-                ];
                 continue;
             }
 
@@ -103,9 +113,14 @@ final class DeploymentManager
                 /**
                  * Fires after a deployment is successfully triggered.
                  *
-                 * @param string               $providerName  Provider name.
-                 * @param array<string, mixed> $result        Trigger result.
-                 * @param WP_Post|null         $post          Originating post.
+                 * NOTE: When providerName is 'all' this action fires once per
+                 * successfully triggered provider. Hook consumers must account for
+                 * multiple calls within the same request when multiple providers
+                 * are configured (e.g. both Vercel and Netlify).
+                 *
+                 * @param string               $providerName  Name of the provider that triggered.
+                 * @param array<string, mixed> $result        Trigger result from the provider.
+                 * @param WP_Post|null         $post          Originating post, or null for manual triggers.
                  */
                 do_action('veloom/deployment_triggered', $provider->name(), $result, $post);
             }

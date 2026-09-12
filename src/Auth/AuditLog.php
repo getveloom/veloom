@@ -307,7 +307,28 @@ final class AuditLog
      */
     private function computeIntegrity(array $data): string
     {
-        $secret = (string) $this->settings->get('audit_log_secret', wp_salt('auth'));
+        $configuredSecret = (string) $this->settings->get('audit_log_secret', '');
+        $usingFallback    = ($configuredSecret === '');
+
+        // SECURITY NOTE (FW-6): When no explicit audit_log_secret is configured,
+        // the HMAC falls back to wp_salt('auth'). WordPress auth salts are commonly
+        // shared between staging and production, which weakens tamper-evidence — a
+        // log row from staging could be transplanted into production and verify cleanly.
+        // Emit a one-time error_log() warning so the issue surfaces in debug logs.
+        if ($usingFallback) {
+            static $secretWarningLogged = false;
+            if (! $secretWarningLogged) {
+                $secretWarningLogged = true;
+                error_log(
+                    '[veloom][SECURITY] audit_log_secret is not configured. '
+                    . 'The audit log HMAC is using wp_salt(\'auth\') as a fallback, which may be '
+                    . 'shared between environments and weakens tamper-evidence. '
+                    . 'Set a unique secret in Settings → veloom → Authentication → Audit Log Secret.'
+                );
+            }
+        }
+
+        $secret = $usingFallback ? wp_salt('auth') : $configuredSecret;
         ksort($data);
 
         // json_encode is safer than serialize() here:
