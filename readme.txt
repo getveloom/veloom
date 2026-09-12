@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 0.2026.9.0
+Stable tag: 1.0.0-beta.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,8 +176,8 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
-= 0.2026.9.0 =
-Beta versioning introduced (`0.YYYY.M.PATCH` marks pre-release builds).
+= 1.0.0-beta.1 =
+First beta release under SemVer. Introduces the hybrid versioning model: SemVer in code, quarterly CalVer label (2027.1) in the admin dashboard.
 * New (Premium): Full GraphQL schema-first execution engine powered by webonyx/graphql-php — field selection, variables, fragments, aliases, N+1-safe lazy resolvers, and introspection replace the previous substring-matching stub.
 * New (Premium): Self-hosted SQLite vector search provider (`SqliteVecSearchProvider`) — TF-IDF cosine similarity for semantic search and AI features without any external infrastructure. Swappable via `veloom/semantic_search_provider` filter.
 * New (Premium): Inbound webhook receiver — `POST /webhooks/inbound/{token}`, management endpoints for subscriptions, HMAC-SHA256 verified. Completes the two-way event bus (available in Free for receive; management is admin-scoped).
@@ -221,8 +221,8 @@ For older internal development history, see the project repository.
 
 == Upgrade Notice ==
 
-= 0.2026.9.0 =
-Beta release. Introduces 18 optimizations across caching, GraphQL, vector search, inbound webhooks, edge deployment, SSE resilience, audit-log pagination, and omnichannel distribution. No breaking API changes. Cache will warm automatically. No manual upgrade steps required.
+= 1.0.0-beta.1 =
+First beta release under SemVer. No manual upgrade steps required.
 
 = 2026.9.4 =
 Hotfix update. Adds missing Audit Log and IP Access Control toggles in the admin UI. No manual upgrade steps required.
