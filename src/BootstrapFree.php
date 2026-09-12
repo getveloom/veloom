@@ -136,7 +136,7 @@ class BootstrapFree
         add_action('admin_post_veloom_revoke_token', [$settingsPage, 'handleRevokeToken']);
         add_action('admin_post_veloom_send_test_webhook', [$settingsPage, 'handleSendTestWebhook']);
         add_action('admin_post_veloom_clear_webhook_log', [$settingsPage, 'handleClearWebhookLog']);
-        add_action('admin_post_veloom_flush_cache', [$this, 'handleFlushCache']);
+        add_action('admin_post_veloom_flush_cache', [$settingsPage, 'handleFlushCache']);
         add_action('rest_api_init', [$routes, 'register']);
         add_filter('rest_pre_dispatch', [$restPerformance, 'maybeInterceptRequest'], 10, 3);
         add_filter('rest_post_dispatch', [$restPerformance, 'filterResponse'], 10, 3);
@@ -622,6 +622,7 @@ class BootstrapFree
             $c->get(PreviewManager::class),
             $c->get(WebhookDispatcher::class),
             $c->get(WebhookDeliveryLog::class),
+            $c->get(CacheManager::class),
         ));
         $c->singleton(DashboardPage::class, fn ($c) => new DashboardPage(
             null, // AuditLog — Premium only; null in Free edition.
@@ -718,6 +719,9 @@ class BootstrapFree
             $this->freeControllers($c),
             $c->get(BearerTokenAuthenticator::class),
             null, // No license manager in Free edition.
+            null, // No scope validator in Free edition.
+            null, // No free-controllers split needed in Free.
+            null, // No MultiTenantManager in Free edition.
         ));
     }
 

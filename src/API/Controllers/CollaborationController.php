@@ -42,7 +42,7 @@ final class CollaborationController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         $idArg = ['id' => ['type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint']];
 

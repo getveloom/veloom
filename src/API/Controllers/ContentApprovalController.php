@@ -33,7 +33,7 @@ final class ContentApprovalController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // GET /editorial/approval/{id}
         register_rest_route($base, '/editorial/approval/(?P<id>\d+)', [[

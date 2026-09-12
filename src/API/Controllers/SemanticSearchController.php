@@ -30,7 +30,7 @@ final class SemanticSearchController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // GET /content/search
         register_rest_route($base, '/content/search', [[

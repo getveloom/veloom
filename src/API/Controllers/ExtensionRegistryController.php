@@ -36,7 +36,7 @@ final class ExtensionRegistryController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // GET /extensions
         register_rest_route($base, '/extensions', [[

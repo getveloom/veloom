@@ -35,7 +35,7 @@ final class ObservabilityController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         register_rest_route($base, '/metrics', [[
             'methods'             => 'GET',

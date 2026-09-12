@@ -44,7 +44,7 @@ final class CollaborativeCommentController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // GET /editorial/comments/{id}
         register_rest_route($base, '/editorial/comments/(?P<id>\d+)', [[

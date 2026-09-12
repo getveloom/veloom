@@ -444,22 +444,21 @@ These require larger architectural changes or explicit design decisions before i
 
 | ID | Area | Description |
 |---|---|---|
-| FW-1 | Settings | Replace `sanitize()` monolith with a structured field-definition schema |
-| FW-2 | SettingsPage | Decompose 1,500-line class into Renderer / Handler / Page |
-| FW-3 | Contracts | Implement full contract version history (currently only latest snapshot is kept) |
-| FW-4 | Contracts | Sample multiple posts in `inferContract()` to catch conditional custom fields |
 | FW-5 | Auth | Add `trusted_proxy_cidrs` setting to restrict proxy header trust to known proxy IPs (comment added in this branch) |
-| FW-7 | Multisite | Align `Routes.php` to consume `MultiTenantManager::restNamespace()` |
-| FW-11 | Bootstrap | Remove `Bootstrap.php` monolith in v2.0 (`@internal` annotation + milestone comment added in this branch) |
 
 The following items from the original Future Work list have been resolved in this branch:
 
 | ID | Resolution |
 |---|---|
-| FW-8 | **Fixed** — `DeploymentManager::trigger('all')` now skips unconfigured providers silently; action hook docblock documents per-provider firing |
-| FW-9 | **Fixed** — `phpcs.xml.dist` now warns at 120 chars (soft) while keeping 200 as the hard error limit |
-| FW-10 | **Fixed** — `WebhookDispatcherV2::notifyAdminOfUnhealthyEndpoint()` uses a 1-hour transient to deduplicate email notifications per endpoint |
-| FW-12 | **Resolved** — BUG-12 already replaced the `FIELD_MISSING` string constant with an object sentinel |
-| SEC-note | **Fixed** — `AuditLog::computeIntegrity()` emits a one-time `error_log()` warning when `audit_log_secret` is not configured and the HMAC falls back to `wp_salt('auth')` |
-| SEC-note | **Fixed** — `IpAccessControl::resolveClientIp()` documents the `trust_proxy_headers` flat-boolean security limitation inline |
-| FW-11-partial | **Fixed** — `Bootstrap.php` now carries `@internal` annotation and explicit v2.0 removal milestone comment |
+| FW-1 | **Fixed** — `SettingSchema` value object introduced. `SettingsRepository::sanitize()` and `defaults()` now auto-derive from `schema()`. Adding a new setting requires one entry in `schema()` + one field registration in `SettingsPage`. |
+| FW-2 | **Fixed** — `SettingsPage` decomposed into `SettingsFormRenderer` (all HTML output) + `SettingsFormHandler` (all form submissions). `SettingsPage` is now ~170-line thin wiring. |
+| FW-3 | **Fixed** — `ContentContractEngine` now stores full per-version history in `veloom_contract_history` (separate from the current-snapshot option). `saveContract()` writes to both. New public APIs: `loadContractHistory()`, `loadAllContractHistory()`, `loadContractVersion()`. `diff()` resolves against a real historical snapshot when `$fromVersion` is supplied. History capped at 50 entries per post type. |
+| FW-4 | **Fixed** — `inferContract()` now samples up to 5 recently-modified published posts and merges their provider field sets, so conditionally-active ACF groups and location-rule fields are captured. |
+| FW-5-partial | **Partially addressed** — `IpAccessControl::resolveClientIp()` now has an inline warning comment about the flat-boolean limitation. A full `trusted_proxy_cidrs` implementation requires a new settings field (FW-5 above). |
+| FW-7 | **Fixed** — `Routes` now accepts `MultiTenantManager` and calls `resolvedNamespace()` before controller registration. `BaseController` gains `setNamespace()`. `Routes::registerControllers()` calls `setNamespace()` on every controller before `register_routes()`. All 22 Pattern B/C controllers replaced `$base = 'veloom/v1'` with `$base = $this->namespace`; `RealtimeController` replaced bare string literals; `MediaOptimizationController` and `PreviewTokensController` fixed similarly. `Routes::wrapPremiumEndpoints()` uses the resolved prefix for its `str_starts_with` check. |
+| FW-8 | **Fixed** — `DeploymentManager::trigger('all')` skips unconfigured providers silently; action hook docblock documents per-provider firing. |
+| FW-9 | **Fixed** — `phpcs.xml.dist` soft 120-char warning restored (lineLimit=120); hard error limit stays at 200 for heredocs. |
+| FW-10 | **Fixed** — `WebhookDispatcherV2::notifyAdminOfUnhealthyEndpoint()` uses a 1-hour transient to deduplicate email notifications per endpoint. |
+| FW-11 | **Fixed** — `Bootstrap.php` carries `@internal` annotation and explicit v2.0 removal milestone comment. |
+| FW-12 | **Resolved** — `FIELD_MISSING` string constant replaced with a lazy `stdClass` sentinel in `ContentContractEngine`. |
+| Pre-existing bugs | **Fixed** — `CacheManager` void-return closure syntax error; `SqliteVecSearchProvider` `?mixed` redundant nullable type. |

@@ -45,7 +45,7 @@ final class MediaOptimizationController extends BaseController
     public function register_routes(): void
     {
         // On-demand image transformation.
-        register_rest_route('veloom/v1', '/media/(?P<id>\d+)/transform', [[
+        register_rest_route($this->namespace, '/media/(?P<id>\d+)/transform', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'transform'],
             'permission_callback' => '__return_true',
@@ -53,7 +53,7 @@ final class MediaOptimizationController extends BaseController
         ]]);
 
         // Responsive srcset metadata.
-        register_rest_route('veloom/v1', '/media/(?P<id>\d+)/srcset', [[
+        register_rest_route($this->namespace, '/media/(?P<id>\d+)/srcset', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'srcset'],
             'permission_callback' => '__return_true',
@@ -61,7 +61,7 @@ final class MediaOptimizationController extends BaseController
         ]]);
 
         // Blurhash + LQIP.
-        register_rest_route('veloom/v1', '/media/(?P<id>\d+)/blurhash', [[
+        register_rest_route($this->namespace, '/media/(?P<id>\d+)/blurhash', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'blurhash'],
             'permission_callback' => '__return_true',
@@ -73,7 +73,7 @@ final class MediaOptimizationController extends BaseController
         ]]);
 
         // Video metadata.
-        register_rest_route('veloom/v1', '/media/(?P<id>\d+)/video', [[
+        register_rest_route($this->namespace, '/media/(?P<id>\d+)/video', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'video'],
             'permission_callback' => '__return_true',
@@ -81,7 +81,7 @@ final class MediaOptimizationController extends BaseController
         ]]);
 
         // Sanitized SVG delivery.
-        register_rest_route('veloom/v1', '/media/(?P<id>\d+)/svg', [[
+        register_rest_route($this->namespace, '/media/(?P<id>\d+)/svg', [[
             'methods'             => 'GET',
             'callback'            => [$this, 'svg'],
             'permission_callback' => '__return_true',

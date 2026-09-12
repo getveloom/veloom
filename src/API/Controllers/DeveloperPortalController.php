@@ -37,7 +37,7 @@ final class DeveloperPortalController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // GET /developer/portal
         register_rest_route($base, '/developer/portal', [[
@@ -134,10 +134,10 @@ final class DeveloperPortalController extends BaseController
         $specJson    = json_encode($spec, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}';
         $version     = defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.1';
         $siteUrl     = home_url();
-        $apiBase     = rest_url('veloom/v1');
+        $apiBase     = rest_url($this->namespace);
         $portalTheme = (string) apply_filters('veloom/portal_theme', 'dark');
-        $sdkUrl      = rest_url('veloom/v1/sdk/typescript');
-        $zodUrl      = rest_url('veloom/v1/sdk/zod');
+        $sdkUrl      = rest_url($this->namespace . '/sdk/typescript');
+        $zodUrl      = rest_url($this->namespace . '/sdk/zod');
 
         $html = $this->renderPortalHtml(
             version: $version,
@@ -195,7 +195,7 @@ final class DeveloperPortalController extends BaseController
             'status'       => 'operational',
             'version'      => $version,
             'site_url'     => home_url(),
-            'api_base'     => rest_url('veloom/v1'),
+            'api_base'     => rest_url($this->namespace),
             'last_deploy'  => $lastDeploy !== '' ? $lastDeploy : null,
             'php_version'  => PHP_VERSION,
             'wp_version'   => get_bloginfo('version'),
