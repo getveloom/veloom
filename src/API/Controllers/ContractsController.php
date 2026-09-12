@@ -39,7 +39,7 @@ final class ContractsController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // POST /contracts/validate
         register_rest_route($base, '/contracts/validate', [[

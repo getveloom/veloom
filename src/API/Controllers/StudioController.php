@@ -39,7 +39,7 @@ final class StudioController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // GET /studio/config — global Studio configuration
         register_rest_route($base, '/studio/config', [[
