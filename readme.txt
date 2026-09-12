@@ -84,7 +84,7 @@ veloom Premium is available now, released alongside Free, with the features team
 * **One-click edge worker deployment** — push generated Cloudflare Worker / Vercel Edge Middleware / Fastly VCL directly to your CDN from the API (`POST /edge/worker/{provider}/deploy`)
 * **Full media optimization API** — on-demand resize, WebP/AVIF conversion, responsive srcset, Blurhash/LQIP placeholders, video metadata, XSS-safe SVG delivery
 * **JWT authentication**, scoped tokens, per-route permission policies
-* **IP allowlist / blocklist** (IPv4 + IPv6 CIDR ranges)
+- **IP allowlist / blocklist** (IPv4 + IPv6 CIDR ranges) with trusted proxy CIDR restriction — only honour `X-Forwarded-For` headers from configured upstream IPs, preventing spoofing via direct client injection
 * **Tamper-evident audit log** with cursor-paginated REST API (`GET /audit-log`) for compliance and security reviews
 * **Multisite / multi-tenant isolation** — per-site token pools and rate-limit buckets
 * **Redis Pub/Sub realtime backend** — sub-100 ms SSE delivery with configurable max-duration filter and `Last-Event-ID` replay on reconnect
