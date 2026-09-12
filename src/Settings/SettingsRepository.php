@@ -56,191 +56,234 @@ final class SettingsRepository
     }
 
     /**
+     * FW-1 FIX: Single source of truth for all veloom settings.
+     *
+     * Every setting is defined here exactly once. `sanitize()` and `defaults()`
+     * both derive from this schema, eliminating the three-place maintenance problem
+     * where adding a setting required edits to sanitize(), defaults(), and SettingsPage.
+     *
+     * Adding a new setting now requires only:
+     *  1. One line here in schema().
+     *  2. A field registration in SettingsPage::registerSettings().
+     *
+     * @return SettingSchema[]
+     */
+    public static function schema(): array
+    {
+        return [
+            // ---------------------------------------------------------------
+            // Content & Delivery
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_posts', 1),
+            SettingSchema::bool('enable_pages', 1),
+            SettingSchema::bool('enable_custom_post_types', 1),
+            SettingSchema::bool('enable_taxonomies', 1),
+            SettingSchema::bool('enable_menus', 1),
+            SettingSchema::bool('enable_seo', 1),
+            SettingSchema::bool('enable_acf', 1),
+            SettingSchema::bool('enable_metabox', 0),
+            SettingSchema::bool('enable_cmb2', 0),
+            SettingSchema::bool('enable_carbon_fields', 0),
+            SettingSchema::bool('enable_preview', 1),
+            SettingSchema::bool('enable_openapi', 1),
+            SettingSchema::bool('enable_typescript_sdk', 1),
+            SettingSchema::bool('enable_graphql', 0),
+            SettingSchema::list('exposed_post_types',     ['post'],                               'sanitizeStringList'),
+            SettingSchema::list('exposed_taxonomies',     ['category', 'post_tag'],               'sanitizeStringList'),
+            SettingSchema::list('exposed_menu_locations', [],                                      'sanitizeStringList'),
+
+            // ---------------------------------------------------------------
+            // Authentication & Security
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_authentication', 0),
+            SettingSchema::bool('enable_cors', 0),
+            SettingSchema::bool('cors_allow_credentials', 0),
+            SettingSchema::bool('enable_anonymous_rate_limit', 1),
+            SettingSchema::int('rate_limit_max_requests', 60, 1),
+            SettingSchema::int('rate_limit_window', 60, 1),
+            SettingSchema::int('anonymous_rate_limit_max_requests', 120, 1),
+            SettingSchema::int('anonymous_rate_limit_window', 60, 1),
+            SettingSchema::list('cors_allowed_origins',  [],                                      'sanitizeOriginList'),
+            SettingSchema::list('cors_allowed_methods',  ['GET', 'HEAD', 'OPTIONS'],              'sanitizeCorsMethods'),
+            SettingSchema::list('cors_allowed_headers',  ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since'], 'sanitizeHeaderList'),
+            SettingSchema::list('cors_exposed_headers',  ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After'], 'sanitizeHeaderList'),
+            SettingSchema::int('cors_max_age', 600, 0),
+            SettingSchema::list('protected_endpoints',   ['openapi', 'preview_tokens', 'typescript_sdk'], 'sanitizeProtectedEndpoints'),
+
+            // ---------------------------------------------------------------
+            // Caching & Performance
+            // ---------------------------------------------------------------
+            SettingSchema::int('cache_ttl', 300, 60),
+            SettingSchema::enum('cache_driver', 'transient', ['transient', 'object_cache', 'redis', 'memcached']),
+            SettingSchema::string('redis_host', '127.0.0.1'),
+            SettingSchema::int('redis_port', 6379, 1),
+            SettingSchema::string('redis_password', ''),
+            SettingSchema::int('redis_database', 0, 0),
+            SettingSchema::string('memcached_host', '127.0.0.1'),
+            SettingSchema::int('memcached_port', 11211, 1),
+            SettingSchema::bool('enable_cache_fallback', 1),
+
+            // ---------------------------------------------------------------
+            // CDN & Edge
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_cdn_purge', 0),
+            SettingSchema::bool('enable_cdn_headers', 1),
+            SettingSchema::enum('cdn_provider', 'none', ['none', 'cloudflare', 'fastly', 'bunny', 'vercel']),
+            SettingSchema::string('cdn_api_key', ''),
+            SettingSchema::string('cdn_zone_id', ''),
+            SettingSchema::string('cdn_service_id', ''),
+            SettingSchema::url('cdn_custom_purge_url', ''),
+
+            // ---------------------------------------------------------------
+            // Webhooks
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_webhooks', 0),
+            SettingSchema::bool('enable_webhook_log', 1),
+            SettingSchema::url('webhook_url', ''),
+            SettingSchema::list('webhook_endpoints', [],                                          'sanitizeEndpointList'),
+            SettingSchema::string('webhook_secret', ''),
+            SettingSchema::string('webhook_previous_secret', ''),
+            SettingSchema::list('webhook_excluded_keys', [],                                      'sanitizeStringList'),
+            SettingSchema::int('webhook_timeout', 5, 1),
+            SettingSchema::int('webhook_retry_max_attempts', 3, 0, 10),
+            SettingSchema::int('webhook_retry_base_delay', 60, 1, 3600),
+            SettingSchema::int('webhook_log_retention', 7, 1, 365),
+            SettingSchema::list('webhook_events', ['content_published', 'content_updated', 'content_deleted', 'menu_updated', 'settings_updated', 'seo_updated'], 'sanitizeWebhookEvents'),
+
+            // ---------------------------------------------------------------
+            // Preview
+            // ---------------------------------------------------------------
+            SettingSchema::int('preview_token_ttl', 900, 60),
+
+            // ---------------------------------------------------------------
+            // Premium — JWT Auth
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_jwt_auth', 0),
+            SettingSchema::string('jwt_secret', ''),
+
+            // ---------------------------------------------------------------
+            // Premium — Scoped tokens
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_scoped_tokens', 0),
+            SettingSchema::list('default_token_scopes', [],                                       'sanitizeStringList'),
+
+            // ---------------------------------------------------------------
+            // Premium — IP Access Control
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_ip_access_control', 0),
+            SettingSchema::list('ip_allowlist', [],                                               'sanitizeStringList'),
+            SettingSchema::list('ip_blocklist', [],                                               'sanitizeStringList'),
+            SettingSchema::bool('trust_proxy_headers', 0),
+
+            // ---------------------------------------------------------------
+            // Premium — Multisite
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_multisite_isolation', 0),
+
+            // ---------------------------------------------------------------
+            // Premium — Feature toggles
+            // ---------------------------------------------------------------
+            SettingSchema::bool('enable_realtime', 0),
+            SettingSchema::bool('enable_telemetry', 0),
+            SettingSchema::bool('enable_prometheus_metrics', 0),
+            SettingSchema::bool('enable_audit_log', 0),
+            SettingSchema::string('audit_log_secret', ''),
+            SettingSchema::int('audit_log_retention_days', 90, 1, 365),
+            SettingSchema::enum('realtime_backend', 'transient', ['transient', 'redis']),
+
+            // ---------------------------------------------------------------
+            // Premium — Deployment
+            // ---------------------------------------------------------------
+            SettingSchema::bool('deploy_auto_trigger', 0),
+            SettingSchema::key('deploy_auto_target', 'all'),
+            SettingSchema::int('deploy_debounce_seconds', 30, 5, 3600),
+            SettingSchema::bool('deploy_skip_draft_changes', 1),
+            SettingSchema::list('deploy_post_type_allowlist', [],                                 'sanitizeStringList'),
+            SettingSchema::raw('deploy_maintenance_window', [],                                   'sanitizeMaintenanceWindow'),
+            SettingSchema::url('deploy_vercel_hook_url', ''),
+            SettingSchema::string('deploy_vercel_api_token', ''),
+            SettingSchema::string('deploy_vercel_team_id', ''),
+            SettingSchema::url('deploy_netlify_hook_url', ''),
+            SettingSchema::string('deploy_netlify_api_token', ''),
+            SettingSchema::string('deploy_netlify_site_id', ''),
+            SettingSchema::string('deploy_cf_api_token', ''),
+            SettingSchema::string('deploy_cf_account_id', ''),
+            SettingSchema::string('deploy_cf_project_name', ''),
+            SettingSchema::url('deploy_generic_hook_url', ''),
+            SettingSchema::string('deploy_generic_hook_secret', ''),
+            SettingSchema::enum('deploy_generic_hook_method', 'POST', ['POST', 'GET']),
+
+            // ---------------------------------------------------------------
+            // Premium — Syndication
+            // ---------------------------------------------------------------
+            SettingSchema::enum('syndication_conflict_strategy', 'skip', ['skip', 'overwrite', 'fork']),
+            SettingSchema::raw('syndication_mirror_sources', [],                                  'sanitizeSyndicationSources'),
+            SettingSchema::raw('syndication_targets', [],                                         'sanitizeSyndicationTargets'),
+        ];
+    }
+
+    /**
+     * FW-1 FIX: Sanitize incoming form input by driving from schema().
+     *
+     * Each SettingSchema type maps to a sanitization rule. Complex list/raw
+     * types delegate to the named private sanitizer method. This replaces the
+     * 200-line hand-written array literal — adding a new setting now only
+     * requires one entry in schema().
+     *
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */
     public function sanitize(array $input): array
     {
         $current = $this->all();
+        $output  = [];
 
-        return [
-            'enable_posts' => ! empty($input['enable_posts']) ? 1 : 0,
-            'enable_pages' => ! empty($input['enable_pages']) ? 1 : 0,
-            'enable_custom_post_types' => ! empty($input['enable_custom_post_types']) ? 1 : 0,
-            'enable_taxonomies' => ! empty($input['enable_taxonomies']) ? 1 : 0,
-            'enable_menus' => ! empty($input['enable_menus']) ? 1 : 0,
-            'enable_seo' => ! empty($input['enable_seo']) ? 1 : 0,
-            'enable_acf' => ! empty($input['enable_acf']) ? 1 : 0,
-            'enable_metabox' => ! empty($input['enable_metabox']) ? 1 : 0,
-            'enable_cmb2' => ! empty($input['enable_cmb2']) ? 1 : 0,
-            'enable_carbon_fields' => ! empty($input['enable_carbon_fields']) ? 1 : 0,
-            'enable_preview' => ! empty($input['enable_preview']) ? 1 : 0,
-            'enable_webhooks' => ! empty($input['enable_webhooks']) ? 1 : 0,
-            'enable_webhook_log' => ! empty($input['enable_webhook_log']) ? 1 : 0,
-            'enable_openapi' => ! empty($input['enable_openapi']) ? 1 : 0,
-            'enable_typescript_sdk' => ! empty($input['enable_typescript_sdk']) ? 1 : 0,
-            'enable_graphql' => ! empty($input['enable_graphql']) ? 1 : 0,
-            'enable_authentication' => ! empty($input['enable_authentication']) ? 1 : 0,
-            'enable_cors' => ! empty($input['enable_cors']) ? 1 : 0,
-            'cors_allow_credentials' => ! empty($input['cors_allow_credentials']) ? 1 : 0,
-            'enable_anonymous_rate_limit' => ! empty($input['enable_anonymous_rate_limit']) ? 1 : 0,
-            'cache_ttl' => max(60, (int) ($input['cache_ttl'] ?? $current['cache_ttl'] ?? 300)),
-            'cache_driver' => in_array(
-                (string) ($input['cache_driver'] ?? $current['cache_driver'] ?? 'transient'),
-                ['transient', 'object_cache', 'redis', 'memcached'],
-                true
-            ) ? (string) ($input['cache_driver'] ?? $current['cache_driver'] ?? 'transient') : 'transient',
-            'redis_host' => sanitize_text_field((string) ($input['redis_host'] ?? $current['redis_host'] ?? '127.0.0.1')),
-            'redis_port' => max(1, (int) ($input['redis_port'] ?? $current['redis_port'] ?? 6379)),
-            'redis_password' => sanitize_text_field((string) ($input['redis_password'] ?? $current['redis_password'] ?? '')),
-            'redis_database' => max(0, (int) ($input['redis_database'] ?? $current['redis_database'] ?? 0)),
-            'memcached_host' => sanitize_text_field((string) ($input['memcached_host'] ?? $current['memcached_host'] ?? '127.0.0.1')),
-            'memcached_port' => max(1, (int) ($input['memcached_port'] ?? $current['memcached_port'] ?? 11211)),
-            'enable_cache_fallback' => ! empty($input['enable_cache_fallback']) ? 1 : 0,
-            'enable_cdn_purge' => ! empty($input['enable_cdn_purge']) ? 1 : 0,
-            'enable_cdn_headers' => ! empty($input['enable_cdn_headers']) ? 1 : 0,
-            'cdn_provider' => in_array(
-                (string) ($input['cdn_provider'] ?? $current['cdn_provider'] ?? 'none'),
-                ['none', 'cloudflare', 'fastly', 'bunny', 'vercel'],
-                true
-            ) ? (string) ($input['cdn_provider'] ?? $current['cdn_provider'] ?? 'none') : 'none',
-            'cdn_api_key' => sanitize_text_field((string) ($input['cdn_api_key'] ?? $current['cdn_api_key'] ?? '')),
-            'cdn_zone_id' => sanitize_text_field((string) ($input['cdn_zone_id'] ?? $current['cdn_zone_id'] ?? '')),
-            'cdn_service_id' => sanitize_text_field((string) ($input['cdn_service_id'] ?? $current['cdn_service_id'] ?? '')),
-            'cdn_custom_purge_url' => esc_url_raw((string) ($input['cdn_custom_purge_url'] ?? $current['cdn_custom_purge_url'] ?? '')),
-            'preview_token_ttl' => max(60, (int) ($input['preview_token_ttl'] ?? $current['preview_token_ttl'] ?? 900)),
-            'webhook_url' => esc_url_raw((string) ($input['webhook_url'] ?? $current['webhook_url'] ?? '')),
-            'webhook_endpoints' => $this->sanitizeEndpointList($input['webhook_endpoints'] ?? $current['webhook_endpoints'] ?? []),
-            'webhook_secret' => sanitize_text_field((string) ($input['webhook_secret'] ?? $current['webhook_secret'] ?? '')),
-            'webhook_excluded_keys' => $this->sanitizeStringList($input['webhook_excluded_keys'] ?? $current['webhook_excluded_keys'] ?? []),
-            'webhook_timeout' => max(1, (int) ($input['webhook_timeout'] ?? $current['webhook_timeout'] ?? 5)),
-            'webhook_retry_max_attempts' => max(0, min(10, (int) ($input['webhook_retry_max_attempts'] ?? $current['webhook_retry_max_attempts'] ?? 3))),
-            'webhook_retry_base_delay' => max(1, min(3600, (int) ($input['webhook_retry_base_delay'] ?? $current['webhook_retry_base_delay'] ?? 60))),
-            'webhook_log_retention' => max(1, min(365, (int) ($input['webhook_log_retention'] ?? $current['webhook_log_retention'] ?? 7))),
-            'rate_limit_max_requests' => max(1, (int) ($input['rate_limit_max_requests'] ?? $current['rate_limit_max_requests'] ?? 60)),
-            'rate_limit_window' => max(1, (int) ($input['rate_limit_window'] ?? $current['rate_limit_window'] ?? 60)),
-            'anonymous_rate_limit_max_requests' => max(1, (int) ($input['anonymous_rate_limit_max_requests'] ?? $current['anonymous_rate_limit_max_requests'] ?? 120)),
-            'anonymous_rate_limit_window' => max(1, (int) ($input['anonymous_rate_limit_window'] ?? $current['anonymous_rate_limit_window'] ?? 60)),
-            'cors_allowed_origins' => $this->sanitizeOriginList($input['cors_allowed_origins'] ?? $current['cors_allowed_origins'] ?? []),
-            'cors_allowed_methods' => $this->sanitizeCorsMethods($input['cors_allowed_methods'] ?? $current['cors_allowed_methods'] ?? ['GET', 'HEAD', 'OPTIONS']),
-            'cors_allowed_headers' => $this->sanitizeHeaderList(
-                $input['cors_allowed_headers']
-                    ?? $current['cors_allowed_headers']
-                    ?? ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since']
-            ),
-            'cors_exposed_headers' => $this->sanitizeHeaderList(
-                $input['cors_exposed_headers']
-                    ?? $current['cors_exposed_headers']
-                    ?? ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After']
-            ),
-            'cors_max_age' => max(0, (int) ($input['cors_max_age'] ?? $current['cors_max_age'] ?? 600)),
-            // Multi-selects submit no value when nothing is selected, so we
-            // must fall back to $current (not a hardcoded default) to allow
-            // the user to intentionally clear these lists.
-            'exposed_post_types'     => $this->sanitizeStringList($input['exposed_post_types'] ?? $current['exposed_post_types'] ?? ['post']),
-            'exposed_taxonomies'     => $this->sanitizeStringList($input['exposed_taxonomies'] ?? $current['exposed_taxonomies'] ?? ['category', 'post_tag']),
-            'exposed_menu_locations' => $this->sanitizeStringList($input['exposed_menu_locations'] ?? $current['exposed_menu_locations'] ?? []),
-            'webhook_events' => array_values(
-                array_intersect(
-                    $this->sanitizeStringList($input['webhook_events'] ?? []),
-                    array_keys($this->availableWebhookEvents())
-                )
-            ),
-            'protected_endpoints' => array_values(
-                array_intersect(
-                    $this->sanitizeStringList($input['protected_endpoints'] ?? []),
-                    array_keys($this->availableProtectedEndpoints())
-                )
-            ),
+        foreach (self::schema() as $s) {
+            $raw = $input[$s->key] ?? $current[$s->key] ?? $s->default;
 
-            // -------------------------------------------------------
-            // Premium — JWT Auth
-            // -------------------------------------------------------
-            'enable_jwt_auth' => ! empty($input['enable_jwt_auth']) ? 1 : 0,
-            'jwt_secret'      => sanitize_text_field((string) ($input['jwt_secret'] ?? $current['jwt_secret'] ?? '')),
+            $output[$s->key] = match ($s->type) {
+                'bool'   => ! empty($input[$s->key]) ? 1 : 0,
+                'int'    => $this->clampInt((int) $raw, $s->min, $s->max, (int) $s->default),
+                'string' => sanitize_text_field((string) $raw),
+                'url'    => esc_url_raw((string) $raw),
+                'key'    => sanitize_key((string) $raw),
+                'enum'   => in_array((string) $raw, $s->options, true) ? (string) $raw : (string) $s->default,
+                'list',
+                'raw'    => $this->{$s->sanitizer}($input[$s->key] ?? $current[$s->key] ?? $s->default),
+                default  => $raw,
+            };
+        }
 
-            // -------------------------------------------------------
-            // Premium — Scoped tokens
-            // -------------------------------------------------------
-            'enable_scoped_tokens'  => ! empty($input['enable_scoped_tokens']) ? 1 : 0,
-            'default_token_scopes'  => $this->sanitizeStringList($input['default_token_scopes'] ?? $current['default_token_scopes'] ?? []),
+        // webhook_events and protected_endpoints are enum-intersection lists —
+        // they need the full available set at sanitize time, which requires a
+        // method call, so they are handled by named sanitizers in the schema.
+        // The enum validation in sanitizeWebhookEvents() / sanitizeProtectedEndpoints()
+        // already intersects against availableWebhookEvents() / availableProtectedEndpoints().
 
-            // -------------------------------------------------------
-            // Premium — IP Access Control
-            // -------------------------------------------------------
-            'enable_ip_access_control' => ! empty($input['enable_ip_access_control']) ? 1 : 0,
-            'ip_allowlist'             => $this->sanitizeStringList($input['ip_allowlist'] ?? $current['ip_allowlist'] ?? []),
-            'ip_blocklist'             => $this->sanitizeStringList($input['ip_blocklist'] ?? $current['ip_blocklist'] ?? []),
-            'trust_proxy_headers'      => ! empty($input['trust_proxy_headers']) ? 1 : 0,
-
-            // -------------------------------------------------------
-            // Premium — Multisite isolation
-            // -------------------------------------------------------
-            'enable_multisite_isolation' => ! empty($input['enable_multisite_isolation']) ? 1 : 0,
-
-            // -------------------------------------------------------
-            // Premium — Feature toggles missing from original sanitize
-            // -------------------------------------------------------
-            'enable_realtime'            => ! empty($input['enable_realtime']) ? 1 : 0,
-            'enable_telemetry'           => ! empty($input['enable_telemetry']) ? 1 : 0,
-            'enable_prometheus_metrics'  => ! empty($input['enable_prometheus_metrics']) ? 1 : 0,
-            'enable_audit_log'           => ! empty($input['enable_audit_log']) ? 1 : 0,
-            'audit_log_secret'           => sanitize_text_field((string) ($input['audit_log_secret'] ?? $current['audit_log_secret'] ?? '')),
-            'webhook_previous_secret'    => sanitize_text_field((string) ($input['webhook_previous_secret'] ?? $current['webhook_previous_secret'] ?? '')),
-
-            // -------------------------------------------------------
-            // Premium — Audit log
-            // -------------------------------------------------------
-            'audit_log_retention_days' => max(1, min(365, (int) ($input['audit_log_retention_days'] ?? $current['audit_log_retention_days'] ?? 90))),
-
-            // -------------------------------------------------------
-            // Premium — Realtime SSE backend
-            // -------------------------------------------------------
-            'realtime_backend' => in_array((string) ($input['realtime_backend'] ?? $current['realtime_backend'] ?? 'transient'), ['transient', 'redis'], true)
-                ? (string) ($input['realtime_backend'] ?? $current['realtime_backend'] ?? 'transient')
-                : 'transient',
-
-            // -------------------------------------------------------
-            // Premium — Deployment adapters
-            // -------------------------------------------------------
-            'deploy_auto_trigger'          => ! empty($input['deploy_auto_trigger']) ? 1 : 0,
-            'deploy_auto_target'           => sanitize_key((string) ($input['deploy_auto_target'] ?? $current['deploy_auto_target'] ?? 'all')),
-            'deploy_debounce_seconds'      => max(5, min(3600, (int) ($input['deploy_debounce_seconds'] ?? $current['deploy_debounce_seconds'] ?? 30))),
-            'deploy_skip_draft_changes'    => ! empty($input['deploy_skip_draft_changes'] ?? $current['deploy_skip_draft_changes'] ?? 1) ? 1 : 0,
-            'deploy_post_type_allowlist'   => $this->sanitizeStringList($input['deploy_post_type_allowlist'] ?? $current['deploy_post_type_allowlist'] ?? []),
-            'deploy_maintenance_window'    => $this->sanitizeMaintenanceWindow($input['deploy_maintenance_window'] ?? $current['deploy_maintenance_window'] ?? []),
-            'deploy_vercel_hook_url'       => esc_url_raw((string) ($input['deploy_vercel_hook_url'] ?? $current['deploy_vercel_hook_url'] ?? '')),
-            'deploy_vercel_api_token'      => sanitize_text_field((string) ($input['deploy_vercel_api_token'] ?? $current['deploy_vercel_api_token'] ?? '')),
-            'deploy_vercel_team_id'        => sanitize_text_field((string) ($input['deploy_vercel_team_id'] ?? $current['deploy_vercel_team_id'] ?? '')),
-            'deploy_netlify_hook_url'      => esc_url_raw((string) ($input['deploy_netlify_hook_url'] ?? $current['deploy_netlify_hook_url'] ?? '')),
-            'deploy_netlify_api_token'     => sanitize_text_field((string) ($input['deploy_netlify_api_token'] ?? $current['deploy_netlify_api_token'] ?? '')),
-            'deploy_netlify_site_id'       => sanitize_text_field((string) ($input['deploy_netlify_site_id'] ?? $current['deploy_netlify_site_id'] ?? '')),
-            'deploy_cf_api_token'          => sanitize_text_field((string) ($input['deploy_cf_api_token'] ?? $current['deploy_cf_api_token'] ?? '')),
-            'deploy_cf_account_id'         => sanitize_text_field((string) ($input['deploy_cf_account_id'] ?? $current['deploy_cf_account_id'] ?? '')),
-            'deploy_cf_project_name'       => sanitize_text_field((string) ($input['deploy_cf_project_name'] ?? $current['deploy_cf_project_name'] ?? '')),
-            'deploy_generic_hook_url'      => esc_url_raw((string) ($input['deploy_generic_hook_url'] ?? $current['deploy_generic_hook_url'] ?? '')),
-            'deploy_generic_hook_secret'   => sanitize_text_field((string) ($input['deploy_generic_hook_secret'] ?? $current['deploy_generic_hook_secret'] ?? '')),
-            'deploy_generic_hook_method'   => in_array(strtoupper((string) ($input['deploy_generic_hook_method'] ?? $current['deploy_generic_hook_method'] ?? 'POST')), ['POST', 'GET'], true)
-                ? strtoupper((string) ($input['deploy_generic_hook_method'] ?? $current['deploy_generic_hook_method'] ?? 'POST'))
-                : 'POST',
-
-            // -------------------------------------------------------
-            // Premium — Content syndication
-            // -------------------------------------------------------
-            'syndication_conflict_strategy' => in_array((string) ($input['syndication_conflict_strategy'] ?? $current['syndication_conflict_strategy'] ?? 'skip'), ['skip', 'overwrite', 'fork'], true)
-                ? (string) ($input['syndication_conflict_strategy'] ?? $current['syndication_conflict_strategy'] ?? 'skip')
-                : 'skip',
-            'syndication_mirror_sources' => $this->sanitizeSyndicationSources($input['syndication_mirror_sources'] ?? $current['syndication_mirror_sources'] ?? []),
-            'syndication_targets'        => $this->sanitizeSyndicationTargets($input['syndication_targets'] ?? $current['syndication_targets'] ?? []),
-        ];
+        return $output;
     }
 
     /**
-     * Returns the canonical default values for all settings.
+     * FW-1 FIX: Build the defaults array from schema() instead of a hand-written literal.
      *
-     * Made static so infrastructure classes (CacheManager, CdnPurgeManager)
-     * can access defaults without instantiating a second SettingsRepository
-     * (FIX F3-3 / F3-4 — avoids duplicate get_option() calls).
+     * @return array<string, mixed>
+     */
+    public static function defaults(): array
+    {
+        $defaults = [];
+        foreach (self::schema() as $s) {
+            $defaults[$s->key] = $s->default;
+        }
+        return $defaults;
+    }
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+
+    /**
+     * Public alias for defaults() — kept for backward compatibility with
+     * infrastructure classes that call SettingsRepository::defaultValues().
      *
      * @return array<string, mixed>
      */
@@ -249,112 +292,47 @@ final class SettingsRepository
         return self::defaults();
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public static function defaults(): array
+    private function clampInt(int $value, ?int $min, ?int $max, int $default): int
     {
-        return [
-            'enable_posts' => 1,
-            'enable_pages' => 1,
-            'enable_custom_post_types' => 1,
-            'enable_taxonomies' => 1,
-            'enable_menus' => 1,
-            'enable_seo' => 1,
-            'enable_acf' => 1,
-            'enable_metabox' => 0,
-            'enable_cmb2' => 0,
-            'enable_carbon_fields' => 0,
-            'enable_preview' => 1,
-            'enable_webhooks' => 0,
-            'enable_webhook_log' => 1,
-            'enable_openapi' => 1,
-            'enable_typescript_sdk' => 1,
-            'enable_graphql' => 0,
-            'enable_authentication' => 0,
-            'enable_cors' => 0,
-            'cors_allow_credentials' => 0,
-            'enable_anonymous_rate_limit' => 1,
-            'cache_ttl' => 300,
-            'cache_driver' => 'transient',
-            'redis_host' => '127.0.0.1',
-            'redis_port' => 6379,
-            'redis_password' => '',
-            'redis_database' => 0,
-            'memcached_host' => '127.0.0.1',
-            'memcached_port' => 11211,
-            'enable_cache_fallback' => 1,
-            'enable_cdn_purge' => 0,
-            'enable_cdn_headers' => 1,
-            'cdn_provider' => 'none',
-            'cdn_api_key' => '',
-            'cdn_zone_id' => '',
-            'cdn_service_id' => '',
-            'cdn_custom_purge_url' => '',
-            'preview_token_ttl' => 900,
-            'webhook_url' => '',
-            'webhook_endpoints' => [],
-            'webhook_secret' => '',
-            'webhook_excluded_keys' => [],
-            'webhook_timeout' => 5,
-            'webhook_retry_max_attempts' => 3,
-            'webhook_retry_base_delay' => 60,
-            'webhook_log_retention' => 7,
-            'rate_limit_max_requests' => 60,
-            'rate_limit_window' => 60,
-            'anonymous_rate_limit_max_requests' => 120,
-            'anonymous_rate_limit_window' => 60,
-            'cors_allowed_origins' => [],
-            'cors_allowed_methods' => ['GET', 'HEAD', 'OPTIONS'],
-            'cors_allowed_headers' => ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since'],
-            'cors_exposed_headers' => ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After'],
-            'cors_max_age' => 600,
-            'exposed_post_types' => ['post'],
-            'exposed_taxonomies' => ['category', 'post_tag'],
-            'exposed_menu_locations' => [],
-            'webhook_events' => ['content_published', 'content_updated', 'content_deleted', 'menu_updated', 'settings_updated', 'seo_updated'],
-            'protected_endpoints' => ['openapi', 'preview_tokens', 'typescript_sdk'],
-            // Premium defaults.
-            'enable_jwt_auth'              => 0,
-            'jwt_secret'                   => '',
-            'enable_scoped_tokens'         => 0,
-            'default_token_scopes'         => [],
-            'enable_ip_access_control'     => 0,
-            'ip_allowlist'                 => [],
-            'ip_blocklist'                 => [],
-            'trust_proxy_headers'          => 0,
-            'enable_multisite_isolation'   => 0,
-            'audit_log_retention_days'     => 90,
-            'realtime_backend'             => 'transient',
-            // Premium feature toggles (default off).
-            'enable_realtime'              => 0,
-            'enable_telemetry'             => 0,
-            'enable_prometheus_metrics'    => 0,
-            'enable_audit_log'             => 0,
-            'audit_log_secret'             => '',
-            'webhook_previous_secret'      => '',
-            'deploy_auto_trigger'          => 0,
-            'deploy_auto_target'           => 'all',
-            'deploy_debounce_seconds'      => 30,
-            'deploy_skip_draft_changes'    => 1,
-            'deploy_post_type_allowlist'   => [],
-            'deploy_maintenance_window'    => [],
-            'deploy_vercel_hook_url'       => '',
-            'deploy_vercel_api_token'      => '',
-            'deploy_vercel_team_id'        => '',
-            'deploy_netlify_hook_url'      => '',
-            'deploy_netlify_api_token'     => '',
-            'deploy_netlify_site_id'       => '',
-            'deploy_cf_api_token'          => '',
-            'deploy_cf_account_id'         => '',
-            'deploy_cf_project_name'       => '',
-            'deploy_generic_hook_url'      => '',
-            'deploy_generic_hook_secret'   => '',
-            'deploy_generic_hook_method'   => 'POST',
-            'syndication_conflict_strategy' => 'skip',
-            'syndication_mirror_sources'    => [],
-            'syndication_targets'           => [],
-        ];
+        if ($min !== null) {
+            $value = max($min, $value);
+        }
+        if ($max !== null) {
+            $value = min($max, $value);
+        }
+        return $value !== 0 ? $value : ($default ?: 0);
+    }
+
+    /**
+     * Sanitize the webhook_events list — intersect against available events.
+     *
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    private function sanitizeWebhookEvents(mixed $value): array
+    {
+        return array_values(
+            array_intersect(
+                $this->sanitizeStringList($value),
+                array_keys($this->availableWebhookEvents())
+            )
+        );
+    }
+
+    /**
+     * Sanitize the protected_endpoints list — intersect against available endpoints.
+     *
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    private function sanitizeProtectedEndpoints(mixed $value): array
+    {
+        return array_values(
+            array_intersect(
+                $this->sanitizeStringList($value),
+                array_keys($this->availableProtectedEndpoints())
+            )
+        );
     }
 
     /**

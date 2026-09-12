@@ -36,7 +36,7 @@ final class InboundWebhookController extends BaseController
 
     public function register_routes(): void
     {
-        $base = 'veloom/v1';
+        $base = $this->namespace;
 
         // ----------------------------------------------------------------
         // Receive endpoint — open to external callers, auth via HMAC body

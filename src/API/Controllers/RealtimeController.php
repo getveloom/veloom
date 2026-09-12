@@ -35,7 +35,7 @@ final class RealtimeController extends BaseController
     public function register_routes(): void
     {
         register_rest_route(
-            'veloom/v1',
+            $this->namespace,
             '/realtime/stream',
             [[
                 'methods'             => 'GET',
@@ -59,7 +59,7 @@ final class RealtimeController extends BaseController
         );
 
         register_rest_route(
-            'veloom/v1',
+            $this->namespace,
             '/realtime/channels',
             [[
                 'methods'             => 'GET',

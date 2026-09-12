@@ -74,6 +74,12 @@ final class AuditLog
      * P0 #6: Log an internal workflow event (approval, rejection, syndication, etc.)
      * without requiring a WP_REST_Request context.
      *
+     * BUG-13 FIX: Context is now stored in the `route` column (which doubles as
+     * the action identifier for internal events), not smuggled into `scopes`.
+     * The `scopes` column is reserved for its intended purpose (scope strings).
+     * Context is JSON-encoded; if encoding fails, an empty JSON object is stored
+     * rather than a partial string that would break verifyIntegrity().
+     *
      * @param array<string, mixed> $context  Arbitrary metadata to record.
      */
     public function logAction(string $action, array $context = []): void
@@ -84,24 +90,32 @@ final class AuditLog
 
         global $wpdb;
 
-        $entry = [
-            'request_id'  => wp_generate_uuid4(),
-            'token_id'     => 'internal',
-            'scopes'       => $action,
-            'method'       => 'INTERNAL',
-            'route'        => $action,
-            'status_code'  => 200,
-            'client_ip'    => $this->clientIp(),
-            'created_at'   => gmdate('Y-m-d H:i:s'),
-        ];
-
-        // Embed context as a JSON suffix on the scopes field, truncated to fit VARCHAR(512).
+        // Encode context as a JSON suffix on the route field: "action|{...}".
+        // The route column is VARCHAR(512); truncate after encoding to avoid
+        // splitting in the middle of a multi-byte character.
+        $routeValue = $action;
         if (! empty($context)) {
-            $contextJson = json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
-            $combined    = $action . '|' . $contextJson;
-            // VARCHAR(512) — truncate gracefully rather than silently corrupting JSON.
-            $entry['scopes'] = mb_substr($combined, 0, 512);
+            $contextJson = json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            // json_encode() can only return false for non-UTF-8 strings or
+            // resources; use a safe fallback rather than an empty string so
+            // verifyIntegrity() sees the same representation at write and read.
+            if ($contextJson === false) {
+                $contextJson = '{}';
+            }
+            $combined   = $action . '|' . $contextJson;
+            $routeValue = mb_substr($combined, 0, 512);
         }
+
+        $entry = [
+            'request_id' => wp_generate_uuid4(),
+            'token_id'   => 'internal',
+            'scopes'     => $action,
+            'method'     => 'INTERNAL',
+            'route'      => $routeValue,
+            'status_code' => 200,
+            'client_ip'  => $this->clientIp(),
+            'created_at' => gmdate('Y-m-d H:i:s'),
+        ];
 
         $entry['integrity'] = $this->computeIntegrity($entry);
 
@@ -114,6 +128,11 @@ final class AuditLog
 
     /**
      * Retrieve recent audit log entries (latest first).
+     *
+     * ARCH-1 FIX: Changed ORDER BY to `created_at DESC, id DESC` to be
+     * consistent with recentBefore(). Using `id DESC` alone could diverge from
+     * chronological order if rows are ever inserted out-of-order (e.g. during
+     * data imports or when rows share the same created_at second).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -128,7 +147,7 @@ final class AuditLog
         $table = $wpdb->prefix . self::TABLE_NAME;
         $rows  = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d OFFSET %d",
+                "SELECT * FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
                 $limit,
                 $offset
             ),
@@ -212,7 +231,13 @@ final class AuditLog
         }
 
         $table = $wpdb->prefix . self::TABLE_NAME;
-        return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table}");
+
+        // BUG-2 FIX: Use %i (identifier placeholder, WP ≥ 6.2 — matches the
+        // plugin's "Requires at least: 6.8" header) so $wpdb->prepare() handles
+        // the table name safely and PHPCS is satisfied.
+        return (int) $wpdb->get_var(
+            $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table )
+        );
     }
 
     /**
@@ -282,7 +307,28 @@ final class AuditLog
      */
     private function computeIntegrity(array $data): string
     {
-        $secret = (string) $this->settings->get('audit_log_secret', wp_salt('auth'));
+        $configuredSecret = (string) $this->settings->get('audit_log_secret', '');
+        $usingFallback    = ($configuredSecret === '');
+
+        // SECURITY NOTE (FW-6): When no explicit audit_log_secret is configured,
+        // the HMAC falls back to wp_salt('auth'). WordPress auth salts are commonly
+        // shared between staging and production, which weakens tamper-evidence — a
+        // log row from staging could be transplanted into production and verify cleanly.
+        // Emit a one-time error_log() warning so the issue surfaces in debug logs.
+        if ($usingFallback) {
+            static $secretWarningLogged = false;
+            if (! $secretWarningLogged) {
+                $secretWarningLogged = true;
+                error_log(
+                    '[veloom][SECURITY] audit_log_secret is not configured. '
+                    . 'The audit log HMAC is using wp_salt(\'auth\') as a fallback, which may be '
+                    . 'shared between environments and weakens tamper-evidence. '
+                    . 'Set a unique secret in Settings → veloom → Authentication → Audit Log Secret.'
+                );
+            }
+        }
+
+        $secret = $usingFallback ? wp_salt('auth') : $configuredSecret;
         ksort($data);
 
         // json_encode is safer than serialize() here:

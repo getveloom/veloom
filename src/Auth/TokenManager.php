@@ -64,7 +64,13 @@ final class TokenManager
             'name'       => $name,
             'hash'       => wp_hash_password($plainText),
             'scopes'     => $scopes,
-            'created_at' => current_time('mysql'),
+            // BUG-6 FIX: current_time('mysql', true) returns UTC time (the second
+            // arg enables GMT). This keeps created_at consistent with expires_at
+            // which is already stored in UTC via gmdate(). Without the true flag
+            // current_time('mysql') returns local WordPress time which diverges
+            // on sites with a non-UTC timezone setting and breaks lexicographic
+            // sorting in listTokens().
+            'created_at' => current_time('mysql', true),
             'last_used'  => null,
             'expires_at' => $expiresAt,
         ];
@@ -247,7 +253,8 @@ final class TokenManager
         }
 
         // Update last_used timestamp in the correct shard.
-        $tokens[$matchedId]['last_used'] = current_time('mysql');
+        // BUG-6 FIX: use UTC-aware current_time() to match created_at and expires_at.
+        $tokens[$matchedId]['last_used'] = current_time('mysql', true);
         $this->saveShard($shard, $tokens);
 
         // If this was a legacy migrated token, re-shard it into the correct
@@ -255,7 +262,7 @@ final class TokenManager
         if (isset($matched['_legacy_shard']) && $shard !== $this->shardKey($plainText)) {
             $correctShard = $this->shardKey($plainText);
             // Remove _legacy_shard marker now that it's been re-keyed.
-            $tokens[$matchedId]['last_used']    = current_time('mysql');
+            $tokens[$matchedId]['last_used']    = current_time('mysql', true);
             unset($tokens[$matchedId]['_legacy_shard']);
 
             // Remove from the UUID-derived shard.

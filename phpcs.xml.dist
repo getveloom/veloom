@@ -22,12 +22,16 @@
         Line length: PSR-12 treats 120 chars as a soft limit (warning only).
         veloom has many generated JS/VCL heredocs (SDK + edge worker generators)
         and wide DI factory lines where wrapping would hurt readability or alter
-        generated output. Keep the hard limit as an error guard at 200 chars,
-        but do not warn at the 120 soft limit.
+        generated output.
+
+        FW-9 FIX: Restore the PSR-12 soft warning at 120 chars (lineLimit) so
+        developers get a nudge to wrap long lines, while keeping the hard error
+        limit at 200 chars (absoluteLineLimit) to accommodate legitimate wide
+        heredocs and generated templates where wrapping would corrupt output.
     -->
     <rule ref="Generic.Files.LineLength">
         <properties>
-            <property name="lineLimit" value="200"/>
+            <property name="lineLimit" value="120"/>
             <property name="absoluteLineLimit" value="200"/>
         </properties>
     </rule>

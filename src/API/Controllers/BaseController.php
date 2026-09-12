@@ -21,6 +21,19 @@ abstract class BaseController extends WP_REST_Controller
     protected ?LicenseManager $licenseManager = null;
     protected ?TokenScopeValidator $scopeValidator = null;
 
+    /**
+     * The default REST namespace for all veloom routes.
+     * Overridden at runtime by Routes::registerControllers() via setNamespace()
+     * when MultiTenantManager is injected and multisite isolation is active.
+     *
+     * FW-7 FIX: Previously every controller hardcoded 'veloom/v1' as either a
+     * protected $namespace property (WP_REST_Controller pattern) or a local $base
+     * variable. Now Routes injects the correct namespace via this setter so that
+     * sub-site routes get their own namespace (e.g. 'veloom-3/v1') without any
+     * controller needing to know about multisite at all.
+     */
+    protected $namespace = 'veloom/v1';
+
     public function __construct(
         protected readonly SettingsRepository $settings,
         protected readonly CacheManager $cache
@@ -40,6 +53,20 @@ abstract class BaseController extends WP_REST_Controller
     public function setScopeValidator(TokenScopeValidator $scopeValidator): void
     {
         $this->scopeValidator = $scopeValidator;
+    }
+
+    /**
+     * Inject the REST namespace resolved by Routes from MultiTenantManager.
+     *
+     * FW-7 FIX: Called by Routes::registerControllers() immediately before
+     * register_routes() so the correct per-site namespace is used for all
+     * register_rest_route() calls. On single-site (or when multisite isolation
+     * is off) this always receives 'veloom/v1' — same as the hardcoded default,
+     * so there is zero behaviour change for the common case.
+     */
+    public function setNamespace(string $namespace): void
+    {
+        $this->namespace = $namespace;
     }
 
     // ------------------------------------------------------------------

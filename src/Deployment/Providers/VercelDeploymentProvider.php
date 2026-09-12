@@ -120,8 +120,16 @@ final class VercelDeploymentProvider implements DeploymentProviderInterface
             return $this->unknownStatus('Vercel API token not configured — cannot poll status.');
         }
 
+        // BUG-4 FIX: Validate $deployId before interpolating it into the URL.
+        // Vercel deployment IDs are alphanumeric identifiers (e.g. "dpl_abc123").
+        // Reject anything containing path separators or query characters to
+        // prevent path-traversal and query-parameter injection.
+        if ($deployId !== null && ! preg_match('/^[a-zA-Z0-9_-]+$/', $deployId)) {
+            return $this->unknownStatus('Invalid deploy ID format.');
+        }
+
         $url = $deployId !== null
-            ? "https://api.vercel.com/v13/deployments/{$deployId}"
+            ? 'https://api.vercel.com/v13/deployments/' . rawurlencode($deployId)
             : 'https://api.vercel.com/v6/deployments?limit=1';
 
         if ($teamId !== '') {
@@ -145,7 +153,8 @@ final class VercelDeploymentProvider implements DeploymentProviderInterface
         return [
             'state'       => $this->normaliseVercelState((string) ($deploy['readyState'] ?? 'UNKNOWN')),
             'url'         => isset($deploy['url']) ? 'https://' . $deploy['url'] : null,
-            'created_at'  => isset($deploy['createdAt']) ? date('c', (int) ($deploy['createdAt'] / 1000)) : null,
+            // BUG-5 FIX: gmdate() instead of date() to always emit UTC ISO 8601.
+            'created_at'  => isset($deploy['createdAt']) ? gmdate('c', (int) ($deploy['createdAt'] / 1000)) : null,
             'duration_ms' => isset($deploy['buildingAt'], $deploy['ready'])
                 ? (int) ($deploy['ready'] - $deploy['buildingAt'])
                 : null,
