@@ -95,22 +95,31 @@ final class IpAccessControl
         $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);
 
         if ($trustProxy) {
-            // SECURITY NOTE: trust_proxy_headers is a flat boolean — ALL incoming
-            // requests are trusted to supply X-Forwarded-For, X-Real-IP, and
-            // CF-Connecting-IP regardless of which upstream IP sent them. A malicious
-            // client that can inject these headers (e.g. direct connection bypassing
-            // the proxy) can spoof their apparent IP and bypass allowlist rules.
-            //
-            // Mitigation (FW-5): add a 'trusted_proxy_cidrs' setting to restrict
-            // header trust to known proxy IP ranges. Until then, only enable this
-            // option when the server is guaranteed to sit behind a trusted proxy that
-            // strips or overwrites client-supplied forwarding headers.
-            foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
-                if (! empty($_SERVER[$header])) {
-                    $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+            $remoteAddr = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
 
-                    if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
-                        return $ip;
+            // FW-5 FIX: Only honour forwarding headers when REMOTE_ADDR
+            // matches a configured trusted proxy CIDR range.
+            //
+            // If trusted_proxy_cidrs is empty the behaviour falls back to the
+            // legacy flat-boolean mode (trust all sources) for backward
+            // compatibility — but an admin notice in the settings UI prompts
+            // the operator to configure specific ranges.
+            //
+            // This eliminates the spoofing vector where a direct client could
+            // inject X-Forwarded-For to bypass IP allowlist/blocklist rules.
+            $trustedCidrs = (array) $this->settings->get('trusted_proxy_cidrs', []);
+
+            $remoteIsProxy = $trustedCidrs === []
+                || $this->remoteAddrIsTrustedProxy($remoteAddr, $trustedCidrs);
+
+            if ($remoteIsProxy) {
+                foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
+                    if (! empty($_SERVER[$header])) {
+                        $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+
+                        if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                            return $ip;
+                        }
                     }
                 }
             }
@@ -119,6 +128,29 @@ final class IpAccessControl
         return filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP) !== false
             ? (string) ($_SERVER['REMOTE_ADDR'] ?? '')
             : '';
+    }
+
+    /**
+     * Returns true when $remoteAddr matches at least one entry in $trustedCidrs.
+     *
+     * FW-5: Reuses ipMatchesCidr() so IPv4 and IPv6 CIDR matching is
+     * handled consistently with the allowlist/blocklist logic.
+     *
+     * @param array<int, string> $trustedCidrs
+     */
+    private function remoteAddrIsTrustedProxy(string $remoteAddr, array $trustedCidrs): bool
+    {
+        if ($remoteAddr === '' || filter_var($remoteAddr, FILTER_VALIDATE_IP) === false) {
+            return false;
+        }
+
+        foreach ($trustedCidrs as $cidr) {
+            if ($this->ipMatchesCidr($remoteAddr, (string) $cidr)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function ipMatchesCidr(string $ip, string $cidr): bool

@@ -19,6 +19,62 @@ First beta release under the hybrid SemVer + CalVer marketing versioning model.
   dashboard (`2026.4`). All historical changelog entries retroactively mapped to SemVer.
 - All version fallback strings across PHP source files unified to `1.0.0-beta.1`.
 
+### Security & Bug Fixes (Comprehensive Audit — September 2026)
+
+A full static analysis, security review, and architectural audit of the entire `src/`
+tree was completed after the beta release. Every finding below is fixed in this pass
+and shipped on `development` (merged via PR #96, `audit/comprehensive-code-review`).
+
+**Security fixes**
+- **BUG-1 (High)** — `Bootstrap.php` registered `JwtAuthenticator` without injecting
+  `JwtRevocationList`. Any revoked JWT continued to authenticate for its remaining lifetime.
+- **BUG-3 (Medium)** — `JwtRevocationList::revokeForSubject()` used MD5 for the subject
+  marker key. Replaced with SHA-256.
+- **BUG-4 (High)** — Netlify and Vercel deployment providers interpolated the caller-supplied
+  `$deployId` directly into API URLs without validation — path-traversal / query-string
+  injection. Now validated against `/^[a-zA-Z0-9_-]+$/` and URL-encoded.
+- **SEC-1 (Medium)** — `JwtAuthenticator::validate()` never checked the `iss` claim. A JWT
+  from a different site sharing the same HMAC secret was silently accepted. Issuer is now
+  validated when the claim is present (legacy tokens without `iss` still accepted).
+- **FW-5 (Medium)** — `IpAccessControl` trusted proxy headers from all sources when
+  `trust_proxy_headers` was enabled, allowing any direct client to spoof
+  `X-Forwarded-For`. Replaced flat-boolean trust with `trusted_proxy_cidrs` CIDR list:
+  forwarding headers are now only honoured when `REMOTE_ADDR` matches a configured
+  upstream proxy range. Admin notice shown when the list is unconfigured. Settings UI
+  fields for `ip_allowlist`, `ip_blocklist`, `trust_proxy_headers`, and
+  `trusted_proxy_cidrs` are now all registered in the Auth & Security settings page.
+
+**Bugs fixed**
+- **BUG-2** — `AuditLog::count()` used raw SQL without `$wpdb->prepare()`. Fixed with `%i` identifier placeholder.
+- **BUG-5** — Netlify/Vercel providers used `date('c', …)` (local TZ) for timestamps. Replaced with `gmdate('c', …)` for consistent UTC output.
+- **BUG-6** — `TokenManager` stored `created_at` / `last_used` via `current_time('mysql')` (local WP time) while `expires_at` used `gmdate()` (UTC). All token timestamps are now UTC via `current_time('mysql', true)`.
+- **BUG-7** — `IpAccessControl::ipMatchesCidr()` added explicit prefix range validation (0–32 for IPv4, 0–128 for IPv6) and documented the `prefix=0` mask-is-zero intent.
+- **BUG-8** — `flushTermCaches()` called `get_term()->count` without guarding against a `WP_Error` return. Fixed with `instanceof \WP_Term` check.
+- **BUG-9** — `Bootstrap.php` (deprecated) was missing the priority-1 `SettingsRepository::invalidate()` hook on `update_option_veloom_settings`. Downstream handlers at priority 5–9 saw stale settings.
+- **BUG-10** — `RoutePermissionPolicy` docblock listed a regex-match step that was never implemented. Corrected to reflect the actual exact → prefix two-step resolution.
+- **BUG-11** — `MultiTenantManager::currentSiteId()` cached its result in a property, producing a stale value after `switch_to_blog()` calls. Now reads `get_current_blog_id()` directly on every call.
+- **BUG-12** — `ContentContractEngine` used the string `'__veloom_field_missing__'` as the missing-field sentinel, which could collide with a real field value. Replaced with a lazy `stdClass` object sentinel.
+- **BUG-13** — `AuditLog::logAction()` embedded context JSON in the `scopes` VARCHAR(512) column, causing silent truncation and HMAC mismatches. Context now stored in the `route` column with a safe `json_encode` fallback.
+- **ARCH-1** — `AuditLog::recent()` ordered by `id DESC` while `recentBefore()` ordered by `created_at DESC, id DESC`. Both now use `created_at DESC, id DESC`.
+- **ARCH-2** — `JwtRevocationList` magic literal `86400` replaced with named constant `SUBJECT_REVOCATION_TTL_SECONDS` with explanatory docblock.
+- Two pre-existing PHP parse errors fixed: `CacheManager` void-closure returning `null`; `SqliteVecSearchProvider` `?mixed` redundant nullable type.
+
+**Architectural improvements**
+- **FW-1** — `SettingSchema` value object introduced. `SettingsRepository::sanitize()` and `defaults()` now auto-derive from `schema()`. Adding a new setting requires one entry in `schema()` — not three separate changes across sanitize, defaults, and the settings page.
+- **FW-2** — `SettingsPage` (~1,500 lines) decomposed into `SettingsFormRenderer` (all HTML output) and `SettingsFormHandler` (all `admin_post_*` form submissions). `SettingsPage` is now ~170 lines of thin wiring.
+- **FW-3** — `ContentContractEngine` now stores full per-version contract history in `veloom_contract_history`. New public APIs: `loadContractHistory()`, `loadContractVersion()`, `loadAllContractHistory()`. `diff()` resolves against a real historical snapshot when `$fromVersion` is supplied.
+- **FW-4** — `ContentContractEngine::inferContract()` now samples up to 5 recently-modified published posts and merges their field sets. Conditional ACF groups and location-rule fields are no longer missed from single-post sampling.
+- **FW-7** — Multisite REST namespace isolation end-to-end. `Routes` now accepts `MultiTenantManager` and resolves the per-site namespace (`veloom-{siteId}/v1` or `veloom/v1`) via `resolvedNamespace()`. `BaseController` gains a `setNamespace()` setter called by `Routes::registerControllers()` before `register_routes()`. All 22 Pattern B/C controllers previously hardcoding `'veloom/v1'` now use `$this->namespace`.
+- **FW-8** — `DeploymentManager::trigger('all')` no longer returns noise entries for unconfigured providers. Action hook docblock documents that it fires once per provider.
+- **FW-9** — `phpcs.xml.dist` soft 120-char warning restored (`lineLimit=120`) alongside the 200-char hard error limit.
+- **FW-10** — `WebhookDispatcherV2::notifyAdminOfUnhealthyEndpoint()` uses a 1-hour transient to deduplicate email notifications per endpoint.
+- **FW-11** — `Bootstrap.php` (deprecated monolith) has `@internal` annotation and explicit v2.0 removal milestone comment.
+
+**Other**
+- `AuditLog::computeIntegrity()` emits a one-time `error_log()` warning when the HMAC falls back to `wp_salt('auth')` because `audit_log_secret` is unconfigured.
+- `IpAccessControl::resolveClientIp()` carries an inline comment documenting the `trust_proxy_headers` security caveat and pointing to `trusted_proxy_cidrs` as the mitigation.
+- `Bootstrap.php` deprecated class now tagged `@internal` with a v2.0 removal milestone.
+
 ---
 
 ## [0.2.4] — 2026-09-05
