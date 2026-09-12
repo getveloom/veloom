@@ -88,6 +88,7 @@ final class SettingsFormRenderer
         echo '<div class="wrap veloom-admin">';
         $this->renderHeader(__('Authentication & Security', 'veloom'));
 
+        // JWT secret stored in DB warning
         if (
             $this->settings->isEnabled('enable_jwt_auth')
             && ! defined('VELOOM_JWT_SECRET')
@@ -104,6 +105,28 @@ final class SettingsFormRenderer
                 '<a href="https://veloom.co/docs/jwt-secret" target="_blank" rel="noopener">' . esc_html__('Learn more', 'veloom') . '</a>'
             );
             echo '</p></div>';
+        }
+
+        // FW-5: Warn when trust_proxy_headers is on but no trusted CIDRs are configured.
+        // Without CIDRs any client can spoof X-Forwarded-For and bypass IP ACL rules.
+        if (
+            $this->settings->isEnabled('trust_proxy_headers')
+            && empty($this->settings->get('trusted_proxy_cidrs', []))
+        ) {
+            echo '<div class="notice notice-warning">';
+            echo '<p><strong>' . esc_html__('veloom — Proxy Header Security Notice', 'veloom') . '</strong></p>';
+            echo '<p>' . esc_html__(
+                'Trust Proxy Headers is enabled but no Trusted Proxy CIDRs are configured. '
+                . 'This means any client can inject X-Forwarded-For to spoof their IP and bypass '
+                . 'allowlist or blocklist rules.',
+                'veloom'
+            ) . '</p>';
+            echo '<p>' . esc_html__(
+                'Add the IP address(es) or CIDR range(s) of your reverse proxy in the '
+                . '"Trusted Proxy CIDRs" field below to restrict which upstream IPs are trusted.',
+                'veloom'
+            ) . '</p>';
+            echo '</div>';
         }
 
         echo '<form method="post" action="options.php" class="vl-card"><div class="vl-card-body">';
