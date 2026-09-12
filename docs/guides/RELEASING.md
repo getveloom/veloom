@@ -147,13 +147,13 @@ normal PHPUnit suite runs full source and cannot catch strip-induced fatals, so
 ## Release procedure
 
 1. Merge all feature PRs into `development` (as usual).
-2. **Cut a release branch** from `development`: `git checkout -b release/2026.9.0`.
+2. **Cut a release branch** from `development`: `git checkout -b release/1.0.0-beta.1`.
    Do the version bump, changelog finalization, and any release-only fixes here.
 3. Run the pre-release checklist below on the release branch.
-4. **Promote to production via PR:** open a pull request `release/2026.9.0 → main`
+4. **Promote to production via PR:** open a pull request `release/1.0.0-beta.1 → main`
    and merge it. `main` now holds the complete, released production code. Never
    merge `development` directly into `main`.
-5. **Tag** the release on `main`: `git tag 2026.9.0 && git push origin 2026.9.0`.
+5. **Tag** the release on `main`: `git tag 1.0.0-beta.1 && git push origin 1.0.0-beta.1`.
 6. **Build + upload the single Freemius package** — automated via CI (see below),
    or manually:
    ```bash

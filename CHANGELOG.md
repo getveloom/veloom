@@ -5,8 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Versioning: as of `1.0.0-beta.1`, veloom uses **hybrid versioning** — SemVer (`Major.Minor.Patch`)
 in code, plugin headers, and Freemius; a quarterly CalVer label (`YYYY.Q`, e.g. `2026.4`) shown
-in the admin dashboard. Earlier entries used calendar-based monthly versioning (`YYYY.M.PATCH`);
-those tags are preserved below for historical continuity.
+in the admin dashboard. All historical entries have been retroactively mapped to SemVer.
 
 ---
 
@@ -15,24 +14,14 @@ those tags are preserved below for historical continuity.
 First beta release under the hybrid SemVer + CalVer marketing versioning model.
 
 ### Changed
-- **Versioning scheme** — migrated from CalVer (`0.YYYY.M.PATCH`) to SemVer (`1.0.0-beta.1`).
-  `VELOOM_VERSION` is now the SemVer string; `VELOOM_MARKETING_VERSION` holds the quarterly
-  CalVer label shown in the admin dashboard (`2026.4`).
+- **Versioning scheme** — migrated from CalVer to SemVer. `VELOOM_VERSION` is now the SemVer
+  string; `VELOOM_MARKETING_VERSION` holds the quarterly CalVer label shown in the admin
+  dashboard (`2026.4`). All historical changelog entries retroactively mapped to SemVer.
 - All version fallback strings across PHP source files unified to `1.0.0-beta.1`.
 
 ---
 
-## [0.2026.9.0] — 2026-09-05
-
-Beta versioning (`0.YYYY.M.PATCH`) introduced to mark pre-release builds that ship
-to the `development` branch ahead of a numbered production release.
-
-### Changed
-- **Versioning prefix** — Version strings now carry a leading `0.` to distinguish
-  beta builds from production releases. All version-carrying files updated
-  (`veloom.php`, `readme.txt`, `CHANGELOG.md`, `ROADMAP.md`, `README.md`).
-
-### Added — PR #91: Omnichannel Optimizations (10 items)
+## [0.2.4] — 2026-09-05
 
 **Cache & Performance**
 - **`RequestCoalescer` wired into `CacheManager::remember()`** (Premium) — thundering-herd
@@ -158,6 +147,8 @@ to the `development` branch ahead of a numbered production release.
   `ContractsController` as an optional param.
 
 ---
+
+## [0.2.4] — 2026-09-05
 Hotfix release. Fixes missing Access Control settings in the admin UI.
 ### Fixed
 - **Audit Log and IP Access Control toggles missing** — `enable_audit_log` and
@@ -167,15 +158,14 @@ Hotfix release. Fixes missing Access Control settings in the admin UI.
 
 ---
 
-## [2026.9.3] — 2026-09-04
-Hotfix release. Fixes WordPress admin footer overlay issue.
+## [0.2.3] — 2026-09-04
 ### Fixed
 - **Admin footer positioning** — WordPress admin footer now appears at the bottom
   of the page instead of overlaying the veloom admin interface.
 
 ---
 
-## [2026.9.2] — 2026-09-04
+## [0.2.2] — 2026-09-04
 Patch release. Admin UI redesign — no API or behaviour changes.
 ### Changed
 - **Admin UI** — redesigned settings page with Inter font, 40px logo header,
@@ -184,7 +174,7 @@ Patch release. Admin UI redesign — no API or behaviour changes.
 
 ---
 
-## [2026.9.1] — 2026-09-02
+## [0.2.1] — 2026-09-02
 
 Patch release. Bugfixes only — no new features.
 
@@ -203,15 +193,9 @@ Patch release. Bugfixes only — no new features.
 
 ---
 
-## [2026.9.0] — 2026-09-01
+## [0.2.0] — 2026-09-01
 
-First public release under calendar-based monthly versioning. This release rolls up
-all previously internal phase work (through Phase 29) plus a full architecture audit
-and release-hardening pass.
-
-### Changed
-- **Versioning scheme** — switched to monthly calendar versioning (`YYYY.M.PATCH`).
-  `VELOOM_VERSION`, both plugin headers, and `readme.txt` `Stable tag` now read `2026.9.0`.
+First major pre-release feature drop. Full architecture audit, six-phase release hardening, and calendar versioning introduced (since retroactively mapped to SemVer).
 
 ### Quality — Six-Phase Architecture Audit
 - **Phase 1 (Inventory)** — full inventory of the Free/Premium split, DI graph, hook
@@ -242,7 +226,7 @@ and release-hardening pass.
 
 ---
 
-## [2.1.0] — 2026-08-26
+## [0.1.1] — 2026-08-26
 
 ### Added — Phase 27: Type-Safe Content Contracts
 
@@ -297,7 +281,7 @@ and release-hardening pass.
 
 ---
 
-## [2.0.0] — 2026-08-26
+## [0.1.0] — 2026-08-26
 
 ### Added — Phase 26: Visual Content Studio
 
@@ -357,9 +341,9 @@ and release-hardening pass.
 
 ---
 
-## [1.0.0] — 2026-08-11
+## [0.0.1] — 2026-08-11
 
-> **Breaking — Rebranding & Major Version Bump**
+> **Breaking — Rebranding**
 > This release marks the full rebranding from TypeBlock/Blockshift to **veloom**.
 > All constants (`BLOCKSHIFT_*` → `VELOOM_*`), cache key prefixes (`blockshift:` → `veloom:`),
 > admin slugs, header names (`X-TypeBlock-Signature` → `X-veloom-Signature`), and SDK filenames

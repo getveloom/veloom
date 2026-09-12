@@ -4,7 +4,7 @@ veloom is the **gold-standard headless WordPress connector** — the definitive 
 
 > **Current version:** `1.0.0-beta.1` — Q4 2026 (2026.4) beta release under SemVer hybrid versioning
 > **Versioning:** SemVer (`Major.Minor.Patch`) for code; quarterly CalVer label (`YYYY.Q`) shown in the admin dashboard. Current: `1.0.0-beta.1` / `2026.4`.
-> **Next milestone:** `2026.10.0` — Phase 30 (AI Content Intelligence Layer), Phase 31 (Live Collaboration Engine), and Phase 32 (Composable Content Blocks) **implemented on `development`**
+> **Next milestone:** `1.1.0` — Q1 2027 (2027.1) — AI Content Intelligence Layer, Live Collaboration Engine, Composable Content Blocks
 
 ---
 
@@ -37,9 +37,9 @@ All phases from v0.1.0 through v1.6.5 are complete and shipped. This includes:
 - Real-time SSE with Redis Pub/Sub backend
 - Observability: OTel spans, Prometheus metrics, edge worker patterns
 - Content modeling: schema drift detection, relationship graph, diff engine
-- Multiple full audit rounds — including the six-phase release-hardening audit shipped in `2026.9.0`
-- Hotfixes `2026.9.1` through `2026.9.4` — cache bugfix, admin UI redesign, footer fix, access control settings fix
-- Beta `0.2026.9.0` — 18 architectural optimizations: real GraphQL execution engine, self-hosted SQLite vector search, atomic Prometheus metrics, SSE duration filter + Last-Event-ID replay, inbound webhook receiver, one-click edge worker deployment, AuditLog cursor pagination, omnichannel SWR headers, scoped term cache invalidation, event-driven syndication, fragment ISR references, reactive contracts refresh, `league/html-to-markdown`, SQLite-vec AI provider, atomic token shard lock, `ContentFreshnessMonitor` cron, `veloom/builtin_channels` filter, `RequestCoalescer` wired to `CacheManager`
+- Multiple full audit rounds — including the six-phase release-hardening audit shipped in `0.2.0`
+- Hotfixes `0.2.1` through `0.2.4` — cache bugfix, admin UI redesign, footer fix, access control settings fix
+- Beta `1.0.0-beta.1` — 18 architectural optimizations: real GraphQL execution engine, self-hosted SQLite vector search, atomic Prometheus metrics, SSE duration filter + Last-Event-ID replay, inbound webhook receiver, one-click edge worker deployment, AuditLog cursor pagination, omnichannel SWR headers, scoped term cache invalidation, event-driven syndication, fragment ISR references, reactive contracts refresh, `league/html-to-markdown`, SQLite-vec AI provider, atomic token shard lock, `ContentFreshnessMonitor` cron, `veloom/builtin_channels` filter, `RequestCoalescer` wired to `CacheManager`
 
 ---
 
@@ -176,7 +176,7 @@ Phase 21 shipped editorial workflow. Phase 31 adds **true real-time multi-user c
 
 **Why this wins:** Sanity Studio charges for real-time collaboration as a paid plan feature. veloom ships it free, self-hosted, with full audit history.
 
-> **Status:** ✅ Implemented on `development` (targets `2026.10.0`). Delivered over the REST API + the existing SSE stream rather than a dedicated socket server: presence with heartbeat/TTL pruning, block-level last-writer-wins editing under optimistic version control (`409` on conflict), CRDT-lite term merging, a 500-entry operation history, and inline annotations exposed as an `_annotations` sidecar. Full OT (character-level transform) is deferred; edits reconcile at block/field granularity.
+> **Status:** ✅ Implemented on `development` (targets `1.1.0`). Delivered over the REST API + the existing SSE stream rather than a dedicated socket server: presence with heartbeat/TTL pruning, block-level last-writer-wins editing under optimistic version control (`409` on conflict), CRDT-lite term merging, a 500-entry operation history, and inline annotations exposed as an `_annotations` sidecar. Full OT (character-level transform) is deferred; edits reconcile at block/field granularity.
 
 ---
 
@@ -200,7 +200,7 @@ The biggest architectural shift in frontend development is the move from page-ba
 
 **Why this wins:** No headless CMS in the WordPress ecosystem has native content fragments or variant management. Teams build this manually with ACF options pages and custom REST endpoints.
 
-> **Status:** ✅ Implemented on `development` (targets `2026.10.0`). Fragments are modeled as WordPress reusable blocks (`wp_block`) rather than ACF field groups — a fragment maps 1:1 to a reusable block, referenced across posts via the core `wp:block {"ref":…}` reference. Endpoints landed under `/content/fragments`, `/content/{id}/component-map`, and `/content/variants` (plus `?variant=` on `GET /posts/{id}`).
+> **Status:** ✅ Implemented on `development` (targets `1.1.0`). Fragments are modeled as WordPress reusable blocks (`wp_block`) rather than ACF field groups — a fragment maps 1:1 to a reusable block, referenced across posts via the core `wp:block {"ref":…}` reference. Endpoints landed under `/content/fragments`, `/content/{id}/component-map`, and `/content/variants` (plus `?variant=` on `GET /posts/{id}`).
 
 ---
 
@@ -306,27 +306,26 @@ Publishers need revenue. Headless architectures make paywalls notoriously comple
 
 ## Roadmap Timeline
 
-veloom uses **calendar-based monthly versioning** (`YYYY.M.PATCH`). Feature milestones
-that were previously tracked under semantic version numbers map onto monthly releases
-as follows:
+veloom uses **SemVer** (`Major.Minor.Patch`) with a quarterly CalVer marketing label (`YYYY.Q`) shown in the admin dashboard.
 
 | Version | Focus | Target |
 |---|---|---|
-| `2026.9.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel ✅ — plus six-phase architecture audit | **Shipped** |
-| `2026.9.1` | Cache argument-order bugfix (HTTP 500 on cache miss) | **Shipped** |
-| `2026.9.2` | Modern, accessible admin UI redesign | **Shipped** |
-| `2026.9.3` | Admin footer positioning fix | **Shipped** |
-| `2026.9.4` | Audit Log and IP Access Control settings fix | **Shipped** |
-| `0.2026.9.0` | **Beta** — 18 architectural optimizations: GraphQL (webonyx), SQLite-vec, atomic metrics, inbound webhooks, edge one-click deploy, SSE resilience, AuditLog REST pagination, omnichannel SWR headers, scoped cache invalidation, event-driven syndication, fragment references, contracts reactive refresh | **Shipped** |
-| `2026.10.0` | AI Content Intelligence Layer ✅ (impl.), Live Collaboration ✅ (impl.), Composable Blocks ✅ (impl.) | Oct 2026 |
-| `2026.11.0` | Enterprise Compliance & Governance | Nov 2026 |
-| `2026.12.0` | Zero-Config Starter Engine | Dec 2026 |
-| `2027.1.0` | Analytics Intelligence | Jan 2027 |
-| `2027.2.0` | Monetization & Paywalled Content | Feb 2027 |
+| `0.0.1` | Initial public release — block transformer, REST API, ACF, Yoast SEO, OpenAPI, TypeScript SDK | **Shipped** |
+| `0.1.0` | Visual Studio ✅, Type Contracts ✅, Edge Delivery ✅, Omnichannel ✅ | **Shipped** |
+| `0.1.1` | Type-Safe Content Contracts | **Shipped** |
+| `0.2.0` | Six-phase architecture audit, full test suite green | **Shipped** |
+| `0.2.1` | Cache argument-order bugfix (HTTP 500 on cache miss) | **Shipped** |
+| `0.2.2` | Modern, accessible admin UI redesign | **Shipped** |
+| `0.2.3` | Admin footer positioning fix | **Shipped** |
+| `0.2.4` | Audit Log and IP Access Control settings fix | **Shipped** |
+| `1.0.0-beta.1` · **2026.4** | **Beta** — 18 architectural optimizations: GraphQL (webonyx), SQLite-vec, atomic metrics, inbound webhooks, edge one-click deploy, SSE resilience, AuditLog REST pagination, omnichannel SWR headers, scoped cache invalidation, event-driven syndication, fragment references, contracts reactive refresh | **Shipped** |
+| `1.1.0` · **2027.1** | AI Content Intelligence Layer ✅ (impl.), Live Collaboration ✅ (impl.), Composable Blocks ✅ (impl.) | Q1 2027 |
+| `1.2.0` · **2027.2** | Enterprise Compliance & Governance | Q2 2027 |
+| `1.3.0` · **2027.3** | Zero-Config Starter Engine | Q3 2027 |
+| `1.4.0` · **2027.4** | Analytics Intelligence | Q4 2027 |
+| `2.0.0` | Monetization & Paywalled Content | 2028 |
 
-> Earlier semantic tags (`v1.6.5` and below) remain valid historical references in the
-> changelog. The `vX.Y.Z` labels shown against individual phases above are legacy
-> milestone names; the shipping vehicle is now the monthly release listed here.
+> Earlier semantic tags (`v1.6.5` and below) are legacy internal development milestones preserved in the changelog for historical continuity.
 
 ---
 

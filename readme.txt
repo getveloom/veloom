@@ -196,25 +196,24 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 * Improved: `TokenManager` shard lock uses `wp_cache_add()` as an atomic advisory mutex on Redis/Memcached.
 * Improved: `ContentFreshnessMonitor` weekly WP-Cron proactive scan — writes `_veloom_freshness_score` post meta and dispatches `stale_content_detected` webhook.
 
-= 2026.9.4 =
+= 0.2.4 =
 * Fixed: Audit Log and IP Access Control toggles now appear under Settings → veloom → Authentication & Security.
 
-= 2026.9.3 =
+= 0.2.3 =
 * Fixed: WordPress admin footer now appears at the bottom of the page instead of overlaying the veloom admin interface.
 
-= 2026.9.2 =
+= 0.2.2 =
 * Changed: Admin UI redesigned with Inter font, large 40px logo, clean underline tab navigation, single card layout, pill-style toggle switches, and sticky save button. Accent color #B02FFB throughout.
 
-= 2026.9.1 =
+= 0.2.1 =
 * Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug; caching now works correctly on the first and subsequent requests.
 
-= 2026.9.0 =
-* New: Switched to a predictable monthly release schedule (calendar versioning).
+= 0.2.0 =
+* New: Full architecture audit and release-hardening pass (six phases). Green test suite, PSR-12 codebase, PHPUnit 11 attributes.
 * Improved: Faster admin and API responses through smarter caching across settings, tokens, and content.
 * Improved: Hardened security around API tokens and JWT handling.
-* Quality: Full architecture and release-readiness audit; the plugin now ships with a green automated test suite and a consistent, modern codebase.
 
-= 1.0.0 =
+= 0.0.1 =
 * Initial public release: structured JSON content API, Gutenberg block transformer, ACF and Yoast SEO integration, OpenAPI 3.1 spec, TypeScript SDK generation, real-time draft previews (SSE), preview tokens, sitemaps, menus, taxonomies, and revisions.
 
 For older internal development history, see the project repository.
@@ -224,17 +223,17 @@ For older internal development history, see the project repository.
 = 1.0.0-beta.1 =
 First beta release under SemVer. No manual upgrade steps required.
 
-= 2026.9.4 =
+= 0.2.4 =
 Hotfix update. Adds missing Audit Log and IP Access Control toggles in the admin UI. No manual upgrade steps required.
 
-= 2026.9.3 =
+= 0.2.3 =
 Hotfix update. Fixes WordPress admin footer positioning. No manual upgrade steps required.
 
-= 2026.9.2 =
+= 0.2.2 =
 Cosmetic update — admin UI redesign only. No API or behaviour changes. No manual upgrade steps required.
 
-= 2026.9.1 =
+= 0.2.1 =
 Recommended bugfix update. Resolves a caching error that could cause server errors on some API endpoints. No manual upgrade steps required.
 
-= 2026.9.0 =
-Recommended update. Improves performance and security, and moves veloom to monthly releases. No manual upgrade steps required.
+= 0.2.0 =
+Major pre-release update. Improves performance and security, full architecture audit, green test suite. No manual upgrade steps required.
