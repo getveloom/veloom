@@ -158,7 +158,7 @@ final class ContentContractEngine
 
             // Resolve dot-notation paths (e.g. 'customFields.acf.hero_title')
             $value    = $this->resolveField($payload, $fieldPath);
-            $missing  = $value === self::FIELD_MISSING;
+            $missing  = $value === $this->fieldMissing();
 
             if ($missing && $required) {
                 $violations[] = new ContractViolation(
@@ -493,11 +493,28 @@ final class ContentContractEngine
     // Helpers
     // ------------------------------------------------------------------
 
-    private const FIELD_MISSING = '__veloom_field_missing__';
+    /**
+     * Singleton object used as the "field not present" sentinel in resolveField().
+     *
+     * BUG-12 FIX: A string constant like '__veloom_field_missing__' could collide
+     * with a real field value. An object instance can never equal a string
+     * (PHP strict comparison), so collision is impossible.
+     *
+     * Lazily initialised; re-used across all calls within the same process.
+     */
+    private ?object $fieldMissingSentinel = null;
+
+    private function fieldMissing(): object
+    {
+        if ($this->fieldMissingSentinel === null) {
+            $this->fieldMissingSentinel = new \stdClass();
+        }
+        return $this->fieldMissingSentinel;
+    }
 
     /**
      * Resolve a dot-notation path against a nested payload array.
-     * Returns FIELD_MISSING sentinel when the path does not exist.
+     * Returns the fieldMissing() sentinel object when the path does not exist.
      */
     private function resolveField(array $payload, string $path): mixed
     {
@@ -506,7 +523,7 @@ final class ContentContractEngine
 
         foreach ($parts as $part) {
             if (! is_array($current) || ! array_key_exists($part, $current)) {
-                return self::FIELD_MISSING;
+                return $this->fieldMissing();
             }
             $current = $current[$part];
         }

@@ -176,6 +176,11 @@ final class Bootstrap
         add_action('wp_update_nav_menu', [$this, 'flushMenuCache']);
         add_action('wp_delete_nav_menu', [$this, 'flushMenuCache']);
         add_action('switch_theme', [$this, 'flushAllCache']);
+        // BUG-9 FIX: Invalidate the in-memory settings cache at priority 1 so every
+        // subsequent handler on update_option_veloom_settings receives fresh values.
+        // Without this, handleSettingsUpdate (priority 10) and flushAllCache would
+        // read stale cached settings for the duration of the request.
+        add_action('update_option_veloom_settings', fn () => $this->container->get(SettingsRepository::class)->invalidate(), 1);
         add_action('update_option_veloom_settings', [$this, 'handleSettingsUpdate'], 10, 2);
         add_action('update_option_veloom_settings', [$this, 'flushAllCache']);
         add_action('update_option_blogname', [$this, 'flushSiteCache']);
@@ -327,8 +332,10 @@ final class Bootstrap
         // Bust posts/pages only when the term has assigned content.
         $hasContent = false;
         if ($termId > 0 && $resolvedTaxonomy !== '') {
-            $count = (int) (get_term($termId, $resolvedTaxonomy)->count ?? 0);
-            $hasContent = $count > 0;
+            // BUG-8 FIX: get_term() can return WP_Error (e.g. when the taxonomy
+            // is not yet registered). Only read ->count on a real WP_Term object.
+            $termObj    = get_term($termId, $resolvedTaxonomy);
+            $hasContent = ($termObj instanceof \WP_Term) && ((int) $termObj->count > 0);
         }
 
         if ($hasContent || $termId === 0) {
@@ -365,10 +372,14 @@ final class Bootstrap
             fn (Container $container): CacheManager => new CacheManager(null, $container->get(SettingsRepository::class))
         );
         $this->container->singleton(TokenManager::class, static fn (): TokenManager => new TokenManager());
+        // BUG-1 FIX: Pass JwtRevocationList so JWT revocation is enforced here
+        // just as it is in BootstrapFree / BootstrapPremium.
+        $this->container->singleton(\Veloom\Auth\JwtRevocationList::class, static fn (): \Veloom\Auth\JwtRevocationList => new \Veloom\Auth\JwtRevocationList());
         $this->container->singleton(
             JwtAuthenticator::class,
             fn (Container $container): JwtAuthenticator => new JwtAuthenticator(
-                $container->get(SettingsRepository::class)
+                $container->get(SettingsRepository::class),
+                $container->get(\Veloom\Auth\JwtRevocationList::class),
             )
         );
         $this->container->singleton(

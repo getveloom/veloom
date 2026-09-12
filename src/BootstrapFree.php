@@ -310,8 +310,10 @@ class BootstrapFree
         // Bust posts/pages only when the term has assigned content.
         $hasContent = false;
         if ($termId > 0 && $resolvedTaxonomy !== '') {
-            $count = (int) (get_term($termId, $resolvedTaxonomy)->count ?? 0);
-            $hasContent = $count > 0;
+            // BUG-8 FIX: get_term() can return WP_Error (e.g. when the taxonomy
+            // is not yet registered). Only read ->count on a real WP_Term object.
+            $termObj    = get_term($termId, $resolvedTaxonomy);
+            $hasContent = ($termObj instanceof \WP_Term) && ((int) $termObj->count > 0);
         }
 
         if ($hasContent || $termId === 0) {
