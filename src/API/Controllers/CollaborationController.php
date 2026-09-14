@@ -314,7 +314,7 @@ final class CollaborationController extends BaseController
         }
 
         $user = wp_get_current_user();
-        $id   = isset($user->ID) ? (int) $user->ID : 0;
+        $id   = ($user->ID > 0) ? (int) $user->ID : 0;
         $name = ($id > 0 && ! empty($user->display_name)) ? (string) $user->display_name : 'Anonymous';
 
         return [$id, $name];

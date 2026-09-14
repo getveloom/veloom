@@ -74,8 +74,7 @@ class ConditionalDeliveryEvaluator
             }
 
             // Scalar equality (loose — e.g. int 5 matches string "5").
-            /** @phpstan-ignore-next-line */
-            return $actual == $expected;
+            return $actual == $expected; // phpcs:ignore Universal.Operators.StrictComparisons
         }
 
         // Delegate unknown conditions to filter hooks.

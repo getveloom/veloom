@@ -47,7 +47,7 @@ final class RedisPubSubBackend implements SseBackendInterface
         private readonly SettingsRepository $settings,
     ) {
         $this->fallback   = new TransientSseBackend();
-        $this->available  = $this->connect();
+        $this->available  = $this->establishConnection();
     }
 
     public function publish(string $channelKey, RealtimeEvent $event): void
@@ -103,24 +103,24 @@ final class RedisPubSubBackend implements SseBackendInterface
         return $events;
     }
 
-    public function connect(string $channelKey = ''): bool
+    public function connect(string $channelKey = ''): string
     {
         if ($channelKey !== '') {
-            // Track connection count.
+            // Track connection count and return a unique connection ID.
             if ($this->available && $this->redis !== null) {
                 try {
                     $this->redis->incr(self::CONN_KEY);
                     $this->redis->expire(self::CONN_KEY, 120);
-                    return true;
                 } catch (\Throwable) {
+                    // Redis unavailable — fall through to transient fallback.
                 }
             }
-            $this->fallback->connect($channelKey);
-            return true;
+            return $this->fallback->connect($channelKey);
         }
 
-        // Internal: establish the Redis connection.
-        return $this->establishConnection();
+        // No channel key — no-op for the interface; constructor uses
+        // establishConnection() directly for the internal Redis setup.
+        return '';
     }
 
     public function disconnect(string $channelKey, string $connectionId): void

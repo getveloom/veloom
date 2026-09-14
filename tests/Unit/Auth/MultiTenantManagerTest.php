@@ -142,8 +142,9 @@ final class MultiTenantManagerTest extends veloomTestCase
         $m = $this->manager(['enable_multisite_isolation' => 1]);
 
         $this->assertSame(6, $m->currentSiteId());
-        // Change the global; memoized value must not change.
+        // BUG-11 FIX: currentSiteId() does NOT cache — it calls get_current_blog_id()
+        // every time so switch_to_blog() / restore_current_blog() work correctly.
         $GLOBALS['__veloom_current_blog_id'] = 9;
-        $this->assertSame(6, $m->currentSiteId());
+        $this->assertSame(9, $m->currentSiteId()); // Returns new value, not cached
     }
 }

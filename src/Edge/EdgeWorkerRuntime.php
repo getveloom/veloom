@@ -493,7 +493,7 @@ RUST;
     /**
      * Get worker code for a specific provider.
      *
-     * @param 'cloudflare'|'vercel'|'fastly' $provider
+     * @param 'cloudflare'|'vercel'|'fastly'|'fastly-compute' $provider
      */
     public function generate(string $provider): string
     {

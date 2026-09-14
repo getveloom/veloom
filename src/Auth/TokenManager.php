@@ -113,7 +113,7 @@ final class TokenManager
      * Revoke a token by ID.
      * Searches all shards because we only know the ID, not the original plain text.
      */
-    public function revokeToken(string $id): void
+    public function revokeToken(string $id): bool
     {
         $this->maybeMigrateLegacy();
 
@@ -123,9 +123,11 @@ final class TokenManager
             if (isset($tokens[$id])) {
                 unset($tokens[$id]);
                 $this->saveShard($shard, $tokens);
-                return;
+                return true;
             }
         }
+
+        return false;
     }
 
     /**

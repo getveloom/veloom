@@ -2,10 +2,10 @@
 
 ## Supported Versions
 
-| Version | Supported |
-|---------|-----------|
-| 1.6.x   | ✅ Yes     |
-| < 1.6.0 | ❌ No      |
+| Version         | Supported |
+|-----------------|-----------|
+| 1.0.0-beta.1    | ✅ Yes     |
+| < 1.0.0-beta.1  | ❌ No      |
 
 ## Reporting a Vulnerability
 
@@ -40,7 +40,7 @@ The following are in scope for responsible disclosure:
 - Vulnerabilities in WordPress core or third-party plugins
 - Denial of service attacks
 - Issues requiring physical access to the server
-- Issues in deprecated versions (< 1.6.0)
+- Issues in deprecated versions (< 1.0.0-beta.1)
 
 ## Security Design Notes
 

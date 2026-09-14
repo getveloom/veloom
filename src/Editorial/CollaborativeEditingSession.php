@@ -92,7 +92,7 @@ final class CollaborativeEditingSession
     public function leave(int $postId, int $userId): array
     {
         $presence = $this->loadPresence($postId);
-        unset($presence[(string) $userId]);
+        unset($presence[$userId]);
         $presence = $this->prune($presence);
         $this->savePresence($postId, $presence);
 

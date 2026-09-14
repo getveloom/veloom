@@ -32,6 +32,9 @@ Thumbs.db
 /.phpcs-cache
 /.phpcbf-cache
 
+# PHPStan — dist config is committed; local override is gitignored
+/phpstan.neon
+
 # Logs
 *.log
 /tmp/
