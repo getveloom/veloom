@@ -245,7 +245,7 @@ veloom generates production-ready packages for every major frontend framework, s
 | `GET /sdk/workflows/nuxt` | Nuxt 3 example app scaffold + CI publish workflow |
 | `GET /sdk/workflows/astro` | Astro example app scaffold + CI publish workflow |
 
-### 🌍 Edge-Native Delivery Layer (Phase 28) — Premium
+### 🌍 Edge-Native Delivery Layer — Premium
 
 > **veloom Premium.** Not included in the Free edition.
 
@@ -285,7 +285,7 @@ const worker = await fetch('/wp-json/veloom/v1/edge/worker/cloudflare', {
 
 **Why this wins:** Contentful charges for its CDN. Sanity's CDN is opaque. veloom gives you the actual edge runtime code — you own the infrastructure, you own the performance.
 
-### 📡 Omnichannel Content Distribution (Phase 29) — Premium
+### 📡 Omnichannel Content Distribution — Premium
 
 > **veloom Premium.** Not included in the Free edition.
 
@@ -329,7 +329,7 @@ const schema = await fetch('/wp-json/veloom/v1/content/42/schema-org', {
 
 **Why this wins:** Every competitor requires you to build channel-specific APIs yourself. veloom ships the channel contract as a first-class primitive.
 
-### 📐 Type-Safe Content Contracts (Phase 27)
+### 📐 Type-Safe Content Contracts
 
 WordPress REST responses are `any`. veloom eliminates that permanently by generating typed contracts from the live schema and validating every payload against them.
 
@@ -375,7 +375,7 @@ const diff = await fetch('/wp-json/veloom/v1/contracts/diff?from=2.0.0').then(r 
 // diff.summary.post_types_breaking → number of post types with breaking changes
 ```
 
-### � Visual Content Studio (Phase 26)
+### 🎨 Visual Content Studio
 
 veloom ships a self-hosted visual editing layer that embeds directly in WP Admin — no Gutenberg required, no external hosted service.
 
