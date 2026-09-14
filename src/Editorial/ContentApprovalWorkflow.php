@@ -107,10 +107,13 @@ final class ContentApprovalWorkflow
                 'approver_id'  => $approverId,
             ]);
 
-            $this->realtimeManager?->dispatch('editorial.approved', [
+        $this->realtimeManager?->enqueue(
+            \Veloom\Realtime\RealtimeManager::channelForPost($postId),
+            new \Veloom\Realtime\RealtimeEvent('editorial.approved', [
                 'postId'      => $postId,
                 'finalStatus' => $finalStatus,
-            ], $postId);
+            ])
+        );
 
             $this->webhookDispatcher?->dispatch('content_approved', [
                 'post_id'      => $postId,
@@ -127,12 +130,15 @@ final class ContentApprovalWorkflow
                 'approver_id' => $approverId,
             ]);
 
-            $this->realtimeManager?->dispatch('editorial.approval_step', [
-                'postId'     => $postId,
-                'step'       => $currentStep,
-                'nextStep'   => $nextStep,
-                'totalSteps' => count($chain['steps']),
-            ], $postId);
+            $this->realtimeManager?->enqueue(
+                \Veloom\Realtime\RealtimeManager::channelForPost($postId),
+                new \Veloom\Realtime\RealtimeEvent('editorial.approval_step', [
+                    'postId'     => $postId,
+                    'step'       => $currentStep,
+                    'nextStep'   => $nextStep,
+                    'totalSteps' => count($chain['steps']),
+                ])
+            );
         }
 
         $this->saveState($postId, $state);
@@ -204,11 +210,14 @@ final class ContentApprovalWorkflow
             'rejector_id' => $rejectorId,
         ]);
 
-        $this->realtimeManager?->dispatch('editorial.rejected', [
-            'postId' => $postId,
-            'step'   => $rejectedAtStep,
-            'reason' => $reason,
-        ], $postId);
+        $this->realtimeManager?->enqueue(
+            \Veloom\Realtime\RealtimeManager::channelForPost($postId),
+            new \Veloom\Realtime\RealtimeEvent('editorial.rejected', [
+                'postId' => $postId,
+                'step'   => $rejectedAtStep,
+                'reason' => $reason,
+            ])
+        );
 
         $this->webhookDispatcher?->dispatch('content_rejected', [
             'post_id' => $postId,

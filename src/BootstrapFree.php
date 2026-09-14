@@ -220,7 +220,7 @@ class BootstrapFree
             $postId = (int) $postIdOrPost->ID;
         } elseif (is_int($postIdOrPost)) {
             $postId = $postIdOrPost;
-        } elseif (is_string($postIdOrPost) && is_numeric($postIdOrPost)) {
+        } elseif (is_string($postIdOrPost) && $postIdOrPost !== '' && ctype_digit($postIdOrPost)) {
             $postId = (int) $postIdOrPost;
         }
 

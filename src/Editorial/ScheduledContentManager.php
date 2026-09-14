@@ -80,14 +80,17 @@ final class ScheduledContentManager
 
         $publishAt = strtotime((string) $post->post_date_gmt . ' UTC');
 
-        $this->realtimeManager?->dispatch('post.scheduled', [
-            'postId'       => $post->ID,
-            'slug'         => $post->post_name,
-            'title'        => $post->post_title,
-            'type'         => $post->post_type,
-            'publish_at'   => date('c', $publishAt),
-            'revalidate_paths' => $this->revalidatePaths($post),
-        ], $post->ID);
+        $this->realtimeManager?->enqueue(
+            \Veloom\Realtime\RealtimeManager::channelForPost((int) $post->ID),
+            new \Veloom\Realtime\RealtimeEvent('post.scheduled', [
+                'postId'           => $post->ID,
+                'slug'             => $post->post_name,
+                'title'            => $post->post_title,
+                'type'             => $post->post_type,
+                'publish_at'       => date('c', $publishAt),
+                'revalidate_paths' => $this->revalidatePaths($post),
+            ])
+        );
     }
 
     // ------------------------------------------------------------------

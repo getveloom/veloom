@@ -22,9 +22,6 @@ use Veloom\Settings\SettingsRepository;
  */
 final class StreamingResponseEngine
 {
-    /** Default chunk size (number of items per chunk). */
-    private const DEFAULT_CHUNK_SIZE = 10;
-
     /** Maximum allowed chunk size to prevent memory bloat. */
     private const MAX_CHUNK_SIZE = 100;
 
