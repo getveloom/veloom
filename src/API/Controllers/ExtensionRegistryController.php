@@ -6,7 +6,7 @@ namespace Veloom\API\Controllers;
 
 use Veloom\Cache\CacheManager;
 use Veloom\Extensions\ExtensionRegistry;
-use Veloom\Extensions\veloomCompatibilityStandard;
+use Veloom\Extensions\VeloomCompatibilityStandard;
 use Veloom\Settings\SettingsRepository;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -29,7 +29,7 @@ final class ExtensionRegistryController extends BaseController
         SettingsRepository $settings,
         CacheManager $cache,
         private readonly ExtensionRegistry $registry,
-        private readonly veloomCompatibilityStandard $standard,
+        private readonly VeloomCompatibilityStandard $standard,
     ) {
         parent::__construct($settings, $cache);
     }

@@ -29,7 +29,7 @@ final class ExtensionRegistry
         private readonly SettingsRepository $settings,
         private readonly CacheManager $cache,
         private readonly CapabilityAdvertisement $advertisement,
-        private readonly veloomCompatibilityStandard $standard,
+        private readonly VeloomCompatibilityStandard $standard,
     ) {
     }
 

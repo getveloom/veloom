@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Veloom;
 
+use Veloom\API\Controllers\BatchController;
 use Veloom\API\Controllers\GraphQLController;
 use Veloom\API\Controllers\HealthController;
 use Veloom\API\Controllers\LanguagesController;
@@ -261,7 +262,7 @@ final class Bootstrap
             $postId = (int) $postIdOrPost->ID;
         } elseif (is_int($postIdOrPost)) {
             $postId = $postIdOrPost;
-        } elseif (is_string($postIdOrPost) && is_numeric($postIdOrPost)) {
+        } elseif (is_string($postIdOrPost) && $postIdOrPost !== '' && ctype_digit($postIdOrPost)) {
             $postId = (int) $postIdOrPost;
         }
 
@@ -715,7 +716,8 @@ final class Bootstrap
                 $container->get(TokenManager::class),
                 $container->get(PreviewManager::class),
                 $container->get(WebhookDispatcher::class),
-                $container->get(WebhookDeliveryLog::class)
+                $container->get(WebhookDeliveryLog::class),
+                $container->get(CacheManager::class)
             )
         );
         $this->container->singleton(
@@ -1131,9 +1133,6 @@ final class Bootstrap
         );
     }
 
-    /**
-     * @param array<string, mixed> $context
-     */
     private function resolveSseBackend(Container $container): SseBackendInterface
     {
         $backend = (string) $container->get(SettingsRepository::class)->get('realtime_backend', 'transient');

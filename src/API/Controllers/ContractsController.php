@@ -298,7 +298,7 @@ final class ContractsController extends BaseController
 
         try {
             $doc    = $this->openApiGenerator->generate();
-            $result = $this->contractEngine->checkDriftAndFire($doc);
+            $drift  = $this->contractEngine->checkDriftAndFire($doc);
         } catch (\Throwable $e) {
             return $this->error('veloom_contracts_refresh_failed', 'Schema refresh failed: ' . $e->getMessage(), 500);
         }
@@ -308,10 +308,10 @@ final class ContractsController extends BaseController
 
         return $this->respond([
             'refreshed'   => true,
-            'hasDrift'    => (bool) ($result['hasDrift']  ?? false),
-            'added'       => (array) ($result['added']    ?? []),
-            'removed'     => (array) ($result['removed']  ?? []),
-            'changed'     => (array) ($result['changed']  ?? []),
+            'hasDrift'    => (bool) ($drift['hasDrift']  ?? false),
+            'added'       => (array) ($drift['added']    ?? []),
+            'removed'     => (array) ($drift['removed']  ?? []),
+            'changed'     => (array) ($drift['changed']  ?? []),
             'refreshedAt' => gmdate('c'),
         ]);
     }

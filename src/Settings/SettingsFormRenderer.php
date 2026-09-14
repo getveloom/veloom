@@ -596,18 +596,6 @@ final class SettingsFormRenderer
         echo '<div class="vl-footer-wrapper"><a href="https://veloom.co" target="_blank" rel="noopener noreferrer" class="vl-footer-link">veloom.co</a></div>';
     }
 
-    private function menuIconDataUri(): string
-    {
-        $path = defined('VELOOM_DIR') ? constant('VELOOM_DIR') . 'assets/admin/veloom-mark-white.svg' : '';
-        if ($path !== '' && is_readable($path)) {
-            $svg = (string) file_get_contents($path);
-            if ($svg !== '') {
-                return 'data:image/svg+xml;base64,' . base64_encode($svg);
-            }
-        }
-        return 'dashicons-admin-plugins';
-    }
-
     private function markDataUri(): string
     {
         $iconPath = defined('VELOOM_DIR') ? constant('VELOOM_DIR') . 'assets/admin/veloom-mark.svg' : '';

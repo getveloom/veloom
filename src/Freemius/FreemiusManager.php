@@ -220,7 +220,6 @@ final class FreemiusManager
         $isPremium = self::isPremiumEdition();
 
         try {
-            // @phpstan-ignore-next-line — external SDK function.
             return fs_dynamic_init([
                 'id'                  => self::productId(),
                 'slug'                => self::SLUG,

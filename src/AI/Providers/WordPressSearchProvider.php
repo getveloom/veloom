@@ -119,7 +119,7 @@ final class WordPressSearchProvider implements SemanticSearchProviderInterface
             'tax_query'              => [
                 'relation' => 'OR',
                 ...array_map(fn (int $termId) => [
-                    'taxonomy'         => get_term($termId)?->taxonomy ?? 'category',
+                    'taxonomy'         => get_term($termId)?->taxonomy,
                     'field'            => 'term_id',
                     'terms'            => [$termId],
                     'include_children' => false,

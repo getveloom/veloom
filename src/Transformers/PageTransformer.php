@@ -34,7 +34,7 @@ final class PageTransformer
                 ? trim(wp_strip_all_tags($page->post_excerpt))
                 : '',
             'date' => get_post_datetime($page, 'date')?->format(DATE_ATOM),
-            'dateGmt' => get_post_datetime($page, 'gmt')?->format(DATE_ATOM),
+            'dateGmt' => get_post_datetime($page, 'date', 'gmt')?->format(DATE_ATOM),
             'modified' => get_post_modified_time(DATE_ATOM, false, $page, true),
             'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $page, true),
             'url' => (string) get_permalink($page),
