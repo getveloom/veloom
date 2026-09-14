@@ -350,9 +350,6 @@ final class MetricsCollector
     // Private — histogram helpers
     // ------------------------------------------------------------------
 
-    /**
-     * @return array{window_start: int, buckets: array<string, int>, sum: float, count: int}
-     */
     private function freshHistogram(): array
     {
         $buckets = [];

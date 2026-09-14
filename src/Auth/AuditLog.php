@@ -349,8 +349,8 @@ final class AuditLog
     private function clientIp(): string
     {
         // Return a meaningful value for non-HTTP contexts (CLI, cron).
-        if (php_sapi_name() === 'cli' || (defined('DOING_CRON') && DOING_CRON)) {
-            return defined('DOING_CRON') && DOING_CRON ? 'cron' : 'cli';
+        if (php_sapi_name() === 'cli' || wp_doing_cron()) {
+            return wp_doing_cron() ? 'cron' : 'cli';
         }
 
         $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);

@@ -499,24 +499,6 @@ final class SchemaBuilder
                 ],
                 'required' => ['item'],
             ],
-            'UsersCollectionResponse' => [
-                'type' => 'object',
-                'properties' => [
-                    'items' => [
-                        'type' => 'array',
-                        'items' => ['$ref' => '#/components/schemas/User'],
-                    ],
-                    'pagination' => ['$ref' => '#/components/schemas/Pagination'],
-                ],
-                'required' => ['items', 'pagination'],
-            ],
-            'UserSingleResponse' => [
-                'type' => 'object',
-                'properties' => [
-                    'item' => ['$ref' => '#/components/schemas/User'],
-                ],
-                'required' => ['item'],
-            ],
             'PreviewInfo' => [
                 'type' => 'object',
                 'properties' => [

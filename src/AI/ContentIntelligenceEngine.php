@@ -419,8 +419,8 @@ final class ContentIntelligenceEngine
     {
         $parent = [];
         $find = static function (int $x) use (&$parent, &$find): int {
-            while (($parent[$x] ?? $x) !== $x) {
-                $x = $parent[$x] ?? $x;
+            while (isset($parent[$x]) && $parent[$x] !== $x) {
+                $x = $parent[$x];
             }
             return $x;
         };

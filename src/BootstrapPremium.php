@@ -760,6 +760,7 @@ final class BootstrapPremium extends BootstrapFree
 
         // Default annotation notification: email the post author when an
         // annotation is created. Integrations can unhook or replace this.
+        // @phpstan-ignore-next-line closure.unusedUse -- $c is the DI container used inside the closure body
         add_action('veloom/annotation_notify', function (array $annotation, int $postId) use ($c): void {
             $post = get_post($postId);
             if (! $post instanceof \WP_Post) {
@@ -818,6 +819,7 @@ final class BootstrapPremium extends BootstrapFree
         ));
 
         // Record the last deploy timestamp whenever a deployment is triggered.
+        // @phpstan-ignore-next-line closure.unusedUse -- $c is the DI container used inside the closure body
         add_action('veloom/deployment_triggered', function (string $provider, array $result) use ($c): void {
             if ($result['triggered'] ?? false) {
                 update_option('veloom_last_deploy_at', gmdate('c'), false);

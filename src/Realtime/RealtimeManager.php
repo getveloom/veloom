@@ -152,7 +152,6 @@ final class RealtimeManager
         // We extend replay support by calling a drainSince() method when the
         // backend implements it, falling back to a plain drain() otherwise.
         if (method_exists($this->backend, 'drainSince')) {
-            /** @phpstan-ignore-next-line */
             $events = $this->backend->drainSince($channelKey, $lastEventId);
         } else {
             $events = $this->backend->drain($channelKey);

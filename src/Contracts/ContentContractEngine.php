@@ -472,14 +472,15 @@ final class ContentContractEngine
      * Run a schema drift check and convert any drift into contract violation events.
      * Called automatically on post publish when `enable_content_contracts` is active.
      *
-     * @param array<string, mixed> $openApiDocument
+     * @param  array<string, mixed> $openApiDocument
+     * @return array<string, mixed> The raw drift result from SchemaDriftDetector::detect().
      */
-    public function checkDriftAndFire(array $openApiDocument): void
+    public function checkDriftAndFire(array $openApiDocument): array
     {
         $result = $this->driftDetector->detect($openApiDocument);
 
         if (! ($result['hasDrift'] ?? false)) {
-            return;
+            return $result;
         }
 
         // Convert schema drift entries into ContractViolation objects.
@@ -508,6 +509,8 @@ final class ContentContractEngine
         if ($violations !== []) {
             do_action('veloom/contract_violation', 'openapi', $violations, null, null);
         }
+
+        return $result;
     }
 
     // ------------------------------------------------------------------

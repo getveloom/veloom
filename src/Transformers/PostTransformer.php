@@ -32,7 +32,7 @@ final class PostTransformer
             'title' => html_entity_decode(get_the_title($post), ENT_QUOTES, 'UTF-8'),
             'excerpt' => $this->excerpt($post),
             'date' => get_post_datetime($post, 'date')?->format(DATE_ATOM),
-            'dateGmt' => get_post_datetime($post, 'gmt')?->format(DATE_ATOM),
+            'dateGmt' => get_post_datetime($post, 'date', 'gmt')?->format(DATE_ATOM),
             'modified' => get_post_modified_time(DATE_ATOM, false, $post, true),
             'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $post, true),
             'url' => (string) get_permalink($post),

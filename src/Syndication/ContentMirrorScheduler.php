@@ -127,6 +127,7 @@ final class ContentMirrorScheduler
         // P1 #19: try the Premium AI endpoint first; fall back to the standard
         // /posts endpoint (available in both Free and Premium) on 404 or 402.
         $useFallback = false;
+        $totalPages  = 1; // initialised here so the do-while condition is always defined
 
         do {
             if ($useFallback) {
