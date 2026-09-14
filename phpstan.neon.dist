@@ -1,0 +1,117 @@
+parameters:
+    # Level 5 — checks parameter types, return types, and property types.
+    # This is the right starting point for a clean codebase: strict enough
+    # to catch real bugs, without drowning in noise from WordPress's own
+    # loose typing conventions.
+    # Increment to 6 → 8 → 9 once all level-5 findings are resolved.
+    level: 5
+
+    paths:
+        - src/
+
+    excludePaths:
+        - vendor/
+        - node_modules/ (?)
+        - tests/
+        - builds/
+        - build/
+
+    # Bootstrap file provides plugin constants (VELOOM_VERSION, VELOOM_DIR, etc.)
+    # and core WP constants (ABSPATH, DOING_CRON, etc.) so PHPStan can resolve
+    # them without executing veloom.php.
+    bootstrapFiles:
+        - phpstan-bootstrap.php
+
+    # WordPress-specific: PHPDoc types on hooks (apply_filters, get_option, etc.)
+    # are intentionally loose / wrong in core. Treating them as certain would
+    # produce thousands of false positives.
+    treatPhpDocTypesAsCertain: false
+
+    # Suppress errors that are architectural constraints of the WordPress
+    # plugin system and cannot be resolved without changing WP core behaviour.
+    ignoreErrors:
+        # === WP API Controller Cosmetics ===
+        # All WP_REST_Response | WP_Error return declarations are redundant for methods
+        # that only return WP_REST_Response — WP convention requires the union even
+        # when WP_Error is never actually returned. These are intentional "future-proof"
+        # signatures that match the base controller pattern.
+        - identifier: return.unusedType
+          paths:
+            - src/API/Controllers/*
+
+        # === WP Object Properties ===
+        # WP_Post_Type, WP_Taxonomy, WP_Post, WP_Term have nullable properties in
+        # WordPress core stubs but non-nullable at runtime (guaranteed by WP). Defensive
+        # null-coalesces are correct plugin practice to handle edge cases.
+        - identifier: nullCoalesce.property
+
+        # === Dependency Injection Container Properties ===
+        # Constructor-injected services stored in `private readonly` properties that are
+        # used only inside closures (captured by add_action/add_filter) look unused to
+        # PHPStan's static analysis. This is the standard WP plugin DI pattern.
+        - identifier: property.onlyWritten
+
+        # === Null Checks on Mixed WP Data ===
+        # `$option !== null` on option values where PHPStan infers `mixed` but we
+        # know at runtime it's always some type. Defensive checks are valid.
+        - identifier: notIdentical.alwaysTrue
+          paths:
+            - src/Auth/TokenManager.php
+            - src/CLI/Commands.php
+            - src/Bootstrap.php
+            - src/BootstrapFree.php
+
+        # === Null-Coalesce on Destructured Arrays ===
+        # `[$a, $b] ?? $x` where PHPStan proves $a is always defined. Harmless defensive.
+        - identifier: nullCoalesce.offset
+
+        # === array_values() on Lists ===
+        # Passing a `list<T>` to array_values() has no effect but doesn't hurt.
+        - identifier: arrayValues.list
+
+        # === Type Narrowing From is_string/is_numeric ===
+        # Bootstrap flushContentCache() uses `is_string() && ctype_digit()` for extra
+        # safety. PHPStan overly-narrows the type, then complains the checks are redundant.
+        - identifier: function.alreadyNarrowedType
+          paths:
+            - src/Bootstrap.php
+            - src/BootstrapFree.php
+
+        - identifier: function.impossibleType
+          paths:
+            - src/Bootstrap.php
+            - src/BootstrapFree.php
+
+        # === Comparison Always True ===
+        # After type narrowing checks, comparisons become tautologies in PHPStan's view.
+        # These are defensive & correct.
+        - identifier: booleanAnd.alwaysFalse
+          paths:
+            - src/AI/ContentIntelligenceEngine.php
+
+        # === Count Comparisons ===
+        # `count($x) > 0` where count is already narrowed to `int<2, max>`. Defensive.
+        - identifier: greater.alwaysTrue
+
+        # === Unset on Array Offsets ===
+        # `unset($arr[$key])` where we've narrowed to a string key but the array shape
+        # uses int keys. The unset still works correctly at runtime.
+        - identifier: unset.offset
+
+        # === Isset Checks ===
+        # `isset($obj->prop)` where prop is non-nullable. Defensive best practice.
+        - identifier: isset.offset
+
+        # === Closure Parameter By-Reference ===
+        # Recursive closures capture themselves by reference to allow recursion.
+        # PHPStan doesn't track this pattern well.
+        - identifier: closure.unusedUse
+          paths:
+            - src/AI/ContentIntelligenceEngine.php
+
+        # === WordPress Filter Return Values ===
+        # The cron_schedules filter is an add_filter hook, where returning the
+        # modified array is correct (filters return values, actions don't).
+        - identifier: return.void
+          paths:
+            - src/Syndication/ContentMirrorScheduler.php

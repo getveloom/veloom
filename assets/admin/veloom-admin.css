@@ -1,0 +1,326 @@
+/**
+ * Veloom Admin UI
+ * shadcn/ui-inspired design system
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ── Variables ─────────────────────────────────────────────────── */
+:root {
+    --vl-primary:        #B02FFB;
+    --vl-primary-hover:  #9c29e0;
+    --vl-secondary:      #64748b;
+    --vl-success:        #22c55e;
+    --vl-danger:         #ef4444;
+    --vl-warning:        #f59e0b;
+    --vl-bg:             #ffffff;
+    --vl-bg-subtle:      #f8fafc;
+    --vl-bg-elevated:    #ffffff;
+    --vl-bg-muted:       #f1f5f9;
+    --vl-text:           #1d2327;
+    --vl-text-muted:     #646970;
+    --vl-border:         #e2e4e7;
+    --vl-border-subtle:  #f0f0f1;
+    --vl-font:           'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --vl-transition:     0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    --vl-shadow-sm:      0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --vl-shadow:         0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    --vl-shadow-md:      0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    --vl-shadow-lg:      0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    --vl-radius-sm:      4px;
+    --vl-radius:         6px;
+    --vl-radius-lg:      8px;
+    --vl-radius-xl:      12px;
+}
+
+/* ── Base ──────────────────────────────────────────────────────── */
+.veloom-admin {
+    font-family: var(--vl-font);
+    color: var(--vl-text);
+    line-height: 1.5;
+    font-size: 14px;
+    max-width: 100%;
+    margin: 20px 0;
+}
+
+/* ── Header ────────────────────────────────────────────────────── */
+.veloom-admin .vl-admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 25px;
+}
+
+.veloom-admin .vl-admin-header h1 {
+    display: flex;
+    align-items: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--vl-text);
+    margin: 0;
+    white-space: nowrap;
+}
+
+.veloom-admin .vl-admin-header h1 img {
+    margin-right: 15px;
+    max-height: 40px;
+    width: auto;
+}
+
+.veloom-admin .vl-header-separator {
+    font-weight: 300;
+    opacity: 0.7;
+    margin-left: 10px;
+}
+
+.veloom-admin .vl-header-version {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    background: linear-gradient(135deg, var(--vl-primary), #7c3aed);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    border-radius: 20px;
+    white-space: nowrap;
+    margin-left: auto;
+}
+
+/* ── Navigation Tabs ───────────────────────────────────────────── */
+.veloom-admin .vl-nav-tab-wrapper {
+    border-bottom: 2px solid var(--vl-border);
+    margin-bottom: 60px;
+    display: flex;
+    gap: 10px;
+}
+
+.veloom-admin .vl-nav-tab {
+    border: none !important;
+    background: transparent !important;
+    font-size: 15px;
+    padding: 10px 20px;
+    margin: 0;
+    color: var(--vl-text-muted);
+    transition: var(--vl-transition);
+    text-decoration: none;
+    border-bottom: 3px solid transparent !important;
+}
+
+.veloom-admin .vl-nav-tab:hover {
+    color: var(--vl-primary);
+}
+
+.veloom-admin .vl-nav-tab-active {
+    color: var(--vl-primary) !important;
+    border-bottom: 3px solid var(--vl-primary) !important;
+    font-weight: 600;
+}
+
+/* ── Card ──────────────────────────────────────────────────────── */
+.veloom-admin .vl-card {
+    background: var(--vl-bg);
+    border-radius: var(--vl-radius-xl);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    margin-bottom: 40px;
+    overflow: hidden;
+    border: 1px solid var(--vl-border);
+}
+
+.veloom-admin .vl-card:first-of-type {
+    margin-top: 20px;
+}
+
+.veloom-admin .vl-card-header {
+    padding: 25px 30px;
+    border-bottom: 1px solid var(--vl-border-subtle);
+    background: #fcfcfc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.veloom-admin .vl-card-header h2 {
+    margin: 0 !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: var(--vl-text) !important;
+    padding: 0 !important;
+    letter-spacing: -0.02em;
+}
+
+.veloom-admin .vl-card-body {
+    padding: 30px;
+}
+
+/* ── Submit / Save button ──────────────────────────────────────── */
+.veloom-admin .vl-submit-wrap {
+    position: sticky;
+    bottom: 20px;
+    background: var(--vl-bg);
+    padding: 15px 25px;
+    border-radius: var(--vl-radius-lg);
+    box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--vl-border);
+    display: flex;
+    justify-content: flex-end;
+    z-index: 100;
+    margin-top: 40px;
+}
+
+.veloom-admin .vl-submit-wrap .button-primary {
+    background: var(--vl-primary) !important;
+    border-color: var(--vl-primary) !important;
+    padding: 5px 30px !important;
+    height: auto !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    border-radius: var(--vl-radius) !important;
+    color: #ffffff !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+}
+
+.veloom-admin .vl-submit-wrap .button-primary:hover,
+.veloom-admin .vl-submit-wrap .button-primary:focus {
+    background: var(--vl-primary-hover) !important;
+    border-color: var(--vl-primary-hover) !important;
+    color: #ffffff !important;
+}
+
+/* ── Post Types list ───────────────────────────────────────────── */
+.veloom-admin .vl-post-types-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.veloom-admin .vl-post-type-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ── Footer ────────────────────────────────────────────────────── */
+.veloom-admin .vl-footer-wrapper {
+    margin-top: auto;
+    padding: 24px 20px 20px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.veloom-admin .vl-footer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--vl-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    transition: var(--vl-transition);
+}
+
+.veloom-admin .vl-footer-link:hover {
+    color: var(--vl-primary);
+}
+
+.veloom-admin .vl-footer-logo {
+    height: 18px;
+}
+
+/* ── Toggle Switch ─────────────────────────────────────────────── */
+.veloom-admin .vl-toggle-wrapper {
+    display: inline-block;
+}
+
+.veloom-admin .vl-toggle-switch {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.veloom-admin .vl-checkbox-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.veloom-admin .vl-toggle-slider {
+    width: 48px;
+    height: 26px;
+    background: var(--vl-border);
+    border-radius: 13px;
+    position: relative;
+    transition: var(--vl-transition);
+    pointer-events: none;
+}
+
+.veloom-admin .vl-checkbox-input:checked ~ .vl-toggle-slider {
+    background: var(--vl-primary);
+}
+
+.veloom-admin .vl-toggle-knob {
+    width: 22px;
+    height: 22px;
+    background: #ffffff;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: var(--vl-transition);
+    box-shadow: var(--vl-shadow-sm);
+}
+
+.veloom-admin .vl-checkbox-input:checked ~ .vl-toggle-slider .vl-toggle-knob {
+    left: 24px;
+}
+
+.veloom-admin .vl-checkbox-input:focus ~ .vl-toggle-slider {
+    outline: 2px solid var(--vl-primary);
+    outline-offset: 2px;
+}
+
+/* ── Admin Footer Fix ──────────────────────────────────────────── */
+/* Ensure WordPress admin footer appears at bottom without overlaying content */
+.veloom-admin {
+    margin-bottom: 120px; /* Space for WordPress footer */
+    position: relative;
+    z-index: 1;
+    min-height: calc(100vh - 200px); /* Ensure content takes up space to push footer down */
+}
+
+/* Force WordPress footer to bottom */
+#wpwrap {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+#wpcontent {
+    flex: 1;
+}
+
+#wpfooter {
+    margin-top: auto;
+    position: relative !important;
+    z-index: 0 !important;
+    clear: both;
+}
+
+/* Reduce bottom margin on last veloom element */
+.veloom-admin > *:last-child {
+    margin-bottom: 0;
+}
+
+/* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .veloom-admin {
+        padding: 0;
+    }
+
+    .veloom-admin .vl-card-body {
+        padding: 20px;
+    }
+}
