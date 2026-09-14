@@ -40,6 +40,19 @@ namespace Veloom\Stubs {
         /** @var array<int, array<string, mixed>> */
         public static array $remotePosts = [];
 
+        /**
+         * Keyed responses for wp_remote_get() calls. Set $remoteGetResponses[$url]
+         * to control what a specific URL returns, e.g.:
+         *   WordPressState::$remoteGetResponses[$url] = ['code' => 200, 'body' => '{"state":"ready"}'];
+         *   WordPressState::$remoteGetResponses[$url] = ['error' => 'connection refused'];
+         *
+         * @var array<string, array{code?: int, body?: string, error?: string|null}>
+         */
+        public static array $remoteGetResponses = [];
+
+        /** @var array<int, array{0: string, 1: array<string, mixed>}> */
+        public static array $remoteGetLog = [];
+
         /** @var array<int, \WP_Post> */
         public static array $posts = [];
 
@@ -62,6 +75,8 @@ namespace Veloom\Stubs {
             self::$filters = [];
             self::$postMeta = [];
             self::$remotePosts = [];
+            self::$remoteGetResponses = [];
+            self::$remoteGetLog = [];
             self::$posts = [];
             self::$revisions = [];
             self::$objectCache = [];
@@ -568,6 +583,36 @@ namespace {
                 'response' => ['code' => (int) $payload['code']],
                 'body' => (string) ($payload['body'] ?? ''),
                 'headers' => new \ArrayObject(),
+            ];
+        }
+    }
+
+    if (! function_exists('wp_remote_get')) {
+        /**
+         * Stub for wp_remote_get().
+         *
+         * Returns the response configured in WordPressState::$remoteGetResponses[$url].
+         * Falls back to HTTP 200 with an empty body when no response is configured.
+         * Returns a WP_Error when $remoteGetResponses[$url]['error'] is set.
+         */
+        function wp_remote_get(string $url, array $args = []): mixed
+        {
+            \Veloom\Stubs\WordPressState::$remoteGetLog[] = [$url, $args];
+
+            $payload = \Veloom\Stubs\WordPressState::$remoteGetResponses[$url] ?? [
+                'code'  => 200,
+                'body'  => '',
+                'error' => null,
+            ];
+
+            if (isset($payload['error']) && $payload['error'] !== null) {
+                return new \Veloom\Stubs\WP_Error('http_request_failed', (string) $payload['error']);
+            }
+
+            return [
+                'response' => ['code' => (int) ($payload['code'] ?? 200)],
+                'body'     => (string) ($payload['body'] ?? ''),
+                'headers'  => new \ArrayObject(),
             ];
         }
     }
