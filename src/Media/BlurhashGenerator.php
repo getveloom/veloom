@@ -74,7 +74,7 @@ final class BlurhashGenerator
             default        => false,
         };
 
-        if ($src === false || $src === null) {
+        if ($src === false) {
             return null;
         }
 
@@ -182,7 +182,6 @@ final class BlurhashGenerator
         return $f <= 0.04045 ? $f / 12.92 : (($f + 0.055) / 1.055) ** 2.4;
     }
 
-    /** @param array{float, float, float} $c */
     private function encodeDc(float $r, float $g, float $b): int
     {
         return ($this->linearToSrgb($r) << 16) | ($this->linearToSrgb($g) << 8) | $this->linearToSrgb($b);
@@ -245,7 +244,7 @@ final class BlurhashGenerator
             default        => false,
         };
 
-        if ($src === false || $src === null) {
+        if ($src === false) {
             return null;
         }
 

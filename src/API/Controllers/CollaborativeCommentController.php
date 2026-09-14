@@ -173,12 +173,15 @@ final class CollaborativeCommentController extends BaseController
         $this->saveComments($postId, $comments);
 
         // Fire SSE event so preview UIs receive instant notification.
-        $this->realtimeManager?->dispatch('editorial.comment', [
-            'post_id'    => $postId,
-            'comment_id' => $comment['id'],
-            'author'     => $authorName,
-            'preview'    => mb_substr($body, 0, 80),
-        ], $postId);
+        $this->realtimeManager?->enqueue(
+            \Veloom\Realtime\RealtimeManager::channelForPost($postId),
+            new \Veloom\Realtime\RealtimeEvent('editorial.comment', [
+                'post_id'    => $postId,
+                'comment_id' => $comment['id'],
+                'author'     => $authorName,
+                'preview'    => mb_substr($body, 0, 80),
+            ])
+        );
 
         return $this->respond($comment, 201);
     }

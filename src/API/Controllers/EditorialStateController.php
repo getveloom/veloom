@@ -258,7 +258,7 @@ final class EditorialStateController extends BaseController
         }
 
         // Audit log entry.
-        $this->auditLog?->log('editorial_transition', [
+        $this->auditLog?->logAction('editorial_transition', [
             'post_id'         => $postId,
             'previous_status' => $previousStatus,
             'new_status'      => $targetStatus,

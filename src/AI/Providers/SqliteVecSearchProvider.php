@@ -270,7 +270,7 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
     }
 
     /**
-     * @param  int[]|null $excludePostIds
+     * @param  int[] $excludePostIds
      * @return array<int, array<string, mixed>>
      */
     private function allEmbeddingRows(mixed $postType, array $excludePostIds = []): array

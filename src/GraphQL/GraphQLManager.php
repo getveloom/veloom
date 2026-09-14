@@ -405,7 +405,11 @@ final class GraphQLManager
                         }
                         $items = [];
                         foreach ($navMenus as $menu) {
-                            $items[] = $menuTransformer->transform($menu);
+                            if (! ($menu instanceof \WP_Term)) {
+                                continue;
+                            }
+                            $menuItems = wp_get_nav_menu_items($menu->term_id);
+                            $items[]   = $menuTransformer->transform(is_array($menuItems) ? $menuItems : []);
                         }
                         return $items;
                     },

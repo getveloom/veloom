@@ -171,7 +171,7 @@ final class ContentEmbeddingManager
 
         // Custom fields via the active FieldProviderRegistry.
         try {
-            $fields = $this->fieldRegistry->getFields($post->ID);
+            $fields = $this->fieldRegistry->fieldsForPost($post->ID);
             foreach ($fields as $key => $value) {
                 if (is_scalar($value) && (string) $value !== '') {
                     $label   = str_replace(['_', '-'], ' ', ucfirst((string) $key));

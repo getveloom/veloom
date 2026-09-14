@@ -175,12 +175,12 @@ final class EdgeController extends BaseController
      *   "timestamp": "2026-08-26T10:30:00Z"
      * }
      */
-    public function handleInvalidationWebhook(WP_REST_Request $request): WP_REST_Response
+    public function handleInvalidationWebhook(WP_REST_Request $request): WP_REST_Response|\WP_Error
     {
         $provider = $request->get_param('provider');
-        $keys = (array) $request->get_param('keys') ?? [];
-        $tags = (array) $request->get_param('tags') ?? [];
-        $reason = (string) $request->get_param('reason') ?? 'manual';
+        $keys   = (array) $request->get_param('keys');
+        $tags   = (array) $request->get_param('tags');
+        $reason = (string) ($request->get_param('reason') ?? 'manual');
 
         // Validate provider
         if (! in_array($provider, ['cloudflare', 'vercel', 'fastly'], true)) {
