@@ -52,7 +52,7 @@ The following are in scope for responsible disclosure:
 - All API inputs are sanitized via WordPress core sanitization functions
 - All admin actions require nonce verification via `check_admin_referer()`
 
-### Edge Caching Security (Phase 28)
+### Edge Caching Security
 
 - **Cache invalidation webhooks** (`POST /edge/invalidation-webhook`) require either bearer token authentication or HMAC-SHA256 signature verification via `x-veloom-signature` header
 - **Edge worker runtime code** (`GET /edge/worker/*`) requires authentication or explicit IP allowlist via `edge_worker_ips` setting
