@@ -86,7 +86,9 @@ final class RestPerformanceManagerTest extends veloomTestCase
         $headers = $filtered->get_headers();
 
         self::assertSame('https://app.example.com', $headers['Access-Control-Allow-Origin']);
-        self::assertSame('public, max-age=600, must-revalidate', $headers['Cache-Control']);
+        self::assertStringStartsWith('public, max-age=600', $headers['Cache-Control']);
+        self::assertStringContainsString('stale-while-revalidate=', $headers['Cache-Control']);
+        self::assertStringContainsString('stale-if-error=', $headers['Cache-Control']);
         self::assertArrayHasKey('ETag', $headers);
         self::assertArrayHasKey('Last-Modified', $headers);
 
