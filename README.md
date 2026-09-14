@@ -440,26 +440,6 @@ Internal optimisations that take effect without any configuration:
 
 ---
 
-## v1.6.1 — Production Hardening
-
-The full veloom audit identified and fixed 9 systematic gaps. This release addresses all of them:
-
-| # | Fix | Impact |
-| :--- | :--- | :--- |
-| 1 | **JWT auth is now actually enforced** — BearerTokenAuthenticator detects `eyJ.` tokens and routes them through JwtAuthenticator | JWTs were registered but never called |
-| 2 | **IP ACL + scope validation auto-applied** — `maybeRequire($endpoint, $scope)` now wires IP access control and scope enforcement automatically | Premium auth features were opt-in per controller |
-| 3 | **`blockshift:` → `veloom:` Redis/Memcached prefixes** — all cache key prefixes and admin slugs updated | Cache isolation and brand consistency |
-| 4 | **Premium test coverage** — PHPUnit tests for `ContentApprovalWorkflow`, `JwtAuthenticator`, `TokenScopeValidator`, `DeploymentManager` | No tests existed for any premium feature |
-| 5 | **SettingsRepository covers all premium keys** — 30+ previously unsanitized settings keys now go through `sanitize()` | Settings passed through forms bypassed validation |
-| 6 | **Bootstrap.php removed from entry point** — `veloom.php` now boots `BootstrapFree` directly | Legacy monolith was loading all premium features regardless of license |
-| 7 | **Syndication: author + taxonomy mapping** — imported posts now resolve local author by login/email; taxonomy terms synced and created on-demand; per-source sync intervals respected | Syndicated posts had no author and lost all taxonomy context |
-| 8 | **Token expiry + scopes** — `createToken()` accepts `scopes[]` and `expiresInDays`; expired tokens rejected at request time; WP-CLI: `--scopes` and `--expires-in-days` flags | Tokens lived forever with no scope enforcement |
-| 9 | **Redis/Memcached error logging** — `Throwable` catches now call `error_log()` under `WP_DEBUG` | Cache failures were completely invisible |
-
-> **Cache note:** The Redis/Memcached key prefix change from `blockshift:` to `veloom:` means your cache will be cold after upgrading to `v1.6.1`. There is no data loss — just a one-time cache miss spike while the new keys warm up.
-
----
-
 ## Requirements
 
 | Requirement | Version |
@@ -767,7 +747,7 @@ add_action('veloom/register_extension', function (\veloom\Extensions\CapabilityA
         'name'          => 'My ACF Integration',
         'version'       => MY_PLUGIN_VERSION,
         'capabilities'  => ['field_provider'],
-        'min_veloom' => '1.5.0',
+        'min_veloom' => '1.0.0',
         'author'        => 'My Name',
         'url'           => 'https://example.com/my-plugin',
     ]);
@@ -784,7 +764,7 @@ Place this file in your plugin's root directory to enable automatic discovery:
   "name":          "My CDN Integration",
   "version":       "1.0.0",
   "capabilities":  ["cdn_provider"],
-  "min_veloom": "1.6.0",
+  "min_veloom": "1.0.0",
   "author":        "My Name",
   "url":           "https://example.com"
 }
@@ -852,7 +832,7 @@ add_filter('veloom/portal_theme', fn (): string => 'light');
 ```typescript
 // Check if your installed SDK is still compatible before deploying.
 const res = await fetch('/wp-json/veloom/v1/sdk/compatibility', {
-  headers: { 'X-veloom-SDK-Version': '1.3.0' },
+  headers: { 'X-veloom-SDK-Version': '1.0.0' },
 });
 const { compatible, breaking_changes, summary } = await res.json();
 if (!compatible) console.warn('veloom SDK update required:', summary);
