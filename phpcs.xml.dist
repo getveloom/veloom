@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<ruleset name="veloom">
+    <description>veloom coding standard — PSR-12 with WordPress-compatibility carve-outs.</description>
+
+    <!-- What to scan -->
+    <file>src</file>
+
+    <!-- Composer + build artefacts are never linted -->
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+    <exclude-pattern>*/builds/*</exclude-pattern>
+    <exclude-pattern>*/node_modules/*</exclude-pattern>
+
+    <!-- Show sniff codes and progress -->
+    <arg value="ps"/>
+    <arg name="colors"/>
+    <arg name="extensions" value="php"/>
+
+    <!-- Base standard -->
+    <rule ref="PSR12"/>
+
+    <!--
+        Line length: PSR-12 treats 120 chars as a soft limit (warning only).
+        veloom has many generated JS/VCL heredocs (SDK + edge worker generators)
+        and wide DI factory lines where wrapping would hurt readability or alter
+        generated output.
+
+        FW-9 FIX: Restore the PSR-12 soft warning at 120 chars (lineLimit) so
+        developers get a nudge to wrap long lines, while keeping the hard error
+        limit at 200 chars (absoluteLineLimit) to accommodate legitimate wide
+        heredocs and generated templates where wrapping would corrupt output.
+    -->
+    <rule ref="Generic.Files.LineLength">
+        <properties>
+            <property name="lineLimit" value="120"/>
+            <property name="absoluteLineLimit" value="200"/>
+        </properties>
+    </rule>
+
+    <!--
+        WordPress carve-out: WP_REST_Controller mandates snake_case method names
+        (register_routes, get_item, get_items, create_item, update_item,
+        delete_item, get_item_permissions_check, etc.) and WP hook callbacks are
+        conventionally snake_case. These cannot be camelCased without breaking the
+        WordPress integration, so the PSR-1 camelCaps method-name rule is disabled.
+    -->
+    <rule ref="PSR1.Methods.CamelCapsMethodName">
+        <severity>0</severity>
+    </rule>
+</ruleset>
