@@ -77,6 +77,22 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Resolved version: $VERSION"
 
+      - name: Resolve release mode
+        id: mode
+        # Automatically set release_mode=beta for pre-release tags (beta/rc/alpha).
+        # Stable tags default to pending so they require a manual promotion in the
+        # Freemius dashboard — an intentional safety gate before going fully live.
+        # A manual workflow_dispatch can always override both behaviours.
+        run: |
+          if [ -n "${{ github.event.inputs.release_mode }}" ]; then
+            echo "mode=${{ github.event.inputs.release_mode }}" >> "$GITHUB_OUTPUT"
+          elif echo "${{ steps.version.outputs.version }}" | grep -qE '\-(beta|rc|alpha)\.'; then
+            echo "mode=beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=pending" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Resolved release mode: $(cat $GITHUB_OUTPUT | grep mode | cut -d= -f2)"
+
       - name: Deploy to Freemius
         # Self-contained deploy via the official Freemius PHP SDK. We do NOT use
         # buttonizer/freemius-deploy: its container reads credentials via $_ENV,
@@ -91,6 +107,6 @@ jobs:
           FS_PLUGIN_ID: ${{ secrets.FREEMIUS_PLUGIN_ID }}
           FS_ZIP: builds/veloom-freemius-${{ steps.version.outputs.version }}.zip
           FS_VERSION: ${{ steps.version.outputs.version }}
-          FS_RELEASE_MODE: ${{ github.event.inputs.release_mode || 'pending' }}
+          FS_RELEASE_MODE: ${{ steps.mode.outputs.mode }}
           FS_SANDBOX: ${{ github.event.inputs.sandbox || 'false' }}
         run: php build/freemius-deploy.php
