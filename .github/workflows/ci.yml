@@ -1,15 +1,18 @@
 name: CI
 
-# Runs PHPStan static analysis and the PHPUnit test suite on every push to
-# development and on every pull request regardless of target branch. This
-# catches broken code on feature branches (→ development) and release branches
-# (→ main) alike. Annotates failing lines directly in the GitHub diff view
-# (--error-format=github) and raises the memory ceiling to 2 GB so PHPStan
-# never OOM-kills on the runner.
+# Runs PHPStan static analysis and the PHPUnit test suite on every pull
+# request, regardless of target branch. This covers feature branches
+# (→ development) and release branches (→ main) alike. Post-merge push
+# runs are intentionally omitted — CI at the PR gate is what blocks bad
+# code; running again after the merge commit lands is redundant.
+#
+# Two details worth noting:
+#   --error-format=github  Annotates each finding directly on the offending
+#                          line in the PR diff — no log-diving required.
+#   --memory-limit=2G      PHPStan needs headroom on larger codebases; the
+#                          default PHP memory limit is too low on GitHub runners.
 
 on:
-  push:
-    branches: [development]
   pull_request:
 
 permissions:
