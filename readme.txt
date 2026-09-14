@@ -209,7 +209,7 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 * Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug; caching now works correctly on the first and subsequent requests.
 
 = 0.2.0 =
-* New: Full architecture audit and release-hardening pass (six phases). Green test suite, PSR-12 codebase, PHPUnit 11 attributes.
+* New: Full architecture audit and release-hardening pass. Green test suite, PSR-12 codebase, PHPUnit 11 attributes.
 * Improved: Faster admin and API responses through smarter caching across settings, tokens, and content.
 * Improved: Hardened security around API tokens and JWT handling.
 
