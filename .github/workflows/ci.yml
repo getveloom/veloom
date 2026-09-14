@@ -1,15 +1,16 @@
 name: CI
 
-# Runs PHPStan static analysis and the PHPUnit test suite on every push and
-# pull request targeting development. Keeps the feedback loop tight: annotates
-# failing lines directly in the GitHub diff view (--error-format=github) and
-# raises the memory ceiling to 2 GB so PHPStan never OOM-kills on the runner.
+# Runs PHPStan static analysis and the PHPUnit test suite on every push to
+# development and on every pull request regardless of target branch. This
+# catches broken code on feature branches (→ development) and release branches
+# (→ main) alike. Annotates failing lines directly in the GitHub diff view
+# (--error-format=github) and raises the memory ceiling to 2 GB so PHPStan
+# never OOM-kills on the runner.
 
 on:
   push:
     branches: [development]
   pull_request:
-    branches: [development]
 
 permissions:
   contents: read
