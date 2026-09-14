@@ -1,0 +1,71 @@
+name: CI
+
+# Runs PHPStan static analysis and the PHPUnit test suite on every push and
+# pull request targeting development. Keeps the feedback loop tight: annotates
+# failing lines directly in the GitHub diff view (--error-format=github) and
+# raises the memory ceiling to 2 GB so PHPStan never OOM-kills on the runner.
+
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phpstan:
+    name: PHPStan (level 5)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          tools: composer
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run PHPStan
+        # --error-format=github: annotates each finding directly on the
+        #   offending line in the GitHub PR diff — no log-diving required.
+        # --memory-limit=2G: PHPStan needs headroom on larger codebases;
+        #   the default PHP memory limit is too low on GitHub runners.
+        run: |
+          php vendor/bin/phpstan analyse \
+            --configuration=phpstan.neon.dist \
+            --error-format=github \
+            --memory-limit=2G \
+            --no-progress
+
+  phpunit:
+    name: PHPUnit (539 tests)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          tools: composer
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run tests
+        run: php vendor/bin/phpunit --configuration phpunit.xml.dist --no-coverage
