@@ -12,9 +12,8 @@ use Veloom\Tests\Unit\veloomTestCase;
 /**
  * Tests for veloom-extension.json compatibility checking + incompatible storage.
  *
- * VELOOM_VERSION is not defined in the test runtime, so checkCompatibility()
- * falls back to its internal default of "1.0.0-beta.1" — the version ranges below are
- * chosen relative to that.
+ * For testing, VELOOM_VERSION is mocked to "1.5.0" in the test setup
+ * (since it's not defined in the test runtime).
  */
 final class VeloomCompatibilityStandardTest extends veloomTestCase
 {
@@ -23,6 +22,11 @@ final class VeloomCompatibilityStandardTest extends veloomTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Mock VELOOM_VERSION for tests (the default fallback in checkCompatibility is 1.0.0-beta.1,
+        // but we override it here to 1.5.0 for clearer test semantics).
+        if (! defined('VELOOM_VERSION')) {
+            define('VELOOM_VERSION', '1.5.0');
+        }
         $this->standard = new VeloomCompatibilityStandard($this->settings());
     }
 
@@ -37,7 +41,7 @@ final class VeloomCompatibilityStandardTest extends veloomTestCase
     #[Test]
     public function incompatibleWhenMinVersionTooHigh(): void
     {
-        // Current fallback is 1.0.0-beta.1; require >= 9.0.0 → incompatible.
+        // Current is 1.5.0; require >= 9.0.0 → incompatible.
         $result = $this->standard->checkCompatibility(['min_veloom' => '9.0.0']);
         $this->assertFalse($result['compatible']);
         $this->assertStringContainsString('9.0.0', $result['reason']);
@@ -46,7 +50,7 @@ final class VeloomCompatibilityStandardTest extends veloomTestCase
     #[Test]
     public function incompatibleWhenMaxVersionTooLow(): void
     {
-        // Current fallback is 1.0.0-beta.1; require <= 1.0.0 → incompatible.
+        // Current is 1.5.0; require <= 1.0.0 → incompatible (1.5.0 > 1.0.0).
         $result = $this->standard->checkCompatibility(['max_veloom' => '1.0.0']);
         $this->assertFalse($result['compatible']);
         $this->assertStringContainsString('1.0.0', $result['reason']);
@@ -55,6 +59,7 @@ final class VeloomCompatibilityStandardTest extends veloomTestCase
     #[Test]
     public function compatibleWithinRange(): void
     {
+        // Current is 1.5.0; range [1.0.0, 2.0.0] includes it.
         $result = $this->standard->checkCompatibility([
             'min_veloom' => '1.0.0',
             'max_veloom' => '2.0.0',
