@@ -132,7 +132,7 @@ final class DeveloperPortalController extends BaseController
 
         $spec        = $this->openApiGenerator->generate();
         $specJson    = json_encode($spec, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}';
-        $version     = defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.1';
+        $version     = defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.2';
         $siteUrl     = home_url();
         $apiBase     = rest_url($this->namespace);
         $portalTheme = (string) apply_filters('veloom/portal_theme', 'dark');
@@ -188,7 +188,7 @@ final class DeveloperPortalController extends BaseController
      */
     public function status(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
-        $version    = defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.1';
+        $version    = defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.2';
         $lastDeploy = (string) get_option('veloom_last_deploy_at', '');
 
         return $this->respond([

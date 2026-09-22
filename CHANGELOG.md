@@ -9,6 +9,26 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.0-beta.2] — 2026-09-22 · Q4 2026 (2026.4)
+
+Patch release — code quality and tooling hardening. No API or behaviour changes.
+
+### Fixed
+- 202 PSR-12 hard PHPCS errors eliminated across `Settings/`, `Auth/`, and `Editorial/` modules
+  (167 auto-fixed via `phpcbf`, 35 lines manually wrapped to satisfy the 200-char hard limit).
+- PHPStan memory limit raised from `512M` → `1G` in `composer.json` to prevent parallel worker
+  crashes during local static analysis (CI already used 2G and is unaffected).
+
+### Removed
+- Duplicate root `ROADMAP.md` — byte-for-byte copy of `docs/product/ROADMAP.md`; the canonical
+  location is `docs/product/ROADMAP.md`.
+
+### Docs
+- `docs/guides/RELEASING.md`: removed stale root `ROADMAP.md` reference; bumped test count 477 → 619.
+- `docs/architecture/PHPSTAN.md`: updated PHPStan version note (1.x → 2.2.14); test count 539/1656 → 619/1773.
+
+---
+
 ## [1.0.0-beta.1] — 2026-09-06 · Q4 2026 (2026.4)
 
 First beta release under the hybrid SemVer + CalVer marketing versioning model.

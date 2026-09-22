@@ -145,7 +145,7 @@ final class Generator
                         'Health metrics response',
                         [
                             'status' => 'healthy',
-                            'version' => \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.0.0-beta.1',
+                            'version' => \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.0.0-beta.2',
                         ]
                     ),
                 ],
@@ -681,7 +681,7 @@ final class Generator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'veloom API',
-                'version' => \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.0.0-beta.1',
+                'version' => \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.0.0-beta.2',
                 'description' => 'Structured component-ready APIs for veloom.',
             ],
             'servers' => [
@@ -1021,7 +1021,7 @@ final class Generator
                 'canonical' => 'https://example.com/',
                 'openGraphImage' => 'https://example.com/uploads/site-icon.png',
             ],
-            'veloomVersion' => \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.0.0-beta.1',
+            'veloomVersion' => \defined('VELOOM_VERSION') ? (string) VELOOM_VERSION : '1.0.0-beta.2',
         ];
     }
 

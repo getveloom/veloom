@@ -236,7 +236,7 @@ final class AuditLog
         // plugin's "Requires at least: 6.8" header) so $wpdb->prepare() handles
         // the table name safely and PHPCS is satisfied.
         return (int) $wpdb->get_var(
-            $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table )
+            $wpdb->prepare('SELECT COUNT(*) FROM %i', $table)
         );
     }
 

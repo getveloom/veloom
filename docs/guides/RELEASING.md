@@ -67,7 +67,7 @@ The version string must match in all of these places (kept in sync manually):
   - `readme.txt` — `Stable tag:` and the top `== Changelog ==` heading
   - `CHANGELOG.md` — top entry
   - `package.json` — `"version"`
-  - `README.md` / `ROADMAP.md` (root) / `docs/product/ROADMAP.md` — "Current version"
+  - `README.md` / `docs/product/ROADMAP.md` — "Current version"
 
 > **Rule: version strings change ONLY on release branches — never on
 > `development`.** Feature and fix PRs merged into `development` must leave every
@@ -147,13 +147,13 @@ normal PHPUnit suite runs full source and cannot catch strip-induced fatals, so
 ## Release procedure
 
 1. Merge all feature PRs into `development` (as usual).
-2. **Cut a release branch** from `development`: `git checkout -b release/1.0.0-beta.1`.
+2. **Cut a release branch** from `development`: `git checkout -b release/1.0.0-beta.2`.
    Do the version bump, changelog finalization, and any release-only fixes here.
 3. Run the pre-release checklist below on the release branch.
-4. **Promote to production via PR:** open a pull request `release/1.0.0-beta.1 → main`
+4. **Promote to production via PR:** open a pull request `release/1.0.0-beta.2 → main`
    and merge it. `main` now holds the complete, released production code. Never
    merge `development` directly into `main`.
-5. **Tag** the release on `main`: `git tag 1.0.0-beta.1 && git push origin 1.0.0-beta.1`.
+5. **Tag** the release on `main`: `git tag 1.0.0-beta.2 && git push origin 1.0.0-beta.2`.
 6. **Build + upload the single Freemius package** — automated via CI (see below),
    or manually:
    ```bash
@@ -193,7 +193,7 @@ Required repository **secrets** (Settings → Secrets and variables → Actions)
 ## Pre-release checklist
 
 - [ ] Version string synced across all files (see "Versioning" above)
-- [ ] `composer test` green (477+ tests)
+- [ ] `composer test` green (619+ tests)
 - [ ] `composer lint` (phpcs) clean
 - [ ] `composer smoke` passes (generated free build boots; premium build boots)
 - [ ] `composer zip:freemius` succeeds and the ZIP's top-level folder is `veloom/`

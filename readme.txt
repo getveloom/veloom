@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.0.0-beta.1
+Stable tag: 1.0.0-beta.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,13 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 1.0.0-beta.2 =
+Patch release — code quality and tooling hardening.
+* Fixed: 202 PSR-12 hard PHPCS errors eliminated across Settings/, Auth/, and Editorial/ modules (167 auto-fixed via phpcbf, 35 manually wrapped).
+* Fixed: PHPStan memory limit in composer.json raised from 512M to 1G to prevent parallel worker crashes during local analysis.
+* Removed: Duplicate root ROADMAP.md (canonical location: docs/product/ROADMAP.md).
+* Docs: Updated RELEASING.md test count (619), PHPSTAN.md version (2.2.14) and test count (619/1773).
+
 = 1.0.0-beta.1 =
 First beta release under SemVer. Introduces the hybrid versioning model: SemVer in code, quarterly CalVer label (2027.1) in the admin dashboard.
 * New (Premium): Full GraphQL schema-first execution engine powered by webonyx/graphql-php — field selection, variables, fragments, aliases, N+1-safe lazy resolvers, and introspection replace the previous substring-matching stub.
@@ -219,6 +226,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.0-beta.2 =
+Patch release. No upgrade steps required.
 
 = 1.0.0-beta.1 =
 First beta release under SemVer. No manual upgrade steps required.

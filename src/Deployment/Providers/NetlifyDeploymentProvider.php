@@ -127,7 +127,7 @@ final class NetlifyDeploymentProvider implements DeploymentProviderInterface
 
         $response = wp_remote_post($hookUrl, [
             'timeout'    => 10,
-            'user-agent' => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.1'),
+            'user-agent' => 'veloom/' . (defined('VELOOM_VERSION') ? VELOOM_VERSION : '1.0.0-beta.2'),
         ]);
 
         if (is_wp_error($response)) {
