@@ -107,13 +107,13 @@ final class ContentApprovalWorkflow
                 'approver_id'  => $approverId,
             ]);
 
-        $this->realtimeManager?->enqueue(
-            \Veloom\Realtime\RealtimeManager::channelForPost($postId),
-            new \Veloom\Realtime\RealtimeEvent('editorial.approved', [
+            $this->realtimeManager?->enqueue(
+                \Veloom\Realtime\RealtimeManager::channelForPost($postId),
+                new \Veloom\Realtime\RealtimeEvent('editorial.approved', [
                 'postId'      => $postId,
                 'finalStatus' => $finalStatus,
-            ])
-        );
+                ])
+            );
 
             $this->webhookDispatcher?->dispatch('content_approved', [
                 'post_id'      => $postId,

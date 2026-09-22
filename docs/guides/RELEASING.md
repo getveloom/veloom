@@ -67,7 +67,7 @@ The version string must match in all of these places (kept in sync manually):
   - `readme.txt` — `Stable tag:` and the top `== Changelog ==` heading
   - `CHANGELOG.md` — top entry
   - `package.json` — `"version"`
-  - `README.md` / `ROADMAP.md` (root) / `docs/product/ROADMAP.md` — "Current version"
+  - `README.md` / `docs/product/ROADMAP.md` — "Current version"
 
 > **Rule: version strings change ONLY on release branches — never on
 > `development`.** Feature and fix PRs merged into `development` must leave every
@@ -193,7 +193,7 @@ Required repository **secrets** (Settings → Secrets and variables → Actions)
 ## Pre-release checklist
 
 - [ ] Version string synced across all files (see "Versioning" above)
-- [ ] `composer test` green (477+ tests)
+- [ ] `composer test` green (619+ tests)
 - [ ] `composer lint` (phpcs) clean
 - [ ] `composer smoke` passes (generated free build boots; premium build boots)
 - [ ] `composer zip:freemius` succeeds and the ZIP's top-level folder is `veloom/`

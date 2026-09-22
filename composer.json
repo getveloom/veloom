@@ -32,7 +32,7 @@
         "test": "phpunit",
         "lint": "phpcs",
         "lint:fix": "phpcbf",
-        "analyse": "phpstan analyse --memory-limit=512M",
+        "analyse": "phpstan analyse --memory-limit=1G",
         "smoke": "php tests/smoke-free-build.php",
         "build:free": "php build/build.php free",
         "build:premium": "php build/build.php premium",
