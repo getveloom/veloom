@@ -170,7 +170,7 @@ final class SettingsPage
         }
         $css = defined('VELOOM_URL') ? constant('VELOOM_URL') . 'assets/admin/veloom-admin.css' : '';
         if ($css !== '') {
-            wp_enqueue_style('veloom-admin', $css, [], defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '1.0.0-beta.1');
+            wp_enqueue_style('veloom-admin', $css, [], defined('VELOOM_VERSION') ? (string) constant('VELOOM_VERSION') : '1.0.0-beta.2');
         }
     }
 

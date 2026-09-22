@@ -1,6 +1,6 @@
 # veloom Premium — Release Backlog
 
-Status of the Premium edition as of `1.0.0-beta.1`.
+Status of the Premium edition as of `1.0.0-beta.2`.
 
 > **Verdict: Premium is NOT release-ready.** The client-side licensing code is
 > complete and well-built, but the commercial infrastructure behind it does not
@@ -148,4 +148,4 @@ removed from every public artefact by the Free build.
 
 ---
 
-*Owner: veloom maintainers · Created alongside the `1.0.0-beta.1` release audit.*
+*Owner: veloom maintainers · Created alongside the `1.0.0-beta.1` release audit. Updated for `1.0.0-beta.2`.*

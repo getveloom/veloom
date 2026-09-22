@@ -31,7 +31,7 @@ final class SdkPublishingWorkflow
      */
     public function generateNextjsPublishWorkflow(array $openApiDocument): string
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
 
         return <<<YAML
 name: Publish @veloom/next + Deploy Example App
@@ -119,7 +119,7 @@ YAML;
      */
     public function generateNextjsExampleApp(array $openApiDocument): array
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
         $siteName = function_exists('get_bloginfo') ? (string) get_bloginfo('name') : 'veloom Demo';
 
@@ -307,7 +307,7 @@ TS,
      */
     public function generateNuxtPublishWorkflow(array $openApiDocument): string
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
 
         return <<<YAML
 name: Publish @veloom/nuxt + Deploy Example App
@@ -378,7 +378,7 @@ YAML;
      */
     public function generateNuxtExampleApp(array $openApiDocument): array
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
 
         return [
@@ -469,7 +469,7 @@ VUE,
      */
     public function generateAstroPublishWorkflow(array $openApiDocument): string
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
 
         return <<<YAML
 name: Publish @veloom/astro + Deploy Example App
@@ -540,7 +540,7 @@ YAML;
      */
     public function generateAstroExampleApp(array $openApiDocument): array
     {
-        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.1');
+        $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
 
         return [
