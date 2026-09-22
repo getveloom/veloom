@@ -183,12 +183,12 @@ All suppressions include detailed comments explaining *why* they're legitimate:
 
 ## Test Suite Integration
 
-All changes verified against **539 PHPUnit tests** with **1656 assertions**:
+All changes verified against **619 PHPUnit tests** with **1773 assertions**:
 
 ```bash
 php vendor/bin/phpunit --configuration phpunit.xml.dist
 # Result: OK, but some tests were skipped!
-# Tests: 539, Assertions: 1656, Skipped: 2.
+# Tests: 619, Assertions: 1773, Skipped: 2.
 ```
 
 Test fixes applied:
@@ -289,5 +289,5 @@ PHPStan should run in CI pipelines:
 ---
 
 **Last Updated**: September 2026  
-**PHPStan Version**: 1.x (latest)  
+**PHPStan Version**: 2.x (latest, currently 2.2.14)  
 **Level**: 5 (Production Baseline)

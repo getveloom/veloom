@@ -306,7 +306,11 @@ final class SettingsFormRenderer
         echo '<div class="vl-card">';
         echo '<div class="vl-card-header"><h2>' . esc_html__('Preview Mode', 'veloom') . '</h2></div>';
         echo '<div class="vl-card-body">';
-        echo '<p>' . esc_html__('Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'veloom') . '</p>';
+        echo '<p>' . esc_html__(
+            'Mint short-lived preview tokens for frontend draft preview flows.'
+            . ' Regenerating the preview secret invalidates all active preview links immediately.',
+            'veloom'
+        ) . '</p>';
         $secretStatus = $this->previewManager->hasSecret() ? __('Configured', 'veloom') : __('Not generated yet', 'veloom');
         echo '<p><strong>' . esc_html__('Secret status:', 'veloom') . '</strong> ' . esc_html($secretStatus) . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
@@ -519,7 +523,10 @@ final class SettingsFormRenderer
             }
         }
         echo '</div>';
-        printf('<p class="description">%s</p>', esc_html__('Add one or more webhook endpoints with optional per-endpoint secrets. The default webhook URL above is always used in addition to these endpoints.', 'veloom'));
+        printf(
+            '<p class="description">%s</p>',
+            esc_html__('Add one or more webhook endpoints with optional per-endpoint secrets. The default webhook URL above is always used in addition to these endpoints.', 'veloom')
+        );
     }
 
     // ------------------------------------------------------------------
@@ -534,10 +541,34 @@ final class SettingsFormRenderer
         $idPrefix  = 'veloom-endpoint-' . $index;
 
         echo '<div class="veloom-endpoint-row" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">';
-        printf('<input id="%1$s-label" type="text" name="%2$s[label]" value="%3$s" placeholder="%4$s" class="regular-text" />', esc_attr($idPrefix), esc_attr($nameIndex), esc_attr($endpoint['label'] ?? ''), esc_attr__('Label (optional)', 'veloom'));
-        printf('<input id="%1$s-url" type="url" name="%2$s[url]" value="%3$s" placeholder="%4$s" class="regular-text" required />', esc_attr($idPrefix), esc_attr($nameIndex), esc_attr($endpoint['url'] ?? ''), esc_attr__('https://frontend.example.com/hooks/veloom', 'veloom'));
-        printf('<input id="%1$s-secret" type="password" name="%2$s[secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="new-password" />', esc_attr($idPrefix), esc_attr($nameIndex), esc_attr($endpoint['secret'] ?? ''), esc_attr__('Per-endpoint primary secret', 'veloom'));
-        printf('<input id="%1$s-previous-secret" type="password" name="%2$s[previous_secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="new-password" />', esc_attr($idPrefix), esc_attr($nameIndex), esc_attr($endpoint['previous_secret'] ?? ''), esc_attr__('Transition secret (rotation)', 'veloom'));
+        printf(
+            '<input id="%1$s-label" type="text" name="%2$s[label]" value="%3$s" placeholder="%4$s" class="regular-text" />',
+            esc_attr($idPrefix),
+            esc_attr($nameIndex),
+            esc_attr($endpoint['label'] ?? ''),
+            esc_attr__('Label (optional)', 'veloom')
+        );
+        printf(
+            '<input id="%1$s-url" type="url" name="%2$s[url]" value="%3$s" placeholder="%4$s" class="regular-text" required />',
+            esc_attr($idPrefix),
+            esc_attr($nameIndex),
+            esc_attr($endpoint['url'] ?? ''),
+            esc_attr__('https://frontend.example.com/hooks/veloom', 'veloom')
+        );
+        printf(
+            '<input id="%1$s-secret" type="password" name="%2$s[secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="new-password" />',
+            esc_attr($idPrefix),
+            esc_attr($nameIndex),
+            esc_attr($endpoint['secret'] ?? ''),
+            esc_attr__('Per-endpoint primary secret', 'veloom')
+        );
+        printf(
+            '<input id="%1$s-previous-secret" type="password" name="%2$s[previous_secret]" value="%3$s" placeholder="%4$s" class="regular-text" autocomplete="new-password" />',
+            esc_attr($idPrefix),
+            esc_attr($nameIndex),
+            esc_attr($endpoint['previous_secret'] ?? ''),
+            esc_attr__('Transition secret (rotation)', 'veloom')
+        );
         echo '</div>';
     }
 
