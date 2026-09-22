@@ -88,9 +88,9 @@ final class SettingsRepository
             SettingSchema::bool('enable_openapi', 1),
             SettingSchema::bool('enable_typescript_sdk', 1),
             SettingSchema::bool('enable_graphql', 0),
-            SettingSchema::list('exposed_post_types',     ['post'],                               'sanitizeStringList'),
-            SettingSchema::list('exposed_taxonomies',     ['category', 'post_tag'],               'sanitizeStringList'),
-            SettingSchema::list('exposed_menu_locations', [],                                      'sanitizeStringList'),
+            SettingSchema::list('exposed_post_types', ['post'], 'sanitizeStringList'),
+            SettingSchema::list('exposed_taxonomies', ['category', 'post_tag'], 'sanitizeStringList'),
+            SettingSchema::list('exposed_menu_locations', [], 'sanitizeStringList'),
 
             // ---------------------------------------------------------------
             // Authentication & Security
@@ -103,12 +103,12 @@ final class SettingsRepository
             SettingSchema::int('rate_limit_window', 60, 1),
             SettingSchema::int('anonymous_rate_limit_max_requests', 120, 1),
             SettingSchema::int('anonymous_rate_limit_window', 60, 1),
-            SettingSchema::list('cors_allowed_origins',  [],                                      'sanitizeOriginList'),
-            SettingSchema::list('cors_allowed_methods',  ['GET', 'HEAD', 'OPTIONS'],              'sanitizeCorsMethods'),
-            SettingSchema::list('cors_allowed_headers',  ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since'], 'sanitizeHeaderList'),
-            SettingSchema::list('cors_exposed_headers',  ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After'], 'sanitizeHeaderList'),
+            SettingSchema::list('cors_allowed_origins', [], 'sanitizeOriginList'),
+            SettingSchema::list('cors_allowed_methods', ['GET', 'HEAD', 'OPTIONS'], 'sanitizeCorsMethods'),
+            SettingSchema::list('cors_allowed_headers', ['Authorization', 'Content-Type', 'If-None-Match', 'If-Modified-Since'], 'sanitizeHeaderList'),
+            SettingSchema::list('cors_exposed_headers', ['ETag', 'Last-Modified', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After'], 'sanitizeHeaderList'),
             SettingSchema::int('cors_max_age', 600, 0),
-            SettingSchema::list('protected_endpoints',   ['openapi', 'preview_tokens', 'typescript_sdk'], 'sanitizeProtectedEndpoints'),
+            SettingSchema::list('protected_endpoints', ['openapi', 'preview_tokens', 'typescript_sdk'], 'sanitizeProtectedEndpoints'),
 
             // ---------------------------------------------------------------
             // Caching & Performance
@@ -140,10 +140,10 @@ final class SettingsRepository
             SettingSchema::bool('enable_webhooks', 0),
             SettingSchema::bool('enable_webhook_log', 1),
             SettingSchema::url('webhook_url', ''),
-            SettingSchema::list('webhook_endpoints', [],                                          'sanitizeEndpointList'),
+            SettingSchema::list('webhook_endpoints', [], 'sanitizeEndpointList'),
             SettingSchema::string('webhook_secret', ''),
             SettingSchema::string('webhook_previous_secret', ''),
-            SettingSchema::list('webhook_excluded_keys', [],                                      'sanitizeStringList'),
+            SettingSchema::list('webhook_excluded_keys', [], 'sanitizeStringList'),
             SettingSchema::int('webhook_timeout', 5, 1),
             SettingSchema::int('webhook_retry_max_attempts', 3, 0, 10),
             SettingSchema::int('webhook_retry_base_delay', 60, 1, 3600),
@@ -165,21 +165,21 @@ final class SettingsRepository
             // Premium — Scoped tokens
             // ---------------------------------------------------------------
             SettingSchema::bool('enable_scoped_tokens', 0),
-            SettingSchema::list('default_token_scopes', [],                                       'sanitizeStringList'),
+            SettingSchema::list('default_token_scopes', [], 'sanitizeStringList'),
 
             // ---------------------------------------------------------------
             // Premium — IP Access Control
             // ---------------------------------------------------------------
             SettingSchema::bool('enable_ip_access_control', 0),
-            SettingSchema::list('ip_allowlist', [],                                               'sanitizeStringList'),
-            SettingSchema::list('ip_blocklist', [],                                               'sanitizeStringList'),
+            SettingSchema::list('ip_allowlist', [], 'sanitizeStringList'),
+            SettingSchema::list('ip_blocklist', [], 'sanitizeStringList'),
             SettingSchema::bool('trust_proxy_headers', 0),
             // FW-5: Restrict proxy-header trust to known upstream proxy IPs.
             // Each entry is an exact IPv4/IPv6 address or a CIDR range.
             // X-Forwarded-For (and related headers) are only honoured when
             // REMOTE_ADDR matches one of these ranges.
             // Leave empty to trust all sources (legacy behaviour — not recommended).
-            SettingSchema::list('trusted_proxy_cidrs', [],                                        'sanitizeCidrList'),
+            SettingSchema::list('trusted_proxy_cidrs', [], 'sanitizeCidrList'),
 
             // ---------------------------------------------------------------
             // Premium — Multisite
@@ -204,8 +204,8 @@ final class SettingsRepository
             SettingSchema::key('deploy_auto_target', 'all'),
             SettingSchema::int('deploy_debounce_seconds', 30, 5, 3600),
             SettingSchema::bool('deploy_skip_draft_changes', 1),
-            SettingSchema::list('deploy_post_type_allowlist', [],                                 'sanitizeStringList'),
-            SettingSchema::raw('deploy_maintenance_window', [],                                   'sanitizeMaintenanceWindow'),
+            SettingSchema::list('deploy_post_type_allowlist', [], 'sanitizeStringList'),
+            SettingSchema::raw('deploy_maintenance_window', [], 'sanitizeMaintenanceWindow'),
             SettingSchema::url('deploy_vercel_hook_url', ''),
             SettingSchema::string('deploy_vercel_api_token', ''),
             SettingSchema::string('deploy_vercel_team_id', ''),
@@ -223,8 +223,8 @@ final class SettingsRepository
             // Premium — Syndication
             // ---------------------------------------------------------------
             SettingSchema::enum('syndication_conflict_strategy', 'skip', ['skip', 'overwrite', 'fork']),
-            SettingSchema::raw('syndication_mirror_sources', [],                                  'sanitizeSyndicationSources'),
-            SettingSchema::raw('syndication_targets', [],                                         'sanitizeSyndicationTargets'),
+            SettingSchema::raw('syndication_mirror_sources', [], 'sanitizeSyndicationSources'),
+            SettingSchema::raw('syndication_targets', [], 'sanitizeSyndicationTargets'),
         ];
     }
 
