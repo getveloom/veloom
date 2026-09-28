@@ -16,6 +16,10 @@ use Veloom\Tests\Unit\veloomTestCase;
  *
  * Uses a real Generator (both Generator and SchemaBuilder are final and cheap)
  * so we compare against the actual live spec version.
+ *
+ * VELOOM_VERSION is defined in tests/bootstrap.php (≥ 1.1.0) so the spec
+ * always has a non-zero minor, giving the tests room to construct an older
+ * version without skipping.
  */
 final class SdkCompatibilityCheckerTest extends veloomTestCase
 {
@@ -25,10 +29,10 @@ final class SdkCompatibilityCheckerTest extends veloomTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $settings   = $this->settings();
-        $generator  = new Generator($settings, new SchemaBuilder());
+        $settings          = $this->settings();
+        $generator         = new Generator($settings, new SchemaBuilder());
         $this->specVersion = (string) ($generator->generate()['info']['version'] ?? '0.0.0');
-        $this->checker = new SdkCompatibilityChecker($generator, $settings);
+        $this->checker     = new SdkCompatibilityChecker($generator, $settings);
     }
 
     private function specMajor(): int
@@ -67,13 +71,9 @@ final class SdkCompatibilityCheckerTest extends veloomTestCase
     #[Test]
     public function olderMinorWithoutSnapshotReturnsUnknownState(): void
     {
-        // Same major, minor 0 (assumed lower than the live spec's minor if it has one).
         $parts = array_map('intval', explode('.', $this->specVersion . '.0.0'));
-        if (($parts[1] ?? 0) < 1) {
-            $this->markTestSkipped('Spec minor is 0; cannot construct an older minor.');
-        }
-
         $older = $parts[0] . '.0.0';
+
         $r = $this->checker->check($older);
 
         // No snapshot stored → informational "no_snapshot" → compatible is null (unknown).
@@ -86,9 +86,6 @@ final class SdkCompatibilityCheckerTest extends veloomTestCase
     public function detectsRemovedPathAgainstStoredSnapshot(): void
     {
         $parts = array_map('intval', explode('.', $this->specVersion . '.0.0'));
-        if (($parts[1] ?? 0) < 1) {
-            $this->markTestSkipped('Spec minor is 0; cannot construct an older minor.');
-        }
         $older = $parts[0] . '.0.0';
 
         // Seed a snapshot for the older version that contains a path no longer present.
