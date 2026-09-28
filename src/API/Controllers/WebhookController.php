@@ -53,7 +53,7 @@ final class WebhookController extends BaseController
         );
     }
 
-    public function get_log(WP_REST_Request $request)
+    public function get_log(WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         $limit = max(1, min(100, (int) ($request->get_param('limit') ?? 25)));
         $status = (string) ($request->get_param('status') ?? '');
@@ -75,7 +75,7 @@ final class WebhookController extends BaseController
         ]);
     }
 
-    public function get_endpoints()
+    public function get_endpoints(): \WP_REST_Response|\WP_Error
     {
         $endpoints = $this->dispatcher->endpoints();
 
