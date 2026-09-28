@@ -6,7 +6,22 @@ name: CI
 # runs are intentionally omitted — CI at the PR gate is what blocks bad
 # code; running again after the merge commit lands is redundant.
 #
-# Two details worth noting:
+# Three performance optimisations applied:
+#
+#   paths-ignore     Skip the whole workflow when only documentation or
+#                    non-code assets change — no PHP is affected so there
+#                    is nothing to analyse or test.
+#
+#   concurrency      Cancel any in-progress run for the same PR/branch the
+#                    moment a new commit is pushed. Keeps runner queues short
+#                    and ensures only the latest commit is ever green-lit.
+#
+#   actions/cache    Reuse the Composer package cache across runs so
+#                    `composer install` only downloads changed packages.
+#                    Cache keys are scoped per OS + PHP version (PHPUnit
+#                    matrix) + composer.lock hash.
+#
+# Two further notes:
 #   --error-format=github  Annotates each finding directly on the offending
 #                          line in the PR diff — no log-diving required.
 #   --memory-limit=2G      PHPStan needs headroom on larger codebases; the
@@ -14,6 +29,29 @@ name: CI
 
 on:
   pull_request:
+    paths-ignore:
+      # Pure documentation — no PHP affected
+      - '**.md'
+      - 'docs/**'
+      # WordPress.org assets and SVN trunk assets
+      - 'assets/**'
+      # Build output directories — never committed but listed defensively
+      - 'builds/**'
+      - 'build/**'
+      # Repo meta
+      - '.gitignore'
+      - 'LICENSE'
+      - 'LICENSE-PREMIUM'
+      - 'CHANGELOG.md'
+      - 'SECURITY.md'
+      - 'readme.txt'
+
+# Cancel any in-progress run for the same workflow + branch/PR combination
+# the moment a new commit is pushed. This prevents stale runs from blocking
+# the queue and ensures only the latest code is being validated.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   phpstan:
