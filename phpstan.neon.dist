@@ -14,8 +14,8 @@ parameters:
         - vendor/
         - node_modules/ (?)
         - tests/
-        - builds/
-        - build/
+        - builds/ (?)
+        - build/ (?)
 
     # Bootstrap file provides plugin constants (VELOOM_VERSION, VELOOM_DIR, etc.)
     # and core WP constants (ABSPATH, DOING_CRON, etc.) so PHPStan can resolve
