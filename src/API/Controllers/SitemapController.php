@@ -63,7 +63,7 @@ final class SitemapController extends BaseController
         );
     }
 
-    public function getJsonSitemap(WP_REST_Request $request)
+    public function getJsonSitemap(WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         $cached = $this->cache->get('site', 'sitemap_json');
 

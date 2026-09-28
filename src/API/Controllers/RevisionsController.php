@@ -48,7 +48,7 @@ final class RevisionsController extends BaseController
         );
     }
 
-    public function getRevisions(WP_REST_Request $request)
+    public function getRevisions(WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         $postId = (int) $request->get_param('id');
         $post = get_post($postId);
@@ -76,7 +76,7 @@ final class RevisionsController extends BaseController
         return $this->respond(['items' => $items, 'total' => count($items)]);
     }
 
-    public function getRevisionDetail(WP_REST_Request $request)
+    public function getRevisionDetail(WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         $postId = (int) $request->get_param('id');
         $revisionId = (int) $request->get_param('revision_id');

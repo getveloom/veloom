@@ -629,13 +629,6 @@ final class SettingsFormRenderer
 
     private function markDataUri(): string
     {
-        $iconPath = defined('VELOOM_DIR') ? constant('VELOOM_DIR') . 'assets/admin/veloom-mark.svg' : '';
-        if ($iconPath !== '' && is_readable($iconPath)) {
-            $svg = (string) file_get_contents($iconPath);
-            if ($svg !== '') {
-                return 'data:image/svg+xml;base64,' . base64_encode($svg);
-            }
-        }
-        return '';
+        return AdminAssets::svgDataUri('assets/admin/veloom-mark.svg');
     }
 }

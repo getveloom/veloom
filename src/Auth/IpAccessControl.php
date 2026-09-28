@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Auth;
 
 use Veloom\Settings\SettingsRepository;
+use Veloom\Support\CidrMatcher;
 use WP_REST_Request;
 
 /**
@@ -49,7 +50,7 @@ final class IpAccessControl
         $blocklist = $this->resolvedList('ip_blocklist', 'veloom/ip_blocklist');
 
         foreach ($blocklist as $range) {
-            if ($this->ipMatchesCidr($clientIp, $range)) {
+            if (CidrMatcher::matches($clientIp, $range)) {
                 return new \WP_Error(
                     'veloom_ip_blocked',
                     'Your IP address has been blocked from accessing this API.',
@@ -66,7 +67,7 @@ final class IpAccessControl
         }
 
         foreach ($allowlist as $range) {
-            if ($this->ipMatchesCidr($clientIp, $range)) {
+            if (CidrMatcher::matches($clientIp, $range)) {
                 return true;
             }
         }
@@ -133,8 +134,8 @@ final class IpAccessControl
     /**
      * Returns true when $remoteAddr matches at least one entry in $trustedCidrs.
      *
-     * FW-5: Reuses ipMatchesCidr() so IPv4 and IPv6 CIDR matching is
-     * handled consistently with the allowlist/blocklist logic.
+     * Delegates to CidrMatcher::matchesAny() so IPv4 and IPv6 CIDR handling
+     * stays consistent with the allowlist/blocklist checks and with AuditLog.
      *
      * @param array<int, string> $trustedCidrs
      */
@@ -144,82 +145,6 @@ final class IpAccessControl
             return false;
         }
 
-        foreach ($trustedCidrs as $cidr) {
-            if ($this->ipMatchesCidr($remoteAddr, (string) $cidr)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function ipMatchesCidr(string $ip, string $cidr): bool
-    {
-        if (! str_contains($cidr, '/')) {
-            return $ip === $cidr;
-        }
-
-        [$network, $prefix] = explode('/', $cidr, 2);
-        $prefix = (int) $prefix;
-
-        // IPv4
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
-            $ipLong  = ip2long($ip);
-            $netLong = ip2long($network);
-
-            if ($ipLong === false || $netLong === false) {
-                return false;
-            }
-
-            // BUG-7 FIX: Validate prefix range first, then compute the mask.
-            // Without the range check, values outside 0-32 can produce
-            // undefined behaviour on 64-bit PHP (e.g. 1 << 32 wraps).
-            //
-            // prefix=0 means "match all IPv4" — the mask must be 0x00000000 so
-            // that (any & 0) === (any & 0) is always true. We use the explicit
-            // 0 rather than the bitwise formula to make the intent unambiguous.
-            if ($prefix < 0 || $prefix > 32) {
-                return false; // Invalid CIDR notation — reject silently.
-            }
-
-            $mask = $prefix === 0 ? 0 : (~0 << (32 - $prefix));
-
-            // Mask both sides to the same number of significant bits.
-            // Cast to int to stay within signed 32-bit on all platforms.
-            return ((int) $ipLong & $mask) === ((int) $netLong & $mask);
-        }
-
-        // IPv6
-        $ipBin  = inet_pton($ip);
-        $netBin = inet_pton($network);
-
-        if ($ipBin === false || $netBin === false) {
-            return false;
-        }
-
-        // Validate IPv6 prefix range.
-        if ($prefix < 0 || $prefix > 128) {
-            return false;
-        }
-
-        $ipBytes  = unpack('C*', $ipBin)  ?: [];
-        $netBytes = unpack('C*', $netBin) ?: [];
-        $fullBytes = (int) ($prefix / 8);
-        $remainder = $prefix % 8;
-
-        for ($i = 1; $i <= $fullBytes; $i++) {
-            if (($ipBytes[$i] ?? 0) !== ($netBytes[$i] ?? 0)) {
-                return false;
-            }
-        }
-
-        if ($remainder > 0 && $fullBytes < 16) {
-            $mask = 0xFF & (0xFF << (8 - $remainder));
-            if ((($ipBytes[$fullBytes + 1] ?? 0) & $mask) !== (($netBytes[$fullBytes + 1] ?? 0) & $mask)) {
-                return false;
-            }
-        }
-
-        return true;
+        return CidrMatcher::matchesAny($remoteAddr, $trustedCidrs);
     }
 }

@@ -326,3 +326,36 @@ A comprehensive static analysis, security review, and architectural audit pass a
 - `phpcs.xml.dist` soft 120-char warning restored (FW-9).
 - `WebhookDispatcherV2` unhealthy-email transient dedup (FW-10).
 - `Bootstrap.php` `@internal` annotation + v2.0 removal milestone (FW-11).
+
+---
+
+## Fifth-Pass Audit Corrections (September 2026, post-beta.2)
+
+A senior-architect review of the open editor files covering security, architecture,
+and tooling. All findings below are fixed on `development`.
+
+**Security / correctness**
+- `IpAccessControl` + `AuditLog` — `ipMatchesCidr()` and `remoteAddrIsTrustedProxy()` were duplicated independently in both classes. Any silent divergence between copies is a security risk. Extracted to `Veloom\Support\CidrMatcher` (static `matches()` / `matchesAny()`); both classes now delegate to it.
+- `AuditLog::logAction()` — `scopes` column received the raw `$action` string, violating the documented invariant that `scopes` is reserved for token scope strings. Internal events now write `''` to `scopes`; the action identifier lives exclusively in the `route` column.
+
+**Performance**
+- `ContentIntelligenceEngine::contentGraph()` — N+1 query pattern: `get_post()` issued once per post ID inside the main loop. Fixed by calling `_prime_post_caches()` before the loop so all subsequent `get_post()` calls are WP object-cache hits.
+
+**Code quality**
+- `AuditLog::recent()` / `recentBefore()` — all four `SELECT *` queries replaced with explicit column list via the new `SELECT_COLUMNS` private constant. Adding columns to the table no longer silently changes the shape returned by read methods.
+- `SettingsPage::menuIconDataUri()` / `SettingsFormRenderer::markDataUri()` — identical `file_get_contents` + `base64_encode` SVG-to-data-URI logic was duplicated across both classes. Extracted to `Veloom\Settings\AdminAssets::svgDataUri()` (static, no state).
+
+**CI / tooling**
+- `actions/checkout` pinned to `@v7` (project standard) across all workflow files.
+- PHPUnit matrix extended to PHP 8.2, 8.3, and 8.4 — `composer.json` requires `^8.2`, so all three minor versions are now verified on every PR.
+- `--no-suggest` removed from `composer install` (flag was removed in Composer 2).
+- PHPStan upgraded from level 5 to level 6. Eleven missing return-type declarations added to controller methods (`GraphQL`, `Health`, `Languages`, `Posts`, `Revisions`, `Sitemap`, `Taxonomies`, `Webhook`). Bare-`array` annotations deferred to the planned level-7 pass (Q1 2027). `phpstan.neon.dist` `excludePaths` fixed — invalid `(?)` suffixes removed from `builds/` and `build/` (which always exist); `node_modules/` correctly keeps `(?)` as it is absent in CI.
+
+**PHPStan level roadmap**
+
+| Level | Status | Target |
+|-------|--------|--------|
+| 5 | ✅ Clean baseline | Shipped 1.0.0-beta.1 |
+| 6 | ✅ Shipped | post-beta.2 — return types on all public controller methods |
+| 7 | 🔄 In progress | Current cycle — full generic array annotations (`array<K, V>`) |
+| 9 | 🗓 Planned | Q2 2027 — exhaustive match/if, maximum strictness |
