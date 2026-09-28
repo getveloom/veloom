@@ -1,6 +1,6 @@
 # veloom — Architecture & Hardening Notes
 
-**Version:** `1.0.0-beta.2`  
+**Version:** `1.0.0-beta.3`  
 **Last updated:** September 2026
 
 This document describes key architectural decisions, security boundaries, and non-obvious implementation details that future contributors should understand. It was produced from multiple rounds of deep technical audits and reflects the current state of the codebase.
@@ -326,3 +326,16 @@ A comprehensive static analysis, security review, and architectural audit pass a
 - `phpcs.xml.dist` soft 120-char warning restored (FW-9).
 - `WebhookDispatcherV2` unhealthy-email transient dedup (FW-10).
 - `Bootstrap.php` `@internal` annotation + v2.0 removal milestone (FW-11).
+
+---
+
+## Fifth-Pass Audit Corrections (September 2026, PR #116)
+
+Pre-release audit pass targeting the October 12, 2026 production launch (`1.0.0-beta.3`). All 3 findings are fixed on `development` (merged via PR #116, `fix/pre-release-audit-fixes`).
+
+**Security fixes**
+- `AuditLog::clientIp()` — the FW-5 `trusted_proxy_cidrs` CIDR enforcement applied to `IpAccessControl::resolveClientIp()` was **not** applied to `AuditLog::clientIp()`. A direct client could inject `X-Forwarded-For` and have a spoofed IP recorded in the tamper-evident audit log, undermining its integrity guarantee. Fixed: added CIDR-aware proxy-origin validation mirroring `IpAccessControl` exactly. Private helpers `remoteAddrIsTrustedProxy()` and `ipMatchesCidr()` are self-contained copies to keep the logging layer independent of the auth/gate layer (Medium).
+
+**Bug fixes**
+- `CloudflarePagesDeploymentProvider::status()` — `$deployId`, `$accountId`, and `$projectName` were string-interpolated directly into the Cloudflare API URL with no validation or encoding. Added the same allowlist regex guard (`/^[a-zA-Z0-9_-]+$/`) and `rawurlencode()` encoding used by the Netlify and Vercel providers (pattern from Fourth-Pass PR #96, missed in Cloudflare provider at the time). Also fixed `date('c')` → `gmdate('c')` for UTC-correct `created_at` (Medium path-traversal; Low UTC bug).
+- `ScheduledContentManager` — `onPostScheduled()` and `formatScheduledPost()` used `date('c', $publishAt)` (local WordPress timezone). Replaced with `gmdate('c', $publishAt)` in all three call sites. On non-UTC sites, frontend ISR revalidation (`publish_at` / `revalidate_at`) was parsing local time as UTC, causing revalidation to fire at the wrong wall-clock time (Low).
