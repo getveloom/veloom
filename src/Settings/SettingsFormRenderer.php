@@ -605,12 +605,8 @@ final class SettingsFormRenderer
 
     private function renderHeader(string $subtitle = ''): void
     {
-        $markUri          = $this->markDataUri();
         $marketingVersion = defined('VELOOM_MARKETING_VERSION') ? (string) constant('VELOOM_MARKETING_VERSION') : '';
         echo '<div class="vl-admin-header"><h1>';
-        if ($markUri !== '') {
-            echo '<img src="' . esc_url($markUri) . '" alt="veloom" width="40" height="40" />';
-        }
         echo esc_html__('veloom', 'veloom');
         if ($subtitle !== '') {
             echo '<span class="vl-header-separator">| ' . esc_html($subtitle) . '</span>';
@@ -625,10 +621,5 @@ final class SettingsFormRenderer
     private function renderFooter(): void
     {
         echo '<div class="vl-footer-wrapper"><a href="https://veloom.co" target="_blank" rel="noopener noreferrer" class="vl-footer-link">veloom.co</a></div>';
-    }
-
-    private function markDataUri(): string
-    {
-        return AdminAssets::svgDataUri('assets/admin/veloom-mark.svg');
     }
 }
