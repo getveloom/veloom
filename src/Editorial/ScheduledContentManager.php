@@ -87,7 +87,9 @@ final class ScheduledContentManager
                 'slug'             => $post->post_name,
                 'title'            => $post->post_title,
                 'type'             => $post->post_type,
-                'publish_at'       => date('c', $publishAt),
+                // BUG-5 FIX: gmdate() instead of date() to always emit UTC ISO 8601,
+                // consistent with all other timestamp fields in the plugin.
+                'publish_at'       => gmdate('c', $publishAt),
                 'revalidate_paths' => $this->revalidatePaths($post),
             ])
         );
@@ -108,9 +110,10 @@ final class ScheduledContentManager
             'slug'             => $post->post_name,
             'type'             => $post->post_type,
             'author_id'        => (int) $post->post_author,
-            'publish_at'       => date('c', $publishAt),
+            // BUG-5 FIX: gmdate() instead of date() to always emit UTC ISO 8601.
+            'publish_at'       => gmdate('c', $publishAt),
             'seconds_until'    => $secondsUntil,
-            'revalidate_at'    => date('c', $publishAt),
+            'revalidate_at'    => gmdate('c', $publishAt),
             'revalidate_paths' => $this->revalidatePaths($post),
             'edit_url'         => get_edit_post_link($post->ID, 'raw') ?? '',
         ];
