@@ -128,9 +128,12 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
         $postType  = $options['post_type'] ?? null;
         $threshold = 0.1;
 
-        $row = $this->pdo?->prepare('SELECT vector_blob FROM embeddings WHERE post_id = ?');
-        $row?->execute([$postId]);
-        $data = $row?->fetch(\PDO::FETCH_ASSOC);
+        $stmt = $this->pdo?->prepare('SELECT vector_blob FROM embeddings WHERE post_id = ?');
+        if ($stmt === false || $stmt === null) {
+            return [];
+        }
+        $stmt->execute([$postId]);
+        $data = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if (! $data || empty($data['vector_blob'])) {
             return [];
@@ -151,10 +154,13 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
         usort($scored, static fn ($a, $b): int => $b['score'] <=> $a['score']);
         $scored = array_slice($scored, 0, $limit);
 
-        return array_map(
-            fn (array $row): array => $this->hydratePost((int) $row['post_id'], (float) $row['score']),
+        /** @var array<int, array{id: int, slug: string, title: string, type: string, score: float, excerpt: string}> $results */
+        $results = array_values(array_filter(array_map(
+            fn (array $row): ?array => $this->hydratePost((int) $row['post_id'], (float) $row['score']),
             $scored
-        );
+        )));
+
+        return $results;
     }
 
     /**
@@ -284,11 +290,12 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
         } else {
             $placeholders = implode(',', array_fill(0, count($excludePostIds), '?'));
             $stmt = $this->pdo->prepare("SELECT post_id, vector_blob FROM embeddings WHERE post_id NOT IN ({$placeholders})");
-            $stmt->execute($excludePostIds);
+            if ($stmt !== false) {
+                $stmt->execute($excludePostIds);
+            }
         }
 
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
+        $rows = ($stmt !== false) ? $stmt->fetchAll(\PDO::FETCH_ASSOC) : [];
         // Filter by post type when specified (requires a WP DB round-trip for
         // the post type lookup — only done once per search request).
         if ($postType !== null) {
@@ -358,7 +365,8 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
             return $this->vocabulary = [];
         }
 
-        $rows = $this->pdo->query('SELECT plaintext FROM embeddings LIMIT 5000')?->fetchAll(\PDO::FETCH_COLUMN, 0) ?? [];
+        $queryStmt = $this->pdo->query('SELECT plaintext FROM embeddings LIMIT 5000');
+        $rows = ($queryStmt !== false) ? $queryStmt->fetchAll(\PDO::FETCH_COLUMN, 0) : [];
 
         $termFreq = [];
         foreach ($rows as $text) {
@@ -438,10 +446,13 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
      */
     private function hydratePosts(array $scored): array
     {
-        return array_values(array_filter(array_map(
+        /** @var array<int, array{id: int, slug: string, title: string, type: string, score: float, excerpt: string}> $result */
+        $result = array_values(array_filter(array_map(
             fn (array $row): ?array => $this->hydratePost($row['post_id'], $row['score']),
             $scored
         )));
+
+        return $result;
     }
 
     private function hydratePost(int $postId, float $score): ?array

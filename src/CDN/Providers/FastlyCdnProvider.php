@@ -24,7 +24,7 @@ final class FastlyCdnProvider implements CdnProviderInterface
             return false;
         }
 
-        $serviceId = (string) $this->config['service_id'];
+        $serviceId = (string) ($this->config['service_id'] ?? '');
         $success = true;
 
         foreach ($tags as $tag) {
@@ -50,7 +50,7 @@ final class FastlyCdnProvider implements CdnProviderInterface
             return false;
         }
 
-        $serviceId = (string) $this->config['service_id'];
+        $serviceId = (string) ($this->config['service_id'] ?? '');
         $url = sprintf('https://api.fastly.com/service/%s/purge_all', urlencode($serviceId));
 
         return $this->dispatch($url);

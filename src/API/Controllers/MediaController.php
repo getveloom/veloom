@@ -89,9 +89,11 @@ final class MediaController extends BaseController
                 }
 
                 $query = new WP_Query($queryArgs);
+                /** @var WP_Post[] $attachments */
+                $attachments = $query->posts;
                 $items = array_map(
                     fn (WP_Post $attachment): ?array => $this->transformer->transform($attachment),
-                    $query->posts
+                    $attachments
                 );
 
                 return [

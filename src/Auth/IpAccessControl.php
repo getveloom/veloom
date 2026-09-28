@@ -86,6 +86,7 @@ final class IpAccessControl
     {
         $raw = $this->settings->get($settingKey, []);
         $raw = is_array($raw) ? $raw : [];
+        /** @var non-empty-string $filterName */
         $filtered = apply_filters($filterName, $raw);
 
         return is_array($filtered) ? array_values(array_filter(array_map('strval', $filtered))) : [];

@@ -67,7 +67,7 @@ final class TransientSseBackend implements SseBackendInterface
         $foundIdx = null;
         foreach ($queue as $idx => $event) {
             if (is_array($event) && ($event['id'] ?? '') === $lastEventId) {
-                $foundIdx = $idx;
+                $foundIdx = (int) $idx;
                 break;
             }
         }

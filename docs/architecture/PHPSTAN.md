@@ -4,7 +4,7 @@
 
 This document describes the PHPStan static analysis configuration for veloom, the real bugs fixed to reach a clean level-6 baseline, and the roadmap for future improvements.
 
-**Current Status**: ✅ **Level 6 — Clean Baseline** — `[OK] No errors`
+**Current Status**: ✅ **Level 7 — Clean Baseline** — `[OK] No errors`
 
 ---
 
@@ -14,14 +14,15 @@ This document describes the PHPStan static analysis configuration for veloom, th
 
 - **Level 0–4**: Basic type checking (least strict)
 - **Level 5**: Checks parameter types, return types, and property types
-- **Level 6**: Adds missing return types and unreachable code detection (current)
-- **Level 7–9**: Maximum strictness (generic array types, exhaustive conditions)
+- **Level 6**: Adds missing return types and unreachable code detection (shipped)
+- **Level 7**: Enforces full generic array annotations — `array<K, V>` instead of bare `array` (current)
+- **Level 8–9**: Exhaustive argument checking, match/if exhaustiveness (roadmap)
 
-For veloom, **Level 6** is the current baseline because:
-1. It catches real bugs (type mismatches, missing return types, unreachable code)
-2. It enforces explicit return types on all public API methods without drowning in noise
-3. Bare `array` annotations are deferred — annotating every internal helper with full generic shapes (`array<string, mixed>`) is the Level 7 work, not a Level 6 requirement
-4. WordPress core itself uses loose types; level 7+ will be tackled incrementally
+For veloom, **Level 7** is the current baseline because:
+1. It catches real bugs: type mismatches, missing return types, and imprecise generic shapes
+2. Full `array<K, V>` annotations make the API contract explicit and IDE-friendly
+3. The next step (level 8) targets exhaustive argument checking — scoped to v1.1 / 2027.1
+4. Maximum strictness (level 9) is planned for v1.2 / 2027.2
 
 ---
 
@@ -208,39 +209,31 @@ Test fixes applied:
 
 ---
 
-## Next Steps: Roadmap to Level 7+
+## Next Steps: Roadmap to Level 9
 
-### Current Level: 6 ✅ (Clean Baseline)
+### Current Level: 7 ✅ (Clean Baseline)
 
-All public controller methods have explicit `WP_REST_Response|WP_Error` return types. Missing `missingType.iterableValue` (bare `array` annotations) are being resolved as part of the Level 7 upgrade in this same release cycle.
+Full generic array annotations (`array<K, V>`) applied throughout. All bare `array` types replaced with explicit generic shapes across controllers, providers, transformers, and domain classes.
 
-### Phase 1: Level 7 — Generic Array Types (Q1 2027)
+### Phase 1: Level 8 — Exhaustive Argument Checking (v1.1 / 2027.1, Q1 2027)
 
-**Goal**: Replace every bare `array` with full generic annotations (`array<string, mixed>`, typed array shapes, etc.).
+**Goal**: Enforce exhaustive type checking on all function/method arguments.
 
 **Tasks**:
-1. Add generic type annotations to all `array` parameters and return types
-2. Replace `mixed` parameters with explicit type unions where feasible
-3. Update `phpstan.neon.dist` level from `6` to `7`
-4. Remove the `missingType.iterableValue` suppressor
-5. Expected new suppressions: ~20–30 (WP core integration points with unfixable loose types)
+1. Resolve remaining `mixed`-typed parameters in high-traffic paths
+2. Replace `callable` with typed callable signatures where feasible
+3. Update `phpstan.neon.dist` level from `7` to `8`
+4. Expected new suppressions: ~15–25 (WP core callbacks and hook system)
 
-**Files to prioritize**:
-- `src/Cache/CacheManager.php` (`$parts`, `$tags` parameters)
-- `src/Bootstrap.php` / `src/BootstrapFree.php` (hook callbacks)
-- `src/Settings/SettingsRepository.php` (`mixed` option values)
+### Phase 2: Level 9 — Maximum Strictness (v1.2 / 2027.2, Q2 2027)
 
-### Phase 2: Level 9 — Maximum Strictness (Q2 2027)
-
-**Goal**: Exhaustive match/if conditions and maximum type safety.
+**Goal**: Exhaustive `match`/`if` conditions and full type safety.
 
 **Tasks**:
 1. Audit all `match` expressions for exhaustiveness
-2. Eliminate remaining `mixed` return types from high-traffic code paths
-3. Update `phpstan.neon.dist` level from `7` to `9`
-4. Expected new suppressions: ~10–20 (WP core incompatibilities only)
-
-**Decision point**: Level 8 is skipped — its additions over 7 are largely covered by the existing suppression set. Going directly from 7 → 9 reduces churn.
+2. Ensure all `if`/`else if` chains cover every possible type
+3. Update `phpstan.neon.dist` level from `8` to `9`
+4. Expected new suppressions: ~10–15 (WP core incompatibilities only)
 
 ---
 
@@ -289,4 +282,4 @@ PHPStan should run in CI pipelines:
 
 **Last Updated**: September 2026  
 **PHPStan Version**: 2.x (latest, currently 2.2.14)  
-**Level**: 6 (Production Baseline) — Level 7 in progress · Level 9 planned Q2 2027
+**Level**: 7 (Production Baseline) — Level 8 v1.1/2027.1 · Level 9 v1.2/2027.2

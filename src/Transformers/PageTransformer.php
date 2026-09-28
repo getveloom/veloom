@@ -33,8 +33,8 @@ final class PageTransformer
             'excerpt' => $page->post_excerpt !== ''
                 ? trim(wp_strip_all_tags($page->post_excerpt))
                 : '',
-            'date' => get_post_datetime($page, 'date')?->format(DATE_ATOM),
-            'dateGmt' => get_post_datetime($page, 'date', 'gmt')?->format(DATE_ATOM),
+            'date' => ($d = get_post_datetime($page, 'date')) !== false ? $d->format(DATE_ATOM) : null,
+            'dateGmt' => ($d = get_post_datetime($page, 'date', 'gmt')) !== false ? $d->format(DATE_ATOM) : null,
             'modified' => get_post_modified_time(DATE_ATOM, false, $page, true),
             'modifiedGmt' => get_post_modified_time(DATE_ATOM, true, $page, true),
             'url' => (string) get_permalink($page),
