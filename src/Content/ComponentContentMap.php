@@ -57,7 +57,7 @@ final class ComponentContentMap
     /**
      * Map a list of raw parsed blocks into component-map nodes.
      *
-     * @param array<int, array<string, mixed>> $blocks
+     * @param array<int|string, mixed> $blocks
      * @return array<int, array<string, mixed>>
      */
     public function mapBlocks(array $blocks): array
@@ -179,7 +179,7 @@ final class ComponentContentMap
     /**
      * Parse post content into raw blocks, guarding for non-WP test contexts.
      *
-     * @return array<int, array<string, mixed>>
+     * @return array<int|string, mixed>
      */
     private function parse(string $content): array
     {

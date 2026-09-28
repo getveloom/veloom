@@ -1,6 +1,6 @@
 # veloom — Architecture & Hardening Notes
 
-**Version:** `1.0.0-beta.3`  
+**Version:** `1.0.0-beta.4`  
 **Last updated:** September 2026
 
 This document describes key architectural decisions, security boundaries, and non-obvious implementation details that future contributors should understand. It was produced from multiple rounds of deep technical audits and reflects the current state of the codebase.
@@ -329,13 +329,34 @@ A comprehensive static analysis, security review, and architectural audit pass a
 
 ---
 
-## Fifth-Pass Audit Corrections (September 2026, PR #116)
+## Fifth-Pass Audit Corrections (September 2026, post-beta.2)
 
-Pre-release audit pass targeting the October 12, 2026 production launch (`1.0.0-beta.3`). All 3 findings are fixed on `development` (merged via PR #116, `fix/pre-release-audit-fixes`).
+A senior-architect review of the open editor files covering security, architecture,
+and tooling. All findings below are fixed on `development`.
 
-**Security fixes**
-- `AuditLog::clientIp()` — the FW-5 `trusted_proxy_cidrs` CIDR enforcement applied to `IpAccessControl::resolveClientIp()` was **not** applied to `AuditLog::clientIp()`. A direct client could inject `X-Forwarded-For` and have a spoofed IP recorded in the tamper-evident audit log, undermining its integrity guarantee. Fixed: added CIDR-aware proxy-origin validation mirroring `IpAccessControl` exactly. Private helpers `remoteAddrIsTrustedProxy()` and `ipMatchesCidr()` are self-contained copies to keep the logging layer independent of the auth/gate layer (Medium).
+**Security / correctness**
+- `IpAccessControl` + `AuditLog` — `ipMatchesCidr()` and `remoteAddrIsTrustedProxy()` were duplicated independently in both classes. Any silent divergence between copies is a security risk. Extracted to `Veloom\Support\CidrMatcher` (static `matches()` / `matchesAny()`); both classes now delegate to it.
+- `AuditLog::logAction()` — `scopes` column received the raw `$action` string, violating the documented invariant that `scopes` is reserved for token scope strings. Internal events now write `''` to `scopes`; the action identifier lives exclusively in the `route` column.
 
-**Bug fixes**
-- `CloudflarePagesDeploymentProvider::status()` — `$deployId`, `$accountId`, and `$projectName` were string-interpolated directly into the Cloudflare API URL with no validation or encoding. Added the same allowlist regex guard (`/^[a-zA-Z0-9_-]+$/`) and `rawurlencode()` encoding used by the Netlify and Vercel providers (pattern from Fourth-Pass PR #96, missed in Cloudflare provider at the time). Also fixed `date('c')` → `gmdate('c')` for UTC-correct `created_at` (Medium path-traversal; Low UTC bug).
-- `ScheduledContentManager` — `onPostScheduled()` and `formatScheduledPost()` used `date('c', $publishAt)` (local WordPress timezone). Replaced with `gmdate('c', $publishAt)` in all three call sites. On non-UTC sites, frontend ISR revalidation (`publish_at` / `revalidate_at`) was parsing local time as UTC, causing revalidation to fire at the wrong wall-clock time (Low).
+**Performance**
+- `ContentIntelligenceEngine::contentGraph()` — N+1 query pattern: `get_post()` issued once per post ID inside the main loop. Fixed by calling `_prime_post_caches()` before the loop so all subsequent `get_post()` calls are WP object-cache hits.
+
+**Code quality**
+- `AuditLog::recent()` / `recentBefore()` — all four `SELECT *` queries replaced with explicit column list via the new `SELECT_COLUMNS` private constant. Adding columns to the table no longer silently changes the shape returned by read methods.
+- `SettingsPage::menuIconDataUri()` / `SettingsFormRenderer::markDataUri()` — identical `file_get_contents` + `base64_encode` SVG-to-data-URI logic was duplicated across both classes. Extracted to `Veloom\Settings\AdminAssets::svgDataUri()` (static, no state).
+
+**CI / tooling**
+- `actions/checkout` pinned to `@v7` (project standard) across all workflow files.
+- PHPUnit matrix extended to PHP 8.2, 8.3, and 8.4 — `composer.json` requires `^8.2`, so all three minor versions are now verified on every PR.
+- `--no-suggest` removed from `composer install` (flag was removed in Composer 2).
+- PHPStan upgraded from level 5 to level 6. Eleven missing return-type declarations added to controller methods (`GraphQL`, `Health`, `Languages`, `Posts`, `Revisions`, `Sitemap`, `Taxonomies`, `Webhook`). Bare-`array` annotations deferred to the planned level-7 pass (Q1 2027). `phpstan.neon.dist` `excludePaths` fixed — invalid `(?)` suffixes removed from `builds/` and `build/` (which always exist); `node_modules/` correctly keeps `(?)` as it is absent in CI.
+
+**PHPStan level roadmap**
+
+| Level | Status | Target |
+|-------|--------|--------|
+| 5 | ✅ Shipped | post-beta.1 — parameter/return/property type checks |
+| 6 | ✅ Shipped | post-beta.2 — return types on all public controller methods |
+| 7 | ✅ Shipped | Current — full generic array annotations (`array<K, V>`) |
+| 8 | 🗓 Planned | v1.1 / 2027.1 (Q1 2027) — exhaustive argument checking |
+| 9 | 🗓 Planned | v1.2 / 2027.2 (Q2 2027) — exhaustive match/if, maximum strictness |

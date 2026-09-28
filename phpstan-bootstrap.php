@@ -21,7 +21,7 @@ if (! defined('VELOOM_PREMIUM_LOADED')) {
 }
 
 if (! defined('VELOOM_VERSION')) {
-    define('VELOOM_VERSION', '1.0.0-beta.2');
+    define('VELOOM_VERSION', '1.0.0-beta.4');
 }
 
 if (! defined('VELOOM_MARKETING_VERSION')) {

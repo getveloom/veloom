@@ -7,7 +7,7 @@ namespace Veloom\Transformers;
 final class MenuTransformer
 {
     /**
-     * @param array<int, object> $items
+     * @param array<int, \WP_Post> $items
      * @return array<int, array<string, mixed>>
      */
     public function transform(array $items): array

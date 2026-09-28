@@ -172,7 +172,7 @@ final class SdkCompatibilityChecker
         foreach ($removedPaths as $path) {
             $changes[] = [
                 'type'        => 'path_removed',
-                'path'        => $path,
+                'path'        => (string) $path,
                 'description' => "Path {$path} existed in SDK version {$clientVersion} but is no longer present in the current API.",
             ];
         }
@@ -186,13 +186,13 @@ final class SdkCompatibilityChecker
             foreach ($removedMethods as $method) {
                 $changes[] = [
                     'type'        => 'method_removed',
-                    'path'        => strtoupper($method) . ' ' . $path,
+                    'path'        => strtoupper((string) $method) . ' ' . (string) $path,
                     'description' => "Method {$method} on path {$path} was removed since SDK version {$clientVersion}.",
                 ];
             }
         }
 
-        return $changes;
+        return array_values($changes);
     }
 
     /**

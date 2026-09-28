@@ -78,7 +78,7 @@ final class BlurhashGenerator
             return null;
         }
 
-        $resampled = imagecreatetruecolor($sampleW, $sampleH);
+        $resampled = imagecreatetruecolor(max(1, $sampleW), max(1, $sampleH));
 
         if ($resampled === false) {
             return null;

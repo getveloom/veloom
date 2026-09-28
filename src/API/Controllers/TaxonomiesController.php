@@ -73,7 +73,7 @@ final class TaxonomiesController extends BaseController
         );
     }
 
-    public function get_taxonomies(WP_REST_Request $request)
+    public function get_taxonomies(WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         if (! $this->settings->isEnabled('enable_taxonomies')) {
             return $this->error('taxonomies_disabled', 'Taxonomies endpoint is disabled.', 404);
@@ -98,7 +98,7 @@ final class TaxonomiesController extends BaseController
         return $this->respond($payload);
     }
 
-    public function get_terms(WP_REST_Request $request)
+    public function get_terms(WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         if (! $this->settings->isEnabled('enable_taxonomies')) {
             return $this->error('taxonomies_disabled', 'Taxonomies endpoint is disabled.', 404);
@@ -132,6 +132,7 @@ final class TaxonomiesController extends BaseController
                 );
 
                 $terms = is_array($query->get_terms()) ? $query->get_terms() : [];
+                /** @var WP_Term[] $terms */
                 $totalItems = (int) ($query->found_terms ?? count($terms));
                 $totalPages = $totalItems === 0 ? 0 : (int) ceil($totalItems / $perPage);
 

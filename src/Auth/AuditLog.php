@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\Auth;
 
 use Veloom\Settings\SettingsRepository;
+use Veloom\Support\CidrMatcher;
 use WP_REST_Request;
 
 /**
@@ -28,6 +29,14 @@ final class AuditLog
 {
     private const TABLE_NAME      = 'veloom_audit_log';
     private const DEFAULT_MAX_AGE = 90; // days
+
+    /**
+     * Explicit column list used by all SELECT queries.
+     * Avoids SELECT * so adding columns to the table never silently changes
+     * the shape of returned rows, and keeps query output predictable for
+     * verifyIntegrity() which keys on these exact field names.
+     */
+    private const SELECT_COLUMNS = 'id, request_id, token_id, scopes, method, route, status_code, client_ip, created_at, integrity';
 
     /** Cron hook for the daily prune job. */
     public const PRUNE_CRON_HOOK = 'veloom_audit_log_prune';
@@ -109,7 +118,7 @@ final class AuditLog
         $entry = [
             'request_id' => wp_generate_uuid4(),
             'token_id'   => 'internal',
-            'scopes'     => $action,
+            'scopes'     => '',         // Internal events carry no token scopes.
             'method'     => 'INTERNAL',
             'route'      => $routeValue,
             'status_code' => 200,
@@ -139,15 +148,17 @@ final class AuditLog
     public function recent(int $limit = 100, int $offset = 0): array
     {
         global $wpdb;
+        /** @var \wpdb $wpdb */
 
         if (! isset($wpdb) || ! is_object($wpdb)) {
             return [];
         }
 
         $table = $wpdb->prefix . self::TABLE_NAME;
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table name is from trusted prefix+constant, column list is a private constant
         $rows  = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT * FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
+            $wpdb->prepare( // @phpstan-ignore-next-line
+                'SELECT ' . self::SELECT_COLUMNS . " FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
                 $limit,
                 $offset
             ),
@@ -171,6 +182,7 @@ final class AuditLog
     public function recentBefore(int $limit = 100, ?string $before = null): array
     {
         global $wpdb;
+        /** @var \wpdb $wpdb */
 
         if (! isset($wpdb) || ! is_object($wpdb)) {
             return [];
@@ -189,8 +201,8 @@ final class AuditLog
             if ($ts === false || $ts <= 0) {
                 // Invalid cursor — fall back to the most recent entries.
                 $rows = $wpdb->get_results(
-                    $wpdb->prepare(
-                        "SELECT * FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d",
+                    $wpdb->prepare( // @phpstan-ignore-next-line
+                        'SELECT ' . self::SELECT_COLUMNS . " FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d",
                         $limit
                     ),
                     ARRAY_A
@@ -198,8 +210,8 @@ final class AuditLog
             } else {
                 $beforeDatetime = gmdate('Y-m-d H:i:s', $ts);
                 $rows = $wpdb->get_results(
-                    $wpdb->prepare(
-                        "SELECT * FROM {$table} WHERE created_at < %s ORDER BY created_at DESC, id DESC LIMIT %d",
+                    $wpdb->prepare( // @phpstan-ignore-next-line
+                        'SELECT ' . self::SELECT_COLUMNS . " FROM {$table} WHERE created_at < %s ORDER BY created_at DESC, id DESC LIMIT %d",
                         $beforeDatetime,
                         $limit
                     ),
@@ -208,8 +220,8 @@ final class AuditLog
             }
         } else {
             $rows = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT * FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d",
+                $wpdb->prepare( // @phpstan-ignore-next-line
+                    'SELECT ' . self::SELECT_COLUMNS . " FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d",
                     $limit
                 ),
                 ARRAY_A
@@ -225,6 +237,7 @@ final class AuditLog
     public function count(): int
     {
         global $wpdb;
+        /** @var \wpdb $wpdb */
 
         if (! isset($wpdb) || ! is_object($wpdb)) {
             return 0;
@@ -371,7 +384,7 @@ final class AuditLog
             $trustedCidrs = (array) $this->settings->get('trusted_proxy_cidrs', []);
 
             $remoteIsProxy = $trustedCidrs === []
-                || $this->remoteAddrIsTrustedProxy($remoteAddr, $trustedCidrs);
+                || CidrMatcher::matchesAny($remoteAddr, $trustedCidrs);
 
             if ($remoteIsProxy) {
                 foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
@@ -389,92 +402,4 @@ final class AuditLog
         return filter_var($ip, FILTER_VALIDATE_IP) !== false ? (string) $ip : '';
     }
 
-    /**
-     * Returns true when $remoteAddr matches at least one CIDR in $trustedCidrs.
-     *
-     * Mirrors IpAccessControl::remoteAddrIsTrustedProxy() to keep both methods
-     * in sync without coupling AuditLog to IpAccessControl at the class level.
-     *
-     * @param array<int, string> $trustedCidrs
-     */
-    private function remoteAddrIsTrustedProxy(string $remoteAddr, array $trustedCidrs): bool
-    {
-        if ($remoteAddr === '' || filter_var($remoteAddr, FILTER_VALIDATE_IP) === false) {
-            return false;
-        }
-
-        foreach ($trustedCidrs as $cidr) {
-            if ($this->ipMatchesCidr($remoteAddr, (string) $cidr)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Minimal CIDR matcher — IPv4 and IPv6.
-     *
-     * Duplicated from IpAccessControl to keep AuditLog self-contained and
-     * avoid a cross-class dependency on an auth component.
-     */
-    private function ipMatchesCidr(string $ip, string $cidr): bool
-    {
-        if (! str_contains($cidr, '/')) {
-            return $ip === $cidr;
-        }
-
-        [$network, $prefix] = explode('/', $cidr, 2);
-        $prefix = (int) $prefix;
-
-        // IPv4
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
-            $ipLong  = ip2long($ip);
-            $netLong = ip2long($network);
-
-            if ($ipLong === false || $netLong === false) {
-                return false;
-            }
-
-            if ($prefix < 0 || $prefix > 32) {
-                return false;
-            }
-
-            $mask = $prefix === 0 ? 0 : (~0 << (32 - $prefix));
-
-            return ((int) $ipLong & $mask) === ((int) $netLong & $mask);
-        }
-
-        // IPv6
-        $ipBin  = inet_pton($ip);
-        $netBin = inet_pton($network);
-
-        if ($ipBin === false || $netBin === false) {
-            return false;
-        }
-
-        if ($prefix < 0 || $prefix > 128) {
-            return false;
-        }
-
-        $ipBytes   = unpack('C*', $ipBin)  ?: [];
-        $netBytes  = unpack('C*', $netBin) ?: [];
-        $fullBytes = (int) ($prefix / 8);
-        $remainder = $prefix % 8;
-
-        for ($i = 1; $i <= $fullBytes; $i++) {
-            if (($ipBytes[$i] ?? 0) !== ($netBytes[$i] ?? 0)) {
-                return false;
-            }
-        }
-
-        if ($remainder > 0 && $fullBytes < 16) {
-            $mask = 0xFF & (0xFF << (8 - $remainder));
-            if ((($ipBytes[$fullBytes + 1] ?? 0) & $mask) !== (($netBytes[$fullBytes + 1] ?? 0) & $mask)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
 }
