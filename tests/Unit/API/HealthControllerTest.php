@@ -50,9 +50,9 @@ final class HealthControllerTest extends veloomTestCase
         $this->assertEquals(200, $response->get_status());
         $data = $response->get_data();
         $this->assertEquals('healthy', $data['status']);
-        // VELOOM_VERSION is undefined in the unit context, so HealthController
-        // returns its fallback default (kept in sync with the current release).
-        $this->assertEquals('1.0.0-beta.2', $data['version']);
+        // VELOOM_VERSION is defined in tests/bootstrap.php; the controller
+        // uses it directly so the assertion matches whatever bootstrap defines.
+        $this->assertEquals(VELOOM_VERSION, $data['version']);
         $this->assertArrayHasKey('metrics', $data);
         $this->assertEquals('passed', $data['metrics']['openApi']['driftCheck']);
         $this->assertTrue($data['metrics']['openApi']['validated']);
