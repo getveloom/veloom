@@ -91,9 +91,11 @@ final class PostsController extends BaseController
             $this->ttl(),
             function () use ($request): array {
                 $query = new WP_Query($this->buildQueryArgs($request));
+                /** @var WP_Post[] $posts */
+                $posts = $query->posts;
                 $items = array_map(
                     fn (WP_Post $post): array => $this->transformer->transform($post),
-                    $query->posts
+                    $posts
                 );
 
                 return [
@@ -181,7 +183,7 @@ final class PostsController extends BaseController
      * Returns the default variant when the premium variant engine is not wired
      * (Free edition) or variants are disabled, so behaviour is unchanged there.
      */
-    private function resolveVariant(int $id, $request): string
+    private function resolveVariant(int $id, WP_REST_Request $request): string
     {
         if ($this->variantEngine === null || ! method_exists($this->variantEngine, 'select')) {
             return self::DEFAULT_VARIANT;

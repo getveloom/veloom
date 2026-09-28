@@ -82,10 +82,12 @@ final class PagesController extends BaseController
                     ]
                 );
 
+                /** @var \WP_Post[] $pages */
+                $pages = $query->posts;
                 return [
                     'items' => array_map(
                         fn (WP_Post $page): array => $this->transformer->transform($page),
-                        $query->posts
+                        $pages
                     ),
                     'pagination' => [
                         'page' => max(1, (int) $request->get_param('page')),

@@ -90,7 +90,9 @@ final class ExtensionRegistry
         $cached = $this->cache->get('veloom_extensions', 'marketplace');
 
         if (is_array($cached)) {
-            return array_merge($cached, ['cached' => true]);
+            /** @var array{extensions: array<int, array<string, mixed>>, total: int, cached: bool} $merged */
+            $merged = array_merge($cached, ['cached' => true]);
+            return $merged;
         }
 
         $response = wp_remote_get(self::MARKETPLACE_URL, [

@@ -56,8 +56,10 @@ final class ScheduledContentManager
         $now   = time();
         $items = [];
 
-        foreach ($query->posts as $post) {
-            $publishAt    = strtotime((string) $post->post_date_gmt . ' UTC');
+        /** @var \WP_Post[] $scheduledPosts */
+        $scheduledPosts = $query->posts;
+        foreach ($scheduledPosts as $post) {
+            $publishAt    = (int) strtotime((string) $post->post_date_gmt . ' UTC');
             $secondsUntil = max(0, $publishAt - $now);
             $items[]      = $this->formatScheduledPost($post, $publishAt, $secondsUntil);
         }
@@ -78,7 +80,7 @@ final class ScheduledContentManager
             return;
         }
 
-        $publishAt = strtotime((string) $post->post_date_gmt . ' UTC');
+        $publishAt = (int) strtotime((string) $post->post_date_gmt . ' UTC');
 
         $this->realtimeManager?->enqueue(
             \Veloom\Realtime\RealtimeManager::channelForPost((int) $post->ID),

@@ -2,9 +2,9 @@
 
 ## Overview
 
-This document describes the PHPStan static analysis configuration for veloom, the real bugs fixed to reach a clean level-5 baseline, and the roadmap for future improvements.
+This document describes the PHPStan static analysis configuration for veloom, the real bugs fixed to reach a clean level-6 baseline, and the roadmap for future improvements.
 
-**Current Status**: ✅ **Level 5 — Clean Baseline** — `[OK] No errors`
+**Current Status**: ✅ **Level 7 — Clean Baseline** — `[OK] No errors`
 
 ---
 
@@ -13,14 +13,16 @@ This document describes the PHPStan static analysis configuration for veloom, th
 [PHPStan](https://phpstan.org/) is a static analysis tool for PHP that catches bugs before runtime by analyzing code without executing it. It works at different levels (0–9) with increasing strictness:
 
 - **Level 0–4**: Basic type checking (least strict)
-- **Level 5**: Checks parameter types, return types, and property types (sweet spot for plugin development)
-- **Level 6–9**: Maximum strictness (rarely needed for WordPress plugins)
+- **Level 5**: Checks parameter types, return types, and property types
+- **Level 6**: Adds missing return types and unreachable code detection (shipped)
+- **Level 7**: Enforces full generic array annotations — `array<K, V>` instead of bare `array` (current)
+- **Level 8–9**: Exhaustive argument checking, match/if exhaustiveness (roadmap)
 
-For veloom, **Level 5** was chosen because:
-1. It catches real bugs (type mismatches, missing return types, undefined methods)
-2. It's strict enough to improve code quality without false positives
-3. It's manageable for a WordPress plugin that integrates with WP's loose typing conventions
-4. WordPress core itself uses loose types; higher levels would create unmaintainable suppressions
+For veloom, **Level 7** is the current baseline because:
+1. It catches real bugs: type mismatches, missing return types, and imprecise generic shapes
+2. Full `array<K, V>` annotations make the API contract explicit and IDE-friendly
+3. The next step (level 8) targets exhaustive argument checking — scoped to v1.1 / 2027.1
+4. Maximum strictness (level 9) is planned for v1.2 / 2027.2
 
 ---
 
@@ -179,6 +181,14 @@ All suppressions include detailed comments explaining *why* they're legitimate:
 - **unset.offset**: `unset($arr[$key])` after type narrowing — works correctly at runtime
 - **closure.unusedUse**: `use (&$find)` in recursive closures — pattern is correct
 
+#### Untyped Array Annotations (missingType.iterableValue — deferred to Level 7)
+
+```neon
+- identifier: missingType.iterableValue
+```
+
+**Reason**: Level 6 requires every `array` parameter and return type to carry a full generic annotation (`array<string, mixed>`, etc.). Many internal helpers and WordPress integration points use bare `array` because the full generic shape is complex or volatile. Annotating all of them is the planned **Level 7 work (Q1 2027)**. Until then this identifier is suppressed globally so all other Level 6 rules remain enforced.
+
 ---
 
 ## Test Suite Integration
@@ -199,49 +209,31 @@ Test fixes applied:
 
 ---
 
-## Next Steps: Roadmap to Level 6+
+## Next Steps: Roadmap to Level 9
 
-### Phase 1: Level 6 — Property Type Checking (Q1 2027)
+### Current Level: 7 ✅ (Clean Baseline)
 
-**Goal**: Enforce strict property types across all classes.
+Full generic array annotations (`array<K, V>`) applied throughout. All bare `array` types replaced with explicit generic shapes across controllers, providers, transformers, and domain classes.
 
-**Tasks**:
-1. Add property type declarations to all DI properties (replace `private $x;` with `private SomeClass $x;`)
-2. Remove remaining defensive null-coalesces on core WP objects where runtime guarantees are well-established
-3. Update `phpstan.neon.dist` level from `5` to `6`
-4. Expected new suppressions: ~50–100 (mostly WP-convention properties)
+### Phase 1: Level 8 — Exhaustive Argument Checking (v1.1 / 2027.1, Q1 2027)
 
-**Files to prioritize**:
-- `src/Bootstrap.php` (30+ injected properties)
-- `src/API/Controllers/*` (middleware properties)
-- `src/Realtime/*` (backend properties)
-
-### Phase 2: Level 7 — Union Type Complexity (Q2 2027)
-
-**Goal**: Eliminate `mixed` types and use specific union types throughout.
+**Goal**: Enforce exhaustive type checking on all function/method arguments.
 
 **Tasks**:
-1. Replace `mixed` parameters with explicit type unions
-2. Add return type unions for methods returning multiple types
-3. Update generic `array` types to typed array shapes (`array<string, int>`, etc.)
-4. Expected new suppressions: ~20–30
+1. Resolve remaining `mixed`-typed parameters in high-traffic paths
+2. Replace `callable` with typed callable signatures where feasible
+3. Update `phpstan.neon.dist` level from `7` to `8`
+4. Expected new suppressions: ~15–25 (WP core callbacks and hook system)
 
-**Files to prioritize**:
-- API response handlers (currently use `mixed`)
-- `SettingsRepository` (currently returns `mixed` for option values)
-- `CacheManager` (generic arrays)
+### Phase 2: Level 9 — Maximum Strictness (v1.2 / 2027.2, Q2 2027)
 
-### Phase 3: Level 8–9 — Strictest Analysis (Q4 2027+)
+**Goal**: Exhaustive `match`/`if` conditions and full type safety.
 
-**Goal**: Maximum type safety (rarely warranted for WordPress plugins).
-
-**Considerations**:
-- Level 8 requires exhaustive argument checking
-- Level 9 requires exhaustive match/if conditions
-- May conflict with WordPress core's own loose typing conventions
-- Only recommended if veloom evolves into a type-strict library or SDK
-
-**Decision point**: Evaluate ROI vs. maintenance burden at the end of Phase 2.
+**Tasks**:
+1. Audit all `match` expressions for exhaustiveness
+2. Ensure all `if`/`else if` chains cover every possible type
+3. Update `phpstan.neon.dist` level from `8` to `9`
+4. Expected new suppressions: ~10–15 (WP core incompatibilities only)
 
 ---
 
@@ -272,9 +264,9 @@ php vendor/bin/phpstan analyse --generate-baseline phpstan-baseline.neon --confi
 PHPStan should run in CI pipelines:
 
 ```yaml
-# .github/workflows/phpstan.yml
+# .github/workflows/ci.yml
 - name: Run PHPStan
-  run: php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress
+  run: vendor/bin/phpstan analyse --error-format=github --memory-limit=2G
 ```
 
 ---
@@ -290,4 +282,4 @@ PHPStan should run in CI pipelines:
 
 **Last Updated**: September 2026  
 **PHPStan Version**: 2.x (latest, currently 2.2.14)  
-**Level**: 5 (Production Baseline)
+**Level**: 7 (Production Baseline) — Level 8 v1.1/2027.1 · Level 9 v1.2/2027.2

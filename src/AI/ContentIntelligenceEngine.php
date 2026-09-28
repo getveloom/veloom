@@ -136,6 +136,15 @@ final class ContentIntelligenceEngine
         $seenEdge = [];
         $degree   = [];
 
+        // Pre-warm the WordPress post cache so each get_post() call inside the
+        // loop is a cache hit rather than an individual DB query (N+1 fix).
+        // _prime_post_caches() was introduced in WP 6.1; the function_exists
+        // guard keeps the code safe on older installs that somehow bypass the
+        // "Requires at least: 6.8" header check.
+        if (function_exists('_prime_post_caches')) {
+            _prime_post_caches($postIds, false, false);
+        }
+
         foreach ($postIds as $postId) {
             $post = get_post($postId);
             if (! $post instanceof WP_Post) {

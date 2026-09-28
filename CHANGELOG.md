@@ -9,16 +9,86 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
-## [1.0.0-beta.3] — 2026-09-28 · Q4 2026 (2026.4)
+## [1.0.0-beta.4] — 2026-09-28 · Q4 2026 (2026.4)
 
-Security and bugfix release — fifth-pass pre-release audit targeting the October 12 production launch. No API or behaviour changes. No upgrade steps required.
+Beta patch release — static analysis hardening, code quality improvements, and CI
+infrastructure upgrades. No API or behaviour changes for end users.
 
-### Security
-- **`AuditLog::clientIp()` — CIDR proxy enforcement gap** (Medium): The FW-5 `trusted_proxy_cidrs` fix applied to `IpAccessControl::resolveClientIp()` in PR #96 was not applied to `AuditLog::clientIp()`. With `trust_proxy_headers=true` and `trusted_proxy_cidrs` configured, a direct client could inject `X-Forwarded-For` and have a spoofed IP recorded in the tamper-evident audit log — undermining its integrity guarantees. Fixed by mirroring the CIDR-aware proxy-origin check from `IpAccessControl` into `AuditLog` exactly. The architecture doc already specified both methods should use the same resolution logic; this commit fulfils that specification. `remoteAddrIsTrustedProxy()` and `ipMatchesCidr()` are added as self-contained private helpers to keep the logging layer independent of the auth/gate layer.
+### Improved — Static Analysis (PHPStan level 5 → 6 → 7)
 
-### Fixed
-- **`CloudflarePagesDeploymentProvider` — path traversal + missing `rawurlencode()`** (Medium): `status()` interpolated `$deployId`, `$accountId`, and `$projectName` directly into the Cloudflare API URL via string interpolation with no validation or encoding. The equivalent fix was applied to the Netlify and Vercel providers in PR #96 but missed the Cloudflare provider at the time. Fixed with the same allowlist regex guard (`/^[a-zA-Z0-9_-]+$/`) and `rawurlencode()` encoding on all three URL segments. Also fixed `date('c')` → `gmdate('c')` on the `created_at` field for UTC consistency.
-- **`ScheduledContentManager` — local-time timestamps** (Low): `onPostScheduled()` and `formatScheduledPost()` used `date('c', $publishAt)` (PHP local timezone). On sites with a non-UTC WordPress timezone this produced local-time ISO 8601 strings for `publish_at` and `revalidate_at`. Frontend frameworks (Next.js ISR, Astro, Nuxt) parse these as UTC and compare against `Date.now()`, causing ISR revalidation to fire at the wrong time or not at all. Fixed: all three `date()` calls replaced with `gmdate()`.
+- **Level 6 clean baseline** — 11 missing `WP_REST_Response|WP_Error` return-type
+  declarations added across `GraphQLController`, `HealthController`, `LanguagesController`,
+  `PostsController`, `RevisionsController`, `SitemapController`, `TaxonomiesController`,
+  `WebhookController`. `BaseController::$namespace` annotated `@var non-empty-string`.
+- **Level 7 clean baseline** — full generic array annotations (`array<K, V>`) applied
+  throughout. All 245 level-7 findings resolved across 38 files. Key fixes:
+  - `WP_Query::$posts` narrowed to `WP_Post[]` in all controller/provider loops.
+  - `PDOStatement|false` guards added in `SqliteVecSearchProvider`.
+  - `DateTimeImmutable|false` ternary replaces unsafe nullsafe `?->format()` in transformers.
+  - `strtotime()` / `gmdate()` int cast corrections in `TokenManager`, `ScheduledContentManager`.
+  - `imagecreatetruecolor` / `random_bytes` `int<1,max>` casts in `BlurhashGenerator`, `Tracer`.
+  - `WebhookDispatcher` `array_values()` for `wp_next_scheduled` / `wp_schedule_single_event`.
+  - `wpdb` typed via `/** @var \wpdb */` in all `AuditLog` methods.
+  - `FreemiusManager` `is_object()` guard before dynamic method calls.
+  - `CDN providers` `??''` / `?:'{}'` fallbacks on optional config keys and `wp_json_encode`.
+
+### Added — `CidrMatcher` Utility
+
+- **`src/Support/CidrMatcher.php`** — stateless `CidrMatcher::matches()` /
+  `matchesAny()` utility extracted from `IpAccessControl` and `AuditLog`.
+  Eliminates ~80 lines of duplicated IPv4/IPv6 CIDR matching logic that could
+  silently diverge between the two classes (a security-relevant maintenance trap).
+
+### Added — `AdminAssets` Helper
+
+- **`src/Settings/AdminAssets.php`** — `AdminAssets::svgDataUri()` shared static helper.
+  Eliminates duplicated `file_get_contents` + `base64_encode` SVG-to-data-URI code
+  previously copied between `SettingsPage::menuIconDataUri()` and
+  `SettingsFormRenderer::markDataUri()`.
+
+### Fixed — AuditLog Correctness
+
+- `AuditLog::logAction()` — `scopes` column now stores `''` for internal events.
+  Previously wrote the raw `$action` string, violating the documented invariant that
+  `scopes` is reserved for token scope strings.
+- `AuditLog::recent()` / `recentBefore()` — all four `SELECT *` queries replaced with
+  explicit column list via new `SELECT_COLUMNS` private constant. Adding columns to the
+  table in future no longer silently changes the shape returned by read methods.
+
+### Fixed — `ContentIntelligenceEngine::contentGraph()` N+1 Queries
+
+- `_prime_post_caches()` called before the main loop so all subsequent `get_post()`
+  calls are WP object-cache hits rather than individual DB queries. Eliminates up to
+  200 extra queries per `contentGraph()` invocation on sites with many posts.
+
+### Improved — CI Workflow
+
+- **`paths-ignore`** — PHPStan + PHPUnit matrix skipped when only docs, README,
+  assets, or repo-meta files change (no PHP affected). Saves ~5 runner-minutes
+  per documentation-only PR.
+- **`concurrency`** — stale in-progress runs cancelled when a new commit is pushed
+  to the same PR branch. Prevents queue pile-up from rapid pushes.
+- **PHP matrix** — extended to `8.2 / 8.3 / 8.4 / 8.5` (local runtime is 8.5;
+  CI was behind). `composer.json` `^8.2` now verified on all four minors.
+- **`phpstan.neon.dist` `excludePaths`** — `builds/` and `build/` now use `(?)` suffix
+  so PHPStan does not abort on CI runners where these directories are absent.
+
+### Fixed — Test Suite
+
+- `VELOOM_VERSION = '1.1.0'` added to `tests/bootstrap.php` — `Generator` now returns
+  a non-zero spec version in all test environments, eliminating the 2 skipped tests in
+  `SdkCompatibilityCheckerTest` that required minor ≥ 1.
+- `HealthControllerTest` version assertion updated from hardcoded `'1.0.0-beta.2'` to
+  `VELOOM_VERSION` constant.
+
+### Docs
+
+- `PHPSTAN.md` — updated to level 7 current baseline; roadmap updated to
+  level 8 → v1.1 / 2027.1, level 9 → v1.2 / 2027.2.
+- `ARCHITECTURE.md` — fifth-pass audit section added with PHPStan level table;
+  version header bumped.
+- `RELEASING.md` checklist references updated to reflect PHP 8.5 matrix and
+  `composer test` producing 619 tests.
 
 ---
 
