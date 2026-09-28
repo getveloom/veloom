@@ -9,6 +9,89 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.0-beta.4] — 2026-09-28 · Q4 2026 (2026.4)
+
+Beta patch release — static analysis hardening, code quality improvements, and CI
+infrastructure upgrades. No API or behaviour changes for end users.
+
+### Improved — Static Analysis (PHPStan level 5 → 6 → 7)
+
+- **Level 6 clean baseline** — 11 missing `WP_REST_Response|WP_Error` return-type
+  declarations added across `GraphQLController`, `HealthController`, `LanguagesController`,
+  `PostsController`, `RevisionsController`, `SitemapController`, `TaxonomiesController`,
+  `WebhookController`. `BaseController::$namespace` annotated `@var non-empty-string`.
+- **Level 7 clean baseline** — full generic array annotations (`array<K, V>`) applied
+  throughout. All 245 level-7 findings resolved across 38 files. Key fixes:
+  - `WP_Query::$posts` narrowed to `WP_Post[]` in all controller/provider loops.
+  - `PDOStatement|false` guards added in `SqliteVecSearchProvider`.
+  - `DateTimeImmutable|false` ternary replaces unsafe nullsafe `?->format()` in transformers.
+  - `strtotime()` / `gmdate()` int cast corrections in `TokenManager`, `ScheduledContentManager`.
+  - `imagecreatetruecolor` / `random_bytes` `int<1,max>` casts in `BlurhashGenerator`, `Tracer`.
+  - `WebhookDispatcher` `array_values()` for `wp_next_scheduled` / `wp_schedule_single_event`.
+  - `wpdb` typed via `/** @var \wpdb */` in all `AuditLog` methods.
+  - `FreemiusManager` `is_object()` guard before dynamic method calls.
+  - `CDN providers` `??''` / `?:'{}'` fallbacks on optional config keys and `wp_json_encode`.
+
+### Added — `CidrMatcher` Utility
+
+- **`src/Support/CidrMatcher.php`** — stateless `CidrMatcher::matches()` /
+  `matchesAny()` utility extracted from `IpAccessControl` and `AuditLog`.
+  Eliminates ~80 lines of duplicated IPv4/IPv6 CIDR matching logic that could
+  silently diverge between the two classes (a security-relevant maintenance trap).
+
+### Added — `AdminAssets` Helper
+
+- **`src/Settings/AdminAssets.php`** — `AdminAssets::svgDataUri()` shared static helper.
+  Eliminates duplicated `file_get_contents` + `base64_encode` SVG-to-data-URI code
+  previously copied between `SettingsPage::menuIconDataUri()` and
+  `SettingsFormRenderer::markDataUri()`.
+
+### Fixed — AuditLog Correctness
+
+- `AuditLog::logAction()` — `scopes` column now stores `''` for internal events.
+  Previously wrote the raw `$action` string, violating the documented invariant that
+  `scopes` is reserved for token scope strings.
+- `AuditLog::recent()` / `recentBefore()` — all four `SELECT *` queries replaced with
+  explicit column list via new `SELECT_COLUMNS` private constant. Adding columns to the
+  table in future no longer silently changes the shape returned by read methods.
+
+### Fixed — `ContentIntelligenceEngine::contentGraph()` N+1 Queries
+
+- `_prime_post_caches()` called before the main loop so all subsequent `get_post()`
+  calls are WP object-cache hits rather than individual DB queries. Eliminates up to
+  200 extra queries per `contentGraph()` invocation on sites with many posts.
+
+### Improved — CI Workflow
+
+- **`paths-ignore`** — PHPStan + PHPUnit matrix skipped when only docs, README,
+  assets, or repo-meta files change (no PHP affected). Saves ~5 runner-minutes
+  per documentation-only PR.
+- **`concurrency`** — stale in-progress runs cancelled when a new commit is pushed
+  to the same PR branch. Prevents queue pile-up from rapid pushes.
+- **PHP matrix** — extended to `8.2 / 8.3 / 8.4 / 8.5` (local runtime is 8.5;
+  CI was behind). `composer.json` `^8.2` now verified on all four minors.
+- **`phpstan.neon.dist` `excludePaths`** — `builds/` and `build/` now use `(?)` suffix
+  so PHPStan does not abort on CI runners where these directories are absent.
+
+### Fixed — Test Suite
+
+- `VELOOM_VERSION = '1.1.0'` added to `tests/bootstrap.php` — `Generator` now returns
+  a non-zero spec version in all test environments, eliminating the 2 skipped tests in
+  `SdkCompatibilityCheckerTest` that required minor ≥ 1.
+- `HealthControllerTest` version assertion updated from hardcoded `'1.0.0-beta.2'` to
+  `VELOOM_VERSION` constant.
+
+### Docs
+
+- `PHPSTAN.md` — updated to level 7 current baseline; roadmap updated to
+  level 8 → v1.1 / 2027.1, level 9 → v1.2 / 2027.2.
+- `ARCHITECTURE.md` — fifth-pass audit section added with PHPStan level table;
+  version header bumped.
+- `RELEASING.md` checklist references updated to reflect PHP 8.5 matrix and
+  `composer test` producing 619 tests.
+
+---
+
 ## [1.0.0-beta.2] — 2026-09-22 · Q4 2026 (2026.4)
 
 Patch release — code quality and tooling hardening. No API or behaviour changes.

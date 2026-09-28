@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.0.0-beta.2
+Stable tag: 1.0.0-beta.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,20 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 1.0.0-beta.4 =
+Beta patch — static analysis, code quality, CI hardening, and test suite improvements. No API or behaviour changes.
+* Improved: PHPStan upgraded from level 5 → 6 → 7 (clean baseline at all three levels, zero errors). Full generic array annotations (`array<K,V>`) applied throughout.
+* Improved: `CidrMatcher` utility class extracted from `IpAccessControl` and `AuditLog` — eliminates ~80 lines of duplicated IPv4/IPv6 CIDR matching logic.
+* Improved: `AdminAssets::svgDataUri()` helper created — removes duplicated SVG-to-data-URI code from `SettingsPage` and `SettingsFormRenderer`.
+* Improved: `ContentIntelligenceEngine::contentGraph()` N+1 query fix — `_prime_post_caches()` called before the main loop to batch-load WP post objects.
+* Improved: `AuditLog` — `SELECT *` replaced with explicit column list; `logAction()` `scopes` invariant fixed (internal events now store `''` instead of the action name).
+* Improved: `AuditLog` read queries use named column constant `SELECT_COLUMNS`.
+* Improved: CI workflow — `paths-ignore` skips runs on doc-only changes; `concurrency` cancels stale in-progress runs; PHP test matrix extended to 8.2 / 8.3 / 8.4 / 8.5.
+* Fixed: PHPStan `excludePaths` entries for `builds/` and `build/` now use `(?)` suffix (optional) so CI does not fail when those directories are absent on a fresh runner.
+* Fixed: `VELOOM_VERSION` added to `tests/bootstrap.php` so `SdkCompatibilityCheckerTest` runs without skipping on all PHP versions.
+* Fixed: `HealthControllerTest` version assertion uses the `VELOOM_VERSION` constant rather than a hardcoded string.
+* Docs: `PHPSTAN.md` and `ARCHITECTURE.md` updated to reflect level 7 baseline and version roadmap (level 8 → v1.1/2027.1, level 9 → v1.2/2027.2).
+
 = 1.0.0-beta.2 =
 Patch release — code quality and tooling hardening.
 * Fixed: 202 PSR-12 hard PHPCS errors eliminated across Settings/, Auth/, and Editorial/ modules (167 auto-fixed via phpcbf, 35 manually wrapped).
@@ -226,6 +240,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.0-beta.4 =
+Patch release. No upgrade steps required. Recommended update for all users — improves static analysis coverage, CI reliability, and code quality throughout.
 
 = 1.0.0-beta.2 =
 Patch release. No upgrade steps required.
