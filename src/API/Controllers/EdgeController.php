@@ -533,7 +533,7 @@ final class EdgeController extends BaseController
                 'Authorization' => 'Bearer ' . $token,
                 'Content-Type'  => 'application/json',
             ],
-            'body'    => wp_json_encode($payload),
+            'body'    => wp_json_encode($payload) ?: '{}',
             'timeout' => 30,
         ]);
 

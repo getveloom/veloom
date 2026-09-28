@@ -136,7 +136,7 @@ final class CloudflarePagesDeploymentProvider implements DeploymentProviderInter
         $projectName = $this->projectName();
         $url         = self::BASE_URL . "/accounts/{$accountId}/pages/projects/{$projectName}/deployments";
 
-        $body = $branch !== null ? json_encode(['branch' => $branch]) : '{}';
+        $body = $branch !== null ? (json_encode(['branch' => $branch]) ?: '{"branch":""}') : '{}';
 
         $response = wp_remote_post($url, [
             'timeout' => 10,

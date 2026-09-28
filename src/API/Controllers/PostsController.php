@@ -91,9 +91,11 @@ final class PostsController extends BaseController
             $this->ttl(),
             function () use ($request): array {
                 $query = new WP_Query($this->buildQueryArgs($request));
+                /** @var WP_Post[] $posts */
+                $posts = $query->posts;
                 $items = array_map(
                     fn (WP_Post $post): array => $this->transformer->transform($post),
-                    $query->posts
+                    $posts
                 );
 
                 return [

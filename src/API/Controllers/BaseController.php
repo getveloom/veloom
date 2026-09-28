@@ -31,6 +31,8 @@ abstract class BaseController extends WP_REST_Controller
      * variable. Now Routes injects the correct namespace via this setter so that
      * sub-site routes get their own namespace (e.g. 'veloom-3/v1') without any
      * controller needing to know about multisite at all.
+     *
+     * @var non-empty-string
      */
     protected $namespace = 'veloom/v1';
 
@@ -66,6 +68,7 @@ abstract class BaseController extends WP_REST_Controller
      */
     public function setNamespace(string $namespace): void
     {
+        /** @var non-empty-string $namespace */
         $this->namespace = $namespace;
     }
 

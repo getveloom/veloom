@@ -106,7 +106,7 @@ final class PostTypeRegistrar
     /** @param array<string, mixed> $definition */
     private function registerOne(array $definition): void
     {
-        $slug = (string) ($definition['slug'] ?? '');
+        $slug = strtolower((string) ($definition['slug'] ?? ''));
 
         if ($slug === '' || post_type_exists($slug)) {
             return;

@@ -239,7 +239,7 @@ final class Commands
 
         if ($action === 'tail') {
             foreach ($entries as $entry) {
-                $this->logLine(json_encode($entry, JSON_UNESCAPED_SLASHES));
+                $this->logLine(json_encode($entry, JSON_UNESCAPED_SLASHES) ?: '{}');
             }
 
             return;
@@ -269,7 +269,7 @@ final class Commands
             return;
         }
 
-        $this->logLine(json_encode($this->metrics->snapshot(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $this->logLine(json_encode($this->metrics->snapshot(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}');
     }
 
     /**
@@ -516,7 +516,7 @@ final class Commands
                 return;
             }
 
-            $this->logLine(json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->logLine(json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}');
             return;
         }
 
@@ -866,7 +866,7 @@ final class Commands
         if ($action === 'infer') {
             $postType = (string) ($assocArgs['post-type'] ?? 'post');
             $contract = $this->contractEngine->inferContract($postType);
-            $this->logLine(json_encode($contract->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->logLine(json_encode($contract->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}');
             return;
         }
 
@@ -890,7 +890,7 @@ final class Commands
             }
 
             $diff = $this->contractEngine->diff($from);
-            $this->logLine(json_encode($diff, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->logLine(json_encode($diff, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}');
             return;
         }
 

@@ -269,17 +269,20 @@ final class CollaborativeEditingSession
     /**
      * Drop participants whose last heartbeat is older than the TTL.
      *
-     * @param array<string, array<string, mixed>> $presence
+     * @param array<int|string, array<string, mixed>> $presence
      * @return array<string, array<string, mixed>>
      */
     private function prune(array $presence): array
     {
         $cutoff = time() - self::PRESENCE_TTL;
 
-        return array_filter(
+        /** @var array<string, array<string, mixed>> $filtered */
+        $filtered = array_filter(
             $presence,
             static fn ($p): bool => is_array($p) && (int) ($p['lastSeen'] ?? 0) >= $cutoff
         );
+
+        return $filtered;
     }
 
     /**
