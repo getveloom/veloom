@@ -46,7 +46,7 @@ final class HealthController extends BaseController
         );
     }
 
-    public function getHealth(\WP_REST_Request $request)
+    public function getHealth(\WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         // Cache the expensive OpenAPI generation for the duration of the cache TTL.
         $spec = $this->cache->remember(

@@ -38,7 +38,7 @@ final class LanguagesController extends BaseController
         );
     }
 
-    public function getLanguages(WP_REST_Request $request)
+    public function getLanguages(WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         $cacheParts = ['languages', 'default' => $this->multilingual->getDefaultLanguage()];
         $cached     = $this->cache->get('site', $cacheParts);

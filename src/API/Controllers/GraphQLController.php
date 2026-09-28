@@ -38,7 +38,7 @@ final class GraphQLController extends BaseController
         );
     }
 
-    public function handleQuery(WP_REST_Request $request)
+    public function handleQuery(WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         if (! $this->settings->isEnabled('enable_graphql')) {
             return $this->error('graphql_disabled', __('GraphQL support is currently disabled.', 'veloom'), 403);
