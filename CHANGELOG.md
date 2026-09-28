@@ -9,6 +9,19 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.0-beta.3] — 2026-09-28 · Q4 2026 (2026.4)
+
+Security and bugfix release — fifth-pass pre-release audit targeting the October 12 production launch. No API or behaviour changes. No upgrade steps required.
+
+### Security
+- **`AuditLog::clientIp()` — CIDR proxy enforcement gap** (Medium): The FW-5 `trusted_proxy_cidrs` fix applied to `IpAccessControl::resolveClientIp()` in PR #96 was not applied to `AuditLog::clientIp()`. With `trust_proxy_headers=true` and `trusted_proxy_cidrs` configured, a direct client could inject `X-Forwarded-For` and have a spoofed IP recorded in the tamper-evident audit log — undermining its integrity guarantees. Fixed by mirroring the CIDR-aware proxy-origin check from `IpAccessControl` into `AuditLog` exactly. The architecture doc already specified both methods should use the same resolution logic; this commit fulfils that specification. `remoteAddrIsTrustedProxy()` and `ipMatchesCidr()` are added as self-contained private helpers to keep the logging layer independent of the auth/gate layer.
+
+### Fixed
+- **`CloudflarePagesDeploymentProvider` — path traversal + missing `rawurlencode()`** (Medium): `status()` interpolated `$deployId`, `$accountId`, and `$projectName` directly into the Cloudflare API URL via string interpolation with no validation or encoding. The equivalent fix was applied to the Netlify and Vercel providers in PR #96 but missed the Cloudflare provider at the time. Fixed with the same allowlist regex guard (`/^[a-zA-Z0-9_-]+$/`) and `rawurlencode()` encoding on all three URL segments. Also fixed `date('c')` → `gmdate('c')` on the `created_at` field for UTC consistency.
+- **`ScheduledContentManager` — local-time timestamps** (Low): `onPostScheduled()` and `formatScheduledPost()` used `date('c', $publishAt)` (PHP local timezone). On sites with a non-UTC WordPress timezone this produced local-time ISO 8601 strings for `publish_at` and `revalidate_at`. Frontend frameworks (Next.js ISR, Astro, Nuxt) parse these as UTC and compare against `Date.now()`, causing ISR revalidation to fire at the wrong time or not at all. Fixed: all three `date()` calls replaced with `gmdate()`.
+
+---
+
 ## [1.0.0-beta.2] — 2026-09-22 · Q4 2026 (2026.4)
 
 Patch release — code quality and tooling hardening. No API or behaviour changes.
