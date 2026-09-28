@@ -356,11 +356,30 @@ final class AuditLog
         $trustProxy = (bool) $this->settings->get('trust_proxy_headers', false);
 
         if ($trustProxy) {
-            foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
-                if (! empty($_SERVER[$header])) {
-                    $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
-                    if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
-                        return $ip;
+            $remoteAddr = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+
+            // FW-5 FIX (BUG-N): Apply the same CIDR-aware proxy-origin check
+            // that IpAccessControl::resolveClientIp() uses.  Previously this
+            // method only checked the flat-boolean trust_proxy_headers flag,
+            // meaning a direct client could inject X-Forwarded-For to spoof
+            // the IP recorded in the audit log — a tamper-evidence regression.
+            //
+            // When trusted_proxy_cidrs is empty we fall back to the legacy
+            // "trust all" behaviour for backwards compatibility (matching the
+            // IpAccessControl contract), but the settings UI prompts the
+            // operator to configure specific CIDR ranges.
+            $trustedCidrs = (array) $this->settings->get('trusted_proxy_cidrs', []);
+
+            $remoteIsProxy = $trustedCidrs === []
+                || $this->remoteAddrIsTrustedProxy($remoteAddr, $trustedCidrs);
+
+            if ($remoteIsProxy) {
+                foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP'] as $header) {
+                    if (! empty($_SERVER[$header])) {
+                        $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+                        if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                            return $ip;
+                        }
                     }
                 }
             }
@@ -368,5 +387,94 @@ final class AuditLog
 
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
         return filter_var($ip, FILTER_VALIDATE_IP) !== false ? (string) $ip : '';
+    }
+
+    /**
+     * Returns true when $remoteAddr matches at least one CIDR in $trustedCidrs.
+     *
+     * Mirrors IpAccessControl::remoteAddrIsTrustedProxy() to keep both methods
+     * in sync without coupling AuditLog to IpAccessControl at the class level.
+     *
+     * @param array<int, string> $trustedCidrs
+     */
+    private function remoteAddrIsTrustedProxy(string $remoteAddr, array $trustedCidrs): bool
+    {
+        if ($remoteAddr === '' || filter_var($remoteAddr, FILTER_VALIDATE_IP) === false) {
+            return false;
+        }
+
+        foreach ($trustedCidrs as $cidr) {
+            if ($this->ipMatchesCidr($remoteAddr, (string) $cidr)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Minimal CIDR matcher — IPv4 and IPv6.
+     *
+     * Duplicated from IpAccessControl to keep AuditLog self-contained and
+     * avoid a cross-class dependency on an auth component.
+     */
+    private function ipMatchesCidr(string $ip, string $cidr): bool
+    {
+        if (! str_contains($cidr, '/')) {
+            return $ip === $cidr;
+        }
+
+        [$network, $prefix] = explode('/', $cidr, 2);
+        $prefix = (int) $prefix;
+
+        // IPv4
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            $ipLong  = ip2long($ip);
+            $netLong = ip2long($network);
+
+            if ($ipLong === false || $netLong === false) {
+                return false;
+            }
+
+            if ($prefix < 0 || $prefix > 32) {
+                return false;
+            }
+
+            $mask = $prefix === 0 ? 0 : (~0 << (32 - $prefix));
+
+            return ((int) $ipLong & $mask) === ((int) $netLong & $mask);
+        }
+
+        // IPv6
+        $ipBin  = inet_pton($ip);
+        $netBin = inet_pton($network);
+
+        if ($ipBin === false || $netBin === false) {
+            return false;
+        }
+
+        if ($prefix < 0 || $prefix > 128) {
+            return false;
+        }
+
+        $ipBytes   = unpack('C*', $ipBin)  ?: [];
+        $netBytes  = unpack('C*', $netBin) ?: [];
+        $fullBytes = (int) ($prefix / 8);
+        $remainder = $prefix % 8;
+
+        for ($i = 1; $i <= $fullBytes; $i++) {
+            if (($ipBytes[$i] ?? 0) !== ($netBytes[$i] ?? 0)) {
+                return false;
+            }
+        }
+
+        if ($remainder > 0 && $fullBytes < 16) {
+            $mask = 0xFF & (0xFF << (8 - $remainder));
+            if ((($ipBytes[$fullBytes + 1] ?? 0) & $mask) !== (($netBytes[$fullBytes + 1] ?? 0) & $mask)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
