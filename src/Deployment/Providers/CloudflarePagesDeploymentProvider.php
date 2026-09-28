@@ -68,12 +68,24 @@ final class CloudflarePagesDeploymentProvider implements DeploymentProviderInter
             return $this->unknownStatus();
         }
 
+        // BUG-4 FIX: Validate $deployId before interpolating it into the URL.
+        // Cloudflare Pages deployment IDs are alphanumeric hex strings. Reject
+        // anything that does not match to prevent path-traversal / query-parameter
+        // injection (same pattern applied to Netlify and Vercel providers).
+        if ($deployId !== null && ! preg_match('/^[a-zA-Z0-9_-]+$/', $deployId)) {
+            return $this->unknownStatus();
+        }
+
         $accountId   = $this->accountId();
         $projectName = $this->projectName();
 
         $url = $deployId !== null
-            ? self::BASE_URL . "/accounts/{$accountId}/pages/projects/{$projectName}/deployments/{$deployId}"
-            : self::BASE_URL . "/accounts/{$accountId}/pages/projects/{$projectName}/deployments?per_page=1";
+            ? self::BASE_URL . '/accounts/' . rawurlencode($accountId)
+                . '/pages/projects/' . rawurlencode($projectName)
+                . '/deployments/' . rawurlencode($deployId)
+            : self::BASE_URL . '/accounts/' . rawurlencode($accountId)
+                . '/pages/projects/' . rawurlencode($projectName)
+                . '/deployments?per_page=1';
 
         $response = wp_remote_get($url, [
             'timeout' => 10,
@@ -99,7 +111,9 @@ final class CloudflarePagesDeploymentProvider implements DeploymentProviderInter
         return [
             'state'       => $this->normaliseCfState((string) ($deploy['latest_stage']['status'] ?? 'unknown')),
             'url'         => $deploy['url'] ?? null,
-            'created_at'  => $createdAt ? date('c', $createdAt) : null,
+            // BUG-5 FIX: gmdate() instead of date() to always emit UTC ISO 8601,
+            // matching the behaviour of the Netlify and Vercel providers.
+            'created_at'  => $createdAt ? gmdate('c', $createdAt) : null,
             'duration_ms' => ($createdAt && $completedAt && $completedAt > $createdAt)
                 ? ($completedAt - $createdAt) * 1000
                 : null,
