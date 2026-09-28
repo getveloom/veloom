@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.0.0-beta.2
+Stable tag: 1.0.0-beta.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,12 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 1.0.0-beta.3 =
+Security and bugfix release — pre-release audit pass. No API or behaviour changes. No upgrade steps required.
+* Security: AuditLog::clientIp() now enforces trusted_proxy_cidrs CIDR check, preventing spoofed IP recording via X-Forwarded-For injection.
+* Fixed: CloudflarePagesDeploymentProvider validates deploy IDs and applies rawurlencode() on all Cloudflare API URL path segments, closing a path-traversal vector.
+* Fixed: ScheduledContentManager now emits UTC ISO 8601 timestamps (gmdate) for publish_at and revalidate_at, fixing ISR revalidation on non-UTC sites.
+
 = 1.0.0-beta.2 =
 Patch release — code quality and tooling hardening.
 * Fixed: 202 PSR-12 hard PHPCS errors eliminated across Settings/, Auth/, and Editorial/ modules (167 auto-fixed via phpcbf, 35 manually wrapped).
@@ -226,6 +232,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.0-beta.3 =
+Security and bugfix patch. No upgrade steps required.
 
 = 1.0.0-beta.2 =
 Patch release. No upgrade steps required.
