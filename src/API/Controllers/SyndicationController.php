@@ -194,7 +194,9 @@ final class SyndicationController extends BaseController
 
         $items = [];
 
-        foreach ($query->posts as $post) {
+        /** @var WP_Post[] $posts */
+        $posts = $query->posts;
+        foreach ($posts as $post) {
             $item = [
                 'id'            => (int) $post->ID,
                 'slug'          => $post->post_name,

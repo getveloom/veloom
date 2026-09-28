@@ -103,6 +103,6 @@ final class Tracer
 
     private function generateId(int $bytes): string
     {
-        return bin2hex(random_bytes($bytes / 2));
+        return bin2hex(random_bytes(max(1, (int) ($bytes / 2))));
     }
 }

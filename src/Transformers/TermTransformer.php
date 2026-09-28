@@ -23,7 +23,7 @@ final class TermTransformer
         $taxonomy = \get_taxonomy((string) $termObject->taxonomy);
         $linkedPostTypes = array_values(
             array_filter(
-                array_map('strval', is_array($taxonomy->object_type ?? null) ? $taxonomy->object_type : [])
+                array_map('strval', $taxonomy !== false && is_array($taxonomy->object_type) ? $taxonomy->object_type : [])
             )
         );
 
@@ -48,7 +48,7 @@ final class TermTransformer
                 'description' => (string) ($termObject->description ?? ''),
                 'parent' => (int) ($termObject->parent ?? 0),
                 'count' => $count,
-                'url' => (string) \get_term_link($termObject),
+                'url' => ($link = \get_term_link($termObject)) instanceof \WP_Error ? '' : $link,
             ],
             $termObject
         );

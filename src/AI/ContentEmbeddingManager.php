@@ -213,7 +213,9 @@ final class ContentEmbeddingManager
 
         $items = [];
 
-        foreach ($query->posts as $post) {
+        /** @var WP_Post[] $posts */
+        $posts = $query->posts;
+        foreach ($posts as $post) {
             $plaintext = $this->getCachedPlaintext($post);
             $plaintext = (string) apply_filters('veloom/ai_context_transform', $plaintext, $post);
 

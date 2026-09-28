@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Veloom\AI\Providers;
 
 use Veloom\Settings\SettingsRepository;
+use WP_Post;
 use WP_Query;
 
 /**
@@ -56,7 +57,9 @@ final class WordPressSearchProvider implements SemanticSearchProviderInterface
         $results = [];
         $rank    = 1.0;
 
-        foreach ($wpQuery->posts as $post) {
+        /** @var WP_Post[] $posts */
+        $posts = $wpQuery->posts;
+        foreach ($posts as $post) {
             $results[] = [
                 'id'      => (int) $post->ID,
                 'slug'    => (string) $post->post_name,
@@ -99,13 +102,15 @@ final class WordPressSearchProvider implements SemanticSearchProviderInterface
                 'update_post_term_cache' => false,
             ]);
 
-            return array_map(fn ($p) => [
+            /** @var WP_Post[] $recentPosts */
+            $recentPosts = $wpQuery->posts;
+            return array_map(fn (WP_Post $p) => [
                 'id'    => (int) $p->ID,
                 'slug'  => (string) $p->post_name,
                 'title' => (string) $p->post_title,
                 'type'  => (string) $p->post_type,
                 'score' => 0.1,
-            ], $wpQuery->posts);
+            ], $recentPosts);
         }
 
         $wpQuery = new WP_Query([
@@ -119,7 +124,7 @@ final class WordPressSearchProvider implements SemanticSearchProviderInterface
             'tax_query'              => [
                 'relation' => 'OR',
                 ...array_map(fn (int $termId) => [
-                    'taxonomy'         => get_term($termId)?->taxonomy,
+                    'taxonomy'         => ($t = get_term($termId)) instanceof \WP_Term ? $t->taxonomy : '',
                     'field'            => 'term_id',
                     'terms'            => [$termId],
                     'include_children' => false,
@@ -129,7 +134,9 @@ final class WordPressSearchProvider implements SemanticSearchProviderInterface
 
         // Score by number of shared terms.
         $scored = [];
-        foreach ($wpQuery->posts as $post) {
+        /** @var WP_Post[] $relatedPosts */
+        $relatedPosts = $wpQuery->posts;
+        foreach ($relatedPosts as $post) {
             $sharedTerms         = count(array_intersect($termIds, $this->collectTermIds((int) $post->ID)));
             $scored[]            = [
                 'id'    => (int) $post->ID,

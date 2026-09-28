@@ -85,7 +85,7 @@ final class RevisionsController extends BaseController
             ? wp_get_post_revision($revisionId)
             : get_post($revisionId);
 
-        if (! $revision || (int) $revision->post_parent !== $postId) {
+        if (! $revision instanceof \WP_Post || (int) $revision->post_parent !== $postId) {
             return $this->error('revision_not_found', __('Revision not found for this post.', 'veloom'), 404);
         }
 

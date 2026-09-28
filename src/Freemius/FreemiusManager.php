@@ -264,6 +264,10 @@ final class FreemiusManager
         }
 
         try {
+            if (! is_object($this->fs)) {
+                return null;
+            }
+
             if (method_exists($this->fs, 'can_use_premium_code')) {
                 return (bool) $this->fs->can_use_premium_code();
             }
@@ -289,7 +293,7 @@ final class FreemiusManager
         }
 
         try {
-            if (! method_exists($this->fs, 'get_plan')) {
+            if (! is_object($this->fs) || ! method_exists($this->fs, 'get_plan')) {
                 return '';
             }
 
