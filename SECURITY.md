@@ -4,7 +4,9 @@
 
 | Version         | Supported |
 |-----------------|-----------|
-| 1.0.0-beta.2    | ✅ Yes     |
+| 1.0.0-beta.4    | ✅ Yes     |
+| 1.0.0-beta.3    | ❌ No      |
+| 1.0.0-beta.2    | ❌ No      |
 | 1.0.0-beta.1    | ❌ No      |
 | < 1.0.0-beta.1  | ❌ No      |
 

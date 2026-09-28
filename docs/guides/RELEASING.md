@@ -193,7 +193,7 @@ Required repository **secrets** (Settings → Secrets and variables → Actions)
 ## Pre-release checklist
 
 - [ ] Version string synced across all files (see "Versioning" above)
-- [ ] `composer test` green (619+ tests)
+- [ ] `composer test` green (619+ tests, PHP 8.2 / 8.3 / 8.4 / 8.5)
 - [ ] `composer lint` (phpcs) clean
 - [ ] `composer smoke` passes (generated free build boots; premium build boots)
 - [ ] `composer zip:freemius` succeeds and the ZIP's top-level folder is `veloom/`
