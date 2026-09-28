@@ -252,8 +252,8 @@ class WebhookDispatcher
         if (function_exists('wp_schedule_single_event')) {
             $timestamp = $timestamp ?? (time() + 1);
 
-            if (false === wp_next_scheduled($hook, $args)) {
-                wp_schedule_single_event($timestamp, $hook, $args);
+            if (false === wp_next_scheduled($hook, array_values($args))) {
+                wp_schedule_single_event($timestamp, $hook, array_values($args));
             }
         } else {
             // No async support: run synchronously to avoid losing the event.

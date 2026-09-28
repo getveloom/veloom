@@ -132,6 +132,7 @@ final class TaxonomiesController extends BaseController
                 );
 
                 $terms = is_array($query->get_terms()) ? $query->get_terms() : [];
+                /** @var WP_Term[] $terms */
                 $totalItems = (int) ($query->found_terms ?? count($terms));
                 $totalPages = $totalItems === 0 ? 0 : (int) ceil($totalItems / $perPage);
 

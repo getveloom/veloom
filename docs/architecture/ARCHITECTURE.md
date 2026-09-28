@@ -355,7 +355,8 @@ and tooling. All findings below are fixed on `development`.
 
 | Level | Status | Target |
 |-------|--------|--------|
-| 5 | ✅ Clean baseline | Shipped 1.0.0-beta.1 |
+| 5 | ✅ Shipped | post-beta.1 — parameter/return/property type checks |
 | 6 | ✅ Shipped | post-beta.2 — return types on all public controller methods |
-| 7 | 🔄 In progress | Current cycle — full generic array annotations (`array<K, V>`) |
-| 9 | 🗓 Planned | Q2 2027 — exhaustive match/if, maximum strictness |
+| 7 | ✅ Shipped | Current — full generic array annotations (`array<K, V>`) |
+| 8 | 🗓 Planned | v1.1 / 2027.1 (Q1 2027) — exhaustive argument checking |
+| 9 | 🗓 Planned | v1.2 / 2027.2 (Q2 2027) — exhaustive match/if, maximum strictness |

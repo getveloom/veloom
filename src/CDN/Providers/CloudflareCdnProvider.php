@@ -37,7 +37,7 @@ final class CloudflareCdnProvider implements CdnProviderInterface
             return true;
         }
 
-        $url = sprintf('https://api.cloudflare.com/client/v4/zones/%s/purge_cache', urlencode((string) $this->config['zone_id']));
+        $url = sprintf('https://api.cloudflare.com/client/v4/zones/%s/purge_cache', urlencode((string) ($this->config['zone_id'] ?? '')));
         $payload = ['tags' => array_slice($sanitizedTags, 0, 30)];
 
         return $this->dispatch($url, $payload);
@@ -49,7 +49,7 @@ final class CloudflareCdnProvider implements CdnProviderInterface
             return false;
         }
 
-        $url = sprintf('https://api.cloudflare.com/client/v4/zones/%s/purge_cache', urlencode((string) $this->config['zone_id']));
+        $url = sprintf('https://api.cloudflare.com/client/v4/zones/%s/purge_cache', urlencode((string) ($this->config['zone_id'] ?? '')));
 
         return $this->dispatch($url, ['purge_everything' => true]);
     }
@@ -90,7 +90,7 @@ final class CloudflareCdnProvider implements CdnProviderInterface
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type' => 'application/json',
             ],
-            'body' => wp_json_encode($payload),
+            'body' => wp_json_encode($payload) ?: '{}',
             'timeout' => 10,
         ]);
 

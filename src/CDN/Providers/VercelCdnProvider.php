@@ -38,7 +38,7 @@ final class VercelCdnProvider implements CdnProviderInterface
             return true;
         }
 
-        $url = (string) $this->config['custom_purge_url'];
+        $url = (string) ($this->config['custom_purge_url'] ?? '');
 
         return $this->dispatch($url, ['tags' => $sanitizedTags, 'action' => 'purge_tags']);
     }
@@ -49,7 +49,7 @@ final class VercelCdnProvider implements CdnProviderInterface
             return false;
         }
 
-        $url = (string) $this->config['custom_purge_url'];
+        $url = (string) ($this->config['custom_purge_url'] ?? '');
 
         return $this->dispatch($url, ['action' => 'purge_all']);
     }
@@ -94,7 +94,7 @@ final class VercelCdnProvider implements CdnProviderInterface
         $response = wp_remote_post($url, [
             'method' => 'POST',
             'headers' => $headers,
-            'body' => wp_json_encode($payload),
+            'body' => wp_json_encode($payload) ?: '{}',
             'timeout' => 10,
         ]);
 

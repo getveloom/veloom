@@ -53,7 +53,7 @@ final class TokenManager
         // P2 #29: use bin2hex(random_bytes) for full 256-bit entropy.
         $plainText = 'bs_' . bin2hex(random_bytes(32));
         $expiresAt = $expiresInDays !== null && $expiresInDays > 0
-            ? gmdate('Y-m-d H:i:s', strtotime("+{$expiresInDays} days", (int) current_time('timestamp', true)))
+            ? gmdate('Y-m-d H:i:s', (int) strtotime("+{$expiresInDays} days", (int) current_time('timestamp', true)))
             : null;
 
         $shard  = $this->shardKey($plainText);

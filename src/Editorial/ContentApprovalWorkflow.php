@@ -273,6 +273,7 @@ final class ContentApprovalWorkflow
             ];
         }
 
+        /** @var array{steps: array<int, array{role: string, label: string}>, final_status: string} $chain */
         return $chain;
     }
 
