@@ -9,6 +9,27 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.0-rc.1] — 2026-09-28 · Q4 2026 (2026.4)
+
+First release candidate — stabilisation pass ahead of the `1.0.0` stable release.
+No new features or API changes; this RC locks the public surface for final validation.
+
+### Fixed
+
+- **Admin page headers** — removed the veloom mark SVG image that was rendered
+  alongside the "veloom" text, eliminating visual duplication in all Settings pages
+  (Authentication & Security, API Tokens, Webhooks & Revalidation, Audit Log, Metrics,
+  Caching & Performance, CDN & Edge, Content & Delivery, Settings overview).
+- **`SettingsFormRenderer`** — removed unused `markDataUri()` helper method.
+
+### Changed
+
+- Version bumped from `1.0.0-beta.4` → `1.0.0-rc.1`. All version references updated
+  across plugin headers, constants, `package.json`, `readme.txt`, PHPStan bootstrap,
+  docs, and roadmap.
+
+---
+
 ## [1.0.0-beta.4] — 2026-09-28 · Q4 2026 (2026.4)
 
 Beta patch release — static analysis hardening, code quality improvements, and CI
