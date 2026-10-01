@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.0.0-beta.4
+Stable tag: 1.0.0-rc.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,12 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 1.0.0-rc.1 =
+First release candidate — stabilisation pass ahead of the 1.0.0 stable release. No new features or API changes.
+* Fixed: Admin page headers no longer render the veloom mark SVG image alongside the "veloom" text — eliminates visual duplication across all Settings pages.
+* Fixed: Removed unused `markDataUri()` helper method from `SettingsFormRenderer`.
+* Changed: Version bumped to 1.0.0-rc.1 across all files.
+
 = 1.0.0-beta.4 =
 Beta patch — static analysis, code quality, CI hardening, and test suite improvements. No API or behaviour changes.
 * Improved: PHPStan upgraded from level 5 → 6 → 7 (clean baseline at all three levels, zero errors). Full generic array annotations (`array<K,V>`) applied throughout.
@@ -240,6 +246,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.0-rc.1 =
+Release candidate. No upgrade steps required. Recommended update for all users on beta.
 
 = 1.0.0-beta.4 =
 Patch release. No upgrade steps required. Recommended update for all users — improves static analysis coverage, CI reliability, and code quality throughout.
