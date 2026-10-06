@@ -118,7 +118,7 @@ Premium is available now, generated from the same upload as the Free edition. Le
 = Minimum requirements =
 
 * WordPress 6.8 or higher
-* PHP 8.2 or higher
+* PHP 8.3 or higher
 
 == Frequently Asked Questions ==
 

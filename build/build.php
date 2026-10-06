@@ -397,7 +397,7 @@ function writeComposerJson(string $outDir, string $edition): void
             'description' => 'The headless WordPress connector — structured JSON APIs, block transformer, OpenAPI, and TypeScript SDK.',
             'type'        => 'wordpress-plugin',
             'license'     => 'GPL-2.0-or-later',
-            'require'     => ['php' => '^8.2', 'psr/container' => '^2.0'],
+            'require'     => ['php' => '^8.3', 'psr/container' => '^2.0'],
             'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
             'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
         ];
@@ -407,7 +407,7 @@ function writeComposerJson(string $outDir, string $edition): void
             'description' => 'veloom Premium — enterprise headless WordPress connector.',
             'type'        => 'wordpress-plugin',
             'license'     => 'proprietary',
-            'require'     => ['php' => '^8.2', 'psr/container' => '^2.0'],
+            'require'     => ['php' => '^8.3', 'psr/container' => '^2.0'],
             'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
             'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],
         ];
