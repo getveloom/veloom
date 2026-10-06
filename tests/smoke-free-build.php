@@ -169,7 +169,7 @@ copy($root . '/veloom.php', $tmp . '/veloom.php');
 file_put_contents($tmp . '/composer.json', json_encode([
     'name'     => 'veloom/veloom-smoke',
     'type'     => 'wordpress-plugin',
-    'require'  => ['php' => '^8.2', 'psr/container' => '^2.0'],
+    'require'  => ['php' => '^8.3', 'psr/container' => '^2.0'],
     'autoload' => ['psr-4' => ['Veloom\\' => 'src/']],
     'config'   => ['optimize-autoloader' => true],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
