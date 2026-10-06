@@ -173,7 +173,6 @@ All suppressions include detailed comments explaining *why* they're legitimate:
 
 #### Other Defensive Patterns
 
-- **nullCoalesce.offset**: `[$a, $b] ?? $x` where $a is proven to exist — defensive but harmless
 - **arrayValues.list**: `array_values($list)` on a list — no-op but doesn't hurt
 - **notIdentical.alwaysTrue**: `$option !== null` on mixed WordPress data — defensive
 - **greater.alwaysTrue**: `count($x) > 0` where count is already `int<2, max>` — defensive
@@ -281,5 +280,5 @@ PHPStan should run in CI pipelines:
 ---
 
 **Last Updated**: September 2026  
-**PHPStan Version**: 2.x (latest, currently 2.2.14)  
+**PHPStan Version**: 2.x (latest, currently 2.3.0)  
 **Level**: 7 (Production Baseline) — Level 8 v1.1/2027.1 · Level 9 v1.2/2027.2

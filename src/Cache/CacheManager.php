@@ -24,9 +24,6 @@ final class CacheManager
      */
     private ?CdnPurgeManager $cdnPurgeManager;
 
-    /** @deprecated Internal — was used by the removed lazy CdnPurgeManager getter. No longer read after F3-2 fix. */
-    private ?SettingsRepository $settings;
-
     /**
      * Optional request coalescer — collapses concurrent cache-miss stampedes.
      * Injected in Premium (where Redis is available for distributed locking);
@@ -40,7 +37,6 @@ final class CacheManager
         ?CdnPurgeManager $cdnPurgeManager = null,
         ?RequestCoalescer $coalescer = null
     ) {
-        $this->settings        = $settings;
         $this->adapter         = $adapter ?? $this->resolveAdapter($settings);
         $this->cdnPurgeManager = $cdnPurgeManager;
         $this->coalescer       = $coalescer;
