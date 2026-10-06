@@ -1,6 +1,6 @@
 # veloom — Architecture & Hardening Notes
 
-**Version:** `1.0.0-rc.2`  
+**Version:** `1.0.0-rc.3`  
 **Last updated:** September 2026
 
 This document describes key architectural decisions, security boundaries, and non-obvious implementation details that future contributors should understand. It was produced from multiple rounds of deep technical audits and reflects the current state of the codebase.
@@ -347,7 +347,7 @@ and tooling. All findings below are fixed on `development`.
 
 **CI / tooling**
 - `actions/checkout` pinned to `@v7` (project standard) across all workflow files.
-- PHPUnit matrix extended to PHP 8.2, 8.3, and 8.4 — `composer.json` requires `^8.2`, so all three minor versions are now verified on every PR.
+- PHPUnit matrix extended to PHP 8.3, 8.4, and 8.5 — `composer.json` requires `^8.3`, so all three minor versions are verified on every PR.
 - `--no-suggest` removed from `composer install` (flag was removed in Composer 2).
 - PHPStan upgraded from level 5 to level 6. Eleven missing return-type declarations added to controller methods (`GraphQL`, `Health`, `Languages`, `Posts`, `Revisions`, `Sitemap`, `Taxonomies`, `Webhook`). Bare-`array` annotations deferred to the planned level-7 pass (Q1 2027). `phpstan.neon.dist` `excludePaths` fixed — invalid `(?)` suffixes removed from `builds/` and `build/` (which always exist); `node_modules/` correctly keeps `(?)` as it is absent in CI.
 
