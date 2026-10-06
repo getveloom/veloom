@@ -444,7 +444,7 @@ Internal optimisations that take effect without any configuration:
 
 | Requirement | Version |
 | :--- | :--- |
-| PHP | 8.2 or higher |
+| PHP | 8.3 or higher |
 | WordPress | 6.8 or higher |
 | Composer | Any recent version |
 
