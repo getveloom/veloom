@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 1.0.0-rc.1
+Stable tag: 1.0.0-rc.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,17 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 1.0.0-rc.2 =
+Second release candidate — tooling upgrades and pre-release hardening. No new features or API changes.
+* Changed: PHPUnit upgraded 11 → 13 (13.4.1). Zero test code changes required.
+* Changed: PHPCS upgraded 3 → 4 (4.0.4). Ruleset unchanged.
+* Changed: wp-coding-standards/wpcs removed (orphan dependency, incompatible with PHPCS 4, not used in ruleset).
+* Changed: league/html-to-markdown 5.1.1 → 5.1.3, phpstan 2.2.14 → 2.3.0, webonyx/graphql-php 15.37.2 → 15.37.3.
+* Fixed: AuditLog — trailing blank line before class closing brace (only hard PHPCS error).
+* Fixed: CacheManager — removed dead deprecated $settings property never read after F3-2 fix.
+* Fixed: phpstan.neon.dist — removed stale nullCoalesce.offset suppression that caused PHPStan 2.3.0 to error.
+* Changed: Version bumped to 1.0.0-rc.2 across all files.
+
 = 1.0.0-rc.1 =
 First release candidate — stabilisation pass ahead of the 1.0.0 stable release. No new features or API changes.
 * Fixed: Admin page headers no longer render the veloom mark SVG image alongside the "veloom" text — eliminates visual duplication across all Settings pages.
@@ -246,6 +257,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.0-rc.2 =
+Release candidate 2. No upgrade steps required. Recommended update for all RC users.
 
 = 1.0.0-rc.1 =
 Release candidate. No upgrade steps required. Recommended update for all users on beta.

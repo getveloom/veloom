@@ -62,10 +62,6 @@ parameters:
             - src/Bootstrap.php
             - src/BootstrapFree.php
 
-        # === Null-Coalesce on Destructured Arrays ===
-        # `[$a, $b] ?? $x` where PHPStan proves $a is always defined. Harmless defensive.
-        - identifier: nullCoalesce.offset
-
         # === array_values() on Lists ===
         # Passing a `list<T>` to array_values() has no effect but doesn't hurt.
         - identifier: arrayValues.list

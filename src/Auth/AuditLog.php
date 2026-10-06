@@ -401,5 +401,4 @@ final class AuditLog
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
         return filter_var($ip, FILTER_VALIDATE_IP) !== false ? (string) $ip : '';
     }
-
 }
