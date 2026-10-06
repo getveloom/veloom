@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.3
-Stable tag: 1.0.0-rc.2
+Stable tag: 1.0.0-rc.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,14 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 1.0.0-rc.3 =
+Third release candidate — PHP 8.3 minimum, PHPUnit 12 (from 13), CI/CD fixes. No API or behaviour changes.
+* Fixed: PHPUnit downgraded 13→12 (13.4.1 requires PHP >=8.4.1, breaking CI on PHP 8.3 runners).
+* Changed: PHP minimum raised from 8.2 to 8.3 (8.2 reached EOL November 2024).
+* Fixed: Freemius deployment workflow updated to PHP 8.3 and --no-dev install (PHPUnit not needed for deploy).
+* Fixed: CI matrix updated to PHP 8.3/8.4/8.5 (dropped EOL 8.2).
+* Changed: Version bumped to 1.0.0-rc.3 across all files.
+
 = 1.0.0-rc.2 =
 Second release candidate — tooling upgrades and pre-release hardening. No new features or API changes.
 * Changed: PHPUnit upgraded 11 → 13 (13.4.1). Zero test code changes required.
@@ -257,6 +265,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.0-rc.3 =
+Release candidate 3. No upgrade steps required. Recommended update for all RC users — fixes CI compatibility and raises PHP minimum to 8.3.
 
 = 1.0.0-rc.2 =
 Release candidate 2. No upgrade steps required. Recommended update for all RC users.

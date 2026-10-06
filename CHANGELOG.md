@@ -9,6 +9,31 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.0-rc.3] — 2026-10-06 · Q4 2026 (2026.4)
+
+Third release candidate — CI/CD fixes and PHP minimum bump.
+No new features or API changes.
+
+### Fixed — CI/CD
+
+- **PHPUnit 13 → 12 (12.5.38)** — PHPUnit 13.4.1 requires PHP ≥8.4.1 but the
+  CI matrix and Freemius deploy run on PHP 8.3. Downgraded to PHPUnit 12.5.38
+  which requires PHP ≥8.3. 619/619 tests pass unchanged.
+- **Freemius deploy workflow** — bumped to PHP 8.3, added `--no-dev` to
+  `composer install` (PHPUnit/PHPStan not needed on the deploy runner).
+- **CI matrix** — dropped EOL PHP 8.2 (`['8.2','8.3','8.4','8.5']` →
+  `['8.3','8.4','8.5']`); PHPStan job updated from 8.2 → 8.3.
+
+### Changed
+
+- **PHP minimum raised 8.2 → 8.3** — PHP 8.2 reached EOL November 2024.
+  Updated across `composer.json`, plugin header, `readme.txt`, `README.md`,
+  `build/build.php` (free + premium generated `composer.json`),
+  `tests/smoke-free-build.php`.
+- Version bumped from `1.0.0-rc.2` → `1.0.0-rc.3`.
+
+---
+
 ## [1.0.0-rc.2] — 2026-09-28 · Q4 2026 (2026.4)
 
 Second release candidate — tooling upgrades and pre-release hardening.
