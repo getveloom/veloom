@@ -192,12 +192,11 @@ All suppressions include detailed comments explaining *why* they're legitimate:
 
 ## Test Suite Integration
 
-All changes verified against **619 PHPUnit tests** with **1773 assertions**:
+All changes verified against **619 PHPUnit tests** with **1778 assertions**:
 
 ```bash
 php vendor/bin/phpunit --configuration phpunit.xml.dist
-# Result: OK, but some tests were skipped!
-# Tests: 619, Assertions: 1773, Skipped: 2.
+# Result: OK (619 tests, 1778 assertions)
 ```
 
 Test fixes applied:
