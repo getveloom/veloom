@@ -6,7 +6,7 @@
  * Description:       WordPress everywhere. The headless WordPress connector for modern frontends — structured JSON APIs, a Gutenberg block transformer, ACF + Yoast SEO, live OpenAPI, a TypeScript SDK, preview tokens, sitemaps, and more. Premium unlocks edge delivery, omnichannel, enterprise caching, JWT/scoped auth, observability, GraphQL, and the full SDK ecosystem.
  * Version:           1.0.0-rc.2
  * Requires at least: 6.8
- * Requires PHP:      8.2
+ * Requires PHP:      8.3
  * Author:            veloom
  * Author URI:        https://veloom.co
  * License:           GPLv2 or later
@@ -208,7 +208,7 @@ if (! function_exists('veloom_register_self_update_checker')) {
                 'url'          => (string) ($data['details_url'] ?? 'https://veloom.co/changelog'),
                 'package'      => (string) ($data['download_url'] ?? ''),
                 'requires'     => '6.8',
-                'requires_php' => '8.2',
+                'requires_php' => '8.3',
                 'tested'       => (string) ($data['tested_up_to'] ?? ''),
                 'icons'        => ['1x' => VELOOM_URL . 'assets/admin/veloom-mark-white.svg'],
                 'banners'      => [],

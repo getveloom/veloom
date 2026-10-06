@@ -4,7 +4,7 @@
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "league/html-to-markdown": "^5.1",
         "psr/container": "^2.0",
         "webonyx/graphql-php": "^15.37"
@@ -13,7 +13,7 @@
         "brain/monkey": "^2.6",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.3",
-        "phpunit/phpunit": "^13.4",
+        "phpunit/phpunit": "^12.5",
         "squizlabs/php_codesniffer": "^4.0",
         "szepeviktor/phpstan-wordpress": "^2.0"
     },
