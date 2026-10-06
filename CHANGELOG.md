@@ -9,6 +9,41 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.0-rc.2] — 2026-09-28 · Q4 2026 (2026.4)
+
+Second release candidate — tooling upgrades and pre-release hardening.
+No new features or API changes. Focused on test infrastructure modernisation
+and final code quality improvements ahead of the `1.0.0` stable release on Oct 12.
+
+### Changed — Tooling
+
+- **PHPUnit 11 → 13** (13.4.1) — No test code changes required. The suite uses
+  modern PHP 8 attributes (`#[Test]`, `#[DataProvider]`, `#[CoversClass]`) and
+  had no deprecated APIs in use. 619/619 tests pass under PHPUnit 13.
+- **PHPCS 3 → 4** (4.0.4) — `phpcs.xml.dist` required zero changes; PSR-12
+  and `Generic.Files.LineLength` config are identical in PHPCS 4.
+- **`wp-coding-standards/wpcs` removed** — WPCS 3 only supports PHPCS `^3.13.5`
+  and WPCS 4 is unreleased. WPCS was an orphan dev dependency never referenced
+  in the active ruleset (project uses PSR-12, not WordPress coding style).
+- **`league/html-to-markdown`** 5.1.1 → 5.1.3 (patch)
+- **`phpstan/phpstan`** 2.2.14 → 2.3.0 (minor — new inference rules)
+- **`webonyx/graphql-php`** 15.37.2 → 15.37.3 (patch)
+
+### Fixed
+
+- **`src/Auth/AuditLog`** — removed trailing blank line before class closing brace
+  (PSR-12 violation; the only hard PHPCS ERROR in the codebase).
+- **`src/Cache/CacheManager`** — removed dead `$settings` property that was written
+  in the constructor but never read after the F3-2 architectural fix.
+- **`phpstan.neon.dist`** — removed stale `nullCoalesce.offset` suppression that
+  PHPStan 2.3.0 no longer fires, causing a "pattern not matched" error.
+
+### Changed
+
+- Version bumped from `1.0.0-rc.1` → `1.0.0-rc.2` across all files.
+
+---
+
 ## [1.0.0-rc.1] — 2026-09-28 · Q4 2026 (2026.4)
 
 First release candidate — stabilisation pass ahead of the `1.0.0` stable release.
