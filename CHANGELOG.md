@@ -9,6 +9,50 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.0] — 2026-10-19 · Q4 2026 (2026.4)
+
+**First stable release of veloom.**
+
+After three release candidates, veloom 1.0.0 locks the public API surface and
+is ready for production use. No breaking changes from `1.0.0-rc.3`.
+
+### Summary of what shipped in the 1.0.0 cycle
+
+Since `1.0.0-beta.1` (September 2026), the following work landed:
+
+**Security & Auth hardening (1.0.0-beta.1)**
+- BUG-1 (High): `JwtAuthenticator` registered without `JwtRevocationList` — revoked JWTs were accepted for their full remaining lifetime. Fixed.
+- BUG-3 (Medium): `JwtRevocationList::revokeForSubject()` used MD5 for subject keys. Replaced with SHA-256.
+- BUG-4 (High): Netlify/Vercel deployment providers interpolated `$deployId` directly into URLs — path-traversal injection. Now validated and URL-encoded.
+- SEC-1 (Medium): `JwtAuthenticator::validate()` never checked the `iss` claim. Fixed.
+
+**Code quality & static analysis (1.0.0-beta.2 through 1.0.0-beta.4)**
+- PHPStan raised from level 5 → 6 → 7 (clean baseline, zero errors).
+- Full generic array annotations (`array<K, V>`) applied throughout.
+- PSR-12 compliance enforced (202 hard PHPCS errors eliminated).
+- `CidrMatcher` utility extracted from `IpAccessControl` and `AuditLog`.
+- `AdminAssets::svgDataUri()` shared helper extracted.
+- `AuditLog` — `SELECT *` replaced with explicit column list; `scopes` invariant fixed.
+- `ContentIntelligenceEngine::contentGraph()` — N+1 query eliminated with `_prime_post_caches()`.
+- CI matrix extended to PHP 8.2/8.3/8.4/8.5; `paths-ignore` and `concurrency` added.
+
+**Admin UI (1.0.0-rc.1)**
+- Admin page headers no longer render duplicate veloom mark SVG alongside the text heading.
+
+**Tooling (1.0.0-rc.2 / rc.3)**
+- PHPUnit upgraded 11 → 12 (13 required PHP 8.4+; 12 supports PHP ≥8.3).
+- PHPCS upgraded 3 → 4. Ruleset unchanged.
+- PHP minimum raised 8.2 → 8.3 (8.2 EOL November 2024).
+- Freemius deploy workflow updated to PHP 8.3 + `--no-dev` install.
+
+### Changed
+
+- Version bumped from `1.0.0-rc.3` → `1.0.0`.
+- `readme.txt` `Stable tag` updated to `1.0.0`.
+- All pre-release identifiers removed from version strings.
+
+---
+
 ## [1.0.0-rc.3] — 2026-10-06 · Q4 2026 (2026.4)
 
 Third release candidate — CI/CD fixes and PHP minimum bump.
