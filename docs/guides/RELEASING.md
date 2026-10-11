@@ -60,7 +60,7 @@ Increment rules:
 - **Major** (`2.0.0`): breaking changes in the JSON API structure that force frontend updates.
 - **Minor** (`1.1.0`): quarterly feature releases — bump `VELOOM_MARKETING_VERSION` alongside.
 - **Patch** (`1.0.1`): bugfixes and hotfixes, no API changes.
-- **Pre-release** (`1.0.0-beta.1`, `1.0.0-rc.3`): append pre-release identifier.
+- **Stable** (`1.0.0`, `1.1.0`): `Major.Minor.Patch` only.
 
 The version string must match in all of these places (kept in sync manually):
   - `veloom.php` — plugin header `Version:`, `define('VELOOM_VERSION', …)`, and `define('VELOOM_MARKETING_VERSION', …)`
