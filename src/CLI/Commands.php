@@ -935,6 +935,7 @@ final class Commands
         if (class_exists('WP_CLI')) {
             \WP_CLI::success($message);
         } else {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CLI output, not HTML
             echo "SUCCESS: {$message}\n";
         }
     }
@@ -944,6 +945,7 @@ final class Commands
         if (class_exists('WP_CLI')) {
             \WP_CLI::error($message);
         } else {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CLI output, not HTML
             echo "ERROR: {$message}\n";
         }
     }
@@ -953,6 +955,7 @@ final class Commands
         if (class_exists('WP_CLI')) {
             \WP_CLI::line($message);
         } else {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CLI output, not HTML
             echo "{$message}\n";
         }
     }

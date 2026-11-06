@@ -1620,4 +1620,36 @@ namespace {
         }
     }
 
+
+    if (! function_exists('wp_parse_url')) {
+        /**
+         * Stub for wp_parse_url() — wraps PHP's parse_url() for test environments.
+         *
+         * @param string $url       The URL to parse.
+         * @param int    $component Optional specific component to retrieve.
+         * @return mixed
+         */
+        function wp_parse_url(string $url, int $component = -1): mixed
+        {
+            return parse_url($url, $component);
+        }
+    }
+
+    if (! function_exists('wp_strip_all_tags')) {
+        /**
+         * Stub for wp_strip_all_tags() — wraps strip_tags() for test environments.
+         *
+         * @param string $text         String to strip tags from.
+         * @param bool   $removeBreaks Optional. Whether to remove line breaks.
+         * @return string
+         */
+        function wp_strip_all_tags(string $text, bool $removeBreaks = false): string
+        {
+            $text = strip_tags($text);
+            if ($removeBreaks) {
+                $text = (string) preg_replace('/[\r\n\t ]+/', ' ', $text);
+            }
+            return trim($text);
+        }
+    }
 }

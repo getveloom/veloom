@@ -101,6 +101,7 @@ final class SettingsFormRenderer
             echo ' <strong><code>define(\'VELOOM_JWT_SECRET\', \'your-secret-here\');</code></strong></p>';
             echo '<p>';
             printf(
+                /* translators: %s = HTML link to the documentation */
                 esc_html__('Once defined, JWT auth will automatically use the constant and the database value will be ignored. %s', 'veloom'),
                 '<a href="https://veloom.co/docs/jwt-secret" target="_blank" rel="noopener">' . esc_html__('Learn more', 'veloom') . '</a>'
             );
@@ -115,17 +116,8 @@ final class SettingsFormRenderer
         ) {
             echo '<div class="notice notice-warning">';
             echo '<p><strong>' . esc_html__('veloom — Proxy Header Security Notice', 'veloom') . '</strong></p>';
-            echo '<p>' . esc_html__(
-                'Trust Proxy Headers is enabled but no Trusted Proxy CIDRs are configured. '
-                . 'This means any client can inject X-Forwarded-For to spoof their IP and bypass '
-                . 'allowlist or blocklist rules.',
-                'veloom'
-            ) . '</p>';
-            echo '<p>' . esc_html__(
-                'Add the IP address(es) or CIDR range(s) of your reverse proxy in the '
-                . '"Trusted Proxy CIDRs" field below to restrict which upstream IPs are trusted.',
-                'veloom'
-            ) . '</p>';
+            echo '<p>' . esc_html__( 'Trust Proxy Headers is enabled but no Trusted Proxy CIDRs are configured. This means any client can inject X-Forwarded-For to spoof their IP and bypass allowlist or blocklist rules.', 'veloom' ) . '</p>';
+            echo '<p>' . esc_html__( 'Add the IP address(es) or CIDR range(s) of your reverse proxy in the "Trusted Proxy CIDRs" field below to restrict which upstream IPs are trusted.', 'veloom' ) . '</p>';
             echo '</div>';
         }
 
@@ -223,7 +215,11 @@ final class SettingsFormRenderer
             echo '</tr></thead><tbody>';
             foreach ($endpoints as $index => $endpoint) {
                 echo '<tr>';
-                echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(__('Endpoint #%d', 'veloom'), $index + 1))) . '</td>';
+            echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(
+                /* translators: %d = endpoint number, e.g. "Endpoint #1" */
+                __('Endpoint #%d', 'veloom'),
+                $index + 1
+            ))) . '</td>';
                 echo '<td><code>' . esc_html((string) $endpoint['url']) . '</code></td>';
                 echo '<td>';
                 echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
@@ -306,11 +302,7 @@ final class SettingsFormRenderer
         echo '<div class="vl-card">';
         echo '<div class="vl-card-header"><h2>' . esc_html__('Preview Mode', 'veloom') . '</h2></div>';
         echo '<div class="vl-card-body">';
-        echo '<p>' . esc_html__(
-            'Mint short-lived preview tokens for frontend draft preview flows.'
-            . ' Regenerating the preview secret invalidates all active preview links immediately.',
-            'veloom'
-        ) . '</p>';
+        echo '<p>' . esc_html__( 'Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'veloom' ) . '</p>';
         $secretStatus = $this->previewManager->hasSecret() ? __('Configured', 'veloom') : __('Not generated yet', 'veloom');
         echo '<p><strong>' . esc_html__('Secret status:', 'veloom') . '</strong> ' . esc_html($secretStatus) . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
@@ -410,7 +402,7 @@ final class SettingsFormRenderer
             '<input type="number" name="%1$s[%2$s]" value="%3$d" min="%4$d" step="%5$d" class="small-text" />',
             esc_attr(SettingsRepository::OPTION_NAME),
             esc_attr($args['key']),
-            $value,
+            (int) $value,
             (int) ($args['min'] ?? 0),
             (int) ($args['step'] ?? 1)
         );
