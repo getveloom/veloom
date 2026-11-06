@@ -191,6 +191,7 @@ const PREMIUM_PATHS = [
     'src/SDK/AstroIntegrationGenerator.php',
     'src/SDK/NpmSdkPublisher.php',
     'src/SDK/BlockPreviewRenderer.php',
+    'src/SDK/SdkPublishingWorkflow.php',
     // Content modeling — premium features
     'src/Content/ContentRelationshipGraph.php',
     'src/Content/ContentDiffEngine.php',

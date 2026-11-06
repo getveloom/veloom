@@ -246,6 +246,7 @@ final class SettingsFormRenderer
         echo '<div class="vl-card-header"><h2>' . esc_html__('Delivery Log', 'veloom') . '</h2></div>';
         echo '<div class="vl-card-body">';
         echo '<p>' . esc_html(sprintf(
+            /* translators: 1: number of delivered webhooks, 2: number of failed, 3: total stored */
             __('Showing the most recent deliveries — %1$d delivered, %2$d failed, %3$d total stored.', 'veloom'),
             (int) $deliveryCounts['delivered'],
             (int) $deliveryCounts['failed'],
