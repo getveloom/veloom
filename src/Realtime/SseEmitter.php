@@ -53,9 +53,11 @@ final class SseEmitter
         }
 
         if ($id !== null) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE protocol field, not HTML output
             echo 'id: ' . $id . "\n";
         }
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE protocol field, not HTML output
         echo 'event: ' . $event . "\n";
         echo 'data: ' . wp_json_encode($data) . "\n\n";
 
@@ -80,6 +82,7 @@ final class SseEmitter
      */
     public function retry(int $milliseconds): void
     {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE protocol field, not HTML output
         echo 'retry: ' . $milliseconds . "\n\n";
         $this->flush();
     }

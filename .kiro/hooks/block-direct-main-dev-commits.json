@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Block direct commits to main/development",
+      "trigger": "PreToolUse",
+      "description": "Warns before any file edit when on main or development branch, prompting to use a feature branch instead",
+      "matcher": "fs_write|str_replace|fs_append",
+      "action": {
+        "type": "command",
+        "command": "branch=$(git -C \"$(git rev-parse --show-toplevel 2>/dev/null)\" rev-parse --abbrev-ref HEAD 2>/dev/null); if [ \"$branch\" = \"main\" ] || [ \"$branch\" = \"development\" ]; then echo '{\"hookSpecificOutput\":{\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"You are on '\"$branch\"' — all changes must go through a feature branch and PR. Create a branch first.\"}}'; fi"
+      }
+    }
+  ]
+}

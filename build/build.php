@@ -268,6 +268,10 @@ const ALWAYS_EXCLUDE = [
     'CHANGELOG.md',
     'composer.lock',
     '.gitignore',
+    // PHPStan dev tooling — never ship in any distribution package.
+    'phpstan-bootstrap.php',
+    'phpstan.neon.dist',
+    'phpstan.neon',
     // The proprietary Premium licence must never ship in the GPLv2 Free package.
     'LICENSE-PREMIUM',
 ];

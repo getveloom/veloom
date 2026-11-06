@@ -35,12 +35,12 @@ final class UrlSafetyGuard
         }
 
         // Must be http or https.
-        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $scheme = strtolower((string) wp_parse_url($url, PHP_URL_SCHEME));
         if (! in_array($scheme, ['http', 'https'], true)) {
             return false;
         }
 
-        $host = (string) parse_url($url, PHP_URL_HOST);
+        $host = (string) wp_parse_url($url, PHP_URL_HOST);
         if ($host === '') {
             return false;
         }

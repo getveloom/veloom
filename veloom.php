@@ -4,8 +4,9 @@
  * Plugin Name:       veloom
  * Plugin URI:        https://veloom.co
  * Description:       WordPress everywhere. The headless WordPress connector for modern frontends — structured JSON APIs, a Gutenberg block transformer, ACF + Yoast SEO, live OpenAPI, a TypeScript SDK, preview tokens, sitemaps, and more. Premium unlocks edge delivery, omnichannel, enterprise caching, JWT/scoped auth, observability, GraphQL, and the full SDK ecosystem.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.8
+ * Tested up to:      7.1
  * Requires PHP:      8.3
  * Author:            veloom
  * License:           GPLv2 or later
@@ -57,7 +58,7 @@ if (! defined('VELOOM_PREMIUM_LOADED')) {
 // VELOOM_MARKETING_VERSION — CalVer quarter label (YYYY.Q) shown in the admin
 //                     dashboard. E.g. "2027.1" = Q1 2027. Update alongside Minor
 //                     bumps that mark a quarterly release.
-define('VELOOM_VERSION',            '1.0.1');
+define('VELOOM_VERSION',            '1.0.2');
 define('VELOOM_MARKETING_VERSION',  '2026.4');
 define('VELOOM_FILE',    __FILE__);
 define('VELOOM_DIR',     plugin_dir_path(__FILE__));
@@ -112,6 +113,7 @@ add_action('plugins_loaded', static function (): void {
         add_action('admin_notices', static function (): void {
             $activateUrl = esc_url(admin_url('options-general.php?page=veloom&tab=license'));
             echo '<div class="notice notice-warning is-dismissible"><p>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $activateUrl is esc_url'd; link HTML is hardcoded
             printf(
                 /* translators: %s = link to license activation page */
                 esc_html__('veloom Premium: No active license found. %s', 'veloom'),

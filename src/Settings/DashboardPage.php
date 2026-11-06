@@ -60,8 +60,8 @@ final class DashboardPage
         echo '<h2>' . esc_html__('Audit Log', 'veloom') . '</h2>';
         echo '<p>';
         echo esc_html__(
-            'Every authenticated veloom API request is recorded here with a tamper-evident HMAC integrity tag. '
-            . 'The Token ID column shows a SHA-256 hash of the raw token — the original token is never stored.',
+            // phpcs:ignore Generic.Files.LineLength.MaxExceeded
+            'Every authenticated veloom API request is recorded here with a tamper-evident HMAC integrity tag. The Token ID column shows a SHA-256 hash of the raw token — the original token is never stored.',
             'veloom'
         );
         echo '</p>';
@@ -122,16 +122,16 @@ final class DashboardPage
                 ? '<span style="color:#b91c1c;font-weight:600;">' . esc_html((string) $statusCode) . '</span>'
                 : '<span style="color:#15803d;">' . esc_html((string) $statusCode) . '</span>';
 
-            echo '<tr' . $rowStyle . '>';
+            echo '<tr' . ( $isError ? ' style="background:#fff5f5;"' : '' ) . '>';
             echo '<td style="white-space:nowrap;">' . esc_html((string) ($row['created_at'] ?? '')) . '</td>';
             echo '<td><code style="font-size:11px;">' . esc_html(substr((string) ($row['request_id'] ?? ''), 0, 8)) . '…</code></td>';
             echo '<td><code style="font-size:11px;">' . esc_html(substr((string) ($row['token_id'] ?? ''), 0, 12)) . '…</code></td>';
             echo '<td><code style="font-size:11px;">' . esc_html((string) ($row['scopes'] ?? '')) . '</code></td>';
             echo '<td><strong>' . esc_html((string) ($row['method'] ?? '')) . '</strong></td>';
             echo '<td style="max-width:280px;word-break:break-all;"><code style="font-size:11px;">' . esc_html((string) ($row['route'] ?? '')) . '</code></td>';
-            echo '<td>' . $statusBadge . '</td>';
+            echo '<td>' . wp_kses_post($statusBadge) . '</td>';
             echo '<td><code style="font-size:11px;">' . esc_html((string) ($row['client_ip'] ?? '')) . '</code></td>';
-            echo '<td>' . $integrityBadge . '</td>';
+            echo '<td>' . wp_kses_post($integrityBadge) . '</td>';
             echo '</tr>';
         }
 
@@ -165,9 +165,8 @@ final class DashboardPage
         echo '<h2>' . esc_html__('API Metrics', 'veloom') . '</h2>';
         echo '<p>';
         echo esc_html__(
-            'Live metrics counters from the current WordPress process. Values are stored as transients and reset after '
-            . 'the TTL window (1 hour). For persistent metrics scraping, use the Prometheus endpoint at '
-            . '/wp-json/veloom/v1/metrics.',
+            // phpcs:ignore Generic.Files.LineLength.MaxExceeded
+            'Live metrics counters from the current WordPress process. Values are stored as transients and reset after the TTL window (1 hour). For persistent metrics scraping, use the Prometheus endpoint at /wp-json/veloom/v1/metrics.',
             'veloom'
         );
         echo '</p>';
@@ -299,16 +298,16 @@ final class DashboardPage
         $lastLabel  = count($series) > 0 ? gmdate('H:i', $series[count($series) - 1]['t']) : '';
 
         echo '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:12px 16px;display:inline-block;max-width:100%;margin-bottom:24px;">';
-        echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $w . ' ' . $h . '" '
-            . 'style="width:100%;max-width:' . $w . 'px;height:auto;display:block;" '
+        echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . absint($w) . ' ' . absint($h) . '" '
+            . 'style="width:100%;max-width:' . absint($w) . 'px;height:auto;display:block;" '
             . 'role="img" aria-label="' . esc_attr__('Cache hit rate trend chart', 'veloom') . '">';
 
         // Grid lines + Y labels
         foreach ($yLabels as $pct) {
-            $y = $padT + $plotH - ($pct / 100) * $plotH;
-            echo '<line x1="' . $padL . '" y1="' . $y . '" x2="' . ($padL + $plotW) . '" y2="' . $y . '" '
+            $y = (int) round($padT + $plotH - ($pct / 100) * $plotH);
+            echo '<line x1="' . absint($padL) . '" y1="' . absint($y) . '" x2="' . absint($padL + $plotW) . '" y2="' . absint($y) . '" '
                 . 'stroke="#f3f4f6" stroke-width="1" />';
-            echo '<text x="' . ($padL - 4) . '" y="' . ($y + 4) . '" text-anchor="end" '
+            echo '<text x="' . absint($padL - 4) . '" y="' . absint($y + 4) . '" text-anchor="end" '
                 . 'font-size="10" fill="#9ca3af">' . esc_html($pct . '%') . '</text>';
         }
 
@@ -318,8 +317,8 @@ final class DashboardPage
         }
 
         // 80 % threshold line (good performance marker)
-        $thresholdY = $padT + $plotH - 0.8 * $plotH;
-        echo '<line x1="' . $padL . '" y1="' . $thresholdY . '" x2="' . ($padL + $plotW) . '" y2="' . $thresholdY . '" '
+        $thresholdY = (int) round($padT + $plotH - 0.8 * $plotH);
+        echo '<line x1="' . absint($padL) . '" y1="' . absint($thresholdY) . '" x2="' . absint($padL + $plotW) . '" y2="' . absint($thresholdY) . '" '
             . 'stroke="#15803d" stroke-width="1" stroke-dasharray="4,3" opacity="0.5" />';
 
         // Polyline segments
@@ -336,22 +335,22 @@ final class DashboardPage
             $lastSeg   = end($segments);
             $lastPoint = end($lastSeg);
             if ($lastPoint) {
-                echo '<circle cx="' . $lastPoint[0] . '" cy="' . $lastPoint[1] . '" r="3.5" fill="#1d4ed8" />';
+                echo '<circle cx="' . absint((int) round($lastPoint[0])) . '" cy="' . absint((int) round($lastPoint[1])) . '" r="3.5" fill="#1d4ed8" />';
             }
         }
 
         // X-axis time labels
         if ($firstLabel !== '') {
-            echo '<text x="' . $padL . '" y="' . ($padT + $plotH + 18) . '" text-anchor="start" font-size="10" fill="#9ca3af">'
+            echo '<text x="' . absint($padL) . '" y="' . absint($padT + $plotH + 18) . '" text-anchor="start" font-size="10" fill="#9ca3af">'
                 . esc_html($firstLabel) . '</text>';
         }
         if ($lastLabel !== '') {
-            echo '<text x="' . ($padL + $plotW) . '" y="' . ($padT + $plotH + 18) . '" text-anchor="end" font-size="10" fill="#9ca3af">'
+            echo '<text x="' . absint($padL + $plotW) . '" y="' . absint($padT + $plotH + 18) . '" text-anchor="end" font-size="10" fill="#9ca3af">'
                 . esc_html($lastLabel) . '</text>';
         }
 
         // 80 % threshold label
-        echo '<text x="' . ($padL + $plotW + 2) . '" y="' . ($thresholdY + 4) . '" font-size="10" fill="#15803d">80%</text>';
+        echo '<text x="' . absint($padL + $plotW + 2) . '" y="' . absint($thresholdY + 4) . '" font-size="10" fill="#15803d">80%</text>';
 
         echo '</svg>';
         echo '<p style="font-size:11px;color:#9ca3af;margin:6px 0 0;">'
@@ -415,10 +414,12 @@ final class DashboardPage
             $hostKey = $driver . '_host';
             $portKey = $driver . '_port';
             $rows[]  = [
+                /* translators: %s = cache driver name, e.g. "Redis" or "Memcached" */
                 sprintf(__('%s Host', 'veloom'), ucfirst($driver)),
                 (string) $this->settings->get($hostKey, '127.0.0.1'),
             ];
             $rows[] = [
+                /* translators: %s = cache driver name, e.g. "Redis" or "Memcached" */
                 sprintf(__('%s Port', 'veloom'), ucfirst($driver)),
                 (string) $this->settings->get($portKey, $driver === 'redis' ? 6379 : 11211),
             ];
@@ -467,7 +468,7 @@ final class DashboardPage
         $flushConfirm = esc_js(
             __('Flush the entire veloom cache? This may temporarily increase database load.', 'veloom')
         );
-        echo '<button type="submit" class="button button-secondary" style="margin-right:12px;" onclick="return confirm(\'' . $flushConfirm . '\')">';
+        echo '<button type="submit" class="button button-secondary" style="margin-right:12px;" onclick="return confirm(\'' . esc_js($flushConfirm) . '\')">';
         echo esc_html__('Flush All Cache', 'veloom');
         echo '</button>';
         echo '<span style="color:#6b7280;font-size:12px;">' . esc_html__('Equivalent to: wp veloom cache flush', 'veloom') . '</span>';
