@@ -9,6 +9,25 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.1] — 2026-11-06 · Q4 2026 (2026.4)
+
+Patch release — dependency updates ahead of the November launch.
+No API or behaviour changes.
+
+### Changed — Dependencies
+
+- **`league/html-to-markdown`** 5.1.4 → 5.2.3 (minor) — improved HTML entity
+  handling and table conversion.
+- **`phpstan/phpstan`** 2.3.1 → 2.3.5 (patch) — bugfixes in type inference.
+- **`webonyx/graphql-php`** v15.38.0 → v15.39.0 (minor) — GraphQL spec
+  compliance improvements.
+
+### Changed
+
+- Version bumped from `1.0.0` → `1.0.1`.
+
+---
+
 ## [1.0.0] — 2026-10-19 · Q4 2026 (2026.4)
 
 **First stable release of veloom.**
