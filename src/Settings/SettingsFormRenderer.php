@@ -116,8 +116,14 @@ final class SettingsFormRenderer
         ) {
             echo '<div class="notice notice-warning">';
             echo '<p><strong>' . esc_html__('veloom — Proxy Header Security Notice', 'veloom') . '</strong></p>';
-            echo '<p>' . esc_html__( 'Trust Proxy Headers is enabled but no Trusted Proxy CIDRs are configured. This means any client can inject X-Forwarded-For to spoof their IP and bypass allowlist or blocklist rules.', 'veloom' ) . '</p>';
-            echo '<p>' . esc_html__( 'Add the IP address(es) or CIDR range(s) of your reverse proxy in the "Trusted Proxy CIDRs" field below to restrict which upstream IPs are trusted.', 'veloom' ) . '</p>';
+            echo '<p>' . esc_html__( // phpcs:ignore Generic.Files.LineLength.MaxExceeded
+                'Trust Proxy Headers is enabled but no Trusted Proxy CIDRs are configured. This means any client can inject X-Forwarded-For to spoof their IP and bypass allowlist or blocklist rules.',
+                'veloom'
+            ) . '</p>';
+            echo '<p>' . esc_html__( // phpcs:ignore Generic.Files.LineLength.MaxExceeded
+                'Add the IP address(es) or CIDR range(s) of your reverse proxy in the "Trusted Proxy CIDRs" field below to restrict which upstream IPs are trusted.',
+                'veloom'
+            ) . '</p>';
             echo '</div>';
         }
 
@@ -215,11 +221,11 @@ final class SettingsFormRenderer
             echo '</tr></thead><tbody>';
             foreach ($endpoints as $index => $endpoint) {
                 echo '<tr>';
-            echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(
+                echo '<td>' . esc_html((string) ($endpoint['label'] !== '' ? $endpoint['label'] : sprintf(
                 /* translators: %d = endpoint number, e.g. "Endpoint #1" */
-                __('Endpoint #%d', 'veloom'),
-                $index + 1
-            ))) . '</td>';
+                    __('Endpoint #%d', 'veloom'),
+                    $index + 1
+                ))) . '</td>';
                 echo '<td><code>' . esc_html((string) $endpoint['url']) . '</code></td>';
                 echo '<td>';
                 echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
@@ -302,7 +308,10 @@ final class SettingsFormRenderer
         echo '<div class="vl-card">';
         echo '<div class="vl-card-header"><h2>' . esc_html__('Preview Mode', 'veloom') . '</h2></div>';
         echo '<div class="vl-card-body">';
-        echo '<p>' . esc_html__( 'Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.', 'veloom' ) . '</p>';
+        echo '<p>' . esc_html__( // phpcs:ignore Generic.Files.LineLength.MaxExceeded
+            'Mint short-lived preview tokens for frontend draft preview flows. Regenerating the preview secret invalidates all active preview links immediately.',
+            'veloom'
+        ) . '</p>';
         $secretStatus = $this->previewManager->hasSecret() ? __('Configured', 'veloom') : __('Not generated yet', 'veloom');
         echo '<p><strong>' . esc_html__('Secret status:', 'veloom') . '</strong> ' . esc_html($secretStatus) . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
