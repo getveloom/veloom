@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 8.3
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,13 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 1.0.1 =
+Patch release — dependency updates before November launch. No API or behaviour changes.
+* Changed: league/html-to-markdown 5.1.4 → 5.2.3 (minor).
+* Changed: phpstan/phpstan 2.3.1 → 2.3.5 (patch).
+* Changed: webonyx/graphql-php v15.38.0 → v15.39.0 (minor).
+* Changed: Version bumped to 1.0.1.
+
 = 1.0.0 =
 First stable release. No breaking changes from 1.0.0-rc.3.
 * New: veloom 1.0.0 is ready for production use.
@@ -271,6 +278,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Patch release. No upgrade steps required. Recommended update for all 1.0.0 users.
 
 = 1.0.0 =
 First stable release. No upgrade steps required. Recommended update for all users on any RC or beta version.
