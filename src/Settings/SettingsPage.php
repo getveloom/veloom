@@ -554,12 +554,7 @@ final class SettingsPage
             'veloom_auth',
             [
                 'key'         => 'trust_proxy_headers',
-                'description' => __(
-                    'Read client IP from X-Forwarded-For / X-Real-IP headers. Only enable when behind'
-                    . ' a trusted reverse proxy. Configure Trusted Proxy CIDRs below to restrict'
-                    . ' which upstream IPs are trusted.',
-                    'veloom'
-                ),
+                'description' => __( 'Read client IP from X-Forwarded-For / X-Real-IP headers. Only enable when behind a trusted reverse proxy. Configure Trusted Proxy CIDRs below to restrict which upstream IPs are trusted.', 'veloom' ),
             ]
         );
         add_settings_field(

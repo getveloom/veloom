@@ -1,5 +1,14 @@
 <?php
 
+// phpstan-bootstrap.php is a dev-only PHPStan helper. It is excluded from
+// the distributed plugin ZIP by build/build.php (ALWAYS_EXCLUDE list).
+// The ABSPATH guard below satisfies the WordPress.org plugin checker which
+// scans every PHP file in the ZIP — but since this file is excluded from
+// all builds, it will never actually be executed in a WordPress context.
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
 /**
  * PHPStan bootstrap file.
  *
