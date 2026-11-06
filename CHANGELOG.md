@@ -9,6 +9,45 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.2] — 2026-11-06 · Q4 2026 (2026.4)
+
+Patch release — WordPress.org plugin check compliance and tooling.
+No API or behaviour changes.
+
+### Fixed — WordPress.org Plugin Check
+
+- **Build** (`build/build.php`): `phpstan-bootstrap.php`, `phpstan.neon.dist`,
+  and `phpstan.neon` added to `ALWAYS_EXCLUDE` — these dev-only files were
+  incorrectly shipped in the distribution ZIP (`application_detected` error).
+- **`languages/.gitkeep`** removed; replaced with `languages/index.php`
+  (`hidden_files` error).
+- `readme.txt`: `Tested up to` updated `6.8` → `7.1` (`outdated_tested_upto_header`).
+- `veloom.php`: added `Tested up to: 7.1` plugin header.
+- **i18n** (`NonSingularStringLiteralText`): four concatenated strings inside
+  `__()` / `esc_html__()` collapsed into single string literals across
+  `DashboardPage`, `SettingsPage`, `SettingsFormRenderer`.
+- **i18n** (`MissingTranslatorsComment`): added `/* translators: */` comments
+  to all `__()` calls with `%s`/`%d` placeholders.
+- **Escaping** (`OutputNotEscaped`): `wp_kses_post()` on badge HTML,
+  `absint()` on SVG coordinates, `esc_js()` on confirm strings,
+  `phpcs:ignore` with explanations on SSE protocol fields and CLI stdout.
+- `parse_url()` → `wp_parse_url()` in `UrlSafetyGuard`.
+- `strip_tags()` → `wp_strip_all_tags()` in `BlockTransformer`.
+- `phpstan-bootstrap.php`: added `ABSPATH` guard.
+- `phpcs:ignore` added to long translatable strings exceeding 200-char limit.
+
+### Added
+
+- **`.kiro/hooks/block-direct-main-dev-commits.json`** — Kiro IDE hook that
+  intercepts file writes when on `main` or `development`, prompting for
+  confirmation to prevent direct commits to protected branches.
+
+### Changed
+
+- Version bumped from `1.0.1` → `1.0.2`.
+
+---
+
 ## [1.0.1] — 2026-11-06 · Q4 2026 (2026.4)
 
 Patch release — dependency updates ahead of the November launch.
