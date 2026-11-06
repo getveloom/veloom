@@ -9,6 +9,32 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.3] — 2026-11-06 · Q4 2026 (2026.4)
+
+Patch release — WordPress.org Plugin Check compliance verified with
+the official Plugin Check plugin in a live environment. Zero errors
+in plugin code. No API or behaviour changes.
+
+### Fixed — WordPress.org Plugin Check (verified with `wp plugin check`)
+
+- **`plugin_header_tested_up_to_not_allowed`** — removed `Tested up to`
+  from `veloom.php` plugin header; this field is only permitted in `readme.txt`.
+- **`Heredoc.NotAllowed` × 19** — `SdkPublishingWorkflow.php` was missing
+  from both the `@fs_premium_only` directive and `PREMIUM_PATHS` in
+  `build/build.php`; it is now excluded from the free build.
+- **`ExceptionNotEscaped` × 4** (`Container.php`) — developer-facing exception
+  messages in `sprintf()` calls suppressed with `phpcs:disable/enable` blocks.
+- **`OutputNotEscaped`** (`veloom.php`) — activate URL admin notice replaced
+  `printf()` with `wp_kses(..., ['a' => ['href' => []]])`.
+- **`MissingTranslatorsComment`** (`SettingsFormRenderer.php`) — added
+  `/* translators: */` comment to the webhook delivery log `sprintf()` call.
+
+### Changed
+
+- Version bumped from `1.0.2` → `1.0.3`.
+
+---
+
 ## [1.0.2] — 2026-11-06 · Q4 2026 (2026.4)
 
 Patch release — WordPress.org plugin check compliance and tooling.

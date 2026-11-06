@@ -106,11 +106,13 @@ final class Container implements ContainerInterface
                     throw $e;
                 }
 
+                // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- developer-facing exception message, not HTML output
                 throw new ContainerException(
                     sprintf('Container error while resolving "%s": %s', $id, $e->getMessage()),
                     (int) $e->getCode(),
                     $e,
                 );
+                // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
 
             return $this->instances[$id];
@@ -118,6 +120,7 @@ final class Container implements ContainerInterface
 
         // STRICT MODE: no auto-resolution — every service must be registered.
         $short = class_exists($id) ? (new \ReflectionClass($id))->getShortName() : basename(str_replace('\\', '/', $id));
+        // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- developer-facing exception message, not HTML output
         throw new NotFoundException(
             sprintf(
                 'Container entry "%s" is not registered. ' .
@@ -128,6 +131,7 @@ final class Container implements ContainerInterface
                 $short
             ),
         );
+        // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
     }
 
     /**
