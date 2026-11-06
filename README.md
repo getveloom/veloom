@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Current version: 1.0.0</strong>
+  <strong>Current version: 1.0.1</strong>
 </p>
 
 ---
