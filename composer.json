@@ -35,8 +35,10 @@
         "smoke": "php tests/smoke-free-build.php",
         "build:free": "php build/build.php free",
         "build:premium": "php build/build.php premium",
+        "build:wporg": "php build/build.php wporg",
         "zip:free": "php build/build.php free --zip",
         "zip:premium": "php build/build.php premium --zip",
+        "zip:wporg": "php build/build.php wporg --zip",
         "zip:all": [
             "@zip:free",
             "@zip:premium"
