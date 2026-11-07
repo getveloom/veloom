@@ -9,6 +9,42 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.4] — 2026-11-07 · Q4 2026 (2026.4)
+
+Patch release — WordPress.org submission build. No API or behaviour changes.
+
+### Added
+
+- **`wporg` build edition** (`php build/build.php wporg --zip`) — dedicated
+  WordPress.org submission build that strips the Freemius SDK (`freemius/`
+  and `src/Freemius/`) from the distribution ZIP. WP.org's automated scanner
+  blocks plugins containing `FS_Plugin_Updater`; removing the SDK from the
+  WP.org ZIP resolves all scanner errors.
+- **`build:wporg` / `zip:wporg`** Composer scripts added.
+- **`FREEMIUS_PATHS` constant** in `build/build.php` defining the SDK paths
+  stripped only for the `wporg` edition.
+
+### Fixed
+
+- **`veloom.php`** — `FreemiusManager` instantiation now guarded with
+  `class_exists()`. The plugin boots cleanly without the Freemius SDK;
+  `FreemiusManager::boot()` is a no-op when absent. WP.org users who
+  purchase Premium receive the Freemius-distributed ZIP from veloom.co
+  which includes the full SDK.
+
+### Distribution model
+
+| ZIP | Contents | Use for |
+|---|---|---|
+| `veloom-wporg-1.0.4.zip` | No Freemius SDK | WordPress.org submission |
+| `veloom-freemius-1.0.4.zip` | Full SDK + all source | Freemius upload (generates free + premium) |
+
+### Changed
+
+- Version bumped from `1.0.3` → `1.0.4`.
+
+---
+
 ## [1.0.3] — 2026-11-06 · Q4 2026 (2026.4)
 
 Patch release — WordPress.org Plugin Check compliance verified with

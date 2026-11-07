@@ -4,7 +4,7 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,12 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
+= 1.0.4 =
+Patch release — WordPress.org submission build. No API or behaviour changes.
+* Added: New 'wporg' build edition (php build/build.php wporg --zip) that strips the Freemius SDK for WP.org submission — resolves plugin_updater_detected scanner errors.
+* Fixed: veloom.php FreemiusManager instantiation guarded with class_exists() — plugin boots cleanly without the SDK.
+* Changed: Version bumped to 1.0.4.
+
 = 1.0.3 =
 Patch release — WordPress.org Plugin Check compliance (0 errors in plugin code). No API or behaviour changes.
 * Fixed: Removed "Tested up to" from veloom.php plugin header (must only be in readme.txt).
@@ -299,6 +305,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.4 =
+Patch release. No upgrade steps required.
 
 = 1.0.3 =
 Patch release. No upgrade steps required. Recommended update for all 1.0.2 users — resolves remaining WordPress.org Plugin Check errors.
