@@ -88,8 +88,14 @@ add_action('plugins_loaded', static function (): void {
     // in Free; full paid activation + licensing + auto-updates in Premium).
     // No-ops when the vendored SDK is absent. Opt-in stays voluntary (Freemius
     // default), which keeps the Free build WordPress.org-compliant.
-    $freemius = new \Veloom\Freemius\FreemiusManager(VELOOM_FILE);
-    $freemius->boot();
+    // The FreemiusManager class is absent in the WP.org build (src/Freemius/ is
+    // stripped to pass the automated scanner). Guard with class_exists() so the
+    // WP.org edition boots cleanly without the SDK.
+    $freemius = null;
+    if (class_exists(\Veloom\Freemius\FreemiusManager::class)) {
+        $freemius = new \Veloom\Freemius\FreemiusManager(VELOOM_FILE);
+        $freemius->boot();
+    }
 
     if (! VELOOM_PREMIUM_LOADED) {
         // ---- Free package: no premium code is present. ----

@@ -15,6 +15,7 @@ declare(strict_types=1);
  *   php build/build.php freemius [--out=builds/veloom-freemius] [--zip]
  *   php build/build.php premium  [--out=builds/veloom-premium]  [--zip]
  *   php build/build.php free     [--out=builds/veloom]          [--zip]
+ *   php build/build.php wporg    [--out=builds/veloom-wporg]    [--zip]
  *
  *   --zip  After building, package the output directory into a distributable
  *          ZIP at builds/<name>-<version>.zip. The plugin folder is the ZIP's
@@ -30,13 +31,20 @@ declare(strict_types=1);
  *   free     — LOCAL reproduction of what Freemius strips to generate the free
  *              package (removes PREMIUM_PATHS). For verification only; NOT the
  *              upload artefact. Zip folder: veloom/.
+ *   wporg    — WordPress.org submission build. Same as free but ALSO strips the
+ *              Freemius SDK (freemius/ + src/Freemius/). WP.org's automated
+ *              scanner blocks plugins containing FS_Plugin_Updater. Without the
+ *              SDK the plugin is fully functional; Premium is distributed
+ *              separately via Freemius/veloom.co and includes the SDK. Zip
+ *              folder: veloom/.
  *
  * All editions:
  *   1. Copy the source tree (minus ALWAYS_EXCLUDE + legacy src/Bootstrap.php).
- *   2. (free only) additionally strip PREMIUM_PATHS.
- *   3. Keep the single veloom.php entry (no renaming; it self-detects edition).
- *   4. Run `composer install --no-dev --optimize-autoloader` in the output dir.
- *   5. Remove dev artifacts.
+ *   2. (free/wporg) additionally strip PREMIUM_PATHS.
+ *   3. (wporg only) additionally strip FREEMIUS_PATHS.
+ *   4. Keep the single veloom.php entry (no renaming; it self-detects edition).
+ *   5. Run `composer install --no-dev --optimize-autoloader` in the output dir.
+ *   6. Remove dev artifacts.
  *
  * Premium-only directories stripped from the FREE build:
  *   src/CDN/
@@ -94,8 +102,10 @@ $edition = $argv[1] ?? null;
 //   premium  — FULL source (alias of freemius; kept for local premium testing).
 //   free     — locally stripped build, for verifying what Freemius will
 //              generate for WordPress.org. Not the upload artefact.
-if (! in_array($edition, ['free', 'premium', 'freemius'], true)) {
-    fwrite(STDERR, "Usage: php build/build.php <free|premium|freemius> [--out=<dir>] [--zip]\n");
+//   wporg    — WordPress.org submission build. Same as free but additionally
+//              strips freemius/ + src/Freemius/ (WP.org blocks FS_Plugin_Updater).
+if (! in_array($edition, ['free', 'premium', 'freemius', 'wporg'], true)) {
+    fwrite(STDERR, "Usage: php build/build.php <free|premium|freemius|wporg> [--out=<dir>] [--zip]\n");
     exit(1);
 }
 
@@ -113,7 +123,7 @@ foreach (array_slice($argv, 2) as $arg) {
 }
 
 $root    = dirname(__DIR__);
-$slugSuffix = $edition === 'free' ? '' : ($edition === 'freemius' ? '-freemius' : '-premium');
+$slugSuffix = $edition === 'free' ? '' : ($edition === 'freemius' ? '-freemius' : ($edition === 'wporg' ? '-wporg' : '-premium'));
 $outDir  = $outDir ?? ($root . '/builds/veloom' . $slugSuffix);
 $outDir  = rtrim($outDir, '/');
 
@@ -145,9 +155,10 @@ const PREMIUM_PATHS = [
     // it self-detects the edition and guards every premium reference.)
     'src/BootstrapPremium.php',
     // NOTE: the vendored Freemius SDK (`freemius/`) and `src/Freemius/` are
-    // intentionally NOT stripped — the SDK ships in BOTH editions. In Free it
-    // runs in freemium mode (opt-in analytics + upgrade prompts, no paid
-    // features), which is WordPress.org-compliant. See docs/guides/RELEASING.md.
+    // intentionally NOT stripped from the `free` edition — the SDK ships in
+    // BOTH the `free` (Freemius-distributed) and `premium` editions.
+    // They ARE stripped from the `wporg` edition (see FREEMIUS_PATHS below)
+    // because WP.org's automated scanner blocks FS_Plugin_Updater.
     // Auth — premium additions
     'src/Auth/AuditLog.php',
     'src/Auth/IpAccessControl.php',
@@ -239,6 +250,22 @@ const PREMIUM_PATHS = [
     'src/Contracts/ContractViolation.php',
     'src/Contracts/TypedContentRouter.php',
     'src/Settings/LicenseSettingsPage.php',
+];
+
+/**
+ * Additional paths stripped ONLY for the WordPress.org build (`wporg` edition).
+ *
+ * WP.org's automated scanner blocks any plugin containing FS_Plugin_Updater
+ * (plugin_updater_detected error). The Freemius SDK must therefore be absent
+ * from the WP.org submission ZIP.
+ *
+ * FreemiusManager::boot() is a graceful no-op when freemius/start.php is not
+ * present — the plugin works fully without the SDK. Premium users receive the
+ * Freemius-distributed ZIP (which includes the SDK) directly from veloom.co.
+ */
+const FREEMIUS_PATHS = [
+    'freemius',
+    'src/Freemius',
 ];
 
 // Always excluded from all builds.
@@ -351,9 +378,16 @@ mkdir($outDir, 0755, true);
 // BootstrapFree/BootstrapPremium) — never ship it in any edition.
 $excludes = array_merge(ALWAYS_EXCLUDE, ['src/Bootstrap.php']);
 
-if ($edition === 'free') {
+if ($edition === 'free' || $edition === 'wporg') {
     // Local reproduction of what Freemius strips to generate the free package.
     $excludes = array_merge($excludes, PREMIUM_PATHS);
+}
+
+if ($edition === 'wporg') {
+    // WordPress.org build: also strip the Freemius SDK.
+    // WP.org's scanner blocks FS_Plugin_Updater; FreemiusManager is a no-op
+    // without the SDK so the plugin remains fully functional on WP.org.
+    $excludes = array_merge($excludes, FREEMIUS_PATHS);
 }
 
 // 3. Copy source tree.
@@ -396,7 +430,7 @@ if ($makeZip) {
 
 function writeComposerJson(string $outDir, string $edition): void
 {
-    if ($edition === 'free') {
+    if ($edition === 'free' || $edition === 'wporg') {
         $data = [
             'name'        => 'veloom/veloom',
             'description' => 'The headless WordPress connector — structured JSON APIs, block transformer, OpenAPI, and TypeScript SDK.',
@@ -441,7 +475,7 @@ function makeZip(string $outDir, string $edition): string
     $slug    = $edition === 'premium' ? 'veloom-premium' : 'veloom';
     $parent  = dirname($outDir);                  // builds/
     $version = readBuiltVersion($outDir . '/veloom.php');
-    $zipName = ($edition === 'freemius' ? 'veloom-freemius' : $slug) . '-' . $version;
+    $zipName = ($edition === 'freemius' ? 'veloom-freemius' : ($edition === 'wporg' ? 'veloom-wporg' : $slug)) . '-' . $version;
     $zipPath = $parent . '/' . $zipName . '.zip';
 
     if (! class_exists(\ZipArchive::class)) {
