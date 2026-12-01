@@ -1,6 +1,6 @@
 # Releasing veloom
 
-veloom is fully open-source under **AGPL-3.0-or-later**. There is one codebase,
+veloom is fully open-source under **GPL-3.0-or-later**. There is one codebase,
 one distribution, and one release track.
 
 ---
