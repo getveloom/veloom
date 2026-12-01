@@ -27,7 +27,6 @@ use Veloom\Webhooks\WebhookDispatcher;
  */
 final class SettingsPage
 {
-    private ?LicenseSettingsPage $licenseTab   = null;
     private ?DashboardPage $dashboardPage = null;
 
     private SettingsFormRenderer $renderer;
@@ -57,11 +56,6 @@ final class SettingsPage
             $deliveryLog,
             $this->handler,
         );
-    }
-
-    public function setLicenseTab(LicenseSettingsPage $licenseTab): void
-    {
-        $this->licenseTab = $licenseTab;
     }
 
     public function setDashboardPage(DashboardPage $dashboardPage): void
@@ -513,7 +507,7 @@ final class SettingsPage
             ['key' => 'enable_cdn_headers']
         );
 
-        // Auth premium fields (rendered on their page when visible)
+        // Auth fields
         add_settings_field(
             'enable_audit_log',
             __('Enable Audit Log', 'veloom'),

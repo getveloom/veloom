@@ -1,8 +1,8 @@
 {
     "name": "veloom/veloom",
-    "description": "The headless WordPress connector — structured JSON APIs, Gutenberg block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more.",
+    "description": "The headless WordPress connector \u2014 structured JSON APIs, Gutenberg block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more.",
     "type": "wordpress-plugin",
-    "license": "GPL-2.0-or-later",
+    "license": "GPL-3.0-or-later",
     "require": {
         "php": "^8.3",
         "league/html-to-markdown": "^5.1",
@@ -32,18 +32,11 @@
         "lint": "phpcs",
         "lint:fix": "phpcbf",
         "analyse": "phpstan analyse --memory-limit=1G",
-        "smoke": "php tests/smoke-free-build.php",
-        "build:free": "php build/build.php free",
-        "build:premium": "php build/build.php premium",
-        "build:wporg": "php build/build.php wporg",
-        "zip:free": "php build/build.php free --zip",
-        "zip:premium": "php build/build.php premium --zip",
-        "zip:wporg": "php build/build.php wporg --zip",
+        "build:free": "php build/build.php",
+        "zip:free": "php build/build.php --zip",
         "zip:all": [
-            "@zip:free",
-            "@zip:premium"
-        ],
-        "zip:freemius": "php build/build.php freemius --zip"
+            "@zip:free"
+        ]
     },
     "config": {
         "sort-packages": true,
@@ -56,8 +49,8 @@
         "veloom": {
             "entry": "veloom.php",
             "slug": "veloom",
-            "distribution": "freemius-single-package",
-            "notes": "One codebase, one entry file. Freemius' deployment generates the free (WordPress.org) and premium packages from this single upload by stripping the @fs_premium_only paths declared in veloom.php. build/build.php can still produce stripped zips locally for verification."
+            "distribution": "open-source",
+            "notes": "Open-source under GPL-3.0-or-later. build/build.php produces the WordPress.org distribution ZIP. See docs/guides/RELEASING.md."
         }
     }
 }

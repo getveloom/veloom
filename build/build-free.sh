@@ -10,7 +10,7 @@
 #
 # The output directory contains:
 #   veloom.php              — GPL-licensed plugin entry point
-#   src/                       — Free-only PHP source (Premium classes stripped)
+#   src/                       — Plugin PHP source
 #   vendor/                    — Composer production dependencies
 #   assets/                    — Plugin SVG assets
 #   languages/                 — Translation files (if present)

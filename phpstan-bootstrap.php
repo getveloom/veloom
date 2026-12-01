@@ -24,13 +24,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Only define plugin-specific constants that the WP stubs do not cover.
  */
 
-// Edition detection — PHPStan analyses the full premium source tree.
-if (! defined('VELOOM_PREMIUM_LOADED')) {
-    define('VELOOM_PREMIUM_LOADED', true);
-}
+// veloom is fully open-source — no edition detection needed.
+// VELOOM_EDITION is set unconditionally to 'open'.
 
 if (! defined('VELOOM_VERSION')) {
-    define('VELOOM_VERSION', '1.0.4');
+    define('VELOOM_VERSION', '1.0.0');
 }
 
 if (! defined('VELOOM_MARKETING_VERSION')) {
@@ -50,7 +48,7 @@ if (! defined('VELOOM_URL')) {
 }
 
 if (! defined('VELOOM_EDITION')) {
-    define('VELOOM_EDITION', 'premium');
+    define('VELOOM_EDITION', 'open');
 }
 
 // JWT secret — treated as configured so JwtAuthenticator code paths are reachable.

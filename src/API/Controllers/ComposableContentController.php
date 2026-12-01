@@ -15,8 +15,7 @@ use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * REST controller for Composable Content Blocks (Phase 32). Premium-only —
- * license-gated centrally by Routes::wrapPremiumEndpoints().
+ * REST controller for Composable Content Blocks (Phase 32).
  *
  * GET  /veloom/v1/content/{id}/component-map   — Gutenberg block tree mapped to
  *                                                framework components + props +

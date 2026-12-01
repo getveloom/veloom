@@ -120,12 +120,10 @@ final class HealthController extends BaseController
                 ],
                 'audit' => [
                     'enabled' => $this->settings->isEnabled('enable_audit_log'),
-                    // FIX B5-3: AuditLog is Premium-only (null in Free). Guard the access.
                     'recentEntries' => $this->auditLog !== null ? count($this->auditLog->recent(5)) : 0,
                 ],
                 'observability' => [
                     'prometheusEnabled' => $this->settings->isEnabled('enable_prometheus_metrics'),
-                    // FIX B5-3: MetricsCollector is Premium-only (null in Free). Guard the access.
                     'snapshot' => $this->metrics !== null ? $this->metrics->snapshot() : [],
                 ],
             ],

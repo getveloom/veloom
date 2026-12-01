@@ -9,6 +9,43 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.0] — 2026-11-07 · Q4 2026 (2026.4)
+
+**First stable open-source release of veloom.**
+
+veloom is now fully free and open source under **GPL-3.0-or-later**.
+There is no premium tier, no license gating, no Freemius SDK, and no
+feature flags. Every capability ships unconditionally in the single
+GPL-licensed plugin.
+
+### Changed — License and open-source migration
+
+- **License**: proprietary premium / GPLv2 → **GPL-3.0-or-later** throughout
+- **Freemius SDK removed** (`freemius/` — 5.4 MB, 260 files)
+- **Premium tier removed**: `BootstrapPremium`, `LicenseManager`,
+  `LicenseSettingsPage`, `Routes::wrapPremiumEndpoints()` all deleted
+- `VELOOM_PREMIUM_LOADED` / `VELOOM_EDITION` edition detection removed;
+  `VELOOM_EDITION` is now always `'open'`
+- All "requires Premium" CLI guards removed
+- Build system simplified to a single open-source edition
+
+### What ships in 1.0.0
+
+Every feature ships unconditionally — no paid tier, no gating:
+complete REST API, Gutenberg block transformer, ACF/SEO integrations,
+OpenAPI + TypeScript SDK, JWT auth, audit log, real-time SSE,
+Webhook Platform v2, Redis/Memcached, CDN integrations, GraphQL,
+Prometheus metrics, AI content API, editorial workflows, and more.
+
+### Technical
+
+- 582 tests, 1694 assertions — all passing
+- PHPStan level 7 — `[OK] No errors`
+- PHPCS 4.0.4 — 0 errors
+- PHP 8.3+ / WordPress 6.8+
+
+---
+
 ## [1.0.4] — 2026-11-07 · Q4 2026 (2026.4)
 
 Patch release — WordPress.org submission build. No API or behaviour changes.

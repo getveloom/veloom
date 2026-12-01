@@ -80,7 +80,7 @@ final class AnnotationEngine
 
         /**
          * Fires when an annotation is created. Default behaviour (wired in
-         * BootstrapPremium) emails the post author.
+         * BootstrapFree) emails the post author.
          *
          * @param array<string, mixed> $annotation
          * @param int                  $postId

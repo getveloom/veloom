@@ -4,9 +4,9 @@ Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.4
-License: GPLv2 or later
-License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Stable tag: 1.0.0
+License: GPL-3.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
 The headless WordPress connector for modern frontends. Structured JSON APIs, block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, and more.
 
@@ -46,7 +46,7 @@ A Server-Sent Events stream at `/realtime/stream` notifies connected preview env
 Send signed content events to your frontend when posts are published, updated, or deleted. Events are delivered asynchronously via WP-Cron with configurable retries.
 
 **XML and JSON sitemaps**
-Full sitemaps at `/sitemap.xml` and `/sitemap.json` — ready for multilingual setups when used with veloom Premium.
+Full sitemaps at `/sitemap.xml` and `/sitemap.json` — ready for multilingual setups.
 
 **Batch API**
 Bundle multiple read requests into a single HTTP call with `POST /batch` to reduce round-trips in your frontend data-fetching layer.
@@ -75,38 +75,6 @@ A `/health` endpoint reports cache status, token count, webhook summary, and Ope
 **WP-CLI suite**
 `wp veloom cache flush`, `token list|create|revoke`, `openapi`, `sdk`, `webhook`, `routes` — everything you need from the command line.
 
-= veloom Premium =
-
-veloom Premium is available now, released alongside Free, with the features teams need when moving from prototype to production:
-
-* **Redis & Memcached** cache adapters with atomic request coalescing (stampede prevention)
-* **CDN integration** — Cloudflare, Fastly, Bunny.net, and Vercel edge cache purging with tag-based invalidation
-* **One-click edge worker deployment** — push generated Cloudflare Worker / Vercel Edge Middleware / Fastly VCL directly to your CDN from the API (`POST /edge/worker/{provider}/deploy`)
-* **Full media optimization API** — on-demand resize, WebP/AVIF conversion, responsive srcset, Blurhash/LQIP placeholders, video metadata, XSS-safe SVG delivery
-* **JWT authentication**, scoped tokens, per-route permission policies
-- **IP allowlist / blocklist** (IPv4 + IPv6 CIDR ranges) with trusted proxy CIDR restriction — only honour `X-Forwarded-For` headers from configured upstream IPs, preventing spoofing via direct client injection
-* **Tamper-evident audit log** with cursor-paginated REST API (`GET /audit-log`) for compliance and security reviews
-* **Multisite / multi-tenant isolation** — per-site token pools and rate-limit buckets
-* **Redis Pub/Sub realtime backend** — sub-100 ms SSE delivery with configurable max-duration filter and `Last-Event-ID` replay on reconnect
-* **Webhook Platform v2** — per-content-type subscriptions, conditional delivery rules, event deduplication, circuit-breaking with admin notifications
-* **Inbound webhook receiver** — receive and verify signed webhooks from external systems (`POST /webhooks/inbound/{token}`); fires WordPress actions for e-commerce, CRM, and CI/CD events
-* **Full SDK ecosystem** — Zod schemas, React hooks, Next.js integration, Nuxt 3 module, Astro Content Collections loader, NPM package publisher
-* **Observability** — atomic Prometheus metrics (Redis-backed counters, pre-aggregated histograms), OpenTelemetry tracing
-* **Content modeling** — block pattern library, content relationship graph, field-level content diff, reactive schema drift detection, post type registration via API
-* **GraphQL layer** — full schema-first GraphQL endpoint powered by webonyx/graphql-php with field selection, variables, fragments, and aliases
-* **Self-hosted SQLite vector search** — TF-IDF cosine similarity for semantic search and related content without external infrastructure; swap for Pinecone/Qdrant via filter
-* **AI Content Intelligence** — content suggestions, freshness monitoring with proactive cron scan, auto-tagging, channel rewrites
-* **Omnichannel distribution** — built-in channels (web, mobile, email, voice, signage) with configurable presets via `veloom/builtin_channels` filter
-* **Fragment references API** — `GET /content/fragments/{id}/references` returns all posts embedding a reusable block for precise ISR invalidation
-* **Event-driven content syndication** — subscribe downstream instances (`POST /syndication/subscribe`) for near-real-time push on publish; complements the cron-based mirror scheduler
-* **Content contracts** — reactive schema drift (`POST /contracts/refresh`), `veloom/field_provider_updated` action on ACF/CMB2/Meta Box/Pods saves
-* **Visual Content Studio**, editorial approval workflows, live collaboration engine
-* **Universal deployment adapters** — Vercel, Netlify, Cloudflare Pages, generic webhook
-* **All custom field plugins** — Meta Box, CMB2, Carbon Fields, Pods, Fieldmanager
-* **All SEO plugins** — Rank Math, All-in-One SEO, SEOPress (in addition to Yoast)
-* **Multilingual** — WPML and Polylang with hreflang sitemap alternates
-
-Premium is available now, generated from the same upload as the Free edition. Learn more at [veloom.co](https://veloom.co).
 
 == Installation ==
 
@@ -148,7 +116,7 @@ From the WP Admin you generate a signed HMAC preview token. Your frontend append
 
 = Does the free version include webhooks? =
 
-Yes — a single webhook endpoint with HMAC-SHA256 signatures, configurable retries, and a delivery log. Webhook Platform v2 (multiple endpoints, conditional delivery, subscriptions, circuit-breaking) is a Premium feature.
+Yes — full Webhook Platform v2 with multiple endpoints, HMAC-SHA256 signatures, conditional delivery, subscriptions, deduplication, circuit-breaking, and a delivery log.
 
 = What is the TypeScript SDK? =
 
@@ -175,6 +143,15 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 5. TypeScript SDK output — typed client generated on demand from the OpenAPI document.
 
 == Changelog ==
+
+= 1.0.0 =
+First stable open-source release. GPL-3.0-or-later. No premium tier, no license gating, no Freemius SDK. Every feature ships unconditionally.
+* Changed: License changed to GPL-3.0-or-later.
+* Changed: Freemius SDK removed (5.4 MB). No analytics, no upgrade prompts.
+* Changed: Premium tier removed — BootstrapPremium, LicenseManager, LicenseSettingsPage, license gate all deleted.
+* Changed: All features ship unconditionally in one open-source plugin.
+* Changed: Build system simplified to a single open-source edition.
+* See https://github.com/getveloom/veloom/releases/tag/1.0.0 for full details.
 
 = 1.0.4 =
 Patch release — WordPress.org submission build. No API or behaviour changes.
@@ -305,6 +282,9 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 For older internal development history, see the project repository.
 
 == Upgrade Notice ==
+
+= 1.0.0 =
+Major release. All features now ship in a single GPL-3.0-or-later open-source plugin. No upgrade steps required.
 
 = 1.0.4 =
 Patch release. No upgrade steps required.
