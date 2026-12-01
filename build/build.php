@@ -6,7 +6,7 @@ declare(strict_types=1);
 /**
  * veloom build pipeline — PHP CLI script.
  *
- * veloom is fully open-source (AGPL-3.0-or-later). This script builds the
+ * veloom is fully open-source (GPL-3.0-or-later). This script builds the
  * single distributable ZIP for submission to WordPress.org.
  *
  * Usage:
@@ -156,7 +156,7 @@ $composerData = [
     'name'        => 'veloom/veloom',
     'description' => 'The headless WordPress connector — structured JSON APIs, block transformer, OpenAPI, and TypeScript SDK.',
     'type'        => 'wordpress-plugin',
-    'license'     => 'AGPL-3.0-or-later',
+    'license'     => 'GPL-3.0-or-later',
     'require'     => ['php' => '^8.3', 'psr/container' => '^2.0'],
     'autoload'    => ['psr-4' => ['Veloom\\' => 'src/']],
     'config'      => ['sort-packages' => true, 'optimize-autoloader' => true],

@@ -2,7 +2,7 @@
     "name": "veloom/veloom",
     "description": "The headless WordPress connector \u2014 structured JSON APIs, Gutenberg block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, preview tokens, sitemaps, and more.",
     "type": "wordpress-plugin",
-    "license": "AGPL-3.0-or-later",
+    "license": "GPL-3.0-or-later",
     "require": {
         "php": "^8.3",
         "league/html-to-markdown": "^5.1",
@@ -50,7 +50,7 @@
             "entry": "veloom.php",
             "slug": "veloom",
             "distribution": "open-source",
-            "notes": "Open-source under AGPL-3.0-or-later. build/build.php produces the WordPress.org distribution ZIP. See docs/guides/RELEASING.md."
+            "notes": "Open-source under GPL-3.0-or-later. build/build.php produces the WordPress.org distribution ZIP. See docs/guides/RELEASING.md."
         }
     }
 }

@@ -5,8 +5,8 @@ Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.3
 Stable tag: 1.0.4
-License: AGPL-3.0-or-later
-License URI: https://www.gnu.org/licenses/agpl-3.0.html
+License: GPL-3.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
 The headless WordPress connector for modern frontends. Structured JSON APIs, block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, and more.
 

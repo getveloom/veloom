@@ -47,7 +47,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 
 ## All features included
 
-veloom is fully open-source (AGPL-3.0-or-later). Every feature listed below ships in the single open-source package — there is no paid tier, no feature gating, and no license key required.
+veloom is fully open-source (GPL-3.0-or-later). Every feature listed below ships in the single open-source package — there is no paid tier, no feature gating, and no license key required.
 ---
 
 ## Requirements
@@ -876,5 +876,5 @@ composer test
 
 ## License
 
-The complete veloom source code is licensed under the **GNU Affero General Public License v3.0 or later** (AGPL-3.0-or-later). See [LICENSE](./LICENSE) for the full license text.
+The complete veloom source code is licensed under the **GNU General Public License v3.0 or later** (GPL-3.0-or-later). See [LICENSE](./LICENSE) for the full license text.
 
