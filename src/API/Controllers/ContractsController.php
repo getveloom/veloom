@@ -270,7 +270,7 @@ final class ContractsController extends BaseController
      *
      *   1. A developer updated ACF field groups and wants immediate feedback.
      *   2. The `veloom/field_provider_updated` action is fired automatically by
-     *      BootstrapPremium whenever ACF / CMB2 / Meta Box / Pods saves a field
+     *      BootstrapFree whenever ACF / CMB2 / Meta Box / Pods saves a field
      *      group — this endpoint is called internally by that hook via WP-Cron
      *      so it doesn't block the admin save request.
      *   3. CI pipelines can call `POST /contracts/refresh` after deploying schema

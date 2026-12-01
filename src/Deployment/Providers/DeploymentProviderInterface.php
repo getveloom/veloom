@@ -8,7 +8,7 @@ namespace Veloom\Deployment\Providers;
  * Contract for deployment platform adapters — Phase 22.
  *
  * Implement this interface to integrate any CI/CD or hosting platform.
- * Four built-in providers ship with veloom Premium:
+ * Four built-in providers ship with veloom:
  *   - VercelDeploymentProvider
  *   - NetlifyDeploymentProvider
  *   - CloudflarePagesDeploymentProvider

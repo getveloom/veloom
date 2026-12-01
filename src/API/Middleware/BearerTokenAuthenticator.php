@@ -20,7 +20,7 @@ final class BearerTokenAuthenticator
         private readonly SettingsRepository $settings,
         private readonly RateLimiter $rateLimiter,
         private readonly RestPerformanceManager $performanceManager,
-        // Premium auth services — nullable so Free tier works without them.
+        // Nullable auth services — only wired when the relevant features are configured.
         private readonly ?JwtAuthenticator $jwtAuthenticator = null,
         private readonly ?IpAccessControl $ipAccessControl = null,
         private readonly ?TokenScopeValidator $scopeValidator = null,
@@ -48,7 +48,7 @@ final class BearerTokenAuthenticator
      *
      * When authentication is enabled and the endpoint is in the
      * protected_endpoints list, the callback:
-     *   1. Checks the IP allowlist / blocklist (Premium)
+     *   1. Checks the IP allowlist / blocklist
      *   2. Validates the Bearer token (JWT or hashed bearer)
      *   3. Stores granted scopes on the request for downstream validators
      *
@@ -57,7 +57,7 @@ final class BearerTokenAuthenticator
     public function maybeRequire(string $endpoint, string $requiredScope = ''): callable
     {
         return function (WP_REST_Request $request) use ($endpoint, $requiredScope): bool|WP_Error {
-            // --- IP Access Control (Premium) ---------------------------------
+            // --- IP Access Control -------------------------------------------
             if ($this->ipAccessControl !== null) {
                 $ipCheck = $this->ipAccessControl->check($request);
                 if ($ipCheck instanceof WP_Error) {
@@ -80,7 +80,7 @@ final class BearerTokenAuthenticator
                 }
             }
 
-            // --- Scope enforcement (Premium) — only when auth actually ran ----
+            // --- Scope enforcement — only when auth actually ran ----
             // Skipping scope check when auth is not required prevents the wildcard
             // fallback in TokenScopeValidator from silently granting access on
             // open endpoints that happen to have a requiredScope set.
@@ -112,7 +112,7 @@ final class BearerTokenAuthenticator
 
         $rawToken = trim((string) $matches[1]);
 
-        // --- JWT path (Premium) ----------------------------------------------
+        // --- JWT path --------------------------------------------------------
         // JWTs are Base64url-encoded and always contain exactly two dots.
         // A hashed bearer token starts with "bs_", so these paths are mutually exclusive.
         if ($this->jwtAuthenticator !== null && str_contains($rawToken, '.')) {

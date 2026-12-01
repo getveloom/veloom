@@ -1,22 +1,17 @@
 {
   "name": "veloom",
   "version": "1.0.4",
-  "description": "veloom — headless WordPress connector. Build scripts for Free and Premium editions.",
+  "description": "veloom \u2014 headless WordPress connector. Build and release scripts.",
   "private": true,
   "packageManager": "pnpm@9",
   "scripts": {
-    "build:free": "bash build/build-free.sh",
-    "build:premium": "bash build/build-premium.sh",
-    "build:all": "bash build/build-free.sh && bash build/build-premium.sh",
+    "build:free": "php build/build.php",
     "build:free:out": "bash build/build-free.sh --out=builds/veloom",
-    "package:premium": "bash build/package-premium.sh",
-    "package:premium:version": "bash build/package-premium.sh --version=${npm_config_version}",
     "deploy:free": "bash build/deploy-free-svn.sh",
     "deploy:free:dry": "bash build/deploy-free-svn.sh --dry-run",
     "release:free": "bash build/build-free.sh && bash build/deploy-free-svn.sh",
-    "release:premium": "bash build/package-premium.sh",
-    "release:all": "bash build/build-free.sh && bash build/package-premium.sh && bash build/deploy-free-svn.sh",
-    "clean": "rm -rf builds/"
+    "clean": "rm -rf builds/",
+    "zip:free": "php build/build.php --zip"
   },
   "engines": {
     "node": "^24",

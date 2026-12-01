@@ -229,7 +229,7 @@ final class Commands
     public function audit(array $args, array $assocArgs): void
     {
         if ($this->auditLog === null) {
-            $this->logError('Audit log requires veloom Premium.');
+            $this->logError('Audit log service is not available.');
             return;
         }
 
@@ -265,7 +265,7 @@ final class Commands
     public function metrics(array $args, array $assocArgs): void
     {
         if ($this->metrics === null) {
-            $this->logError('Metrics require veloom Premium.');
+            $this->logError('Metrics service is not available.');
             return;
         }
 
@@ -306,7 +306,7 @@ final class Commands
     public function embeddings(array $args, array $assocArgs): void
     {
         if ($this->embeddingManager === null) {
-            $this->logError('Embeddings require veloom Premium.');
+            $this->logError('Embeddings service is not available.');
             return;
         }
 
@@ -368,7 +368,7 @@ final class Commands
     public function autotag(array $args, array $assocArgs): void
     {
         if ($this->autoTagger === null) {
-            $this->logError('Auto-tagging requires veloom Premium.');
+            $this->logError('Auto-tagging service is not available.');
             return;
         }
 
@@ -433,7 +433,7 @@ final class Commands
     public function scheduled(array $args, array $assocArgs): void
     {
         if ($this->scheduledManager === null) {
-            $this->logError('Scheduled content commands require veloom Premium.');
+            $this->logError('Scheduled content service is not available.');
             return;
         }
 
@@ -496,7 +496,7 @@ final class Commands
     public function editorial(array $args, array $assocArgs): void
     {
         if ($this->approvalWorkflow === null) {
-            $this->logError('Editorial workflow commands require veloom Premium.');
+            $this->logError('Editorial workflow service is not available.');
             return;
         }
 
@@ -588,7 +588,7 @@ final class Commands
     public function deploy(array $args, array $assocArgs): void
     {
         if ($this->deploymentManager === null) {
-            $this->logError('Deployment commands require veloom Premium.');
+            $this->logError('Deployment service is not available.');
             return;
         }
 
@@ -692,7 +692,7 @@ final class Commands
     public function syndication(array $args, array $assocArgs): void
     {
         if ($this->mirrorScheduler === null) {
-            $this->logError('Syndication commands require veloom Premium.');
+            $this->logError('Syndication service is not available.');
             return;
         }
 
@@ -856,7 +856,7 @@ final class Commands
     public function contracts(array $args, array $assocArgs): void
     {
         if ($this->contractEngine === null) {
-            $this->logError('Content contracts require veloom Premium.');
+            $this->logError('Content contracts service is not available.');
             return;
         }
 

@@ -10,7 +10,7 @@ namespace Veloom\Support;
  * Active only when `WP_DEBUG` is truthy. On production (WP_DEBUG = false)
  * every call is a no-op, making it safe to inject unconditionally.
  *
- * ### Registration example (BootstrapFree / BootstrapPremium):
+ * ### Registration example (BootstrapFree):
  *
  *   $c->singleton(
  *       LoggerInterface::class,

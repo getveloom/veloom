@@ -156,19 +156,19 @@ final class SettingsRepository
             SettingSchema::int('preview_token_ttl', 900, 60),
 
             // ---------------------------------------------------------------
-            // Premium — JWT Auth
+            // JWT Auth
             // ---------------------------------------------------------------
             SettingSchema::bool('enable_jwt_auth', 0),
             SettingSchema::string('jwt_secret', ''),
 
             // ---------------------------------------------------------------
-            // Premium — Scoped tokens
+            // Scoped tokens
             // ---------------------------------------------------------------
             SettingSchema::bool('enable_scoped_tokens', 0),
             SettingSchema::list('default_token_scopes', [], 'sanitizeStringList'),
 
             // ---------------------------------------------------------------
-            // Premium — IP Access Control
+            // IP Access Control
             // ---------------------------------------------------------------
             SettingSchema::bool('enable_ip_access_control', 0),
             SettingSchema::list('ip_allowlist', [], 'sanitizeStringList'),
@@ -182,12 +182,12 @@ final class SettingsRepository
             SettingSchema::list('trusted_proxy_cidrs', [], 'sanitizeCidrList'),
 
             // ---------------------------------------------------------------
-            // Premium — Multisite
+            // Multisite
             // ---------------------------------------------------------------
             SettingSchema::bool('enable_multisite_isolation', 0),
 
             // ---------------------------------------------------------------
-            // Premium — Feature toggles
+            // Feature toggles
             // ---------------------------------------------------------------
             SettingSchema::bool('enable_realtime', 0),
             SettingSchema::bool('enable_telemetry', 0),
@@ -198,7 +198,7 @@ final class SettingsRepository
             SettingSchema::enum('realtime_backend', 'transient', ['transient', 'redis']),
 
             // ---------------------------------------------------------------
-            // Premium — Deployment
+            // Deployment
             // ---------------------------------------------------------------
             SettingSchema::bool('deploy_auto_trigger', 0),
             SettingSchema::key('deploy_auto_target', 'all'),
@@ -220,7 +220,7 @@ final class SettingsRepository
             SettingSchema::enum('deploy_generic_hook_method', 'POST', ['POST', 'GET']),
 
             // ---------------------------------------------------------------
-            // Premium — Syndication
+            // Syndication
             // ---------------------------------------------------------------
             SettingSchema::enum('syndication_conflict_strategy', 'skip', ['skip', 'overwrite', 'fork']),
             SettingSchema::raw('syndication_mirror_sources', [], 'sanitizeSyndicationSources'),

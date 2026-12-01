@@ -26,8 +26,8 @@ final class CacheManager
 
     /**
      * Optional request coalescer — collapses concurrent cache-miss stampedes.
-     * Injected in Premium (where Redis is available for distributed locking);
-     * null in Free (plain transient locks still provide best-effort protection).
+     * Null when not configured; when injected, concurrent requests for the same
+     * key are coalesced so only one builds the value.
      */
     private ?RequestCoalescer $coalescer;
 
@@ -47,10 +47,8 @@ final class CacheManager
      *
      * FIX F3-2: The lazy fallback no longer calls `new CdnPurgeManager()`
      * directly (which bypassed the container). CdnPurgeManager is now always
-     * injected via the constructor (BootstrapPremium passes it explicitly).
-     * The lazy path below is kept only for the Free edition where
-     * $cdnPurgeManager is never injected — it returns null immediately,
-     * so no CdnPurgeManager instance is ever created in the Free build.
+     * injected via the constructor. The lazy path below returns null when
+     * $cdnPurgeManager is not injected.
      */
     private function cdnPurgeManager(): ?CdnPurgeManager
     {
@@ -99,7 +97,7 @@ final class CacheManager
      * any real cached value — including boolean false, null, 0, and "" — is
      * returned from cache without re-invoking $callback.
      *
-     * When a RequestCoalescer is injected (Premium), concurrent requests for
+     * When a RequestCoalescer is injected, concurrent requests for
      * the same key that all miss the cache are coalesced: only one builds the
      * value; the others wait up to 1 s and then read the populated cache entry.
      * This prevents the thundering-herd problem on busy sites.

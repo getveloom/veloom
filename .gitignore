@@ -18,7 +18,7 @@ Thumbs.db
 # Build output
 /dist/
 /builds/
-# Root-staged distributable ZIPs (Freemius deploy action requires the file at
+# Root-staged distributable ZIPs
 # the repo root; produced in CI, never committed).
 /veloom-*.zip
 

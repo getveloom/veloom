@@ -77,12 +77,11 @@ use Veloom\Webhooks\Subscriptions\WebhookSubscriptionRegistry;
 use WP_Post;
 
 /**
- * Free edition bootstrap.
+ * Bootstrap.
  *
- * Registers only Free-tier services and hooks. BootstrapPremium extends
- * this class and adds Premium services on top without touching this file.
+ * Registers all services and hooks. All features are available unconditionally.
  *
- * Free features:
+ * Features:
  *   - Core content API (Posts, Pages, CPTs, Taxonomies, Menus, Routes, Users, Site, Media, Revisions)
  *   - Gutenberg block transformer (all 40+ core blocks)
  *   - ACF + Yoast SEO integrations
@@ -425,8 +424,7 @@ class BootstrapFree
      * ARCHITECTURE FIX A-2: registerServices() is split into logical sub-methods.
      *
      * Previously a 150-line monolith, it now reads like a dependency graph.
-     * Each sub-method is overridable by BootstrapPremium without copy-pasting
-     * the whole block. Order matters: each group may depend on the previous.
+     * Order matters: each group may depend on the previous.
      */
     protected function registerServices(): void
     {
@@ -484,7 +482,6 @@ class BootstrapFree
 
     /**
      * Realtime SSE: emitter, backend, channel registry, event dispatcher.
-     * Free tier: transient backend only. Premium overrides SseBackendInterface.
      */
     protected function registerRealtimeServices(): void
     {
@@ -512,7 +509,6 @@ class BootstrapFree
 
     /**
      * Transformers: block, fields, SEO, multilingual, content transformers.
-     * Free tier: ACF + Yoast only. Premium overrides field/SEO provider registries.
      */
     protected function registerTransformerServices(): void
     {
@@ -624,9 +620,15 @@ class BootstrapFree
             $c->get(WebhookDeliveryLog::class),
             $c->get(CacheManager::class),
         ));
+        $c->singleton(\Veloom\Auth\AuditLog::class, fn ($c) => new \Veloom\Auth\AuditLog(
+            $c->get(SettingsRepository::class),
+        ));
+        $c->singleton(\Veloom\Observability\MetricsCollector::class, fn ($c) => new \Veloom\Observability\MetricsCollector(
+            $c->get(SettingsRepository::class),
+        ));
         $c->singleton(DashboardPage::class, fn ($c) => new DashboardPage(
-            null, // AuditLog — Premium only; null in Free edition.
-            null, // MetricsCollector — Premium only; null in Free edition.
+            $c->get(\Veloom\Auth\AuditLog::class),
+            $c->get(\Veloom\Observability\MetricsCollector::class),
             $c->get(CacheManager::class),
             $c->get(SettingsRepository::class),
         ));
@@ -688,8 +690,8 @@ class BootstrapFree
             $c->get(TokenManager::class),
             $c->get(WebhookDeliveryLog::class),
             $c->get(Generator::class),
-            null,
-            null
+            $c->get(\Veloom\Auth\AuditLog::class),
+            $c->get(\Veloom\Observability\MetricsCollector::class),
         ));
         $c->singleton(Commands::class, fn ($c) => new Commands(
             $c->get(CacheManager::class),
@@ -697,7 +699,8 @@ class BootstrapFree
             $c->get(Generator::class),
             $c->get(TypeScriptSdkGenerator::class),
             $c->get(WebhookDispatcher::class),
-            null,
+            $c->get(\Veloom\Auth\AuditLog::class),
+            $c->get(\Veloom\Observability\MetricsCollector::class),
             null,
             null,
             null,
@@ -718,16 +721,13 @@ class BootstrapFree
         $c->singleton(Routes::class, fn ($c) => new Routes(
             $this->freeControllers($c),
             $c->get(BearerTokenAuthenticator::class),
-            null, // No license manager in Free edition.
             null, // No scope validator in Free edition.
-            null, // No free-controllers split needed in Free.
             null, // No MultiTenantManager in Free edition.
         ));
     }
 
     /**
-     * Returns the ordered list of Free-tier controllers.
-     * Overridden in BootstrapPremium to append premium controllers.
+     * Returns the ordered list of controllers.
      *
      * @return array<int, object>
      */
@@ -759,7 +759,7 @@ class BootstrapFree
     }
 
     // ------------------------------------------------------------------
-    // Private helpers (shared with BootstrapPremium via inheritance)
+    // Private helpers
     // ------------------------------------------------------------------
 
     private function dispatchWebhook(string $event, array $context): void

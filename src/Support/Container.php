@@ -67,8 +67,7 @@ final class Container implements ContainerInterface
     {
         $this->bindings[$id] = $factory;
 
-        // Invalidate any previously cached instance so a re-registration
-        // (e.g. Premium overriding Free services) takes effect.
+        // Invalidate any previously cached instance so a re-registration takes effect.
         unset($this->instances[$id]);
     }
 

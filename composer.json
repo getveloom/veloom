@@ -32,14 +32,10 @@
         "lint": "phpcs",
         "lint:fix": "phpcbf",
         "analyse": "phpstan analyse --memory-limit=1G",
-        "smoke": "php tests/smoke-free-build.php",
-        "build:free": "php build/build.php free",
-        "build:premium": "php build/build.php premium",
-        "zip:free": "php build/build.php free --zip",
-        "zip:premium": "php build/build.php premium --zip",
+        "build:free": "php build/build.php",
+        "zip:free": "php build/build.php --zip",
         "zip:all": [
-            "@zip:free",
-            "@zip:premium"
+            "@zip:free"
         ]
     },
     "config": {
@@ -53,8 +49,8 @@
         "veloom": {
             "entry": "veloom.php",
             "slug": "veloom",
-            "distribution": "direct",
-            "notes": "One codebase, one entry file. build/build.php produces the free (WordPress.org, premium paths stripped) and premium (full source) packages locally. The free build is submitted to WordPress.org via SVN; the premium build is distributed directly from veloom.co."
+            "distribution": "open-source",
+            "notes": "Open-source under AGPL-3.0-or-later. build/build.php produces the WordPress.org distribution ZIP. See docs/guides/RELEASING.md."
         }
     }
 }

@@ -889,7 +889,7 @@ final class Generator
             'seo' => $this->seoExample(),
             'customFields' => [
                 'acf' => [
-                    'hero_title' => 'Build premium headless websites',
+                    'hero_title' => 'Build headless websites',
                     'hero_subtitle' => 'Structured ACF data for frontend components.',
                     'featured_project' => [
                         'id' => 120,

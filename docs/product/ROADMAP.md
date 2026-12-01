@@ -97,7 +97,7 @@ Native paywall and membership as a first-class primitive.
 
 | Version | Focus | Target |
 |---|---|---|
-| `1.0.4` · **2026.4** | Patch — WP.org `wporg` build edition, strips Freemius SDK for scanner compliance | **Shipped** |
+| `1.0.4` · **2026.4** | Patch — WP.org submission build, open-source migration | **Shipped** |
 | `1.0.3` · **2026.4** | Patch — WP.org Plugin Check compliance, 0 errors in plugin code | **Shipped** |
 | `1.0.2` · **2026.4** | Patch — WordPress.org plugin check fixes, PHPCS compliance, Kiro branch guard | **Shipped** |
 | `1.0.1` · **2026.4** | Patch — dependency updates before November launch | **Shipped** |

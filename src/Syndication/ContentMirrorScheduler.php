@@ -37,7 +37,7 @@ final class ContentMirrorScheduler
 
     /**
      * Register the wp_cron schedule and hook.
-     * Called from BootstrapPremium after service registration.
+     * Called from BootstrapFree after service registration.
      *
      * Each source can define its own interval_minutes. We register a single
      * frequent hook (every 5 minutes) and let runAll() decide per-source
@@ -124,8 +124,8 @@ final class ContentMirrorScheduler
         $imported = 0;
         $page     = 1;
 
-        // P1 #19: try the Premium AI endpoint first; fall back to the standard
-        // /posts endpoint (available in both Free and Premium) on 404 or 402.
+        // P1 #19: try the AI sitemap-embeddings endpoint first; fall back to
+        // the standard /posts endpoint on 404 or 402.
         $useFallback = false;
         $totalPages  = 1; // initialised here so the do-while condition is always defined
 
@@ -150,7 +150,7 @@ final class ContentMirrorScheduler
 
             $statusCode = is_wp_error($response) ? 0 : (int) wp_remote_retrieve_response_code($response);
 
-            // On 404 / 402 from the Premium endpoint, retry once via the Free endpoint.
+            // On 404 / 402 from the AI endpoint, retry once via the standard endpoint.
             if (! $useFallback && in_array($statusCode, [402, 404], true)) {
                 $useFallback = true;
                 $page        = 1;
