@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // VELOOM_EDITION is set unconditionally to 'open'.
 
 if (! defined('VELOOM_VERSION')) {
-    define('VELOOM_VERSION', '1.0.4');
+    define('VELOOM_VERSION', '1.0.0');
 }
 
 if (! defined('VELOOM_MARKETING_VERSION')) {

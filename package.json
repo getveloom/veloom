@@ -1,6 +1,6 @@
 {
   "name": "veloom",
-  "version": "1.0.4",
+  "version": "1.0.0",
   "description": "veloom \u2014 headless WordPress connector. Build and release scripts.",
   "private": true,
   "packageManager": "pnpm@9",

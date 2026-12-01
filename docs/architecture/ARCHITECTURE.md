@@ -1,6 +1,6 @@
 # veloom — Architecture & Hardening Notes
 
-**Version:** `1.0.4`  
+**Version:** `1.0.0`  
 **Last updated:** September 2026
 
 This document describes key architectural decisions, security boundaries, and non-obvious implementation details that future contributors should understand. It was produced from multiple rounds of deep technical audits and reflects the current state of the codebase.

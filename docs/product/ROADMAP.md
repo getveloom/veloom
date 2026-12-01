@@ -2,7 +2,7 @@
 
 veloom is the **gold-standard headless WordPress connector** — the definitive API layer between WordPress and every modern frontend stack, AI pipeline, and edge runtime on the planet.
 
-> **Current version:** `1.0.4` — Q4 2026 (2026.4)
+> **Current version:** `1.0.0` — Q4 2026 (2026.4)
 > **Versioning:** SemVer (`Major.Minor.Patch`) for code; quarterly CalVer label (`YYYY.Q`) shown in the admin dashboard.
 > **Next milestone:** `1.1.0` — Q1 2027 (2027.1)
 
@@ -97,11 +97,7 @@ Native paywall and membership as a first-class primitive.
 
 | Version | Focus | Target |
 |---|---|---|
-| `1.0.4` · **2026.4** | Patch — WP.org submission build, open-source migration | **Shipped** |
-| `1.0.3` · **2026.4** | Patch — WP.org Plugin Check compliance, 0 errors in plugin code | **Shipped** |
-| `1.0.2` · **2026.4** | Patch — WordPress.org plugin check fixes, PHPCS compliance, Kiro branch guard | **Shipped** |
-| `1.0.1` · **2026.4** | Patch — dependency updates before November launch | **Shipped** |
-| `1.0.0` · **2026.4** | First stable release — Oct 19, 2026 | **Shipped** |
+| `1.0.0` · **2026.4** | First stable open-source release — AGPL→GPL-3.0, no premium tier | **Shipped** |
 | `1.0.0-rc.3` · **2026.4** | Release candidate 3 — PHPUnit 12, PHP 8.3 minimum, CI/CD fixes | **Shipped** |
 | `1.0.0-rc.2` · **2026.4** | Release candidate 2 — PHPUnit 13, PHPCS 4, pre-release audit hardening | **Shipped** |
 | `1.0.0-rc.1` · **2026.4** | Release candidate — admin logo cleanup, pre-release stabilisation | **Shipped** |
