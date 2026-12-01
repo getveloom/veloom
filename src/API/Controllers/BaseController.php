@@ -8,7 +8,6 @@ use Veloom\API\Middleware\BearerTokenAuthenticator;
 use Veloom\Auth\TokenScopeValidator;
 use Veloom\Cache\CacheManager;
 use Veloom\Helpers\ApiResponse;
-use Veloom\License\LicenseManager;
 use Veloom\Settings\SettingsRepository;
 use WP_Error;
 use WP_REST_Controller;
@@ -18,7 +17,6 @@ use WP_REST_Response;
 abstract class BaseController extends WP_REST_Controller
 {
     protected ?BearerTokenAuthenticator $authenticator = null;
-    protected ?LicenseManager $licenseManager = null;
     protected ?TokenScopeValidator $scopeValidator = null;
 
     /**
@@ -47,11 +45,6 @@ abstract class BaseController extends WP_REST_Controller
         $this->authenticator = $authenticator;
     }
 
-    public function setLicenseManager(LicenseManager $licenseManager): void
-    {
-        $this->licenseManager = $licenseManager;
-    }
-
     public function setScopeValidator(TokenScopeValidator $scopeValidator): void
     {
         $this->scopeValidator = $scopeValidator;
@@ -71,17 +64,6 @@ abstract class BaseController extends WP_REST_Controller
         /** @var non-empty-string $namespace */
         $this->namespace = $namespace;
     }
-
-    // ------------------------------------------------------------------
-    // Premium license gate
-    // ------------------------------------------------------------------
-    //
-    // Premium routes are gated centrally in Routes::wrapPremiumEndpoints(),
-    // which wraps every premium /veloom/v1 endpoint with a per-request
-    // license check (HTTP 402 when inactive). That is the single, tested
-    // gating path. A former per-controller premiumGate() helper lived here
-    // but was never wired up by any controller and has been removed to avoid
-    // two competing gate mechanisms.
 
     // ------------------------------------------------------------------
     // Standard helpers

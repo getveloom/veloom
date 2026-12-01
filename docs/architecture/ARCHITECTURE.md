@@ -13,7 +13,7 @@ This document describes key architectural decisions, security boundaries, and no
 
 veloom uses a hand-rolled singleton container (`src/Support/Container.php`). Every service is registered with `$container->singleton(ClassName::class, fn ($c) => new ClassName(...))`. There are no service locators — every dependency is explicit.
 
-**Free / Premium split** is enforced by service composition, not feature flags. `BootstrapPremium extends BootstrapFree`. Premium re-binds specific singletons on top of the Free registrations. If `BootstrapFree` is used, Premium classes are simply never registered and their controller routes never exist.
+Service composition is handled by `BootstrapFree`, the single bootstrap class. All services are registered unconditionally.
 
 ### Settings Architecture (FW-1 / FW-2)
 
@@ -32,13 +32,8 @@ on `SettingsRepository` (e.g. `sanitizeCidrList()`, `sanitizeOriginList()`).
 
 ### Route Registration
 
-`Routes::register()` follows a precise sequence when the Premium edition is active:
+`Routes::register()` follows a precise sequence:
 
-1. Free controllers are registered first (their routes become the `$freeRoutes` snapshot)
-2. Premium controllers are registered second
-3. A `rest_endpoints` filter wraps only the Premium routes with a license gate
-
-This ordering is critical. If all controllers are registered before the snapshot, the Free/Premium distinction is lost and the license gate silently applies to nothing.
 
 **Multisite namespace injection (FW-7):** `Routes` accepts an optional
 `MultiTenantManager` as its sixth constructor argument. Before calling
@@ -64,7 +59,7 @@ Tokens are stored sharded across 256 `wp_options` buckets using the first 2 hex 
 
 **Token expiry:** `expires_at` is stored as UTC via `gmdate()`. `BearerTokenAuthenticator::authenticate()` rejects expired tokens at request time.
 
-### JWT Authentication (Premium)
+### JWT Authentication
 
 `BearerTokenAuthenticator::authenticate()` detects JWTs by the presence of `.` in the token string. JWT tokens are routed to `JwtAuthenticator::validate()` (HS256, zero dependencies) before the hashed bearer path.
 
@@ -78,7 +73,7 @@ When `enable_scoped_tokens` is disabled, `TokenScopeValidator` grants wildcard a
 
 ### IP Access Control
 
-`IpAccessControl::check()` returns `bool|WP_Error`. It is injected into `BearerTokenAuthenticator` in Premium mode and checked before the auth gate. Client IP resolution respects `trust_proxy_headers` — the same logic is used in `AuditLog::clientIp()` and `BearerTokenAuthenticator::resolveClientIp()`.
+`IpAccessControl::check()` returns `bool|WP_Error`. It is injected into `BearerTokenAuthenticator` and checked before the auth gate. Client IP resolution respects `trust_proxy_headers` — the same logic is used in `AuditLog::clientIp()` and `BearerTokenAuthenticator::resolveClientIp()`.
 
 **Trusted Proxy CIDRs (FW-5):** `IpAccessControl::resolveClientIp()` only honours
 `X-Forwarded-For`, `X-Real-IP`, and `CF-Connecting-IP` when `REMOTE_ADDR` matches one
@@ -135,7 +130,7 @@ Rejection metadata (`rejected`, `rejected_at`, `rejected_by`, `reject_reason`, `
 
 ### Sync Endpoint Fallback
 
-`ContentMirrorScheduler::syncSource()` tries the Premium `/ai/sitemap-embeddings` endpoint first. On 402 or 404, it automatically falls back to the standard `/posts` endpoint which is available on both Free and Premium remote instances.
+`ContentMirrorScheduler::syncSource()` tries the `/ai/sitemap-embeddings` endpoint first. On 402 or 404, it falls back to the standard `/posts` endpoint.
 
 The two endpoints return different structures:
 - `/ai/sitemap-embeddings` → `{ items: [...], total_pages: N }`
@@ -159,23 +154,6 @@ These are used by `FederationManager::detectConflict()` to prevent double-import
 
 ---
 
-## License Gate
-
-### How It Works
-
-`Routes::wrapPremiumEndpoints()` wraps every Premium route's `permission_callback` with a fast `LicenseManager::isPremiumActive()` check. This is an in-process `wp_options` read — no HTTP call per request.
-
-`isPremiumActive()` uses an **allowlist** of known premium plan names (`['pro', 'agency', 'lifetime', 'team', 'developer']`), not a blocklist. Unknown plan values (including `null`, `''`, `'trial_expired'`) do **not** grant access.
-
-### Stale Cache
-
-The license status is cached for 24 hours. On TTL expiry, a background `wp_schedule_single_event('veloom_license_recheck_now')` is fired — distinct from `CRON_HOOK` (the daily recurring hook) to avoid duplicate cron events.
-
-### Free Routes
-
-Routes registered by Free controllers are never license-gated, even when the Premium plugin is active. The distinction is established during `Routes::register()` by snapshotting routes before Premium controllers are registered.
-
----
 
 ## Audit Log
 
@@ -247,7 +225,7 @@ A `null` result with a `no_snapshot` entry in `breaking_changes[]` is the correc
 
 ## Testing Notes
 
-- The test suite covers all Free-tier features and the core Premium services added from v1.6.1 onward.
+- The test suite covers all features.
 - `ContentApprovalWorkflowTest::makePost()` injects `WP_Post` objects via `wp_cache_set()` — this is what `get_post()` checks first.
 - Passing `approverId = 0` to `approve()` / `reject()` bypasses the role check. Tests that exercise state transitions should use `0`; tests that verify role enforcement should use a non-zero user ID.
 - `DeploymentManagerTest::testTriggerRespectsDebounce()` must NOT use `force: true` on the first call — that bypasses `recordDeployAttempt()` and the debounce transient is never set.
@@ -261,7 +239,7 @@ A third deep audit pass after v1.6.4 found 18 additional issues. All fixed in v1
 
 **Critical:** TokenManager legacy shard bcrypt scan was O(N) — capped at 10 shards; successful matches now auto-reshard to the correct plain-text bucket (eliminating future legacy scans for that token).
 
-**Security:** A former per-controller `premiumGate()` helper bypassed IP access control by calling `authenticate()` directly. Fixed by adding a public `checkIp()` method to `BearerTokenAuthenticator`. That helper was later removed entirely (premium routes are gated centrally by `Routes::wrapPremiumEndpoints()`); `checkIp()` remains available on the authenticator.
+**Security:** A former per-controller `premiumGate()` helper bypassed IP access control by calling `authenticate()` directly. Fixed by adding a public `checkIp()` method to `BearerTokenAuthenticator`. That helper was later removed entirely (routes are registered directly); `checkIp()` remains available on the authenticator.
 
 **Security:** `TokenScopeValidator::resolveGrantedScopes()` returned WILDCARD when scoped tokens were enabled but no scopes were set on the request. Fixed: returns `[]` (deny) when `enable_scoped_tokens` is active.
 

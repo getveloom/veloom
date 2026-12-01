@@ -14,8 +14,7 @@ use WP_REST_Response;
 use WP_Error;
 
 /**
- * Live Collaboration Controller — Phase 31. Premium-only (license-gated
- * centrally by Routes::wrapPremiumEndpoints()).
+ * Live Collaboration Controller — Phase 31.
  *
  * Presence & concurrent editing:
  *   GET  /editorial/presence/{id}        — active participants on a post

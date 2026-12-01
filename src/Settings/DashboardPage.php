@@ -14,9 +14,9 @@ use Veloom\Observability\MetricsCollector;
  * Rendered as tabs inside the veloom settings screen. Each panel
  * is self-contained and relies only on the three injected services.
  *
- * AuditLog and MetricsCollector are nullable — the Free edition passes null
- * for both (Premium-only services). All methods guard against null before use.
- * BootstrapPremium overrides this registration with real instances.
+ * AuditLog and MetricsCollector are nullable — if not injected, the panels
+ * show a notice indicating the service is unavailable. All methods guard
+ * against null before use.
  */
 final class DashboardPage
 {
@@ -50,7 +50,7 @@ final class DashboardPage
     {
         if ($this->auditLog === null) {
             echo '<div class="notice notice-info inline"><p>';
-            echo esc_html__('The Audit Log requires veloom Premium.', 'veloom');
+            echo esc_html__('The Audit Log service is not available.', 'veloom');
             echo '</p></div>';
             return;
         }
@@ -154,7 +154,7 @@ final class DashboardPage
     {
         if ($this->metrics === null) {
             echo '<div class="notice notice-info inline"><p>';
-            echo esc_html__('API Metrics require veloom Premium.', 'veloom');
+            echo esc_html__('API Metrics service is not available.', 'veloom');
             echo '</p></div>';
             return;
         }

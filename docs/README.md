@@ -13,7 +13,6 @@ docs/
 ├── architecture/   System design & internals
 ├── guides/         Operational how-tos (config, releasing)
 ├── product/        Roadmap & feature timeline
-└── premium/        Commercial: Premium backlog & license manager plan
 ```
 
 ### architecture/
@@ -21,13 +20,10 @@ docs/
 
 ### guides/
 - **[WP_CONFIG_GUIDE.md](./guides/WP_CONFIG_GUIDE.md)** — Required/optional `wp-config.php` constants: `VELOOM_JWT_SECRET`, cache driver override, `VELOOM_LICENSE_API_BASE`, env-var injection, secret rotation.
-- **[RELEASING.md](./guides/RELEASING.md)** — Release process: monthly calendar versioning (`YYYY.M.PATCH`), how the Free edition reaches `main`/WordPress.org without Premium code, pre-release checklist.
+- **[RELEASING.md](./guides/RELEASING.md)** — Release process: monthly calendar versioning (`YYYY.M.PATCH`), the release process, pre-release checklist.
 
 ### product/
 - **[ROADMAP.md](./product/ROADMAP.md)** — Product roadmap and feature timeline: completed phases, planned monthly releases, competitive matrix, milestones.
-
-### premium/
-- **[PREMIUM_BACKLOG.md](./premium/PREMIUM_BACKLOG.md)** — Premium release backlog: why Premium is not yet release-ready, open blockers, Definition of Done.
 
 ### Root-level
 - **[SECURITY.md](../SECURITY.md)** — Security policy: supported versions, vulnerability reporting, responsible disclosure.
@@ -51,7 +47,6 @@ docs/
 | guides/WP_CONFIG_GUIDE.md | Required wp-config constants | DevOps |
 | guides/RELEASING.md | Release process | Maintainers |
 | product/ROADMAP.md | Feature timeline & status | Everyone |
-| premium/PREMIUM_BACKLOG.md | Premium blockers & DoD | Maintainers |
 | ../SECURITY.md | Security policy | Security, DevOps |
 
 ---

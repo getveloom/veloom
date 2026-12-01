@@ -107,7 +107,7 @@ final class CapabilityAdvertisement
      * Fires the veloom/register_extension action so third-party plugins
      * can advertise their capabilities.
      *
-     * Called once from BootstrapPremium::boot() after all WP plugins are loaded.
+     * Called once from BootstrapFree::boot() after all WP plugins are loaded.
      */
     public function dispatch(): void
     {

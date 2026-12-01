@@ -118,19 +118,19 @@ final class Bootstrap
     private Container $container;
 
     /**
-     * @deprecated since v1.6.5 — use BootstrapFree or BootstrapPremium instead.
+     * @deprecated since v1.6.5 — use BootstrapFree instead.
      * @internal   This class is an implementation detail of the veloom plugin.
      *             Third-party code must not depend on it. It will be removed in v2.0.
      *
      * Milestone: remove this class in v2.0 (tracked in docs/product/ROADMAP.md).
-     * All known usages inside the plugin already use BootstrapFree/BootstrapPremium.
+     * All known usages inside the plugin already use BootstrapFree.
      */
     public function __construct(private readonly string $pluginFile)
     {
-        // @deprecated since v1.6.5 — use BootstrapFree or BootstrapPremium instead.
+        // @deprecated since v1.6.5 — use BootstrapFree instead.
         // This class will be removed in v2.0. Third-party code should migrate.
         trigger_error(
-            'Veloom\Bootstrap is deprecated since v1.6.5 and will be removed in v2.0. Use Veloom\BootstrapFree or Veloom\BootstrapPremium instead.',
+            'Veloom\Bootstrap is deprecated since v1.6.5 and will be removed in v2.0. Use Veloom\BootstrapFree instead.',
             E_USER_DEPRECATED
         );
 
@@ -382,7 +382,7 @@ final class Bootstrap
         );
         $this->container->singleton(TokenManager::class, static fn (): TokenManager => new TokenManager());
         // BUG-1 FIX: Pass JwtRevocationList so JWT revocation is enforced here
-        // just as it is in BootstrapFree / BootstrapPremium.
+        // just as it is in BootstrapFree.
         $this->container->singleton(\Veloom\Auth\JwtRevocationList::class, static fn (): \Veloom\Auth\JwtRevocationList => new \Veloom\Auth\JwtRevocationList());
         $this->container->singleton(
             JwtAuthenticator::class,

@@ -41,7 +41,6 @@ on:
       # Repo meta
       - '.gitignore'
       - 'LICENSE'
-      - 'LICENSE-PREMIUM'
       - 'CHANGELOG.md'
       - 'SECURITY.md'
       - 'readme.txt'

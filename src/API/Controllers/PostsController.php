@@ -16,10 +16,7 @@ final class PostsController extends BaseController
     protected $rest_base = 'posts';
 
     /**
-     * Default variant label. Kept as a literal (not a reference to the premium
-     * ContentVariantEngine::DEFAULT_VARIANT constant) so PostsController — which
-     * ships in the Free edition — carries no hard dependency on the premium
-     * variant class, which build/build.php strips from the free package.
+     * Default variant label.
      */
     private const DEFAULT_VARIANT = 'default';
 
@@ -27,10 +24,9 @@ final class PostsController extends BaseController
         \Veloom\Settings\SettingsRepository $settings,
         \Veloom\Cache\CacheManager $cache,
         private readonly PostTransformer $transformer,
-        // Premium-only A/B variant engine (Veloom\Content\ContentVariantEngine).
-        // Typed as ?object so the Free build has no reference to the premium
-        // class. Null in the Free edition → the `?variant=` param is ignored
-        // and the default response is served.
+        // Optional A/B variant engine. Typed as ?object to avoid a hard dependency
+        // on the class. Null means the `?variant=` param is ignored and the
+        // default response is served.
         private readonly ?object $variantEngine = null
     ) {
         parent::__construct($settings, $cache);
@@ -64,8 +60,7 @@ final class PostsController extends BaseController
                             'type' => 'integer',
                             'required' => true,
                         ],
-                        // Premium A/B variants: pin a specific variant. Ignored
-                        // (default served) unless variants are enabled.
+                        // A/B variants: pin a specific variant. Ignored when engine is not configured.
                         'variant' => [
                             'type' => 'string',
                             'required' => false,
@@ -127,8 +122,8 @@ final class PostsController extends BaseController
 
         $id = (int) $request->get_param('id');
 
-        // Resolve the A/B variant (premium). Falls back to the default variant
-        // when the engine is absent (Free) or variants are disabled.
+        // Resolve the A/B variant. Falls back to the default variant
+        // when the engine is absent or variants are disabled.
         $variant = $this->resolveVariant($id, $request);
 
         // The variant is part of the cache key so each variant is cached
@@ -180,8 +175,8 @@ final class PostsController extends BaseController
     /**
      * Resolve the A/B variant for a single-post request.
      *
-     * Returns the default variant when the premium variant engine is not wired
-     * (Free edition) or variants are disabled, so behaviour is unchanged there.
+     * Returns the default variant when the variant engine is not wired
+     * or variants are disabled.
      */
     private function resolveVariant(int $id, WP_REST_Request $request): string
     {
