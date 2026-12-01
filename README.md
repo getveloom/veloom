@@ -47,7 +47,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 
 ## Free vs Premium
 
-> **veloom Premium is available now**, released alongside Free. Everything in the Free column is GPLv2 and free forever; the Premium column unlocks with a veloom Premium license.
+> **veloom Premium is available now**, released alongside Free. Everything in the Free column is AGPL-3.0-or-later and free forever; the Premium column unlocks with a veloom Premium license.
 
 | Area | Free | Premium |
 | :--- | :--- | :--- |
@@ -77,7 +77,7 @@ Teams shipping headless sites with Next.js, Nuxt, Astro, Remix, and SvelteKit re
 | Type-safe content contracts | ❌ Not included | ✅ Contract engine, validation, TypeScript export, breaking-change detection, `POST /contracts/refresh` |
 | Omnichannel distribution | ❌ Not included | ✅ Built-in channels (web/mobile/email/voice/signage) with `veloom/builtin_channels` filter, `GET /content/fragments/{id}/references` for ISR |
 
-> veloom Free is released under GPLv2 or later for WordPress.org distribution. veloom Premium is distributed under a proprietary commercial license.
+> The complete veloom source code is open under AGPL-3.0-or-later. Premium is a paid distribution of the same code, sold and supported at [veloom.co](https://veloom.co).
 
 ### 🧩 Component-Ready Gutenberg Engine
 Converts Gutenberg's raw block HTML into clean, typed component objects. Every block becomes a `{ type, component, attrs, children }` JSON node — ready to `switch` on in your renderer.
@@ -1266,6 +1266,6 @@ composer test
 
 ## License
 
-veloom Free is licensed under GPLv2 or later for WordPress.org and other GPL-compatible distribution.
+The complete veloom source code is licensed under the **GNU Affero General Public License v3.0 or later** (AGPL-3.0-or-later). See [LICENSE](./LICENSE) for the full license text.
 
-veloom Premium is licensed under a proprietary commercial license and is not distributed under GPL. See [LICENSE](./LICENSE) for the GPL terms of the Free edition and [LICENSE-PREMIUM](./LICENSE-PREMIUM) for the Premium terms. Learn more at [veloom.co](https://veloom.co).
+veloom Premium is a paid distribution of the same AGPL-licensed code, sold and supported at [veloom.co](https://veloom.co).
