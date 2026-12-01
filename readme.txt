@@ -5,8 +5,8 @@ Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.3
 Stable tag: 1.0.4
-License: GPLv2 or later
-License URI: https://www.gnu.org/licenses/gpl-2.0.html
+License: AGPL-3.0-or-later
+License URI: https://www.gnu.org/licenses/agpl-3.0.html
 
 The headless WordPress connector for modern frontends. Structured JSON APIs, block transformer, ACF & Yoast SEO, OpenAPI, TypeScript SDK, and more.
 
@@ -106,7 +106,7 @@ veloom Premium is available now, released alongside Free, with the features team
 * **All SEO plugins** — Rank Math, All-in-One SEO, SEOPress (in addition to Yoast)
 * **Multilingual** — WPML and Polylang with hreflang sitemap alternates
 
-Premium is available now, generated from the same upload as the Free edition. Learn more at [veloom.co](https://veloom.co).
+Premium is available now, distributed directly from [veloom.co](https://veloom.co). The complete source code is open under AGPL-3.0-or-later.
 
 == Installation ==
 

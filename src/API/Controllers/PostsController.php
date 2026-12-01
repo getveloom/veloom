@@ -19,7 +19,7 @@ final class PostsController extends BaseController
      * Default variant label. Kept as a literal (not a reference to the premium
      * ContentVariantEngine::DEFAULT_VARIANT constant) so PostsController — which
      * ships in the Free edition — carries no hard dependency on the premium
-     * variant class, which Freemius strips from the free package.
+     * variant class, which build/build.php strips from the free package.
      */
     private const DEFAULT_VARIANT = 'default';
 

@@ -5,9 +5,8 @@ declare(strict_types=1);
 /**
  * Stripped-free build smoke test.
  *
- * Freemius' single-package model generates the FREE plugin by REMOVING the
- * premium paths (listed in the entry file's @fs_premium_only directive, which
- * mirrors build/build.php PREMIUM_PATHS) from the uploaded full-source zip.
+ * build/build.php generates the FREE plugin by REMOVING the
+ * premium paths (PREMIUM_PATHS in build/build.php) from the source tree.
  *
  * The normal PHPUnit suite runs against the FULL source, so it can never catch
  * a fatal that only occurs once premium files are gone (e.g. a free-shipped
@@ -35,26 +34,11 @@ $root = dirname(__DIR__);
 // PREMIUM PHASE (invoked as a subprocess with --premium). Boots the FULL
 // (non-stripped) source as the premium package and asserts no fatal. Runs in
 // its own process so its loaded classes/constants don't collide with the free
-// phase. The vendored Freemius SDK is short-circuited via an fs_dynamic_init
-// stub so we test veloom's premium boot path, not the third-party SDK.
+// phase.
 // ---------------------------------------------------------------------------
 if (in_array('--premium', $argv, true)) {
     require $root . '/tests/Stubs/wordpress.php';
     require $root . '/vendor/autoload.php';
-
-    if (! function_exists('fs_dynamic_init')) {
-        function fs_dynamic_init(array $args): object
-        {
-            unset($args);
-            return new class {
-                public function __call($name, $a)
-                {
-                    unset($name, $a);
-                    return false;
-                }
-            };
-        }
-    }
 
     global $wpdb;
     if (! isset($wpdb)) {
@@ -157,7 +141,7 @@ foreach ($copyRoots as $dir) {
     }
 }
 
-// Copy the single canonical entry file (veloom.php) — this is what Freemius
+// Copy the single canonical entry file (veloom.php) — this is what build.php
 // ships. The @fs_premium_only header stays; the free package keeps the file
 // but with the listed premium paths removed from disk, so the entry's runtime
 // premium sentinel (is_readable src/BootstrapPremium.php) resolves to false.

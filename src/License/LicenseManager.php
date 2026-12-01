@@ -71,11 +71,10 @@ final class LicenseManager
      *
      * Provider bridge: the `veloom/premium_is_active` filter can short-circuit
      * this decision. It receives `null` by default; a provider integration
-     * (e.g. the Freemius SDK via FreemiusManager) may return a strict bool to
+     * may return a strict bool to
      * take over the licensing decision entirely. Any non-null return is cast to
      * bool and used as-is, bypassing the built-in cached-status contract. When
-     * the filter returns null (default), the built-in contract logic below runs
-     * unchanged, so the existing `/api/licenses/*` path and its tests are intact.
+     * the filter returns null (default), the built-in contract logic below runs.
      */
     public function isPremiumActive(): bool
     {

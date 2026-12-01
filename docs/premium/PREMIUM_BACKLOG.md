@@ -37,12 +37,13 @@ pricing, no payment integration (Stripe / WooCommerce / EDD / Freemius / Paddle)
 The only "purchase" references are marketing links to `veloom.co/#pricing` — a
 page for which no code exists.
 
-**What's needed** (approach decided — see `LICENSE_MANAGER_PLAN.md`):
-- A commerce system that sells license keys. **Decided: Freemius** — Merchant
-  of Record (handles payment, global tax/VAT, refunds, disputes) **and** the
-  WordPress licensing + auto-update backend. No self-built licensing/update
-  server. (Stripe Managed Payments was evaluated and rejected: it does payments/
-  tax but **not** software licensing.)
+**What's needed** (licensing backend decision reopened after the Freemius removal):
+- A commerce system that sells license keys. The Freemius MoR option was
+  removed with the open-source (AGPL) transition; the remaining paths are a
+  self-hosted license server (the existing veloom.co `/api/licenses/*`
+  endpoints already coded in `LicenseManager`) plus a payment provider
+  (Stripe / Paddle / WooCommerce / EDD), or a hosted MoR such as Paddle /
+  Lemon Squeezy.
 - A pricing page and plan definitions matching the plan allowlist already coded
   in `LicenseManager::isPremiumActive()` — public tiers **Solo** / **Studio** /
   **Scale** (slugs `solo` / `studio` / `scale`); `lifetime` / `developer` kept

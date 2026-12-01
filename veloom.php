@@ -8,14 +8,11 @@
  * Requires at least: 6.8
  * Requires PHP:      8.3
  * Author:            veloom
- * License:           GPLv2 or later
- * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * License:           AGPL-3.0-or-later
+ * License URI:       https://www.gnu.org/licenses/agpl-3.0.html
  * Text Domain:       veloom
  * Domain Path:       /languages
  *
- * @fs_ignore /freemius, /vendor
- *
- * @fs_premium_only /src/AI, /src/API/Controllers/AiContentController.php, /src/API/Controllers/CollaborativeCommentController.php, /src/API/Controllers/ContentApprovalController.php, /src/API/Controllers/ContentModelingController.php, /src/API/Controllers/ContractsController.php, /src/API/Controllers/DeploymentController.php, /src/API/Controllers/DeveloperPortalController.php, /src/API/Controllers/EdgeController.php, /src/API/Controllers/EditorialStateController.php, /src/API/Controllers/ExtensionRegistryController.php, /src/API/Controllers/GraphQLController.php, /src/API/Controllers/MediaOptimizationController.php, /src/API/Controllers/ObservabilityController.php, /src/API/Controllers/OmnichannelController.php, /src/API/Controllers/RealtimeController.php, /src/API/Controllers/ScheduledContentController.php, /src/API/Controllers/SdkEcosystemController.php, /src/API/Controllers/SemanticSearchController.php, /src/API/Controllers/StudioController.php, /src/API/Controllers/SyndicationController.php, /src/Auth/AuditLog.php, /src/Auth/IpAccessControl.php, /src/Auth/JwtAuthenticator.php, /src/Auth/MultiTenantManager.php, /src/Auth/TokenScopeValidator.php, /src/BootstrapPremium.php, /src/CDN/CdnProviderInterface.php, /src/CDN/CdnPurgeManager.php, /src/CDN/Providers, /src/Cache/Adapters/MemcachedCacheAdapter.php, /src/Cache/Adapters/RedisCacheAdapter.php, /src/Content/BlockPatternLibrary.php, /src/Content/ContentDiffEngine.php, /src/Content/ContentRelationshipGraph.php, /src/Content/PostTypeRegistrar.php, /src/Content/SchemaDriftDetector.php, /src/Contracts/ContentContract.php, /src/Contracts/ContentContractEngine.php, /src/Contracts/ContractViolation.php, /src/Contracts/TypedContentRouter.php, /src/Deployment, /src/Developer, /src/Edge, /src/Editorial, /src/Extensions, /src/Fields/CarbonFieldsProvider.php, /src/Fields/Cmb2Provider.php, /src/Fields/FieldmanagerFieldProvider.php, /src/Fields/MetaBoxProvider.php, /src/Fields/PodsFieldProvider.php, /src/GraphQL, /src/License, /src/Media/BlurhashGenerator.php, /src/Media/CdnUrlRewriter.php, /src/Media/ImageTransformer.php, /src/Media/MediaTransformRequest.php, /src/Media/SrcsetGenerator.php, /src/Media/SvgSanitizer.php, /src/Media/VideoMetadataExtractor.php, /src/Multilingual/Providers, /src/Observability, /src/Omnichannel, /src/Realtime/RedisPubSubBackend.php, /src/SDK/AstroIntegrationGenerator.php, /src/SDK/BlockPreviewRenderer.php, /src/SDK/NextjsIntegrationGenerator.php, /src/SDK/NpmSdkPublisher.php, /src/SDK/NuxtModuleGenerator.php, /src/SDK/ReactHooksGenerator.php, /src/SDK/SdkPublishingWorkflow.php, /src/SDK/ZodSchemaGenerator.php, /src/SEO/Providers/AioSeoProvider.php, /src/SEO/Providers/RankMathSeoProvider.php, /src/SEO/Providers/SeoPressSeoProvider.php, /src/Settings/LicenseSettingsPage.php, /src/Studio, /src/Syndication
  *
  * @package Veloom
  */
@@ -28,21 +25,21 @@ if (! defined('ABSPATH')) {
 }
 
 // -------------------------------------------------------------------------
-// Edition detection (single-package model)
+// Edition detection
 // -------------------------------------------------------------------------
 //
-// veloom ships as ONE codebase. Freemius' deployment generates two packages
+// veloom ships as ONE codebase. build/build.php produces two distributions
 // from it: the PREMIUM package keeps every file, and the FREE package has the
-// @fs_premium_only paths above physically REMOVED (this is how the free /
-// WordPress.org build is produced — we no longer strip locally with build.php).
+// premium paths (PREMIUM_PATHS in build/build.php) physically REMOVED. The
+// free build is what gets submitted to WordPress.org.
 //
 // The edition is therefore detected at runtime by the physical presence of a
-// premium sentinel that Freemius strips from the free package. When
-// src/BootstrapPremium.php exists we are the Premium package; when it has been
-// stripped we are the Free package. This is more robust than a hard-coded
-// constant because it is impossible to get out of sync with what actually
-// shipped, and every premium branch below is guarded by the same check so no
-// premium class is ever referenced at runtime in the free package.
+// premium sentinel that the free build strips. When src/BootstrapPremium.php
+// exists we are the Premium package; when it has been stripped we are the
+// Free package. This is more robust than a hard-coded constant because it is
+// impossible to get out of sync with what actually shipped, and every
+// premium branch below is guarded by the same check so no premium class is
+// ever referenced at runtime in the free package.
 if (! defined('VELOOM_PREMIUM_LOADED')) {
     define('VELOOM_PREMIUM_LOADED', is_readable(__DIR__ . '/src/BootstrapPremium.php'));
 }
@@ -51,7 +48,7 @@ if (! defined('VELOOM_PREMIUM_LOADED')) {
 // Constants
 // -------------------------------------------------------------------------
 // VELOOM_VERSION    — SemVer (Major.Minor.Patch). Used in code, WordPress plugin
-//                     header, Freemius, update checks, and User-Agent strings.
+//                     header, update checks, and User-Agent strings.
 //                     Increment: Major on breaking API changes, Minor on quarterly
 //                     feature releases, Patch on bugfixes.
 // VELOOM_MARKETING_VERSION — CalVer quarter label (YYYY.Q) shown in the admin
@@ -84,19 +81,6 @@ require_once VELOOM_DIR . 'vendor/autoload.php';
 // -------------------------------------------------------------------------
 add_action('plugins_loaded', static function (): void {
 
-    // Freemius integration (freemium funnel: opt-in analytics + upgrade prompts
-    // in Free; full paid activation + licensing + auto-updates in Premium).
-    // No-ops when the vendored SDK is absent. Opt-in stays voluntary (Freemius
-    // default), which keeps the Free build WordPress.org-compliant.
-    // The FreemiusManager class is absent in the WP.org build (src/Freemius/ is
-    // stripped to pass the automated scanner). Guard with class_exists() so the
-    // WP.org edition boots cleanly without the SDK.
-    $freemius = null;
-    if (class_exists(\Veloom\Freemius\FreemiusManager::class)) {
-        $freemius = new \Veloom\Freemius\FreemiusManager(VELOOM_FILE);
-        $freemius->boot();
-    }
-
     if (! VELOOM_PREMIUM_LOADED) {
         // ---- Free package: no premium code is present. ----
         (new \Veloom\BootstrapFree(VELOOM_FILE))->boot();
@@ -104,11 +88,8 @@ add_action('plugins_loaded', static function (): void {
     }
 
     // ---- Premium package: full code present. ----
-    // When Freemius is live it owns plugin updates end-to-end, so veloom's own
-    // update checker stands down to avoid a double update source.
-    if (! $freemius->isActive()) {
-        veloom_register_self_update_checker();
-    }
+    // Premium updates are served by veloom.co's own update endpoint.
+    veloom_register_self_update_checker();
 
     $licenseManager = new \Veloom\License\LicenseManager();
 
@@ -172,12 +153,12 @@ register_deactivation_hook(__FILE__, static function (): void {
 });
 
 // -------------------------------------------------------------------------
-// Self-hosted update checker (Premium fallback when Freemius is inactive)
+// Self-hosted update checker (Premium edition — served by veloom.co)
 // -------------------------------------------------------------------------
 if (! function_exists('veloom_register_self_update_checker')) {
     /**
-     * Register veloom's own update checker against veloom.co. Called only in the
-     * Premium package when Freemius is inactive.
+     * Register veloom's own update checker against veloom.co. Called in the
+     * Premium package.
      */
     function veloom_register_self_update_checker(): void
     {
