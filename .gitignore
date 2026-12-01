@@ -18,8 +18,7 @@ Thumbs.db
 # Build output
 /dist/
 /builds/
-# Root-staged distributable ZIPs
-# the repo root; produced in CI, never committed).
+# Root-staged distributable ZIPs (produced in CI, never committed)
 /veloom-*.zip
 
 # PHPUnit
@@ -47,3 +46,10 @@ Thumbs.db
 # Package manager locks (not committed for libraries; committed for applications)
 # composer.lock is intentionally committed — it ensures reproducible installs
 # package-lock.json / pnpm-lock.yaml same rationale
+
+# Kiro IDE — agent artefacts and task outputs (internal, not for contributors)
+# .kiro/hooks/ is intentionally committed (project-level Kiro hooks)
+/.agents/
+/.kiro/sessions/
+/.kiro/tasks/
+/.kiro/cache/
