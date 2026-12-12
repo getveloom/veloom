@@ -43,26 +43,45 @@ echo "[veloom build] Output   : {$outDir}\n\n";
 
 // Always excluded from the distribution package.
 const ALWAYS_EXCLUDE = [
+    // Version control / IDE / agent artefacts
     '.git',
     '.github',
     '.kiro',
     '.agents',
+    // Dev tooling
     'tests',
     'builds',
     'build',
     'docs',
+    // Vendor tree is rebuilt fresh by composer install in the output dir.
+    // Individual vendor dev files (READMEs, .gitignores) are cleaned below.
     'vendor',
     '.DS_Store',
     'phpunit.xml.dist',
     'phpcs.xml.dist',
     '.phpunit.result.cache',
-    'ROADMAP.md',
-    'CHANGELOG.md',
-    'composer.lock',
-    '.gitignore',
     'phpstan-bootstrap.php',
     'phpstan.neon.dist',
     'phpstan.neon',
+    '.gitignore',
+    // Developer / repo meta docs — not needed by end users
+    'ROADMAP.md',
+    'CHANGELOG.md',
+    'CONTRIBUTING.md',
+    'CODE_OF_CONDUCT.md',
+    'SECURITY.md',
+    'README.md',
+    'composer.lock',
+    // Node config — not needed at PHP runtime
+    'package.json',
+    // TypeScript source files — not PHP runtime files
+    'src/Webhooks/veloom-webhook-verifier.ts',
+    // Brand / source assets not served by WordPress.org
+    // (WP.org reads icon/banner/screenshot from the SVN assets/ dir, not trunk/)
+    'assets/rounded',
+    'assets/squared',
+    'assets/transparent',
+    'assets/veloom_banner.svg',
 ];
 
 function rrmdir(string $dir): void
@@ -171,8 +190,23 @@ echo "[veloom build] Running composer install...\n";
 $composerOut = shell_exec('cd ' . escapeshellarg($outDir) . ' && composer install --no-dev --optimize-autoloader --no-interaction 2>&1');
 echo $composerOut . "\n";
 
-// 7. Remove leftover composer artifacts.
+// 7. Remove leftover composer artifacts and vendor dev files.
 @unlink($outDir . '/composer.lock');
+
+// Strip dev files from vendored packages that WordPress.org does not want.
+$vendorDir = $outDir . '/vendor';
+if (is_dir($vendorDir)) {
+    $vendorIter = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($vendorDir, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    $stripNames = ['.gitignore', 'README.md', 'readme.md', 'CHANGELOG.md', 'composer.json', '.DS_Store'];
+    foreach ($vendorIter as $item) {
+        if ($item->isFile() && in_array($item->getFilename(), $stripNames, true)) {
+            @unlink($item->getRealPath());
+        }
+    }
+}
 
 echo "[veloom build] Done! Output: {$outDir}\n";
 
