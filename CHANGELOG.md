@@ -9,6 +9,27 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.2] — 2026-12-12 · Q4 2026 (2026.4)
+
+Patch release — WordPress.org distribution ZIP cleanup. No API or behaviour changes.
+
+### Fixed — WordPress.org submission
+
+- **Removed from distribution ZIP** (not permitted by WordPress.org):
+  - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `README.md` — developer docs
+  - `package.json` — Node build config, not needed at PHP runtime
+  - `assets/rounded/`, `assets/squared/`, `assets/transparent/` — internal brand variants
+  - `assets/veloom_banner.svg` — banner source template
+  - `src/Webhooks/veloom-webhook-verifier.ts` — TypeScript source file
+  - Vendor dev files (`.gitignore`, `README.md`, `composer.json` inside vendor subdirs)
+- ZIP size reduced from ~2 MB to **750 KB**.
+
+### Changed
+
+- Version bumped from `1.0.1` → `1.0.2`.
+
+---
+
 ## [1.0.1] — 2026-12-12 · Q4 2026 (2026.4)
 
 Patch release — WordPress.org submission readiness. No API or behaviour changes.
@@ -200,6 +221,27 @@ No API or behaviour changes.
 
 ---
 
+## [1.0.2] — 2026-12-12 · Q4 2026 (2026.4)
+
+Patch release — WordPress.org distribution ZIP cleanup. No API or behaviour changes.
+
+### Fixed — WordPress.org submission
+
+- **Removed from distribution ZIP** (not permitted by WordPress.org):
+  - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `README.md` — developer docs
+  - `package.json` — Node build config, not needed at PHP runtime
+  - `assets/rounded/`, `assets/squared/`, `assets/transparent/` — internal brand variants
+  - `assets/veloom_banner.svg` — banner source template
+  - `src/Webhooks/veloom-webhook-verifier.ts` — TypeScript source file
+  - Vendor dev files (`.gitignore`, `README.md`, `composer.json` inside vendor subdirs)
+- ZIP size reduced from ~2 MB to **750 KB**.
+
+### Changed
+
+- Version bumped from `1.0.1` → `1.0.2`.
+
+---
+
 ## [1.0.1] — 2026-11-06 · Q4 2026 (2026.4)
 
 Patch release — dependency updates ahead of the November launch.
@@ -216,6 +258,27 @@ No API or behaviour changes.
 ### Changed
 
 - Version bumped from `1.0.0` → `1.0.1`.
+
+---
+
+## [1.0.2] — 2026-12-12 · Q4 2026 (2026.4)
+
+Patch release — WordPress.org distribution ZIP cleanup. No API or behaviour changes.
+
+### Fixed — WordPress.org submission
+
+- **Removed from distribution ZIP** (not permitted by WordPress.org):
+  - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `README.md` — developer docs
+  - `package.json` — Node build config, not needed at PHP runtime
+  - `assets/rounded/`, `assets/squared/`, `assets/transparent/` — internal brand variants
+  - `assets/veloom_banner.svg` — banner source template
+  - `src/Webhooks/veloom-webhook-verifier.ts` — TypeScript source file
+  - Vendor dev files (`.gitignore`, `README.md`, `composer.json` inside vendor subdirs)
+- ZIP size reduced from ~2 MB to **750 KB**.
+
+### Changed
+
+- Version bumped from `1.0.1` → `1.0.2`.
 
 ---
 
