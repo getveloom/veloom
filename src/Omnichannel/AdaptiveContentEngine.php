@@ -240,7 +240,7 @@ final class AdaptiveContentEngine
             $html
         ) ?? $html;
 
-        $text = strip_tags($text);
+        $text = wp_strip_all_tags($text);
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = preg_replace('/\n{3,}/', "\n\n", $text) ?? $text;
 
@@ -320,7 +320,7 @@ final class AdaptiveContentEngine
         $md = preg_replace('/<\/p>/i', "\n\n", $md) ?? $md;
         $md = preg_replace('/<br\s*\/?>/i', "\n", $md) ?? $md;
 
-        $md = strip_tags($md);
+        $md = wp_strip_all_tags($md);
         $md = html_entity_decode($md, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $md = preg_replace('/\n{3,}/', "\n\n", $md) ?? $md;
 

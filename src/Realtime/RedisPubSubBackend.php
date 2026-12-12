@@ -174,7 +174,7 @@ final class RedisPubSubBackend implements SseBackendInterface
             $url = defined('WP_REDIS_URL') ? (string) WP_REDIS_URL : 'redis://127.0.0.1:6379';
         }
 
-        $parsed = parse_url($url);
+        $parsed = wp_parse_url($url);
 
         if ($parsed === false) {
             return false;
@@ -224,7 +224,7 @@ final class RedisPubSubBackend implements SseBackendInterface
         try {
             if (extension_loaded('redis')) {
                 $url    = (string) $this->settings->get('realtime_redis_url', 'redis://127.0.0.1:6379');
-                $parsed = parse_url($url) ?: [];
+                $parsed = wp_parse_url($url) ?: [];
                 $sub    = new \Redis();
                 $sub->connect((string) ($parsed['host'] ?? '127.0.0.1'), (int) ($parsed['port'] ?? 6379), 1.5);
                 $sub->setOption(\Redis::OPT_READ_TIMEOUT, (string) self::TIMEOUT);

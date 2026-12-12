@@ -33,82 +33,35 @@ final class SdkPublishingWorkflow
     {
         $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
 
-        return <<<YAML
-name: Publish @veloom/next + Deploy Example App
-
-on:
-  push:
-    tags:
-      - 'sdk-v*'
-  workflow_dispatch:
-    inputs:
-      deploy_example:
-        description: 'Deploy example app to Vercel'
-        type: boolean
-        default: true
-
-jobs:
-  publish-sdk:
-    name: Build & publish @veloom/next
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
-
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build
-
-      - name: Publish to npm
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: \${{ secrets.NPM_TOKEN }}
-
-  deploy-example:
-    name: Deploy Next.js example app
-    runs-on: ubuntu-latest
-    needs: publish-sdk
-    if: github.event.inputs.deploy_example != 'false'
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install dependencies
-        working-directory: examples/nextjs
-        run: npm ci
-
-      - name: Typecheck example
-        working-directory: examples/nextjs
-        run: npm run typecheck
-
-      - name: Build example
-        working-directory: examples/nextjs
-        run: npm run build
-        env:
-          VELOOM_API_URL: \${{ secrets.VELOOM_API_URL }}
-          VELOOM_TOKEN:   \${{ secrets.VELOOM_TOKEN }}
-
-      - name: Deploy to Vercel
-        uses: amondnet/vercel-action@v25
-        with:
-          vercel-token:   \${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id:  \${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: \${{ secrets.VERCEL_PROJECT_ID_NEXTJS }}
-          working-directory: examples/nextjs
-          vercel-args: '--prod'
-YAML;
+        return 'name: Publish @veloom/next + Deploy Example App' . "\n" . "\n" . 'on:' . "\n" . '  push:' . "\n"
+            . '    tags:' . "\n" . '      - \'sdk-v*\'' . "\n" . '  workflow_dispatch:' . "\n" . '    inputs:'
+            . "\n" . '      deploy_example:' . "\n" . '        description: \'Deploy example app to Vercel\''
+            . "\n" . '        type: boolean' . "\n" . '        default: true' . "\n" . "\n" . 'jobs:' . "\n"
+            . '  publish-sdk:' . "\n" . '    name: Build & publish @veloom/next' . "\n"
+            . '    runs-on: ubuntu-latest' . "\n" . '    permissions:' . "\n" . '      contents: read' . "\n"
+            . '      id-token: write' . "\n" . "\n" . '    steps:' . "\n" . '      - uses: actions/checkout@v4'
+            . "\n" . "\n" . '      - uses: actions/setup-node@v4' . "\n" . '        with:' . "\n"
+            . '          node-version: \'20\'' . "\n" . '          registry-url: \'https://registry.npmjs.org\''
+            . "\n" . "\n" . '      - run: npm ci' . "\n" . '      - run: npm run typecheck' . "\n"
+            . '      - run: npm run build' . "\n" . "\n" . '      - name: Publish to npm' . "\n"
+            . '        run: npm publish --provenance --access public' . "\n" . '        env:' . "\n"
+            . '          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}' . "\n" . "\n" . '  deploy-example:' . "\n"
+            . '    name: Deploy Next.js example app' . "\n" . '    runs-on: ubuntu-latest' . "\n"
+            . '    needs: publish-sdk' . "\n" . '    if: github.event.inputs.deploy_example != \'false\'' . "\n"
+            . "\n" . '    steps:' . "\n" . '      - uses: actions/checkout@v4' . "\n" . "\n"
+            . '      - uses: actions/setup-node@v4' . "\n" . '        with:' . "\n"
+            . '          node-version: \'20\'' . "\n" . "\n" . '      - name: Install dependencies' . "\n"
+            . '        working-directory: examples/nextjs' . "\n" . '        run: npm ci' . "\n" . "\n"
+            . '      - name: Typecheck example' . "\n" . '        working-directory: examples/nextjs' . "\n"
+            . '        run: npm run typecheck' . "\n" . "\n" . '      - name: Build example' . "\n"
+            . '        working-directory: examples/nextjs' . "\n" . '        run: npm run build' . "\n"
+            . '        env:' . "\n" . '          VELOOM_API_URL: ${{ secrets.VELOOM_API_URL }}' . "\n"
+            . '          VELOOM_TOKEN:   ${{ secrets.VELOOM_TOKEN }}' . "\n" . "\n"
+            . '      - name: Deploy to Vercel' . "\n" . '        uses: amondnet/vercel-action@v25' . "\n"
+            . '        with:' . "\n" . '          vercel-token:   ${{ secrets.VERCEL_TOKEN }}' . "\n"
+            . '          vercel-org-id:  ${{ secrets.VERCEL_ORG_ID }}' . "\n"
+            . '          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_NEXTJS }}' . "\n"
+            . '          working-directory: examples/nextjs' . "\n" . '          vercel-args: \'--prod\'';
     }
 
     /**
@@ -148,144 +101,79 @@ YAML;
                 ],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
 
-            '.env.local.example' => <<<ENV
-# Copy to .env.local and fill in your values
-VELOOM_API_URL={$siteUrl}
-VELOOM_TOKEN=your-bearer-token-here
+            '.env.local.example' => '# Copy to .env.local and fill in your values' . "\n" . 'VELOOM_API_URL='
+                . ($siteUrl) . "\n" . 'VELOOM_TOKEN=your-bearer-token-here' . "\n" . "\n"
+                . '# Optional: enable Next.js draft mode' . "\n" . 'VELOOM_PREVIEW_SECRET=your-preview-secret',
 
-# Optional: enable Next.js draft mode
-VELOOM_PREVIEW_SECRET=your-preview-secret
-ENV,
+            'next.config.ts' => 'import type { NextConfig } from \'next\';' . "\n" . "\n"
+                . 'const config: NextConfig = {' . "\n" . '  images: {' . "\n" . '    remotePatterns: [' . "\n"
+                . '      {' . "\n" . '        protocol: \'https\',' . "\n"
+                . '        hostname: new URL(process.env.VELOOM_API_URL ?? \'https://example.com\').hostname,'
+                . "\n" . '      },' . "\n" . '    ],' . "\n" . '  },' . "\n" . '};' . "\n" . "\n"
+                . 'export default config;',
 
-            'next.config.ts' => <<<'TS'
-import type { NextConfig } from 'next';
+            'app/layout.tsx' => 'import type { Metadata } from \'next\';' . "\n"
+                . 'import { createveloomClient } from \'@veloom/next\';' . "\n"
+                . 'import { veloomMetadata } from \'@veloom/next\';' . "\n" . "\n"
+                . 'const client = createveloomClient();' . "\n" . "\n"
+                . 'export async function generateMetadata(): Promise<Metadata> {' . "\n"
+                . '  const site = await client.getSite().catch(() => null);' . "\n"
+                . '  return veloomMetadata(site?.seoDefaults) ?? {' . "\n" . '    title: \'' . ($siteName)
+                . '\',' . "\n" . '  };' . "\n" . '}' . "\n" . "\n"
+                . 'export default function RootLayout({ children }: { children: React.ReactNode }) {' . "\n"
+                . '  return (' . "\n" . '    <html lang="en">' . "\n" . '      <body>{children}</body>' . "\n"
+                . '    </html>' . "\n" . '  );' . "\n" . '}',
 
-const config: NextConfig = {
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: new URL(process.env.VELOOM_API_URL ?? 'https://example.com').hostname,
-      },
-    ],
-  },
-};
+            'app/page.tsx' => 'import { createveloomClient } from \'@veloom/next\';' . "\n" . "\n"
+                . 'const client = createveloomClient();' . "\n" . "\n" . 'export const revalidate = 60;' . "\n"
+                . "\n" . 'export default async function HomePage() {' . "\n"
+                . '  const [postsRes, site] = await Promise.all([' . "\n"
+                . '    client.listPosts({ per_page: 6 }).catch(() => null),' . "\n"
+                . '    client.getSite().catch(() => null),' . "\n" . '  ]);' . "\n" . "\n"
+                . '  const posts = Array.isArray(postsRes?.data)' . "\n" . '    ? postsRes.data' . "\n"
+                . '    : Array.isArray(postsRes) ? postsRes : [];' . "\n" . "\n" . '  return (' . "\n"
+                . '    <main>' . "\n" . '      <h1>{site?.meta?.name ?? \'veloom Demo\'}</h1>' . "\n"
+                . '      <p>{site?.meta?.description}</p>' . "\n" . '      <ul>' . "\n"
+                . '        {posts.map((post: { id: number; slug: string; title: string }) => (' . "\n"
+                . '          <li key={post.id}>' . "\n"
+                . '            <a href={`/posts/${post.slug}`}>{post.title}</a>' . "\n" . '          </li>'
+                . "\n" . '        ))}' . "\n" . '      </ul>' . "\n" . '    </main>' . "\n" . '  );' . "\n"
+                . '}',
 
-export default config;
-TS,
+            'app/posts/[slug]/page.tsx' => 'import { generatePostStaticParams, createveloomClient, veloomMetadata } from \'@veloom/next\';'
+                . "\n" . 'import type { Metadata } from \'next\';' . "\n" . "\n"
+                . 'export { generatePostStaticParams as generateStaticParams };' . "\n"
+                . 'export const revalidate = 60;' . "\n" . "\n" . 'const client = createveloomClient();' . "\n"
+                . "\n" . 'interface Props { params: Promise<{ slug: string }> }' . "\n" . "\n"
+                . 'export async function generateMetadata({ params }: Props): Promise<Metadata> {' . "\n"
+                . '  const { slug } = await params;' . "\n"
+                . '  const posts = await client.listPosts({ slug }).catch(() => null);' . "\n"
+                . '  const post = Array.isArray(posts?.data) ? posts.data[0] : null;' . "\n"
+                . '  return veloomMetadata(post?.seo) ?? {};' . "\n" . '}' . "\n" . "\n"
+                . 'export default async function PostPage({ params }: Props) {' . "\n"
+                . '  const { slug } = await params;' . "\n"
+                . '  const posts = await client.listPosts({ slug }).catch(() => null);' . "\n"
+                . '  const post = Array.isArray(posts?.data) ? posts.data[0] : null;' . "\n" . "\n"
+                . '  if (!post) return <main><h1>Post not found</h1></main>;' . "\n" . "\n" . '  return ('
+                . "\n" . '    <main>' . "\n" . '      <h1>{post.title}</h1>' . "\n"
+                . '      <p>{post.excerpt}</p>' . "\n"
+                . '      {(post.content ?? []).map((block: { type: string; props?: Record<string, unknown> }, i: number) => ('
+                . "\n" . '        <div key={i} data-block={block.type}>' . "\n"
+                . '          {block.type === \'paragraph\' && <p>{String(block.props?.content ?? \'\')}</p>}'
+                . "\n"
+                . '          {block.type === \'heading\' && <h2>{String(block.props?.content ?? \'\')}</h2>}'
+                . "\n" . '        </div>' . "\n" . '      ))}' . "\n" . '    </main>' . "\n" . '  );' . "\n"
+                . '}',
 
-            'app/layout.tsx' => <<<TS
-import type { Metadata } from 'next';
-import { createveloomClient } from '@veloom/next';
-import { veloomMetadata } from '@veloom/next';
-
-const client = createveloomClient();
-
-export async function generateMetadata(): Promise<Metadata> {
-  const site = await client.getSite().catch(() => null);
-  return veloomMetadata(site?.seoDefaults) ?? {
-    title: '{$siteName}',
-  };
-}
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
-}
-TS,
-
-            'app/page.tsx' => <<<'TS'
-import { createveloomClient } from '@veloom/next';
-
-const client = createveloomClient();
-
-export const revalidate = 60;
-
-export default async function HomePage() {
-  const [postsRes, site] = await Promise.all([
-    client.listPosts({ per_page: 6 }).catch(() => null),
-    client.getSite().catch(() => null),
-  ]);
-
-  const posts = Array.isArray(postsRes?.data)
-    ? postsRes.data
-    : Array.isArray(postsRes) ? postsRes : [];
-
-  return (
-    <main>
-      <h1>{site?.meta?.name ?? 'veloom Demo'}</h1>
-      <p>{site?.meta?.description}</p>
-      <ul>
-        {posts.map((post: { id: number; slug: string; title: string }) => (
-          <li key={post.id}>
-            <a href={`/posts/${post.slug}`}>{post.title}</a>
-          </li>
-        ))}
-      </ul>
-    </main>
-  );
-}
-TS,
-
-            'app/posts/[slug]/page.tsx' => <<<'TS'
-import { generatePostStaticParams, createveloomClient, veloomMetadata } from '@veloom/next';
-import type { Metadata } from 'next';
-
-export { generatePostStaticParams as generateStaticParams };
-export const revalidate = 60;
-
-const client = createveloomClient();
-
-interface Props { params: Promise<{ slug: string }> }
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const posts = await client.listPosts({ slug }).catch(() => null);
-  const post = Array.isArray(posts?.data) ? posts.data[0] : null;
-  return veloomMetadata(post?.seo) ?? {};
-}
-
-export default async function PostPage({ params }: Props) {
-  const { slug } = await params;
-  const posts = await client.listPosts({ slug }).catch(() => null);
-  const post = Array.isArray(posts?.data) ? posts.data[0] : null;
-
-  if (!post) return <main><h1>Post not found</h1></main>;
-
-  return (
-    <main>
-      <h1>{post.title}</h1>
-      <p>{post.excerpt}</p>
-      {(post.content ?? []).map((block: { type: string; props?: Record<string, unknown> }, i: number) => (
-        <div key={i} data-block={block.type}>
-          {block.type === 'paragraph' && <p>{String(block.props?.content ?? '')}</p>}
-          {block.type === 'heading' && <h2>{String(block.props?.content ?? '')}</h2>}
-        </div>
-      ))}
-    </main>
-  );
-}
-TS,
-
-            'app/api/revalidate/route.ts' => <<<'TS'
-import { revalidateveloom } from '@veloom/next';
-import { revalidatePath } from 'next/cache';
-import type { NextRequest } from 'next/server';
-
-export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
-  if (!body?.resource?.slug) {
-    return Response.json({ error: 'missing slug' }, { status: 400 });
-  }
-
-  await revalidateveloom(body.resource.slug, undefined, revalidatePath);
-
-  return Response.json({ revalidated: true, slug: body.resource.slug });
-}
-TS,
+            'app/api/revalidate/route.ts' => 'import { revalidateveloom } from \'@veloom/next\';' . "\n"
+                . 'import { revalidatePath } from \'next/cache\';' . "\n"
+                . 'import type { NextRequest } from \'next/server\';' . "\n" . "\n"
+                . 'export async function POST(req: NextRequest) {' . "\n"
+                . '  const body = await req.json().catch(() => null);' . "\n" . '  if (!body?.resource?.slug) {'
+                . "\n" . '    return Response.json({ error: \'missing slug\' }, { status: 400 });' . "\n"
+                . '  }' . "\n" . "\n"
+                . '  await revalidateveloom(body.resource.slug, undefined, revalidatePath);' . "\n" . "\n"
+                . '  return Response.json({ revalidated: true, slug: body.resource.slug });' . "\n" . '}',
 
             'vercel.json' => json_encode([
                 'framework' => 'nextjs',
@@ -309,67 +197,29 @@ TS,
     {
         $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
 
-        return <<<YAML
-name: Publish @veloom/nuxt + Deploy Example App
-
-on:
-  push:
-    tags:
-      - 'sdk-v*'
-  workflow_dispatch:
-
-jobs:
-  publish-sdk:
-    name: Build & publish @veloom/nuxt
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
-
-      - run: npm ci
-      - run: npm run build
-
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: \${{ secrets.NPM_TOKEN }}
-
-  deploy-example:
-    name: Deploy Nuxt 3 example app
-    runs-on: ubuntu-latest
-    needs: publish-sdk
-
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - run: npm ci
-        working-directory: examples/nuxt
-
-      - run: npm run build
-        working-directory: examples/nuxt
-        env:
-          NUXT_PUBLIC_VELOOM_API_URL: \${{ secrets.VELOOM_API_URL }}
-          NUXT_PUBLIC_VELOOM_TOKEN:   \${{ secrets.VELOOM_TOKEN }}
-
-      - name: Deploy to Vercel
-        uses: amondnet/vercel-action@v25
-        with:
-          vercel-token:      \${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id:     \${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: \${{ secrets.VERCEL_PROJECT_ID_NUXT }}
-          working-directory: examples/nuxt
-          vercel-args: '--prod'
-YAML;
+        return 'name: Publish @veloom/nuxt + Deploy Example App' . "\n" . "\n" . 'on:' . "\n" . '  push:' . "\n"
+            . '    tags:' . "\n" . '      - \'sdk-v*\'' . "\n" . '  workflow_dispatch:' . "\n" . "\n" . 'jobs:'
+            . "\n" . '  publish-sdk:' . "\n" . '    name: Build & publish @veloom/nuxt' . "\n"
+            . '    runs-on: ubuntu-latest' . "\n" . '    permissions:' . "\n" . '      contents: read' . "\n"
+            . '      id-token: write' . "\n" . "\n" . '    steps:' . "\n" . '      - uses: actions/checkout@v4'
+            . "\n" . "\n" . '      - uses: actions/setup-node@v4' . "\n" . '        with:' . "\n"
+            . '          node-version: \'20\'' . "\n" . '          registry-url: \'https://registry.npmjs.org\''
+            . "\n" . "\n" . '      - run: npm ci' . "\n" . '      - run: npm run build' . "\n" . "\n"
+            . '      - run: npm publish --provenance --access public' . "\n" . '        env:' . "\n"
+            . '          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}' . "\n" . "\n" . '  deploy-example:' . "\n"
+            . '    name: Deploy Nuxt 3 example app' . "\n" . '    runs-on: ubuntu-latest' . "\n"
+            . '    needs: publish-sdk' . "\n" . "\n" . '    steps:' . "\n" . '      - uses: actions/checkout@v4'
+            . "\n" . '      - uses: actions/setup-node@v4' . "\n" . '        with:' . "\n"
+            . '          node-version: \'20\'' . "\n" . "\n" . '      - run: npm ci' . "\n"
+            . '        working-directory: examples/nuxt' . "\n" . "\n" . '      - run: npm run build' . "\n"
+            . '        working-directory: examples/nuxt' . "\n" . '        env:' . "\n"
+            . '          NUXT_PUBLIC_VELOOM_API_URL: ${{ secrets.VELOOM_API_URL }}' . "\n"
+            . '          NUXT_PUBLIC_VELOOM_TOKEN:   ${{ secrets.VELOOM_TOKEN }}' . "\n" . "\n"
+            . '      - name: Deploy to Vercel' . "\n" . '        uses: amondnet/vercel-action@v25' . "\n"
+            . '        with:' . "\n" . '          vercel-token:      ${{ secrets.VERCEL_TOKEN }}' . "\n"
+            . '          vercel-org-id:     ${{ secrets.VERCEL_ORG_ID }}' . "\n"
+            . '          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_NUXT }}' . "\n"
+            . '          working-directory: examples/nuxt' . "\n" . '          vercel-args: \'--prod\'';
     }
 
     /**
@@ -394,67 +244,34 @@ YAML;
                 ],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
 
-            '.env.example' => <<<ENV
-NUXT_PUBLIC_VELOOM_API_URL={$siteUrl}
-NUXT_PUBLIC_VELOOM_TOKEN=your-bearer-token-here
-ENV,
+            '.env.example' => 'NUXT_PUBLIC_VELOOM_API_URL=' . ($siteUrl) . "\n"
+                . 'NUXT_PUBLIC_VELOOM_TOKEN=your-bearer-token-here',
 
-            'nuxt.config.ts' => <<<TS
-export default defineNuxtConfig({
-  modules: ['@veloom/nuxt'],
+            'nuxt.config.ts' => 'export default defineNuxtConfig({' . "\n" . '  modules: [\'@veloom/nuxt\'],'
+                . "\n" . "\n" . '  veloom: {' . "\n"
+                . '    apiUrl: process.env.NUXT_PUBLIC_VELOOM_API_URL ?? \'' . ($siteUrl) . '\',' . "\n"
+                . '    token:  process.env.NUXT_PUBLIC_VELOOM_TOKEN  ?? \'\',' . "\n" . '  },' . "\n" . "\n"
+                . '  runtimeConfig: {' . "\n" . '    public: {' . "\n"
+                . '      veloomApiUrl: process.env.NUXT_PUBLIC_VELOOM_API_URL ?? \'' . ($siteUrl) . '\',' . "\n"
+                . '    },' . "\n" . '  },' . "\n" . '});',
 
-  veloom: {
-    apiUrl: process.env.NUXT_PUBLIC_VELOOM_API_URL ?? '{$siteUrl}',
-    token:  process.env.NUXT_PUBLIC_VELOOM_TOKEN  ?? '',
-  },
+            'pages/index.vue' => '<script setup lang="ts">' . "\n" . 'const { data: site }  = useSite();' . "\n"
+                . 'const { data: posts } = usePosts({ per_page: 6 });' . "\n" . '</script>' . "\n" . "\n"
+                . '<template>' . "\n" . '  <main>' . "\n" . '    <h1>{{ site?.meta?.name }}</h1>' . "\n"
+                . '    <p>{{ site?.meta?.description }}</p>' . "\n" . '    <ul>' . "\n"
+                . '      <li v-for="post in posts?.data ?? []" :key="post.id">' . "\n"
+                . '        <NuxtLink :to="`/posts/${post.slug}`">{{ post.title }}</NuxtLink>' . "\n"
+                . '      </li>' . "\n" . '    </ul>' . "\n" . '  </main>' . "\n" . '</template>',
 
-  runtimeConfig: {
-    public: {
-      veloomApiUrl: process.env.NUXT_PUBLIC_VELOOM_API_URL ?? '{$siteUrl}',
-    },
-  },
-});
-TS,
-
-            'pages/index.vue' => <<<'VUE'
-<script setup lang="ts">
-const { data: site }  = useSite();
-const { data: posts } = usePosts({ per_page: 6 });
-</script>
-
-<template>
-  <main>
-    <h1>{{ site?.meta?.name }}</h1>
-    <p>{{ site?.meta?.description }}</p>
-    <ul>
-      <li v-for="post in posts?.data ?? []" :key="post.id">
-        <NuxtLink :to="`/posts/${post.slug}`">{{ post.title }}</NuxtLink>
-      </li>
-    </ul>
-  </main>
-</template>
-VUE,
-
-            'pages/posts/[slug].vue' => <<<'VUE'
-<script setup lang="ts">
-const route   = useRoute();
-const { data } = usePosts({ slug: route.params.slug as string, per_page: 1 });
-const post    = computed(() => data.value?.data?.[0] ?? null);
-
-useHead(() => ({
-  title: post.value?.seo?.title ?? post.value?.title ?? '',
-  meta:  [{ name: 'description', content: post.value?.seo?.description ?? '' }],
-}));
-</script>
-
-<template>
-  <main v-if="post">
-    <h1>{{ post.title }}</h1>
-    <p>{{ post.excerpt }}</p>
-  </main>
-  <main v-else><p>Post not found.</p></main>
-</template>
-VUE,
+            'pages/posts/[slug].vue' => '<script setup lang="ts">' . "\n" . 'const route   = useRoute();' . "\n"
+                . 'const { data } = usePosts({ slug: route.params.slug as string, per_page: 1 });' . "\n"
+                . 'const post    = computed(() => data.value?.data?.[0] ?? null);' . "\n" . "\n"
+                . 'useHead(() => ({' . "\n" . '  title: post.value?.seo?.title ?? post.value?.title ?? \'\','
+                . "\n" . '  meta:  [{ name: \'description\', content: post.value?.seo?.description ?? \'\' }],'
+                . "\n" . '}));' . "\n" . '</script>' . "\n" . "\n" . '<template>' . "\n"
+                . '  <main v-if="post">' . "\n" . '    <h1>{{ post.title }}</h1>' . "\n"
+                . '    <p>{{ post.excerpt }}</p>' . "\n" . '  </main>' . "\n"
+                . '  <main v-else><p>Post not found.</p></main>' . "\n" . '</template>',
 
             'README.md' => $this->generateExampleReadme('Nuxt 3', $siteUrl, $version),
         ];
@@ -471,67 +288,29 @@ VUE,
     {
         $version = (string) ($openApiDocument['info']['version'] ?? '1.0.0-beta.2');
 
-        return <<<YAML
-name: Publish @veloom/astro + Deploy Example App
-
-on:
-  push:
-    tags:
-      - 'sdk-v*'
-  workflow_dispatch:
-
-jobs:
-  publish-sdk:
-    name: Build & publish @veloom/astro
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
-
-      - run: npm ci
-      - run: npm run build
-
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: \${{ secrets.NPM_TOKEN }}
-
-  deploy-example:
-    name: Deploy Astro example app
-    runs-on: ubuntu-latest
-    needs: publish-sdk
-
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - run: npm ci
-        working-directory: examples/astro
-
-      - run: npm run build
-        working-directory: examples/astro
-        env:
-          VELOOM_API_URL: \${{ secrets.VELOOM_API_URL }}
-          VELOOM_TOKEN:   \${{ secrets.VELOOM_TOKEN }}
-
-      - name: Deploy to Vercel
-        uses: amondnet/vercel-action@v25
-        with:
-          vercel-token:      \${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id:     \${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: \${{ secrets.VERCEL_PROJECT_ID_ASTRO }}
-          working-directory: examples/astro
-          vercel-args: '--prod'
-YAML;
+        return 'name: Publish @veloom/astro + Deploy Example App' . "\n" . "\n" . 'on:' . "\n" . '  push:'
+            . "\n" . '    tags:' . "\n" . '      - \'sdk-v*\'' . "\n" . '  workflow_dispatch:' . "\n" . "\n"
+            . 'jobs:' . "\n" . '  publish-sdk:' . "\n" . '    name: Build & publish @veloom/astro' . "\n"
+            . '    runs-on: ubuntu-latest' . "\n" . '    permissions:' . "\n" . '      contents: read' . "\n"
+            . '      id-token: write' . "\n" . "\n" . '    steps:' . "\n" . '      - uses: actions/checkout@v4'
+            . "\n" . "\n" . '      - uses: actions/setup-node@v4' . "\n" . '        with:' . "\n"
+            . '          node-version: \'20\'' . "\n" . '          registry-url: \'https://registry.npmjs.org\''
+            . "\n" . "\n" . '      - run: npm ci' . "\n" . '      - run: npm run build' . "\n" . "\n"
+            . '      - run: npm publish --provenance --access public' . "\n" . '        env:' . "\n"
+            . '          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}' . "\n" . "\n" . '  deploy-example:' . "\n"
+            . '    name: Deploy Astro example app' . "\n" . '    runs-on: ubuntu-latest' . "\n"
+            . '    needs: publish-sdk' . "\n" . "\n" . '    steps:' . "\n" . '      - uses: actions/checkout@v4'
+            . "\n" . '      - uses: actions/setup-node@v4' . "\n" . '        with:' . "\n"
+            . '          node-version: \'20\'' . "\n" . "\n" . '      - run: npm ci' . "\n"
+            . '        working-directory: examples/astro' . "\n" . "\n" . '      - run: npm run build' . "\n"
+            . '        working-directory: examples/astro' . "\n" . '        env:' . "\n"
+            . '          VELOOM_API_URL: ${{ secrets.VELOOM_API_URL }}' . "\n"
+            . '          VELOOM_TOKEN:   ${{ secrets.VELOOM_TOKEN }}' . "\n" . "\n"
+            . '      - name: Deploy to Vercel' . "\n" . '        uses: amondnet/vercel-action@v25' . "\n"
+            . '        with:' . "\n" . '          vercel-token:      ${{ secrets.VERCEL_TOKEN }}' . "\n"
+            . '          vercel-org-id:     ${{ secrets.VERCEL_ORG_ID }}' . "\n"
+            . '          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_ASTRO }}' . "\n"
+            . '          working-directory: examples/astro' . "\n" . '          vercel-args: \'--prod\'';
     }
 
     /**
@@ -557,91 +336,46 @@ YAML;
                 ],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
 
-            '.env.example' => <<<ENV
-VELOOM_API_URL={$siteUrl}
-VELOOM_TOKEN=your-bearer-token-here
-ENV,
+            '.env.example' => 'VELOOM_API_URL=' . ($siteUrl) . "\n" . 'VELOOM_TOKEN=your-bearer-token-here',
 
-            'astro.config.mjs' => <<<JS
-import { defineConfig } from 'astro/config';
-import veloom from '@veloom/astro';
+            'astro.config.mjs' => 'import { defineConfig } from \'astro/config\';' . "\n"
+                . 'import veloom from \'@veloom/astro\';' . "\n" . "\n" . 'export default defineConfig({' . "\n"
+                . '  integrations: [' . "\n" . '    veloom({' . "\n"
+                . '      apiUrl: import.meta.env.VELOOM_API_URL ?? \'' . ($siteUrl) . '\',' . "\n"
+                . '      token:  import.meta.env.VELOOM_TOKEN  ?? \'\',' . "\n" . '    }),' . "\n" . '  ],'
+                . "\n" . '  output: \'static\',' . "\n" . '});',
 
-export default defineConfig({
-  integrations: [
-    veloom({
-      apiUrl: import.meta.env.VELOOM_API_URL ?? '{$siteUrl}',
-      token:  import.meta.env.VELOOM_TOKEN  ?? '',
-    }),
-  ],
-  output: 'static',
-});
-JS,
+            'src/content/config.ts' => 'import { defineCollection, z } from \'astro:content\';' . "\n"
+                . 'import { veloomLoader } from \'@veloom/astro\';' . "\n" . "\n"
+                . 'export const collections = {' . "\n" . '  posts: defineCollection({' . "\n"
+                . '    loader: veloomLoader({ contentType: \'posts\', perPage: 100 }),' . "\n"
+                . '    schema: z.object({' . "\n" . '      id:      z.number(),' . "\n"
+                . '      slug:    z.string(),' . "\n" . '      title:   z.string(),' . "\n"
+                . '      excerpt: z.string().optional(),' . "\n" . '    }).passthrough(),' . "\n" . '  }),'
+                . "\n" . '};',
 
-            'src/content/config.ts' => <<<'TS'
-import { defineCollection, z } from 'astro:content';
-import { veloomLoader } from '@veloom/astro';
+            'src/pages/index.astro' => '---' . "\n" . 'import { getCollection } from \'astro:content\';' . "\n"
+                . 'const posts = await getCollection(\'posts\');' . "\n" . '---' . "\n" . '<html lang="en">'
+                . "\n" . '  <head><meta charset="utf-8" /><title>veloom + Astro</title></head>' . "\n"
+                . '  <body>' . "\n" . '    <h1>veloom + Astro</h1>' . "\n" . '    <ul>' . "\n"
+                . '      {posts.map(post => (' . "\n"
+                . '        <li><a href={`/posts/${post.data.slug}`}>{post.data.title}</a></li>' . "\n"
+                . '      ))}' . "\n" . '    </ul>' . "\n" . '  </body>' . "\n" . '</html>',
 
-export const collections = {
-  posts: defineCollection({
-    loader: veloomLoader({ contentType: 'posts', perPage: 100 }),
-    schema: z.object({
-      id:      z.number(),
-      slug:    z.string(),
-      title:   z.string(),
-      excerpt: z.string().optional(),
-    }).passthrough(),
-  }),
-};
-TS,
-
-            'src/pages/index.astro' => <<<'ASTRO'
----
-import { getCollection } from 'astro:content';
-const posts = await getCollection('posts');
----
-<html lang="en">
-  <head><meta charset="utf-8" /><title>veloom + Astro</title></head>
-  <body>
-    <h1>veloom + Astro</h1>
-    <ul>
-      {posts.map(post => (
-        <li><a href={`/posts/${post.data.slug}`}>{post.data.title}</a></li>
-      ))}
-    </ul>
-  </body>
-</html>
-ASTRO,
-
-            'src/pages/posts/[slug].astro' => <<<'ASTRO'
----
-import { getCollection, getEntry } from 'astro:content';
-
-export async function getStaticPaths() {
-  const posts = await getCollection('posts');
-  return posts.map(post => ({ params: { slug: post.data.slug } }));
-}
-
-const { slug } = Astro.params;
-const posts = await getCollection('posts', p => p.data.slug === slug);
-const post  = posts[0]?.data;
----
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>{post?.title ?? 'Not found'}</title>
-  </head>
-  <body>
-    {post ? (
-      <main>
-        <h1>{post.title}</h1>
-        <p>{post.excerpt}</p>
-      </main>
-    ) : (
-      <main><h1>Post not found</h1></main>
-    )}
-  </body>
-</html>
-ASTRO,
+            'src/pages/posts/[slug].astro' => '---' . "\n"
+                . 'import { getCollection, getEntry } from \'astro:content\';' . "\n" . "\n"
+                . 'export async function getStaticPaths() {' . "\n"
+                . '  const posts = await getCollection(\'posts\');' . "\n"
+                . '  return posts.map(post => ({ params: { slug: post.data.slug } }));' . "\n" . '}' . "\n"
+                . "\n" . 'const { slug } = Astro.params;' . "\n"
+                . 'const posts = await getCollection(\'posts\', p => p.data.slug === slug);' . "\n"
+                . 'const post  = posts[0]?.data;' . "\n" . '---' . "\n" . '<html lang="en">' . "\n" . '  <head>'
+                . "\n" . '    <meta charset="utf-8" />' . "\n"
+                . '    <title>{post?.title ?? \'Not found\'}</title>' . "\n" . '  </head>' . "\n" . '  <body>'
+                . "\n" . '    {post ? (' . "\n" . '      <main>' . "\n" . '        <h1>{post.title}</h1>' . "\n"
+                . '        <p>{post.excerpt}</p>' . "\n" . '      </main>' . "\n" . '    ) : (' . "\n"
+                . '      <main><h1>Post not found</h1></main>' . "\n" . '    )}' . "\n" . '  </body>' . "\n"
+                . '</html>',
 
             'README.md' => $this->generateExampleReadme('Astro', $siteUrl, $version),
         ];
@@ -655,47 +389,22 @@ ASTRO,
     {
         $frameworkLower = strtolower($framework);
 
-        return <<<MARKDOWN
-# veloom + {$framework} Example App
-
-A complete, production-ready {$framework} example app powered by the veloom headless WordPress API.
-
-**veloom API version:** `{$version}`  
-**CMS endpoint:** `{$siteUrl}`
-
-## Quick start
-
-```bash
-cp .env.example .env.local    # or .env for Nuxt/Astro
-# Fill in VELOOM_API_URL and VELOOM_TOKEN
-npm install
-npm run dev
-```
-
-## Environment variables
-
-| Variable | Description |
-|---|---|
-| `VELOOM_API_URL` | Your WordPress site URL |
-| `VELOOM_TOKEN` | veloom bearer token |
-
-## Re-generate the SDK
-
-```bash
-# From your WordPress install
-wp veloom sdk export --output=./src/lib/veloom-sdk.ts
-wp veloom sdk export --format={$frameworkLower} --output=./src/lib/veloom-integration.ts
-```
-
-## Deploy
-
-This example is pre-configured for Vercel. Set the environment variables in your project
-settings and run `vercel --prod`.
-
-## Learn more
-
-- [veloom documentation](https://veloom.dev/docs)
-- [veloom API reference](https://veloom.dev/docs/api)
-MARKDOWN;
+        return '# veloom + ' . ($framework) . ' Example App' . "\n" . "\n" . 'A complete, production-ready '
+            . ($framework) . ' example app powered by the veloom headless WordPress API.' . "\n" . "\n"
+            . '**veloom API version:** `' . ($version) . '`  ' . "\n" . '**CMS endpoint:** `' . ($siteUrl) . '`'
+            . "\n" . "\n" . '## Quick start' . "\n" . "\n" . '```bash' . "\n"
+            . 'cp .env.example .env.local    # or .env for Nuxt/Astro' . "\n"
+            . '# Fill in VELOOM_API_URL and VELOOM_TOKEN' . "\n" . 'npm install' . "\n" . 'npm run dev' . "\n"
+            . '```' . "\n" . "\n" . '## Environment variables' . "\n" . "\n" . '| Variable | Description |'
+            . "\n" . '|---|---|' . "\n" . '| `VELOOM_API_URL` | Your WordPress site URL |' . "\n"
+            . '| `VELOOM_TOKEN` | veloom bearer token |' . "\n" . "\n" . '## Re-generate the SDK' . "\n" . "\n"
+            . '```bash' . "\n" . '# From your WordPress install' . "\n"
+            . 'wp veloom sdk export --output=./src/lib/veloom-sdk.ts' . "\n" . 'wp veloom sdk export --format='
+            . ($frameworkLower) . ' --output=./src/lib/veloom-integration.ts' . "\n" . '```' . "\n" . "\n"
+            . '## Deploy' . "\n" . "\n"
+            . 'This example is pre-configured for Vercel. Set the environment variables in your project' . "\n"
+            . 'settings and run `vercel --prod`.' . "\n" . "\n" . '## Learn more' . "\n" . "\n"
+            . '- [veloom documentation](https://veloom.dev/docs)' . "\n"
+            . '- [veloom API reference](https://veloom.dev/docs/api)';
     }
 }

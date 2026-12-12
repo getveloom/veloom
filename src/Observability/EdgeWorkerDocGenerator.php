@@ -31,106 +31,57 @@ final class EdgeWorkerDocGenerator
     {
         $apiUrl = rtrim($apiUrl, '/');
 
-        return <<<JS
-/**
- * veloom × Cloudflare Workers
- * --------------------------------
- * Cache veloom API responses at the edge using the Cache API.
- * Deploy this as a Cloudflare Worker in front of your veloom WordPress install.
- *
- * Required environment variables:
- *   VELOOM_TOKEN  — Bearer token for authenticated endpoints
- *   VELOOM_ORIGIN — Base URL, e.g. "{$apiUrl}"
- */
-
-export default {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-
-    // Only cache GET requests to the veloom API namespace.
-    if (!url.pathname.startsWith('/wp-json/veloom/') || request.method !== 'GET') {
-      return fetch(request);
-    }
-
-    const cacheKey = new Request(url.toString());
-    const cache    = caches.default;
-    const cached   = await cache.match(cacheKey);
-
-    if (cached) {
-      return new Response(cached.body, {
-        status:  cached.status,
-        headers: { ...Object.fromEntries(cached.headers), 'X-veloom-Cache': 'HIT' },
-      });
-    }
-
-    const origin   = env.VELOOM_ORIGIN ?? '{$apiUrl}';
-    const upstream = new URL(origin + url.pathname + url.search);
-    const response = await fetch(upstream.toString(), {
-      headers: { Authorization: 'Bearer ' + (env.VELOOM_TOKEN ?? '') },
-    });
-
-    if (response.ok) {
-      const toCache = new Response(response.clone().body, {
-        status:  response.status,
-        headers: {
-          ...Object.fromEntries(response.headers),
-          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=30',
-          'X-veloom-Cache': 'MISS',
-        },
-      });
-      ctx.waitUntil(cache.put(cacheKey, toCache));
-    }
-
-    return response;
-  },
-};
-JS;
+        return '/**' . "\n" . ' * veloom × Cloudflare Workers' . "\n" . ' * --------------------------------'
+            . "\n" . ' * Cache veloom API responses at the edge using the Cache API.' . "\n"
+            . ' * Deploy this as a Cloudflare Worker in front of your veloom WordPress install.' . "\n" . ' *'
+            . "\n" . ' * Required environment variables:' . "\n"
+            . ' *   VELOOM_TOKEN  — Bearer token for authenticated endpoints' . "\n"
+            . ' *   VELOOM_ORIGIN — Base URL, e.g. "' . ($apiUrl) . '"' . "\n" . ' */' . "\n" . "\n"
+            . 'export default {' . "\n" . '  async fetch(request, env, ctx) {' . "\n"
+            . '    const url = new URL(request.url);' . "\n" . "\n"
+            . '    // Only cache GET requests to the veloom API namespace.' . "\n"
+            . '    if (!url.pathname.startsWith(\'/wp-json/veloom/\') || request.method !== \'GET\') {' . "\n"
+            . '      return fetch(request);' . "\n" . '    }' . "\n" . "\n"
+            . '    const cacheKey = new Request(url.toString());' . "\n"
+            . '    const cache    = caches.default;' . "\n"
+            . '    const cached   = await cache.match(cacheKey);' . "\n" . "\n" . '    if (cached) {' . "\n"
+            . '      return new Response(cached.body, {' . "\n" . '        status:  cached.status,' . "\n"
+            . '        headers: { ...Object.fromEntries(cached.headers), \'X-veloom-Cache\': \'HIT\' },' . "\n"
+            . '      });' . "\n" . '    }' . "\n" . "\n" . '    const origin   = env.VELOOM_ORIGIN ?? \''
+            . ($apiUrl) . '\';' . "\n" . '    const upstream = new URL(origin + url.pathname + url.search);'
+            . "\n" . '    const response = await fetch(upstream.toString(), {' . "\n"
+            . '      headers: { Authorization: \'Bearer \' + (env.VELOOM_TOKEN ?? \'\') },' . "\n" . '    });'
+            . "\n" . "\n" . '    if (response.ok) {' . "\n"
+            . '      const toCache = new Response(response.clone().body, {' . "\n"
+            . '        status:  response.status,' . "\n" . '        headers: {' . "\n"
+            . '          ...Object.fromEntries(response.headers),' . "\n"
+            . '          \'Cache-Control\': \'public, s-maxage=60, stale-while-revalidate=30\',' . "\n"
+            . '          \'X-veloom-Cache\': \'MISS\',' . "\n" . '        },' . "\n" . '      });' . "\n"
+            . '      ctx.waitUntil(cache.put(cacheKey, toCache));' . "\n" . '    }' . "\n" . "\n"
+            . '    return response;' . "\n" . '  },' . "\n" . '};';
     }
 
     private function fastlyCompute(string $apiUrl): string
     {
         $apiUrl = rtrim($apiUrl, '/');
 
-        return <<<TS
-/**
- * veloom × Fastly Compute
- * ---------------------------
- * Cache veloom API responses at the edge using Fastly's fetch API.
- * Requires @fastly/js-compute runtime.
- *
- * Set backend "veloom_origin" to "{$apiUrl}" in your fastly.toml.
- */
-import { CacheOverride } from 'fastly:cache-override';
-
-addEventListener('fetch', (event) => {
-  event.respondWith(handleRequest(event.request));
-});
-
-async function handleRequest(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-
-  if (!url.pathname.startsWith('/wp-json/veloom/') || request.method !== 'GET') {
-    return fetch(request, { backend: 'veloom_origin' });
-  }
-
-  const cacheOverride = new CacheOverride('override', {
-    ttl: 60,
-    swr: 30,
-  });
-
-  const response = await fetch(request, {
-    backend: 'veloom_origin',
-    cacheOverride,
-  });
-
-  return new Response(response.body, {
-    status:  response.status,
-    headers: {
-      ...Object.fromEntries(response.headers),
-      'X-veloom-Cache': response.headers.get('Age') ? 'HIT' : 'MISS',
-    },
-  });
-}
-TS;
+        return '/**' . "\n" . ' * veloom × Fastly Compute' . "\n" . ' * ---------------------------' . "\n"
+            . ' * Cache veloom API responses at the edge using Fastly\'s fetch API.' . "\n"
+            . ' * Requires @fastly/js-compute runtime.' . "\n" . ' *' . "\n"
+            . ' * Set backend "veloom_origin" to "' . ($apiUrl) . '" in your fastly.toml.' . "\n" . ' */' . "\n"
+            . 'import { CacheOverride } from \'fastly:cache-override\';' . "\n" . "\n"
+            . 'addEventListener(\'fetch\', (event) => {' . "\n"
+            . '  event.respondWith(handleRequest(event.request));' . "\n" . '});' . "\n" . "\n"
+            . 'async function handleRequest(request: Request): Promise<Response> {' . "\n"
+            . '  const url = new URL(request.url);' . "\n" . "\n"
+            . '  if (!url.pathname.startsWith(\'/wp-json/veloom/\') || request.method !== \'GET\') {' . "\n"
+            . '    return fetch(request, { backend: \'veloom_origin\' });' . "\n" . '  }' . "\n" . "\n"
+            . '  const cacheOverride = new CacheOverride(\'override\', {' . "\n" . '    ttl: 60,' . "\n"
+            . '    swr: 30,' . "\n" . '  });' . "\n" . "\n" . '  const response = await fetch(request, {' . "\n"
+            . '    backend: \'veloom_origin\',' . "\n" . '    cacheOverride,' . "\n" . '  });' . "\n" . "\n"
+            . '  return new Response(response.body, {' . "\n" . '    status:  response.status,' . "\n"
+            . '    headers: {' . "\n" . '      ...Object.fromEntries(response.headers),' . "\n"
+            . '      \'X-veloom-Cache\': response.headers.get(\'Age\') ? \'HIT\' : \'MISS\',' . "\n" . '    },'
+            . "\n" . '  });' . "\n" . '}';
     }
 }
