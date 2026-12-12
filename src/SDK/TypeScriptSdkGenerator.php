@@ -44,36 +44,18 @@ final class TypeScriptSdkGenerator
 
     private function runtimeTypes(): string
     {
-        return <<<'TS'
-export type veloomScalar = string | number | boolean;
-export type veloomQueryValue = veloomScalar | null | undefined | Array<veloomScalar>;
-export type veloomQueryParams = Record<string, veloomQueryValue>;
-
-export interface VeloomClientOptions {
-  baseUrl?: string;
-  token?: string;
-  fetch?: typeof fetch;
-  headers?: HeadersInit;
-}
-
-export interface VeloomRequestOptions {
-  token?: string;
-  headers?: HeadersInit;
-  signal?: AbortSignal;
-}
-
-export class VeloomApiError extends Error {
-  readonly status: number;
-  readonly payload: unknown;
-
-  constructor(message: string, status: number, payload: unknown) {
-    super(message);
-    this.name = 'veloomApiError';
-    this.status = status;
-    this.payload = payload;
-  }
-}
-TS;
+        return 'export type veloomScalar = string | number | boolean;' . "\n"
+            . 'export type veloomQueryValue = veloomScalar | null | undefined | Array<veloomScalar>;' . "\n"
+            . 'export type veloomQueryParams = Record<string, veloomQueryValue>;' . "\n" . "\n"
+            . 'export interface VeloomClientOptions {' . "\n" . '  baseUrl?: string;' . "\n"
+            . '  token?: string;' . "\n" . '  fetch?: typeof fetch;' . "\n" . '  headers?: HeadersInit;' . "\n"
+            . '}' . "\n" . "\n" . 'export interface VeloomRequestOptions {' . "\n" . '  token?: string;' . "\n"
+            . '  headers?: HeadersInit;' . "\n" . '  signal?: AbortSignal;' . "\n" . '}' . "\n" . "\n"
+            . 'export class VeloomApiError extends Error {' . "\n" . '  readonly status: number;' . "\n"
+            . '  readonly payload: unknown;' . "\n" . "\n"
+            . '  constructor(message: string, status: number, payload: unknown) {' . "\n"
+            . '    super(message);' . "\n" . '    this.name = \'veloomApiError\';' . "\n"
+            . '    this.status = status;' . "\n" . '    this.payload = payload;' . "\n" . '  }' . "\n" . '}';
     }
 
     /**

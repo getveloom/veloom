@@ -157,7 +157,8 @@ final class AuditLog
         $table = $wpdb->prefix . self::TABLE_NAME;
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table name is from trusted prefix+constant, column list is a private constant
         $rows  = $wpdb->get_results(
-            $wpdb->prepare( // @phpstan-ignore-next-line
+            $wpdb->prepare(
+                // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- self::SELECT_COLUMNS is a trusted private constant; table name uses $wpdb->prefix (@phpstan-ignore-next-line)
                 'SELECT ' . self::SELECT_COLUMNS . " FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
                 $limit,
                 $offset
@@ -201,7 +202,8 @@ final class AuditLog
             if ($ts === false || $ts <= 0) {
                 // Invalid cursor — fall back to the most recent entries.
                 $rows = $wpdb->get_results(
-                    $wpdb->prepare( // @phpstan-ignore-next-line
+                    $wpdb->prepare(
+                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- self::SELECT_COLUMNS is a trusted private constant; table name uses $wpdb->prefix (@phpstan-ignore-next-line)
                         'SELECT ' . self::SELECT_COLUMNS . " FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d",
                         $limit
                     ),
@@ -210,7 +212,8 @@ final class AuditLog
             } else {
                 $beforeDatetime = gmdate('Y-m-d H:i:s', $ts);
                 $rows = $wpdb->get_results(
-                    $wpdb->prepare( // @phpstan-ignore-next-line
+                    $wpdb->prepare(
+                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- self::SELECT_COLUMNS is a trusted private constant; table name uses $wpdb->prefix (@phpstan-ignore-next-line)
                         'SELECT ' . self::SELECT_COLUMNS . " FROM {$table} WHERE created_at < %s ORDER BY created_at DESC, id DESC LIMIT %d",
                         $beforeDatetime,
                         $limit
@@ -220,7 +223,8 @@ final class AuditLog
             }
         } else {
             $rows = $wpdb->get_results(
-                $wpdb->prepare( // @phpstan-ignore-next-line
+                $wpdb->prepare(
+                    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- self::SELECT_COLUMNS is a trusted private constant; table name uses $wpdb->prefix (@phpstan-ignore-next-line)
                     'SELECT ' . self::SELECT_COLUMNS . " FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d",
                     $limit
                 ),

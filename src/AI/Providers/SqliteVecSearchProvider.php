@@ -50,6 +50,7 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
     private const VECTOR_DIMS   = 128;   // TF-IDF vocabulary size
     private const DB_OPTION_KEY = 'veloom_sqlite_vec_db_path';
 
+     // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- PDO is used intentionally for SQLite vector search; $wpdb does not support SQLite extensions
     private ?\PDO $pdo = null;
     private bool $ready = false;
 
@@ -133,6 +134,7 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
             return [];
         }
         $stmt->execute([$postId]);
+         // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- PDO is used intentionally for SQLite vector search; $wpdb does not support SQLite extensions
         $data = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if (! $data || empty($data['vector_blob'])) {
@@ -228,7 +230,9 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
                 wp_mkdir_p($dir);
             }
 
+             // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- PDO is used intentionally for SQLite vector search; $wpdb does not support SQLite extensions
             $this->pdo = new \PDO('sqlite:' . $dbPath);
+             // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- PDO is used intentionally for SQLite vector search; $wpdb does not support SQLite extensions
             $this->pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
 
             // WAL mode for concurrent read performance.
@@ -295,6 +299,7 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
             }
         }
 
+         // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- PDO is used intentionally for SQLite vector search; $wpdb does not support SQLite extensions
         $rows = ($stmt !== false) ? $stmt->fetchAll(\PDO::FETCH_ASSOC) : [];
         // Filter by post type when specified (requires a WP DB round-trip for
         // the post type lookup — only done once per search request).
@@ -366,6 +371,7 @@ final class SqliteVecSearchProvider implements SemanticSearchProviderInterface
         }
 
         $queryStmt = $this->pdo->query('SELECT plaintext FROM embeddings LIMIT 5000');
+         // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- PDO is used intentionally for SQLite vector search; $wpdb does not support SQLite extensions
         $rows = ($queryStmt !== false) ? $queryStmt->fetchAll(\PDO::FETCH_COLUMN, 0) : [];
 
         $termFreq = [];
