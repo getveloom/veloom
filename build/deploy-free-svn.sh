@@ -237,6 +237,33 @@ SVN_CHANGES=$(svn status "$TRUNK_DIR" | grep -v '^$' | wc -l | tr -d ' ')
 echo "      ${SVN_CHANGES} file(s) changed in trunk."
 
 # --------------------------------------------------------------------------
+# Step 4b — Sync plugin assets (icon, banner, screenshots) into SVN assets/
+# --------------------------------------------------------------------------
+# WordPress.org serves the plugin icon, banner, and screenshots from the
+# SVN-level assets/ directory — NOT from trunk/. Only ship the WP.org-facing
+# asset files: icon.svg, icon-*.png, banner-*.jpg/png, screenshot-*.png/jpg.
+echo ""
+echo "[4b/6] Syncing WP.org assets into assets/..."
+ASSETS_SVN_DIR="${SVN_DIR}/assets"
+mkdir -p "$ASSETS_SVN_DIR"
+rsync -rlc \
+    --exclude='.svn' \
+    --exclude='.DS_Store' \
+    --include='icon.svg' \
+    --include='icon-*.png' \
+    --include='banner-*.png' \
+    --include='banner-*.jpg' \
+    --include='screenshot-*.png' \
+    --include='screenshot-*.jpg' \
+    --exclude='*' \
+    "${ROOT_DIR}/assets/" "${ASSETS_SVN_DIR}/"
+svn status "$ASSETS_SVN_DIR" | grep '^?' | awk '{print $2}' | while read -r f; do
+    svn add --force "$f" 2>&1 | sed 's/^/        /'
+done
+ASSET_CHANGES=$(svn status "$ASSETS_SVN_DIR" | grep -v '^$' | wc -l | tr -d ' ')
+echo "      ${ASSET_CHANGES} asset file(s) staged in assets/."
+
+# --------------------------------------------------------------------------
 # Step 5 — Create versioned tag
 # --------------------------------------------------------------------------
 echo ""

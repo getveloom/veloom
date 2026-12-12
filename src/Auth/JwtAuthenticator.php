@@ -137,6 +137,7 @@ final class JwtAuthenticator
         if ($secret === null) {
             throw new \RuntimeException(
                 'JWT secret is not configured. '
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- developer-facing exception, not HTML output
                 . 'Define ' . self::SECRET_CONSTANT . ' in wp-config.php.'
             );
         }

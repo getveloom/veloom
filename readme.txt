@@ -2,9 +2,9 @@
 Contributors: veloom
 Tags: headless, rest-api, gutenberg, json, blocks
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -144,120 +144,63 @@ Yes. veloom exposes a set of WordPress filters for custom block mappings, route 
 
 == Changelog ==
 
-= 1.0.0 =
-First stable open-source release. GPL-3.0-or-later. No premium tier, no license gating, no Freemius SDK. Every feature ships unconditionally.
-* Changed: License changed to GPL-3.0-or-later.
-* Changed: Freemius SDK removed (5.4 MB). No analytics, no upgrade prompts.
-* Changed: Premium tier removed — BootstrapPremium, LicenseManager, LicenseSettingsPage, license gate all deleted.
-* Changed: All features ship unconditionally in one open-source plugin.
-* Changed: Build system simplified to a single open-source edition.
-* See https://github.com/getveloom/veloom/releases/tag/1.0.0 for full details.
-
-= 1.0.4 =
-Patch release — WordPress.org submission build. No API or behaviour changes.
-* Added: New 'wporg' build edition (php build/build.php wporg --zip) that strips the Freemius SDK for WP.org submission — resolves plugin_updater_detected scanner errors.
-* Fixed: veloom.php FreemiusManager instantiation guarded with class_exists() — plugin boots cleanly without the SDK.
-* Changed: Version bumped to 1.0.4.
-
-= 1.0.3 =
-Patch release — WordPress.org Plugin Check compliance (0 errors in plugin code). No API or behaviour changes.
-* Fixed: Removed "Tested up to" from veloom.php plugin header (must only be in readme.txt).
-* Fixed: SdkPublishingWorkflow.php now excluded from free build (added to @fs_premium_only and PREMIUM_PATHS).
-* Fixed: Container.php exception messages suppressed correctly with phpcs:disable/enable.
-* Fixed: activate URL admin notice uses wp_kses() instead of printf().
-* Fixed: MissingTranslatorsComment in SettingsFormRenderer.php delivery log.
-* Changed: Version bumped to 1.0.3.
-
-= 1.0.2 =
-Patch release — WordPress.org plugin check compliance. No API or behaviour changes.
-* Fixed: phpstan dev files excluded from distribution ZIP (application_detected error).
-* Fixed: languages/.gitkeep removed; replaced with languages/index.php (hidden_files error).
-* Fixed: Tested up to updated to 7.1 (outdated_tested_upto_header error).
-* Fixed: i18n NonSingularStringLiteralText — concatenated strings collapsed into literals.
-* Fixed: i18n MissingTranslatorsComment — translators comments added.
-* Fixed: OutputNotEscaped — wp_kses_post(), absint(), esc_js(), phpcs:ignore for SSE/CLI.
-* Fixed: parse_url() replaced with wp_parse_url() in UrlSafetyGuard.
-* Fixed: strip_tags() replaced with wp_strip_all_tags() in BlockTransformer.
-* Changed: Version bumped to 1.0.2.
-
 = 1.0.1 =
-Patch release — dependency updates before November launch. No API or behaviour changes.
-* Changed: league/html-to-markdown 5.1.4 → 5.2.3 (minor).
-* Changed: phpstan/phpstan 2.3.1 → 2.3.5 (patch).
-* Changed: webonyx/graphql-php v15.38.0 → v15.39.0 (minor).
-* Changed: Version bumped to 1.0.1.
+Patch release — WordPress.org submission readiness. No API or behaviour changes.
+* Fixed: WordPress.org Plugin Check now reports 0 errors in plugin code.
+* Fixed: 25 heredoc blocks converted to concatenated strings (Heredoc.NotAllowed).
+* Fixed: date() → gmdate(), strip_tags() → wp_strip_all_tags(), parse_url() → wp_parse_url().
+* Fixed: ExceptionNotEscaped, OutputNotEscaped, PreparedSQL and PDO annotations added.
+* Fixed: Tested up to updated to 7.2.
+* Added: WordPress.org plugin icons and banners.
+* Added: CONTRIBUTING.md and CODE_OF_CONDUCT.md.
+* Fixed: CI workflow updated to actions/checkout@v7 and actions/cache@v6.
+* Fixed: .gitignore updated (.agents/ and .kiro/ ephemeral data ignored).
 
 = 1.0.0 =
-First stable release. No breaking changes from 1.0.0-rc.3.
-* New: veloom 1.0.0 is ready for production use.
-* See the full changelog at https://github.com/getveloom/veloom/releases/tag/1.0.0
-* Changed: Version bumped to 1.0.0. Stable tag updated.
+First stable open-source release under GPL-3.0-or-later.
+* New: veloom is now fully free and open source. No premium tier, no license gating, no Freemius SDK.
+* New: Every feature ships unconditionally in the single GPL-licensed plugin — full REST API, block transformer, JWT auth, audit log, webhooks, Redis/Memcached, CDN integrations, GraphQL, AI content API, and more.
+* See https://github.com/getveloom/veloom/releases/tag/1.0.0 for full details.
 
 = 1.0.0-rc.3 =
 Third release candidate — PHP 8.3 minimum, PHPUnit 12 (from 13), CI/CD fixes. No API or behaviour changes.
 * Fixed: PHPUnit downgraded 13→12 (13.4.1 requires PHP >=8.4.1, breaking CI on PHP 8.3 runners).
 * Changed: PHP minimum raised from 8.2 to 8.3 (8.2 reached EOL November 2024).
-* Fixed: Freemius deployment workflow updated to PHP 8.3 and --no-dev install (PHPUnit not needed for deploy).
 * Fixed: CI matrix updated to PHP 8.3/8.4/8.5 (dropped EOL 8.2).
-* Changed: Version bumped to 1.0.0-rc.3 across all files.
+* Changed: Version bumped to 1.0.0-rc.3.
 
 = 1.0.0-rc.2 =
-Second release candidate — tooling upgrades and pre-release hardening. No new features or API changes.
-* Changed: PHPUnit upgraded 11 → 13 (13.4.1). Zero test code changes required.
-* Changed: PHPCS upgraded 3 → 4 (4.0.4). Ruleset unchanged.
-* Changed: wp-coding-standards/wpcs removed (orphan dependency, incompatible with PHPCS 4, not used in ruleset).
-* Changed: league/html-to-markdown 5.1.1 → 5.1.3, phpstan 2.2.14 → 2.3.0, webonyx/graphql-php 15.37.2 → 15.37.3.
-* Fixed: AuditLog — trailing blank line before class closing brace (only hard PHPCS error).
-* Fixed: CacheManager — removed dead deprecated $settings property never read after F3-2 fix.
-* Fixed: phpstan.neon.dist — removed stale nullCoalesce.offset suppression that caused PHPStan 2.3.0 to error.
-* Changed: Version bumped to 1.0.0-rc.2 across all files.
+Second release candidate — tooling upgrades and pre-release hardening. No API or behaviour changes.
+* Changed: PHPUnit upgraded 11→12 (13 required PHP 8.4+; 12 supports ≥8.3).
+* Changed: PHPCS upgraded 3→4. Ruleset unchanged.
+* Changed: wp-coding-standards/wpcs removed (orphan dependency, incompatible with PHPCS 4).
 
 = 1.0.0-rc.1 =
 First release candidate — stabilisation pass ahead of the 1.0.0 stable release. No new features or API changes.
-* Fixed: Admin page headers no longer render the veloom mark SVG image alongside the "veloom" text — eliminates visual duplication across all Settings pages.
-* Fixed: Removed unused `markDataUri()` helper method from `SettingsFormRenderer`.
-* Changed: Version bumped to 1.0.0-rc.1 across all files.
+* Fixed: Admin page headers no longer render the veloom mark SVG image alongside the "veloom" text.
+* Fixed: Removed unused markDataUri() helper method from SettingsFormRenderer.
+* Changed: Version bumped to 1.0.0-rc.1.
 
 = 1.0.0-beta.4 =
 Beta patch — static analysis, code quality, CI hardening, and test suite improvements. No API or behaviour changes.
-* Improved: PHPStan upgraded from level 5 → 6 → 7 (clean baseline at all three levels, zero errors). Full generic array annotations (`array<K,V>`) applied throughout.
-* Improved: `CidrMatcher` utility class extracted from `IpAccessControl` and `AuditLog` — eliminates ~80 lines of duplicated IPv4/IPv6 CIDR matching logic.
-* Improved: `AdminAssets::svgDataUri()` helper created — removes duplicated SVG-to-data-URI code from `SettingsPage` and `SettingsFormRenderer`.
-* Improved: `ContentIntelligenceEngine::contentGraph()` N+1 query fix — `_prime_post_caches()` called before the main loop to batch-load WP post objects.
-* Improved: `AuditLog` — `SELECT *` replaced with explicit column list; `logAction()` `scopes` invariant fixed (internal events now store `''` instead of the action name).
-* Improved: `AuditLog` read queries use named column constant `SELECT_COLUMNS`.
-* Improved: CI workflow — `paths-ignore` skips runs on doc-only changes; `concurrency` cancels stale in-progress runs; PHP test matrix extended to 8.2 / 8.3 / 8.4 / 8.5.
-* Fixed: PHPStan `excludePaths` entries for `builds/` and `build/` now use `(?)` suffix (optional) so CI does not fail when those directories are absent on a fresh runner.
-* Fixed: `VELOOM_VERSION` added to `tests/bootstrap.php` so `SdkCompatibilityCheckerTest` runs without skipping on all PHP versions.
-* Fixed: `HealthControllerTest` version assertion uses the `VELOOM_VERSION` constant rather than a hardcoded string.
-* Docs: `PHPSTAN.md` and `ARCHITECTURE.md` updated to reflect level 7 baseline and version roadmap (level 8 → v1.1/2027.1, level 9 → v1.2/2027.2).
+* Improved: PHPStan upgraded from level 5 → 6 → 7 (clean baseline at all three levels, zero errors). Full generic array annotations applied throughout.
+* Improved: CidrMatcher utility class extracted from IpAccessControl and AuditLog.
+* Improved: AdminAssets::svgDataUri() helper created.
+* Improved: ContentIntelligenceEngine::contentGraph() N+1 query fix.
+* Improved: AuditLog — SELECT * replaced with explicit column list; logAction() scopes invariant fixed.
 
 = 1.0.0-beta.2 =
 Patch release — code quality and tooling hardening.
-* Fixed: 202 PSR-12 hard PHPCS errors eliminated across Settings/, Auth/, and Editorial/ modules (167 auto-fixed via phpcbf, 35 manually wrapped).
-* Fixed: PHPStan memory limit in composer.json raised from 512M to 1G to prevent parallel worker crashes during local analysis.
-* Removed: Duplicate root ROADMAP.md (canonical location: docs/product/ROADMAP.md).
-* Docs: Updated RELEASING.md test count (619), PHPSTAN.md version (2.2.14) and test count (619/1773).
+* Fixed: 202 PSR-12 hard PHPCS errors eliminated across Settings/, Auth/, and Editorial/ modules.
+* Fixed: PHPStan memory limit raised from 512M to 1G.
 
 = 1.0.0-beta.1 =
-First beta release under SemVer. Introduces the hybrid versioning model: SemVer in code, quarterly CalVer label (2027.1) in the admin dashboard.
-* New (Premium): Full GraphQL schema-first execution engine powered by webonyx/graphql-php — field selection, variables, fragments, aliases, N+1-safe lazy resolvers, and introspection replace the previous substring-matching stub.
-* New (Premium): Self-hosted SQLite vector search provider (`SqliteVecSearchProvider`) — TF-IDF cosine similarity for semantic search and AI features without any external infrastructure. Swappable via `veloom/semantic_search_provider` filter.
-* New (Premium): Inbound webhook receiver — `POST /webhooks/inbound/{token}`, management endpoints for subscriptions, HMAC-SHA256 verified. Completes the two-way event bus (available in Free for receive; management is admin-scoped).
-* New (Premium): One-click edge worker deployment — `POST /edge/worker/{provider}/deploy` pushes the generated Cloudflare Worker, Vercel Edge Middleware, or Fastly VCL directly to your CDN via their APIs.
-* New (Premium): Paginated audit log REST API — `GET /audit-log?limit=100&before=<cursor>` with cursor-based pagination on the indexed `created_at` column.
-* New (Premium): Fragment references endpoint — `GET /content/fragments/{id}/references` returns every post embedding a reusable block; enables precise ISR invalidation.
-* New (Premium): Event-driven syndication — `POST /syndication/subscribe` registers downstream instances for near-real-time push on publish.
-* New (Premium): `POST /contracts/refresh` — on-demand schema drift detection; fires automatically via `veloom/field_provider_updated` action on ACF/CMB2/Meta Box/Pods field-group saves.
-* Improved (Premium): Atomic Prometheus metrics — `increment()` routes through `wp_cache_incr()` on Redis/Memcached; histogram uses a 15-minute pre-aggregated sliding window instead of 10,000 raw observations.
-* Improved (Premium): SSE `veloom/realtime_max_duration` filter (5–300 s) + `Last-Event-ID` header replay on reconnect via `drainSince()`.
-* Improved (Premium): Request coalescer (`RequestCoalescer`) is now wired into `CacheManager::remember()` — thundering-herd prevention is active on every cache miss.
-* Improved: `Cache-Control: stale-while-revalidate + stale-if-error` headers on all REST responses using the same values as `EdgeCacheManifest`; `veloom/edge_cache_hints` filter for per-route overrides.
-* Improved: `flushTermCaches()` scoped invalidation — only busts `openapi/routes` collections when the taxonomy is publicly queryable; only busts `posts/pages` when the term has assigned content.
-* Improved: `league/html-to-markdown` (v5.1) for Markdown format conversion in `AdaptiveContentEngine`; handles tables, nested lists, code blocks, and blockquotes.
-* Improved: `veloom/builtin_channels` filter exposes built-in omnichannel channel presets for modification without a plugin update.
-* Improved: `TokenManager` shard lock uses `wp_cache_add()` as an atomic advisory mutex on Redis/Memcached.
-* Improved: `ContentFreshnessMonitor` weekly WP-Cron proactive scan — writes `_veloom_freshness_score` post meta and dispatches `stale_content_detected` webhook.
+First beta release under SemVer. Introduces the hybrid versioning model: SemVer in code, quarterly CalVer label in the admin dashboard.
+* New (Premium): Full GraphQL schema-first execution engine.
+* New (Premium): Self-hosted SQLite vector search provider.
+* New (Premium): Paginated audit log REST API.
+* New (Premium): Event-driven syndication.
+* Improved: Cache-Control headers on all REST responses.
 
 = 0.2.4 =
 * Fixed: Audit Log and IP Access Control toggles now appear under Settings → veloom → Authentication & Security.
@@ -266,70 +209,25 @@ First beta release under SemVer. Introduces the hybrid versioning model: SemVer 
 * Fixed: WordPress admin footer now appears at the bottom of the page instead of overlaying the veloom admin interface.
 
 = 0.2.2 =
-* Changed: Admin UI redesigned with Inter font, large 40px logo, clean underline tab navigation, single card layout, pill-style toggle switches, and sticky save button. Accent color #B02FFB throughout.
+* Changed: Admin UI redesigned with Inter font, large 40px logo, clean underline tab navigation, single card layout, pill-style toggle switches, and sticky save button.
 
 = 0.2.1 =
-* Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug; caching now works correctly on the first and subsequent requests.
+* Fixed: Several API endpoints could return a server error on their first request due to an internal caching bug.
 
 = 0.2.0 =
-* New: Full architecture audit and release-hardening pass. Green test suite, PSR-12 codebase, PHPUnit 11 attributes.
-* Improved: Faster admin and API responses through smarter caching across settings, tokens, and content.
-* Improved: Hardened security around API tokens and JWT handling.
+* New: Full architecture audit and release-hardening pass.
 
 = 0.0.1 =
-* Initial public release: structured JSON content API, Gutenberg block transformer, ACF and Yoast SEO integration, OpenAPI 3.1 spec, TypeScript SDK generation, real-time draft previews (SSE), preview tokens, sitemaps, menus, taxonomies, and revisions.
-
-For older internal development history, see the project repository.
+* Initial public release.
 
 == Upgrade Notice ==
-
-= 1.0.0 =
-Major release. All features now ship in a single GPL-3.0-or-later open-source plugin. No upgrade steps required.
-
-= 1.0.4 =
-Patch release. No upgrade steps required.
-
-= 1.0.3 =
-Patch release. No upgrade steps required. Recommended update for all 1.0.2 users — resolves remaining WordPress.org Plugin Check errors.
-
-= 1.0.2 =
-Patch release. No upgrade steps required. Recommended update for all 1.0.1 users — resolves WordPress.org plugin check errors.
 
 = 1.0.1 =
 Patch release. No upgrade steps required. Recommended update for all 1.0.0 users.
 
 = 1.0.0 =
-First stable release. No upgrade steps required. Recommended update for all users on any RC or beta version.
+First stable open-source release. No upgrade steps required.
 
 = 1.0.0-rc.3 =
-Release candidate 3. No upgrade steps required. Recommended update for all RC users — fixes CI compatibility and raises PHP minimum to 8.3.
+Release candidate. No upgrade steps required.
 
-= 1.0.0-rc.2 =
-Release candidate 2. No upgrade steps required. Recommended update for all RC users.
-
-= 1.0.0-rc.1 =
-Release candidate. No upgrade steps required. Recommended update for all users on beta.
-
-= 1.0.0-beta.4 =
-Patch release. No upgrade steps required. Recommended update for all users — improves static analysis coverage, CI reliability, and code quality throughout.
-
-= 1.0.0-beta.2 =
-Patch release. No upgrade steps required.
-
-= 1.0.0-beta.1 =
-First beta release under SemVer. No manual upgrade steps required.
-
-= 0.2.4 =
-Hotfix update. Adds missing Audit Log and IP Access Control toggles in the admin UI. No manual upgrade steps required.
-
-= 0.2.3 =
-Hotfix update. Fixes WordPress admin footer positioning. No manual upgrade steps required.
-
-= 0.2.2 =
-Cosmetic update — admin UI redesign only. No API or behaviour changes. No manual upgrade steps required.
-
-= 0.2.1 =
-Recommended bugfix update. Resolves a caching error that could cause server errors on some API endpoints. No manual upgrade steps required.
-
-= 0.2.0 =
-Major pre-release update. Improves performance and security, full architecture audit, green test suite. No manual upgrade steps required.

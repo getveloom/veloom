@@ -66,7 +66,7 @@ final class CdnUrlRewriter
             return $url;
         }
 
-        $parsed = parse_url($url);
+        $parsed = wp_parse_url($url);
 
         if ($parsed === false || ! isset($parsed['path'])) {
             return $url;
@@ -85,7 +85,7 @@ final class CdnUrlRewriter
             return $url;
         }
 
-        $parsed = parse_url($url);
+        $parsed = wp_parse_url($url);
 
         if ($parsed === false || ! isset($parsed['path'])) {
             return $url;

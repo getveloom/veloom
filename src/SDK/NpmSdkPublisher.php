@@ -100,46 +100,20 @@ final class NpmSdkPublisher
      */
     public function generatePublishWorkflow(): string
     {
-        return <<<'YAML'
-name: Publish @veloom/sdk to npm
-
-on:
-  push:
-    tags:
-      - 'sdk-v*'
-
-jobs:
-  publish:
-    name: Build and publish SDK
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write   # Required for npm provenance
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Build
-        run: npm run build
-
-      - name: Publish to npm
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-YAML;
+        return 'name: Publish @veloom/sdk to npm' . "\n" . "\n" . 'on:' . "\n" . '  push:' . "\n" . '    tags:'
+            . "\n" . '      - \'sdk-v*\'' . "\n" . "\n" . 'jobs:' . "\n" . '  publish:' . "\n"
+            . '    name: Build and publish SDK' . "\n" . '    runs-on: ubuntu-latest' . "\n"
+            . '    permissions:' . "\n" . '      contents: read' . "\n"
+            . '      id-token: write   # Required for npm provenance' . "\n" . "\n" . '    steps:' . "\n"
+            . '      - name: Checkout' . "\n" . '        uses: actions/checkout@v4' . "\n" . "\n"
+            . '      - name: Set up Node.js' . "\n" . '        uses: actions/setup-node@v4' . "\n"
+            . '        with:' . "\n" . '          node-version: \'20\'' . "\n"
+            . '          registry-url: \'https://registry.npmjs.org\'' . "\n" . "\n"
+            . '      - name: Install dependencies' . "\n" . '        run: npm ci' . "\n" . "\n"
+            . '      - name: Typecheck' . "\n" . '        run: npm run typecheck' . "\n" . "\n"
+            . '      - name: Build' . "\n" . '        run: npm run build' . "\n" . "\n"
+            . '      - name: Publish to npm' . "\n" . '        run: npm publish --provenance --access public'
+            . "\n" . '        env:' . "\n" . '          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}';
     }
 
     /**
@@ -152,45 +126,18 @@ YAML;
         $version = (string) ($openApiDocument['info']['version'] ?? '0.10.0');
         $siteUrl = function_exists('home_url') ? rtrim((string) home_url('/'), '/') : 'https://cms.example.com';
 
-        return <<<MARKDOWN
-# @veloom/sdk
-
-Auto-generated TypeScript SDK for the [veloom](https://veloom.dev) headless WordPress API.
-
-**API version:** `{$version}`
-
-## Installation
-
-```bash
-npm install @veloom/sdk
-# or
-pnpm add @veloom/sdk
-```
-
-## Usage
-
-```typescript
-import { veloomClient } from '@veloom/sdk';
-
-const client = new veloomClient({
-  baseUrl: '{$siteUrl}',
-  token: process.env.VELOOM_TOKEN,
-});
-
-const [posts, menus, site] = await Promise.all([
-  client.getPosts(),
-  client.getMenus(),
-  client.getSite(),
-]);
-```
-
-## Re-generating
-
-```bash
-wp veloom sdk export --output=./src/veloom-sdk.ts
-wp veloom sdk export --format=zod --output=./src/veloom-schemas.ts
-```
-
-MARKDOWN;
+        return '# @veloom/sdk' . "\n" . "\n"
+            . 'Auto-generated TypeScript SDK for the [veloom](https://veloom.dev) headless WordPress API.'
+            . "\n" . "\n" . '**API version:** `' . ($version) . '`' . "\n" . "\n" . '## Installation' . "\n"
+            . "\n" . '```bash' . "\n" . 'npm install @veloom/sdk' . "\n" . '# or' . "\n"
+            . 'pnpm add @veloom/sdk' . "\n" . '```' . "\n" . "\n" . '## Usage' . "\n" . "\n" . '```typescript'
+            . "\n" . 'import { veloomClient } from \'@veloom/sdk\';' . "\n" . "\n"
+            . 'const client = new veloomClient({' . "\n" . '  baseUrl: \'' . ($siteUrl) . '\',' . "\n"
+            . '  token: process.env.VELOOM_TOKEN,' . "\n" . '});' . "\n" . "\n"
+            . 'const [posts, menus, site] = await Promise.all([' . "\n" . '  client.getPosts(),' . "\n"
+            . '  client.getMenus(),' . "\n" . '  client.getSite(),' . "\n" . ']);' . "\n" . '```' . "\n" . "\n"
+            . '## Re-generating' . "\n" . "\n" . '```bash' . "\n"
+            . 'wp veloom sdk export --output=./src/veloom-sdk.ts' . "\n"
+            . 'wp veloom sdk export --format=zod --output=./src/veloom-schemas.ts' . "\n" . '```' . "\n";
     }
 }

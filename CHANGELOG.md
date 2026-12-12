@@ -9,6 +9,59 @@ in the admin dashboard. All historical entries have been retroactively mapped to
 
 ---
 
+## [1.0.1] — 2026-12-12 · Q4 2026 (2026.4)
+
+Patch release — WordPress.org submission readiness. No API or behaviour changes.
+
+### Fixed — WordPress.org Plugin Check (0 errors in our code)
+
+- **Heredoc syntax** (25 occurrences) — all `<<<LABEL` blocks in SDK generators,
+  EdgeWorkerDocGenerator, and DeveloperPortalController converted to concatenated
+  string literals as required by the WP.org plugin scanner.
+- **`ExceptionNotEscaped`** — developer-facing exception messages in
+  `JwtAuthenticator` and `StreamingResponseEngine` suppressed with `phpcs:disable`.
+- **`OutputNotEscaped`** — SSE protocol echo in `StreamingResponseEngine` annotated.
+- **`date()` → `gmdate()`** — `EditorialStateController`.
+- **`strip_tags()` → `wp_strip_all_tags()`** — `AdaptiveContentEngine` (×2).
+- **`parse_url()` → `wp_parse_url()`** — `CdnUrlRewriter` (×2), `RedisPubSubBackend` (×2).
+- **`PreparedSQL.NotPrepared`** — `AuditLog` queries annotated (column constant +
+  trusted table prefix, not user input).
+- **`mysql__PDO`** — `SqliteVecSearchProvider` annotated (intentional PDO usage
+  for SQLite vector search; `$wpdb` does not support SQLite extensions).
+- **`Tested up to`** updated `7.1` → `7.2`.
+
+### Added — WordPress.org assets
+
+- `assets/icon.svg`, `assets/icon-128x128.png`, `assets/icon-256x256.png` —
+  plugin icon for the WordPress.org plugin page.
+- `assets/banner-772x250.jpg`, `assets/banner-1544x500.jpg` — plugin page banners
+  matching the veloom brand (Red Hat Display, `#f8f9fa` background, gradient
+  `#c94fdf → #8B2FFB`).
+- `assets/veloom_banner.svg` — source template.
+- `build/deploy-free-svn.sh` — Step 4b added: automatically syncs icons, banners,
+  and screenshots into the SVN `assets/` directory on every deploy.
+
+### Fixed — CI workflow
+
+- `actions/checkout` → `@v7`, `actions/cache` → `@v6` (latest stable versions).
+- `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` added to `paths-ignore`.
+
+### Added — Community files
+
+- `CONTRIBUTING.md` — PR workflow, commit conventions, code style requirements.
+- `CODE_OF_CONDUCT.md` — community standards (Contributor Covenant v2.1).
+
+### Fixed — Repository hygiene
+
+- `.gitignore`: `/.agents/` and `.kiro/` ephemeral data added; Freemius comment removed.
+- `.agents/tasks/remove-premium-audit.md` deleted (internal agent artefact).
+
+### Changed
+
+- Version bumped from `1.0.0` → `1.0.1`.
+
+---
+
 ## [1.0.0] — 2026-11-07 · Q4 2026 (2026.4)
 
 **First stable open-source release of veloom.**
@@ -159,6 +212,59 @@ No API or behaviour changes.
 - **`phpstan/phpstan`** 2.3.1 → 2.3.5 (patch) — bugfixes in type inference.
 - **`webonyx/graphql-php`** v15.38.0 → v15.39.0 (minor) — GraphQL spec
   compliance improvements.
+
+### Changed
+
+- Version bumped from `1.0.0` → `1.0.1`.
+
+---
+
+## [1.0.1] — 2026-12-12 · Q4 2026 (2026.4)
+
+Patch release — WordPress.org submission readiness. No API or behaviour changes.
+
+### Fixed — WordPress.org Plugin Check (0 errors in our code)
+
+- **Heredoc syntax** (25 occurrences) — all `<<<LABEL` blocks in SDK generators,
+  EdgeWorkerDocGenerator, and DeveloperPortalController converted to concatenated
+  string literals as required by the WP.org plugin scanner.
+- **`ExceptionNotEscaped`** — developer-facing exception messages in
+  `JwtAuthenticator` and `StreamingResponseEngine` suppressed with `phpcs:disable`.
+- **`OutputNotEscaped`** — SSE protocol echo in `StreamingResponseEngine` annotated.
+- **`date()` → `gmdate()`** — `EditorialStateController`.
+- **`strip_tags()` → `wp_strip_all_tags()`** — `AdaptiveContentEngine` (×2).
+- **`parse_url()` → `wp_parse_url()`** — `CdnUrlRewriter` (×2), `RedisPubSubBackend` (×2).
+- **`PreparedSQL.NotPrepared`** — `AuditLog` queries annotated (column constant +
+  trusted table prefix, not user input).
+- **`mysql__PDO`** — `SqliteVecSearchProvider` annotated (intentional PDO usage
+  for SQLite vector search; `$wpdb` does not support SQLite extensions).
+- **`Tested up to`** updated `7.1` → `7.2`.
+
+### Added — WordPress.org assets
+
+- `assets/icon.svg`, `assets/icon-128x128.png`, `assets/icon-256x256.png` —
+  plugin icon for the WordPress.org plugin page.
+- `assets/banner-772x250.jpg`, `assets/banner-1544x500.jpg` — plugin page banners
+  matching the veloom brand (Red Hat Display, `#f8f9fa` background, gradient
+  `#c94fdf → #8B2FFB`).
+- `assets/veloom_banner.svg` — source template.
+- `build/deploy-free-svn.sh` — Step 4b added: automatically syncs icons, banners,
+  and screenshots into the SVN `assets/` directory on every deploy.
+
+### Fixed — CI workflow
+
+- `actions/checkout` → `@v7`, `actions/cache` → `@v6` (latest stable versions).
+- `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` added to `paths-ignore`.
+
+### Added — Community files
+
+- `CONTRIBUTING.md` — PR workflow, commit conventions, code style requirements.
+- `CODE_OF_CONDUCT.md` — community standards (Contributor Covenant v2.1).
+
+### Fixed — Repository hygiene
+
+- `.gitignore`: `/.agents/` and `.kiro/` ephemeral data added; Freemius comment removed.
+- `.agents/tasks/remove-premium-audit.md` deleted (internal agent artefact).
 
 ### Changed
 

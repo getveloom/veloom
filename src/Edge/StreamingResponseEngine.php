@@ -98,6 +98,7 @@ final class StreamingResponseEngine
             $this->sendChunk(json_encode($opening, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
         } catch (\JsonException $e) {
             // Opening frame itself failed — nothing has reached the client yet.
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- developer-facing exception, not HTML output
             throw new \RuntimeException('Cannot start stream: metadata is not JSON-serializable. ' . $e->getMessage(), 0, $e);
         }
 
@@ -175,8 +176,10 @@ final class StreamingResponseEngine
             }
         } catch (\JsonException $e) {
             throw new \RuntimeException(
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- developer-facing exception, not HTML output
                 'Cannot stream collection: one or more items are not JSON-serializable. ' . $e->getMessage(),
                 0,
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- developer-facing exception, not HTML output
                 $e
             );
         }
@@ -258,6 +261,7 @@ final class StreamingResponseEngine
             ob_end_flush();
         }
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE/streaming chunked frame, not HTML
         echo dechex(strlen($data)) . "\r\n" . $data . "\r\n";
         flush();
     }

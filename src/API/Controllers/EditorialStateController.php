@@ -208,7 +208,7 @@ final class EditorialStateController extends BaseController
                 'display_name' => $user ? $user->display_name : '',
                 'avatar_url'   => get_avatar_url($userId),
             ],
-            'expires'    => date('c', $expires),
+            'expires'    => gmdate('c', $expires),
             'expires_in' => max(0, $expires - time()),
         ]);
     }
